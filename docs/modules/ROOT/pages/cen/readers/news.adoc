@@ -118,4 +118,7 @@ The footer links the following articles: **About Core Earth News**, **Imprint**,
 Conditions**, and **Changelog**. An article without a version in the chosen language is shown in English with a
 notice.
 
+The link **Cookie Settings** shows all cookies and lets you switch the optional ones on or off. At your first visit, a
+dialog asks you for this choice before you can use the page.
+
 The footer can also link the page **System Status**, which shows whether the system works. This link opens in a new tab.

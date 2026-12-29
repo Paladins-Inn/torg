@@ -525,4 +525,7 @@ page is open.
 | `torg.i18n.time-zone` | Zone of the web UI if neither the user nor the browser supplies one (default `UTC`)
 | `torg.i18n.time-zone-cookie-name` | Cookie with the time zone of the browser (default `TORG_TZ`)
 | `torg.i18n.cookie-name`, `torg.i18n.param-name` | Language cookie (`TORG_LANG`) and request parameter (`lang`)
+| `torg.i18n.consent-cookie-name` | Cookie with the decision about the optional cookies (default `TORG_CONSENT`)
+| `torg.i18n.consent-exempt-paths` | Pages that stay readable before the decision (default: the imprint and the data
+  protection article)
 |===

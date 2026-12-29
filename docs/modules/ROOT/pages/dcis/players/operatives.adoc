@@ -37,7 +37,7 @@ it.
 * *Language*: one flag for each language: English (UK), German, French, and Spanish. Click a flag to show the same page
   in that language; a filter or a page number in the address stays. The flag of the current language has a frame. Each
   flag names its language in that language, for example *Deutsch*. The choice is remembered in a cookie (`TORG_LANG`)
-  and survives a reload. Without a choice your browser language is used, otherwise English. Texts that are not
+  until you close the browser, or for one year if you allow that in the *Cookie Settings* at the end of the page. Without a choice your browser language is used, otherwise English. Texts that are not
   translated into French or Spanish yet appear in English.
 
 == Searchable Select Boxes

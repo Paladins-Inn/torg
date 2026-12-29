@@ -40,8 +40,8 @@ form fields without a zone make it unclear which local time a user meant.
   `torg.i18n.*`, `MessageLocalizer` (implements the JTE `LocalizationSupport`), `SlugLabels` (key `<type>.<slug>`,
   humanized slug as fallback), and the time functions of the web UI (package `de.paladinsinn.torg.core.i18n.time`).
   It depends on Spring Web MVC and JTE and on no `codex*` or `dcis-*` module.
-. **Locale resolution:** `?lang=<tag>` (supported tags only; `?hl=<tag>`, the parameter of Google, is an alias, and `lang` wins if a request has both), then the cookie `TORG_LANG` (SameSite=Lax, one year, no
-  session), then `Accept-Language` (matched with `Locale.lookup`), then the default en-GB. Responses carry
+. **Locale resolution:** `?lang=<tag>` (supported tags only; `?hl=<tag>`, the parameter of Google, is an alias, and `lang` wins if a request has both), then the cookie `TORG_LANG` (SameSite=Lax, no
+  session; it ends with the browser session, or after one year with the consent of the visitor, {adr-067}), then `Accept-Language` (matched with `Locale.lookup`), then the default en-GB. Responses carry
   `Content-Language` and `Vary: Accept-Language, Cookie`. The property `torg.i18n.excluded-paths` lists the paths
   where neither the switch nor these headers apply, for example static assets, the actuator, and webhooks.
 . **Time zone of the web UI.** The web UI shows times in the time zone of the user. `TorgTimeZoneResolver` (the
@@ -50,7 +50,7 @@ form fields without a zone make it unclear which local time a user meant.
 .. the zone of the signed-in user, which the application supplies through beans of the service provider interface
    `UserTimeZoneProvider`, for example the zone of the user profile;
 .. the zone of the browser, which the script `/torg/js/time-zone.js` of the module stores in the cookie `TORG_TZ`
-   (`Intl.DateTimeFormat().resolvedOptions().timeZone`, SameSite=Lax, one year, no session);
+   (`Intl.DateTimeFormat().resolvedOptions().timeZone`, SameSite=Lax, one year, no session) if the visitor allows it ({adr-067});
 .. the default zone `torg.i18n.time-zone`, which is UTC.
 . **REST APIs in UTC.** The time zone resolution applies to the web UI only. REST APIs take and return timestamps in
   UTC (ISO 8601 with the suffix `Z`) and never convert them into the zone of a user. Timestamps are stored in UTC.
@@ -100,6 +100,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| The lasting language cookie and the time zone cookie need the consent of the visitor ({adr-067}).
 | 2026-12-24
 | The DCIS takes the zone of a signed-in user from the user profile, shows every timestamp of the web UI in the zone of
   the user, uses date and time with zone only for briefings, which store the zone of the commander, date fields for all

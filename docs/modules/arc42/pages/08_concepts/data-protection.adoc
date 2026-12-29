@@ -496,6 +496,17 @@ are never distributed as data loads. The table `torg_image` holds user-uploaded
 portraits, which users maintain, and is not distributed either.
 
 
+[[cookie-consent, Consent to Optional Cookies]]
+=== Consent to Optional Cookies
+
+The applications set an optional cookie only after the visitor has allowed it ({adr-067}).
+
+* **Before the decision.** A modal dialog explains every cookie. Only necessary cookies are set.
+* **Withdrawal.** The link *Cookie settings* in the footer and in the data protection article leads to the settings. A
+  user with a profile finds them in a tab of the profile.
+* **New cookies.** A developer who adds a cookie or another entry in the browser MUST classify it in {adr-067}, explain it
+  in the dialog, and add it to the data protection article.
+
 [[section-concepts-external-analysis]]
 === External Code Analysis
 

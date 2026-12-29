@@ -42,8 +42,8 @@ Plain Spring Boot `MessageSource` and the JTE `LocalizationSupport`, packaged at
 == Locale Resolution
 
 . `?lang=<tag>` (`LocaleChangeInterceptor`); only supported tags are accepted, others are ignored.
-. Cookie `TORG_LANG` (`CookieLocaleResolver`: SameSite=Lax, one year, HttpOnly, no session, so anonymous browsing stays
-  session-free).
+. Cookie `TORG_LANG` (`CookieLocaleResolver`: SameSite=Lax, HttpOnly, no session, so anonymous browsing stays
+  session-free). It ends with the browser session, or after one year with the consent of the visitor ({adr-067}).
 . `Accept-Language`, matched with `Locale.lookup` against the supported list.
 . The default locale (en-GB).
 
@@ -67,7 +67,8 @@ attribute. It takes the first valid zone of these sources:
 . The zone of the browser. The script `/torg/js/time-zone.js` of `torg-i18n` stores
   `Intl.DateTimeFormat().resolvedOptions().timeZone` in the cookie `TORG_TZ` (URL-encoded, `Path=/`, one year,
   SameSite=Lax, `Secure` on HTTPS). A page includes it with `<script src="/torg/js/time-zone.js" defer></script>`;
-  the attributes `data-cookie` and `data-path` change the name and the path of the cookie.
+  the attributes `data-cookie` and `data-path` change the name and the path of the cookie. Without the consent of the
+  visitor, the script sets no cookie and removes an existing one ({adr-067}).
 . The default zone `torg.i18n.time-zone`, which is UTC.
 
 Invalid zone ids are ignored at every step: only region ids that the JDK knows count, offsets such as `+02:00` do not.
@@ -152,6 +153,8 @@ Slugs and violation codes stay language-neutral. Cosm `name` fields and the `tit
 | `torg.i18n.time-zone` | `UTC`
 | `torg.i18n.time-zone-cookie-name` | `TORG_TZ`
 | `torg.i18n.cookie-name` | `TORG_LANG`
+| `torg.i18n.consent-cookie-name` | `TORG_CONSENT`
+| `torg.i18n.consent-exempt-paths` | `/articles/imprint`, `/articles/data-protection`
 | `torg.i18n.param-name` | `lang`
 | `torg.i18n.alias-param-names` | `hl`
 | `torg.i18n.excluded-paths` | `/images/**, /webjars/**, /actuator/**`

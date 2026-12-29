@@ -192,7 +192,8 @@ The following table describes these modules and the related building blocks.
 | [[bb-torg-i18n,torg-i18n]] **core-root: torg-i18n**
 | Locale resolution (`?lang`, cookie `TORG_LANG`, `Accept-Language`, default en-GB) and JTE localisation
   (`MessageLocalizer`, `SlugLabels`). Time zone resolution (user, browser cookie `TORG_TZ`, default UTC) and the date,
-  time, and period functions of `UserTime`. The auto-configuration is `TorgI18nAutoConfiguration`. The module has no
+  time, and period functions of `UserTime`. Consent to the optional cookies with its dialog and `/torg/cookies`
+  ({adr-067}). The auto-configuration is `TorgI18nAutoConfiguration`. The module has no
   dependency on `codex*` or `dcis-*` modules.
 | Java 25, Spring Web MVC, JTE
 

@@ -221,6 +221,9 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   it is encrypted, its visibility, and who may edit it. The values live in `torg_user_profile_attribute`. An SPI
   resolves and validates references, for example the factions of the DCIS, and a second SPI adds page fragments or
   tabs to the profile pages.
+. **Tab of the cookie settings.** The owner of a profile sees the tab *Cookie settings* directly before the history
+  ({adr-067}). It changes only the cookies of the current browser, stores nothing in the profile, and is missing for every
+  other viewer.
 . **Visibility of the tabs.** By default, a tab of an application shows either to every viewer who sees the profile
   or only to the viewers who manage it. An application MAY decide instead per viewer and per profile (opt-in): it
   receives whether the viewer owns or manages the profile, the roles of the viewer, and the roles of the shown
@@ -664,6 +667,8 @@ The following table lists the changes of this ADR ({adr-001}).
 | 2026-12-29
 | The version of a profile leaves the pages and the REST API. The last change wins, and the role form changes only the difference to
   the shown roles.
+| 2026-12-29
+| The owner sees the tab *Cookie settings* on the own profile ({adr-067}).
 | 2026-12-29
 | The profile list has an SPI for one additional filter and sort key of the application. The DCIS filters and sorts by the
   commander factions, which show to everybody who sees the profile.

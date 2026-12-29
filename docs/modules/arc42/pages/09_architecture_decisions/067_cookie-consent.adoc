@@ -1,0 +1,99 @@
+:adr-title: Consent to Optional Cookies
+:adr-state: Accepted
+:adr-date: 2026-12-29
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 067
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+This ADR decides which cookies of the Torg Codex, the DCIS, and Core Earth News need the consent of the visitor, and
+how the applications ask for it.
+
+== Context
+
+German law allows storing data in the browser without consent only if the storage is strictly necessary for a service
+that the user explicitly requested (Section 25 of the Telecommunications Digital Services Data Protection Act, TDDDG).
+The opinion 04/2012 of the Article 29 Working Party exempts a language cookie only after an explicit choice of the user
+and only for about the length of a browser session. A longer lifetime needs consent.
+
+The time zone cookie `TORG_TZ` and the lasting language cookie `TORG_LANG` ({adr-044}) are convenient, but the
+applications work without them.
+
+== Decision
+
+. **Classification.** The applications set only these entries in the browser. A new entry MUST be added here, to the
+  dialog, and to the data protection article. If it is optional, the version of the consent cookie MUST change.
++
+[cols="<.<2,<.<2,<.<4", options="header"]
+|===
+| Entry | Class | Lifetime
+| `SESSION` or `JSESSIONID` | Necessary | Session
+| `TORG_CONSENT` | Necessary | One year
+| `sessionStorage` of the messages ({adr-024}) | Necessary | Until the tab closes
+| `TORG_LANG` | Necessary for the browser session, optional beyond it | Browser session, one year with consent
+| `TORG_TZ` | Optional | One year with consent, otherwise not set
+|===
+. **Module.** The package `consent` of `torg-i18n` contains the function, because the module owns both optional cookies.
+. **Consent dialog.** Until the visitor has decided, a modal dialog lies over every page, and a translucent filter covers
+  the page. Neither the Escape key nor a click beside the dialog closes it. "Only necessary" and "Allow all" MUST look
+  alike, and the switches of the optional cookies MUST be off at first. Without JavaScript, the dialog still covers the
+  page.
+. **Legal texts.** The imprint and the data protection article stay readable without a decision
+  (`torg.i18n.consent-exempt-paths`).
+. **Interface only.** The server delivers every page with its full content and status. Search engines, link previews, and
+  the REST APIs do not change.
+. **Storage.** The decision lives only in the cookie `TORG_CONSENT` of the browser, as `<version>[.lang][.tz]`, for
+  example `1.lang.tz`. The server stores and logs no decision, and the user profile does not contain it. An unknown
+  version or value counts as no decision. Each application asks for itself, because the cookies are host-only.
+. **Address.** `GET /torg/cookies` is the one address of the cookie settings. A user with a profile gets the tab
+  *Cookie settings* of the own profile, which `torg-security` supplies through the interface `CookieSettingsPage`
+  ({adr-064}). Everyone else gets the dialog on the page of the link. The footer of every page and the data protection
+  article link to this address.
+. **Storing the choice.** `POST /torg/cookies` sets the consent cookie, removes `TORG_TZ` if it is not allowed, and
+  writes `TORG_LANG` again with its new lifetime. It returns only to a local page.
+. **No CSRF token.** The applications MUST exempt `POST /torg/cookies` from the CSRF token, because the token would create
+  a session for an anonymous visitor. The request changes only cookies of the visitor. The applications refuse a request
+  that the browser marks as cross-site (`Sec-Fetch-Site`).
+
+== Consequences
+
+* No optional cookie is set before the visitor allows it.
+* A visitor without consent and without a profile sees times in UTC. A new user profile then starts with UTC.
+* A lasting language cookie from before this decision stays until the visitor decides.
+* The controller proves the consent through the design of the dialog and the cookie, not through a record on the server.
+* UI tests make the decision before their first page (`UiConsent` of `torg-test-support`, {adr-058}).
+* The cookies of the Keycloak server belong to the sign-in service and are not part of this decision.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-067
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-29
+| Decision accepted.
+|===
+
+== Further Reading
+
+* {adr-024}
+* {adr-044}
+* {adr-064}
+
+<<<
