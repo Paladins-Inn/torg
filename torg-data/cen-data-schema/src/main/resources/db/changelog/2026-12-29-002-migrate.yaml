@@ -1,0 +1,15 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The operatives that Core Earth News stored before it knew the Core Earth Date (CED) get the day 2018-03-01 (ADR-065),
+# because the DCIS sends no CED for an operative. The other objects get theirs with the next event.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-29-002-migrate
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: cen-data-schema-0.1.1
+      comment: Dates the operatives stored before (ADR-065).
+      changes:
+        - sql:
+            sql: UPDATE cen_source SET ced = DATE '2018-03-01', ced_assigned = true WHERE kind = 'OPERATIVE' AND ced IS NULL

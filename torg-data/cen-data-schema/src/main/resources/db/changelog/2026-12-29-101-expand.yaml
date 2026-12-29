@@ -1,0 +1,78 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The audit tables of the articles for the change log of Hibernate Envers (ADR-065, ADR-066): one row for each revision of an
+# article, with a flag <field>_mod for each audited field, and one row for each added or removed language variant and image. A
+# changed variant is a removed and an added one. The copies of the DCIS objects are not in the change log. Net-new, additive
+# (ADR-011). The changeset waits while the table of the revisions is absent (torg-persistence, included by the changelog of
+# torg-security).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-29-101-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: cen-data-schema-0.1.1
+      comment: Creates the audit tables of the articles (ADR-066).
+      preConditions:
+        - onFail: CONTINUE
+        - onFailMessage: torg_revision is missing (torg-persistence not on the classpath); the changeset runs later.
+        - tableExists:
+            tableName: torg_revision
+      changes:
+        - createTable:
+            tableName: cen_article_aud
+            remarks: The former values of the articles.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: faction_slug, type: varchar(128)}
+              - column: {name: source_kind, type: varchar(32)}
+              - column: {name: source_id, type: uuid}
+              - column: {name: state, type: varchar(16)}
+              - column: {name: notice, type: varchar(32)}
+              - column: {name: released, type: timestamp with time zone}
+              - column: {name: withdrawn, type: timestamp with time zone}
+              - column: {name: title_image_id, type: uuid}
+              - column: {name: linked_operatives, type: "uuid[]"}
+              - column: {name: faction_mod, type: boolean}
+              - column: {name: source_kind_mod, type: boolean}
+              - column: {name: source_id_mod, type: boolean}
+              - column: {name: state_mod, type: boolean}
+              - column: {name: notice_mod, type: boolean}
+              - column: {name: released_mod, type: boolean}
+              - column: {name: withdrawn_mod, type: boolean}
+              - column: {name: title_image_mod, type: boolean}
+              - column: {name: images_mod, type: boolean}
+              - column: {name: variants_mod, type: boolean}
+              - column: {name: linked_operatives_mod, type: boolean}
+        - addPrimaryKey: {tableName: cen_article_aud, columnNames: "rev, id", constraintName: cen_article_aud_pk}
+        - addForeignKeyConstraint: {baseTableName: cen_article_aud, baseColumnNames: rev, constraintName: cen_article_aud_rev_fk, referencedTableName: torg_revision, referencedColumnNames: id}
+        - createIndex: {tableName: cen_article_aud, indexName: cen_article_aud_owner_idx, columns: [{column: {name: id}}, {column: {name: rev}}]}
+        - createTable:
+            tableName: cen_article_variant_aud
+            remarks: The former language variants of the articles.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: article_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row.", constraints: {nullable: false}}
+              - column: {name: language, type: varchar(8), constraints: {nullable: false}}
+              - column: {name: title, type: varchar(200)}
+              - column: {name: teaser, type: varchar(2000)}
+              - column: {name: text, type: varchar(50000)}
+              - column: {name: title_image_alt, type: varchar(250)}
+        - addPrimaryKey: {tableName: cen_article_variant_aud, columnNames: "rev, article_id, language, revtype", constraintName: cen_article_variant_aud_pk}
+        - addForeignKeyConstraint: {baseTableName: cen_article_variant_aud, baseColumnNames: rev, constraintName: cen_article_variant_aud_rev_fk, referencedTableName: torg_revision, referencedColumnNames: id}
+        - createIndex: {tableName: cen_article_variant_aud, indexName: cen_article_variant_aud_owner_idx, columns: [{column: {name: article_id}}, {column: {name: rev}}]}
+        - createTable:
+            tableName: cen_article_image_aud
+            remarks: The former images of the articles.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: article_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: position, type: integer, constraints: {nullable: false}}
+              - column: {name: image_id, type: uuid, constraints: {nullable: false}}
+        - addPrimaryKey: {tableName: cen_article_image_aud, columnNames: "rev, article_id, position, image_id", constraintName: cen_article_image_aud_pk}
+        - addForeignKeyConstraint: {baseTableName: cen_article_image_aud, baseColumnNames: rev, constraintName: cen_article_image_aud_rev_fk, referencedTableName: torg_revision, referencedColumnNames: id}
+        - createIndex: {tableName: cen_article_image_aud, indexName: cen_article_image_aud_owner_idx, columns: [{column: {name: article_id}}, {column: {name: rev}}]}

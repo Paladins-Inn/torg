@@ -1,0 +1,26 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The Core Earth Date (CED) of the source objects and the copy of the campaign of the DCIS (ADR-062, ADR-065). The column of
+# the CED stays empty for the objects of before: the DCIS sends them again with their CED. Expand step only: new columns
+# that are nullable or have a default, and a new table (ADR-004, ADR-011).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-29-001-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: cen-data-schema-0.1.1
+      comment: Adds the Core Earth Date of the source objects and the copy of the campaign (ADR-065).
+      changes:
+        - addColumn:
+            tableName: cen_source
+            columns:
+              - column: {name: ced, type: date, remarks: "The Core Earth Date (CED): a day of the game world without a time zone."}
+              - column: {name: ced_assigned, type: boolean, defaultValueBoolean: false, remarks: "Whether CEN assigned the CED because the DCIS sent none.", constraints: {nullable: false}}
+        - createTable:
+            tableName: cen_campaign
+            remarks: The copy of the campaign of the DCIS (ADR-062); empty until its first event arrives.
+            columns:
+              - column: {name: slug, type: varchar(128), constraints: {nullable: false, primaryKey: true, primaryKeyName: cen_campaign_pk}}
+              - column: {name: version, type: integer, remarks: "The version of the campaign in the DCIS.", constraints: {nullable: false}}
+              - column: {name: ced, type: date, remarks: "The current Core Earth Date.", constraints: {nullable: false}}

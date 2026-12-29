@@ -8,3 +8,7 @@ changelog/cen-data-schema-version.yaml|cen-data-schema-version|paladins-inn
 changelog/2026-12-28-001-expand.yaml|2026-12-28-001-expand|paladins-inn
 changelog/2026-12-28-002-migrate.yaml|2026-12-28-002-migrate|paladins-inn
 changelog/2026-12-28-003-expand.yaml|2026-12-28-003-expand|paladins-inn
+changelog/2026-12-29-001-expand.yaml|2026-12-29-001-expand|paladins-inn
+changelog/2026-12-29-002-migrate.yaml|2026-12-29-002-migrate|paladins-inn
+changelog/2026-12-29-101-expand.yaml|2026-12-29-101-expand|paladins-inn
+changelog/2026-12-29-102-migrate.yaml|2026-12-29-102-migrate|paladins-inn

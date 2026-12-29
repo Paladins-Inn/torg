@@ -1,0 +1,37 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The present state of the articles as their first revision in the change log (ADR-066), so that the first change of an
+# article has a value before it. All articles share one revision, which has no actor.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-29-102-migrate
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: cen-data-schema-0.1.1
+      comment: Starts the change log of the articles with their present state (ADR-066).
+      preConditions:
+        - onFail: CONTINUE
+        - onFailMessage: cen_article_aud is missing; the changeset runs later.
+        - tableExists:
+            tableName: cen_article_aud
+      changes:
+        - sql:
+            sql: INSERT INTO torg_revision (id, created) VALUES (nextval('torg_revision_seq'), now())
+        - sql:
+            sql: >-
+              INSERT INTO cen_article_aud (rev, revtype, id, faction_slug, source_kind, source_id, state, notice, released,
+              withdrawn, title_image_id, linked_operatives, faction_mod, source_kind_mod, source_id_mod, state_mod, notice_mod,
+              released_mod, withdrawn_mod, title_image_mod, images_mod, variants_mod, linked_operatives_mod)
+              SELECT currval('torg_revision_seq'), 0, id, faction_slug, source_kind, source_id, state, notice, released,
+              withdrawn, title_image_id, linked_operatives, true, true, true, true, true, true, true, true, true, true, true
+              FROM cen_article
+        - sql:
+            sql: >-
+              INSERT INTO cen_article_variant_aud (rev, revtype, article_id, language, title, teaser, text, title_image_alt)
+              SELECT currval('torg_revision_seq'), 0, article_id, language, title, teaser, text, title_image_alt
+              FROM cen_article_variant
+        - sql:
+            sql: >-
+              INSERT INTO cen_article_image_aud (rev, revtype, article_id, position, image_id)
+              SELECT currval('torg_revision_seq'), 0, article_id, position, image_id FROM cen_article_image
