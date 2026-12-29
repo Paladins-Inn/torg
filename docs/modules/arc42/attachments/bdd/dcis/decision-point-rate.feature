@@ -154,3 +154,11 @@ Feature: Rating a campaign decision point
     When the user rates the decision point and the operation fails
     Then the user receives an error message
     And the decision point remains unrated with no award, no booking, and no history entry
+
+  Scenario: Rating a decision point whose long text changed meanwhile
+    Given a user is logged in as an orga or admin
+    And the user has opened the rating page, which shows the long text that the rating publishes
+    And another user has changed the long text since
+    When the user rates the decision point
+    Then the rating is refused with a conflict and nothing is published
+    And the page shows the new long text, asks the user to read it, and keeps the input of the user

@@ -37,7 +37,7 @@ class DecisionPointServiceBlankEntryTest {
                 accounts, CATALOG, new DecisionPointPolicy(), DecisionPointFixtures.events(points, accounts), CLOCK, () -> Campaign.START);
         DecisionPoint due = points.put(stored(NOW));
 
-        service.rate(due.getId(), Map.of(ALPHA, 1, BETA, 1), null, "   ", ORGA);
+        service.rate(due.getId(), Map.of(ALPHA, 1, BETA, 1), null, "Synthetic world history.", "   ", ORGA);
 
         assertThat(points.entries).extracting(HistoryEntry::getData).containsExactly("Rated world history");
     }

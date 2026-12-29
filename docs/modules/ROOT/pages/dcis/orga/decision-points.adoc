@@ -37,12 +37,15 @@ image::dcis/decision-points/form-image-orga-desktop.png[The form of a world hist
 
 1. Open the world history once it is due and click **Rate**.
 2. Enter the XP of each faction, from 0 to 100,000. The form shows the current balance of each faction.
-3. Click **Rate**.
+3. Read the story below **The rating publishes this story**. Everybody can read it after the rating.
+4. Click **Rate**.
 
 The XP are added to the balances of the factions.
 You may rate a world history again at any time; then the difference to the previous rating is booked.
 A balance never becomes negative: a new rating that would make it negative is refused.
 The story must not be empty when you rate.
+If somebody changes the story after you opened the page, the DCIS refuses the rating and shows the new story.
+Your input stays. Read the new story and click **Rate** again.
 
 === Deleting and Restoring
 

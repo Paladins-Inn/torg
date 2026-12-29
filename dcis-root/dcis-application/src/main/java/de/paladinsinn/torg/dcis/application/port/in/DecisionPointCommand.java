@@ -80,17 +80,20 @@ public interface DecisionPointCommand {
      * @param xp              the XP per faction slug, for every faction of the decision point.
      * @param expectedXp      the XP per faction of the present rating that the caller saw; empty or {@code null} for a
      *                        decision point without a rating. A second submit of the same form is refused.
+     * @param expectedLongText the long text that the caller read; the rating publishes it. Another stored text, or
+     *                        {@code null}, refuses the rating.
      * @param historyEntry    the text of the history entry of the decision point; {@code null} or blank for
      *                        {@code Rated world history} or {@code Changed the rating of world history}.
      * @param caller          the caller.
      * @return the rated decision point.
      * @throws OperativeAccessDeniedException if the caller is neither {@code ORGA} nor {@code ADMIN}.
      * @throws DecisionPointNotFoundException if the decision point does not exist or is deleted.
+     * @throws LongTextChangedException       if the stored long text is not the one that the caller read.
      * @throws ConcurrentChangeException      if the present rating is not the one that the caller saw, or if
      *                                        somebody else changes the decision point or an XP account at the same
      *                                        moment.
      * @throws InvalidDecisionPointException  if the rating violates the rules, for example before the target time.
      */
-    DecisionPoint rate(UUID id, Map<String, Integer> xp, Map<String, Integer> expectedXp, String historyEntry,
+    DecisionPoint rate(UUID id, Map<String, Integer> xp, Map<String, Integer> expectedXp, String expectedLongText, String historyEntry,
                        OperativeCaller caller);
 }

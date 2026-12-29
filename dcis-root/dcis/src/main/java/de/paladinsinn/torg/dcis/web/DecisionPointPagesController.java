@@ -18,10 +18,12 @@ import de.paladinsinn.torg.dcis.application.port.in.DecisionPointVisibility;
 import de.paladinsinn.torg.dcis.application.port.in.DeletedEntries;
 import de.paladinsinn.torg.dcis.application.port.in.FactionXpQuery;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidDecisionPointException;
+import de.paladinsinn.torg.dcis.application.port.in.LongTextChangedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OutcomeFilter;
 import de.paladinsinn.torg.dcis.application.port.in.OutcomeSource;
+import de.paladinsinn.torg.dcis.application.port.in.ShownText;
 import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPoint;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPointPolicy;
@@ -85,8 +87,11 @@ public class DecisionPointPagesController {
     private static final Map<String, String> FIELD_IDS = Map.of("name", "f-name", "shortDescription",
             "f-short-description", "ced", "f-ced", "earliestStart", "f-earliest-start", "target", "f-target", "factions", "f-factions",
             "longText", "f-long-text", "image", "f-image-url", "historyEntry", "f-history-entry");
+    /** The field name of the long text in violations. */
+    private static final String LONG_TEXT = "longText";
     /** The inputs of the rating form apart from the XP of the factions. */
-    private static final Map<String, String> FIELD_IDS_OF_THE_RATING = Map.of("historyEntry", "f-history-entry");
+    private static final Map<String, String> FIELD_IDS_OF_THE_RATING = Map.of("historyEntry", "f-history-entry",
+            LONG_TEXT, "dcis-rating-story");
     private static final String VIEW_RATING = "dcis/pages/decisionPointRating";
     private static final String VIEW_LINKS = "dcis/fragments/decisionPointLinks";
     private static final String VIEW_OUTCOMES = "dcis/fragments/decisionPointOutcomes";
@@ -322,6 +327,7 @@ public class DecisionPointPagesController {
     /**
      * @param id             the id of the decision point.
      * @param historyEntry   the text of the history entry.
+     * @param expectedLongText the long text that the page showed; another stored one refuses the rating.
      * @param parameters     all parameters of the form; the XP of a faction is {@code xp.<slug>}, the XP of the rating
      *                       that the form showed is {@code expectedXp.<slug>}.
      * @param authentication the signed in user.
@@ -334,6 +340,7 @@ public class DecisionPointPagesController {
     public String rate(
             @PathVariable final UUID id,
             @RequestParam(required = false) final String historyEntry,
+            @RequestParam(required = false) final String expectedLongText,
             @RequestParam final Map<String, String> parameters,
             final Authentication authentication,
             final HttpServletRequest request,
@@ -363,15 +370,33 @@ public class DecisionPointPagesController {
         }
         if (errors.isEmpty()) {
             try {
-                command.rate(id, awards, expected, historyEntry, caller);
+                command.rate(id, awards, expected, expectedLongText, historyEntry, caller);
                 return PageSupport.redirect(request, LIST + "/" + id);
             } catch (InvalidDecisionPointException invalid) {
                 invalid.violationCodes().forEach(violation -> fieldErrors.add(violation.field(),
                         message(violation, label)));
+            } catch (LongTextChangedException changed) {
+                return refusedRating(HttpStatus.CONFLICT, true, requireActive(id, caller), values, expected, historyEntry,
+                        fieldErrors, errors, frame(request, caller), response, model);
             }
         }
-        response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
-        model.addAttribute("view", mapper.rating(frame(request, caller), point, xp.balances(), values, expected,
+        // The page always shows the present text, so it says so if the text is not the one that the user read.
+        return refusedRating(HttpStatus.UNPROCESSABLE_CONTENT, !ShownText.matches(expectedLongText, point.getLongText()),
+                point, values, expected, historyEntry, fieldErrors, errors, frame(request, caller), response, model);
+    }
+
+    /** The rating form again, with the input of the user and the present long text. */
+    @SuppressWarnings("java:S107") // the parts of one page
+    private String refusedRating(
+            final HttpStatus status, final boolean textChanged, final DecisionPoint point,
+            final Map<String, String> values, final Map<String, Integer> expected, final String historyEntry,
+            final FormErrors fieldErrors, final List<String> errors, final Frame frame,
+            final HttpServletResponse response, final Model model) {
+        if (textChanged) {
+            fieldErrors.add(LONG_TEXT, t.text("decision-point.rate.text-changed"));
+        }
+        response.setStatus(status.value());
+        model.addAttribute("view", mapper.rating(frame, point, xp.balances(), values, expected,
                 historyEntry, errors));
         model.addAttribute(FormErrors.ATTRIBUTE, fieldErrors);
         return VIEW_RATING;

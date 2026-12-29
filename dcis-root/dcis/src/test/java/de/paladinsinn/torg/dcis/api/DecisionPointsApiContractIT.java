@@ -242,7 +242,7 @@ class DecisionPointsApiContractIT extends BearerTokenApiTestSupport {
 
         // Not due yet: the first rating is refused.
         MockHttpServletResponse early = call(bearer(put(BASE + "/" + id + "/rating"), "orga").contentType(MEDIA_TYPE)
-                .content("{\"xp\":{\"" + HOME + "\":3,\"" + OTHER + "\":4}}"), 422);
+                .content("{\"expectedLongText\":\"Invented **world history**.\",\"xp\":{\"" + HOME + "\":3,\"" + OTHER + "\":4}}"), 422);
         assertThat((List<String>) JsonPath.read(early.getContentAsString(), "$.violations[*].code"))
                 .contains("violation.decision-point-not-due");
 
@@ -250,8 +250,15 @@ class DecisionPointsApiContractIT extends BearerTokenApiTestSupport {
                 Instant.now().minus(1, ChronoUnit.DAYS));
         int before = JsonPath.read(call(factionContract, get("/api/faction/" + HOME + "/xp"), 200)
                 .getContentAsString(), "$.balance");
+        // The rating publishes the long text: another text, or none, is refused.
+        for (String read : List.of(",\"expectedLongText\":\"SYN older text\"", "")) {
+            String unread = call(bearer(put(BASE + "/" + id + "/rating"), "orga").contentType(MEDIA_TYPE)
+                    .content("{\"xp\":{\"" + HOME + "\":3,\"" + OTHER + "\":4}" + read + "}"), 409)
+                    .getContentAsString();
+            assertThat((String) JsonPath.read(unread, "$.detail")).contains("Read the new text");
+        }
         String rated = call(bearer(put(BASE + "/" + id + "/rating"), "orga").contentType(MEDIA_TYPE)
-                .content("{\"xp\":{\"" + HOME + "\":3,\"" + OTHER + "\":4},\"historyEntry\":\"SYN rated\"}"), 200)
+                .content("{\"expectedLongText\":\"Invented **world history**.\",\"xp\":{\"" + HOME + "\":3,\"" + OTHER + "\":4},\"historyEntry\":\"SYN rated\"}"), 200)
                 .getContentAsString();
         assertThat((String) JsonPath.read(rated, "$.state")).isEqualTo("rated");
         assertThat((List<Integer>) JsonPath.read(rated, "$.awards[*].xp")).containsExactly(3, 4);
@@ -259,13 +266,13 @@ class DecisionPointsApiContractIT extends BearerTokenApiTestSupport {
         call(get(BASE + "/" + id), 200);
         // The repeated request names no present rating: it books nothing.
         call(bearer(put(BASE + "/" + id + "/rating"), "orga").contentType(MEDIA_TYPE)
-                .content("{\"xp\":{\"" + HOME + "\":3,\"" + OTHER + "\":4}}"), 409);
+                .content("{\"expectedLongText\":\"Invented **world history**.\",\"xp\":{\"" + HOME + "\":3,\"" + OTHER + "\":4}}"), 409);
 
         // A new rating that would make a balance negative is refused (F45).
         jdbc.update("update dcis_faction_xp set balance = 1 where faction_id = (select id from dcis_faction"
                 + " where slug = ?)", HOME);
         MockHttpServletResponse negative = call(bearer(put(BASE + "/" + id + "/rating"), "admin")
-                .contentType(MEDIA_TYPE).content("{\"xp\":{\"" + HOME + "\":0,\"" + OTHER
+                .contentType(MEDIA_TYPE).content("{\"expectedLongText\":\"Invented **world history**.\",\"xp\":{\"" + HOME + "\":0,\"" + OTHER
                         + "\":4},\"expectedXp\":{\"" + HOME + "\":3,\"" + OTHER + "\":4}}"), 422);
         assertThat((List<String>) JsonPath.read(negative.getContentAsString(), "$.violations[*].field"))
                 .containsExactly("xp." + HOME);

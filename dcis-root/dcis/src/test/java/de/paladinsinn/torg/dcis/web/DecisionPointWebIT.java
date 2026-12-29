@@ -208,19 +208,30 @@ class DecisionPointWebIT {
 
         data.move(id, SEED_FROM, Instant.now().minus(1, ChronoUnit.DAYS));
         String rating = page(LIST + "/" + id + "/rate", login("ORGA"));
+        assertThat(rating).contains("name=\"expectedLongText\" value=\"Changed history.\"",
+                "The rating publishes this story", "<p>Changed history.</p>");
+        assertThat(rating.indexOf("<p>Changed history.</p>")).isLessThan(rating.indexOf("name=\"historyEntry\""));
+        // The user read an older text: the page shows the new one and keeps the input.
+        String unread = mvc.perform(post(LIST + "/" + id + "/rate").with(login("ORGA")).with(csrf())
+                        .param("expectedLongText", "Invented *history*.").param("xp." + HOME, "4")
+                        .param("historyEntry", "SYN kept"))
+                .andExpect(status().isConflict()).andReturn().getResponse().getContentAsString();
+        assertThat(unread).contains("Read the new text below", "<p>Changed history.</p>", "value=\"SYN kept\"",
+                "name=\"xp." + HOME + "\"", "value=\"4\"", "href=\"#dcis-rating-story\"");
         assertThat(rating).contains("name=\"xp." + HOME + "\"").doesNotContain("name=\"xp." + OTHER + "\"");
         mvc.perform(post(LIST + "/" + id + "/rate").with(login("ORGA")).with(csrf())
-                        .param("xp." + HOME, "many"))
+                        .param("expectedLongText", "Changed history.").param("xp." + HOME, "many"))
                 .andExpect(status().isUnprocessableContent());
         mvc.perform(post(LIST + "/" + id + "/rate").with(login("ORGA")).with(csrf())
-                        .param("xp." + HOME, "200000"))
+                        .param("expectedLongText", "Changed history.").param("xp." + HOME, "200000"))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(content().string(containsString("XP of Delphi Council")));
         mvc.perform(post(LIST + "/" + id + "/rate").with(login("ORGA")).with(csrf())
-                        .param("xp." + HOME, "4").param("historyEntry", "SYN rated"))
+                        .param("expectedLongText", "Changed history.").param("xp." + HOME, "4").param("historyEntry", "SYN rated"))
                 .andExpect(status().isSeeOther());
         // A second submit of the same form showed no rating: it books nothing.
-        mvc.perform(post(LIST + "/" + id + "/rate").with(login("ORGA")).with(csrf()).param("xp." + HOME, "4"))
+        mvc.perform(post(LIST + "/" + id + "/rate").with(login("ORGA")).with(csrf()).param("xp." + HOME, "4")
+                        .param("expectedLongText", "Changed history."))
                 .andExpect(status().isConflict());
         assertThat(page(LIST + "/" + id + "/rate", login("ORGA")))
                 .contains("name=\"expectedXp." + HOME + "\" value=\"4\"").doesNotContain("name=\"version\"");
@@ -274,14 +285,15 @@ class DecisionPointWebIT {
     @Test
     void aRefusedRatingNamesItsErrorsAtTheXpOfTheFactions() throws Exception {
         UUID id = data.insert("Refused " + run, SEED_FROM, SEED_TO, false, HOME, OTHER);
+        String text = jdbc.queryForObject("select long_text from dcis_decision_point where id = ?", String.class, id);
 
         String notANumber = mvc.perform(post(LIST + "/" + id + "/rate").with(login("ORGA")).with(csrf())
-                        .param("xp." + HOME, "many").param("xp." + OTHER, "1"))
+                        .param("expectedLongText", text).param("xp." + HOME, "many").param("xp." + OTHER, "1"))
                 .andExpect(status().isUnprocessableContent()).andReturn().getResponse().getContentAsString();
         assertThat(RefusedForms.fields(notANumber)).containsExactly("f-xp-" + HOME);
 
         String outOfRange = mvc.perform(post(LIST + "/" + id + "/rate").with(login("ORGA")).with(csrf())
-                        .param("xp." + HOME, "1").param("xp." + OTHER, "200000"))
+                        .param("expectedLongText", text).param("xp." + HOME, "1").param("xp." + OTHER, "200000"))
                 .andExpect(status().isUnprocessableContent()).andReturn().getResponse().getContentAsString();
         assertThat(RefusedForms.fields(outOfRange)).containsExactly("f-xp-" + OTHER);
     }

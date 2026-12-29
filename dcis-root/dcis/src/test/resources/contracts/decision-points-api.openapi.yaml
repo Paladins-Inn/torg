@@ -176,8 +176,8 @@ paths:
         accounts of the factions; a new rating books the difference to the previous one. A balance never becomes
         negative: a booking that would make it negative answers 422 with violation.xp-negative on the field
         xp.<faction>. Each booking writes a public history entry of the faction. The long text of the decision point
-        must not be empty. The body names the rating that the caller read; another stored rating answers 409, so a
-        repeated request books nothing twice. Needs ORGA or ADMIN.
+        must not be empty. The rating publishes the long text. The body names the rating and the long text that the
+        caller read; another stored rating or text answers 409, so a repeated request books nothing twice. Needs ORGA or ADMIN.
       parameters:
         - $ref: '#/components/parameters/Id'
         - $ref: '#/components/parameters/AcceptLanguage'
@@ -371,7 +371,7 @@ components:
           schema: {$ref: '#/components/schemas/Problem'}
     ConcurrentChange:
       description: >-
-        The rating of the decision point is not the one that the request names as expected, or somebody else changed
+        The rating or the long text of the decision point is not the one that the request names as expected, or somebody else changed
         the decision point or an XP account at the same moment. Read the decision point again and repeat
         the change.
       content:
@@ -493,7 +493,7 @@ components:
     DecisionPointRating:
       type: object
       additionalProperties: false
-      required: [xp]
+      required: [xp, expectedLongText]
       properties:
         expectedXp:
           type: object
@@ -501,6 +501,12 @@ components:
             The XP per faction slug of the rating that the caller read, the awards of the decision point. Absent or
             empty for a decision point without a rating. Another stored rating answers 409.
           additionalProperties: {type: integer}
+        expectedLongText:
+          type: string
+          maxLength: 20000
+          description: >-
+            The long text that the caller read. The rating publishes it, so another stored text, or a missing value,
+            answers 409. The kind of the line breaks is no difference.
         xp:
           type: object
           description: The XP per faction slug, 0 to 100000, for every faction of the decision point.

@@ -189,7 +189,7 @@ public class DecisionPointApiController {
 
     /**
      * @param id             the id of the decision point.
-     * @param body           the XP per faction, the rating that the caller read, and the text of the history entry.
+     * @param body           the XP per faction, the rating and the long text that the caller read, and the text of the history entry.
      * @param authentication the caller; {@code ORGA} or {@code ADMIN}.
      * @param request        the request.
      * @return the rated decision point.
@@ -200,7 +200,7 @@ public class DecisionPointApiController {
             @RequestBody final DecisionPointRatingDto body,
             final Authentication authentication,
             final HttpServletRequest request) {
-        return detail(command.rate(id, body.xp(), body.expectedXp(), body.historyEntry(), callers.from(authentication)),
+        return detail(command.rate(id, body.xp(), body.expectedXp(), body.expectedLongText(), body.historyEntry(), callers.from(authentication)),
                 request);
     }
 

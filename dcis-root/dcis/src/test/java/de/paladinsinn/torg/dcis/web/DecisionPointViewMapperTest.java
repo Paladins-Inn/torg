@@ -352,7 +352,8 @@ class DecisionPointViewMapperTest {
                 org.assertj.core.groups.Tuple.tuple(BETA, "1200", "0"));
         assertThat(stored.expectedXp()).containsExactly(Map.entry(ALPHA, 2));
         assertThat(stored.again()).isTrue();
-        assertThat(stored.longTextMissing()).isFalse();
+        assertThat(stored.longText()).isEqualTo(rated.getLongText());
+        assertThat(stored.longTextHtml()).contains("<");
         assertThat(stored.action()).isEqualTo("/ctx/history/" + rated.getId() + "/rate");
 
         DecisionPoint unrated = point(false).toBuilder().longText(null).build();
@@ -360,11 +361,12 @@ class DecisionPointViewMapperTest {
                 List.of("error"));
         assertThat(typed.rows()).extracting("xp").containsExactly("7", null);
         assertThat(typed.again()).isFalse();
-        assertThat(typed.longTextMissing()).isTrue();
+        assertThat(typed.longText()).isNull();
+        assertThat(typed.longTextHtml()).isNull();
         assertThat(mapper.rating(frame, unrated, Map.of(), null, Map.of(ALPHA, 2), null, List.of()).rows()).extracting("xp")
                 .containsExactly("", "");
         assertThat(mapper.rating(frame, unrated.toBuilder().longText(" ").build(), Map.of(), null, Map.of(ALPHA, 2), null, List.of())
-                .longTextMissing()).isTrue();
+                .longText()).isNull();
     }
 
     @Test

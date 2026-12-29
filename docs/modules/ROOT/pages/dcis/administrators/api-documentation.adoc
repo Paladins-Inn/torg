@@ -323,7 +323,7 @@ decision points.
 | `DELETE /api/history/+{id}+` | `Orga`, `Admin` | Soft delete; `204`, also when there is nothing to delete
 | `POST /api/history/+{id}+/restore` | `Orga`, `Admin` | Restore a deleted decision point
 | `PUT /api/history/+{id}+/rating` | `Orga`, `Admin`
-| Rate or rate again from `xp` (XP per faction slug), with `expectedXp` and `historyEntry`
+| Rate or rate again from `xp` (XP per faction slug), with `expectedXp`, `expectedLongText`, and `historyEntry`
 | `GET /api/history/+{id}+/evaluation` | anonymous
 | Debriefs per success level, missions without result, reports per success level, and the totals
 | `GET /api/history/+{id}+/missions?page&size` | anonymous
@@ -339,6 +339,8 @@ decision points.
 * The last change wins. Two changes at the same moment answer `409` to the second one.
 * `expectedXp` is the XP per faction slug of the rating that the caller read, the `awards` of the detail. Leave it out
   for a decision point without a rating. Another stored rating answers `409`, so a repeated request books nothing twice.
+* `expectedLongText` is the `longText` that the caller read, because the rating publishes it. Another stored text, or a
+  missing value, answers `409` (`long-text-changed`). Different line breaks are no difference.
 * A rule violation answers `422` with violation codes, among them `violation.time-order`, `violation.not-in-future`,
   `violation.decision-point-not-due`, `violation.decision-point-rated`, `violation.range`, `violation.image-url`, and
   `violation.xp-negative` (a new rating would make a balance negative; field `xp.<faction>`).

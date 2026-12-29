@@ -26,6 +26,7 @@ import de.paladinsinn.torg.dcis.application.port.in.LegalEntryNotWrittenExceptio
 import de.paladinsinn.torg.dcis.application.port.in.MissionNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.NewsConsentDeclarationChangedException;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryEntryNotFoundException;
+import de.paladinsinn.torg.dcis.application.port.in.LongTextChangedException;
 import de.paladinsinn.torg.dcis.application.port.in.NewsConsentEvidenceNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
@@ -228,6 +229,16 @@ public class ApiExceptionHandler {
     public ResponseEntity<ProblemDetail> userProfileNotFound(final UserProfileNotFoundException exception) {
         log.debug("API user profile not found. reason={}", exception.getMessage());
         return respond(problem(HttpStatus.NOT_FOUND, "user-profile-not-found"));
+    }
+
+    /**
+     * @param exception a rating that would publish another long text than the caller read.
+     * @return 409 that asks to read the new text.
+     */
+    @ExceptionHandler(LongTextChangedException.class)
+    public ResponseEntity<ProblemDetail> longTextChanged(final LongTextChangedException exception) {
+        log.info("API long text changed before the rating. decisionPoint={}", exception.getId());
+        return respond(problem(HttpStatus.CONFLICT, "long-text-changed"));
     }
 
     /**

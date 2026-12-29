@@ -666,7 +666,7 @@ interface DecisionPointAssignmentPort {
 interface DecisionPointCommand {
 	{method}  {abstract} +create ( point : DecisionPoint , historyEntry : String , caller : OperativeCaller ) : DecisionPoint
 	{method}  {abstract} +delete ( id : UUID , caller : OperativeCaller ) : void
-	{method}  {abstract} +rate ( id : UUID , xp : Map , expectedXp : Map , historyEntry : String , caller : OperativeCaller ) : DecisionPoint
+	{method}  {abstract} +rate ( id : UUID , xp : Map , expectedXp : Map , expectedLongText : String , historyEntry : String , caller : OperativeCaller ) : DecisionPoint
 	{method}  {abstract} +restore ( id : UUID , caller : OperativeCaller ) : DecisionPoint
 	{method}  {abstract} +update ( id : UUID , changes : DecisionPoint , shown : DecisionPointShown , historyEntry : String , caller : OperativeCaller ) : DecisionPoint
 }
@@ -782,7 +782,7 @@ class DecisionPointService {
 	{method}  {static} -owner ( id : UUID ) : HistoryOwner
 	{method}  {static} -presentXp ( point : DecisionPoint ) : Map
 	{method} -publish ( change : DcisChange , changed : DecisionPoint , owner : HistoryOwner , action : HistoryAction , text : String , caller : OperativeCaller ) : void
-	{method} +rate ( id : UUID , xp : Map , expectedXp : Map , historyEntry : String , caller : OperativeCaller ) : DecisionPoint
+	{method} +rate ( id : UUID , xp : Map , expectedXp : Map , expectedLongText : String , historyEntry : String , caller : OperativeCaller ) : DecisionPoint
 	{method} +ratedOfFaction ( faction : String , request : PageRequest ) : Page
 	{method} -requireActive ( id : UUID ) : DecisionPoint
 	{method} -requireKnown ( faction : String ) : void
@@ -1263,6 +1263,11 @@ class Involvement {
 class LegalEntryNotWrittenException {
 	{field} -ownerId : UUID
 	{field} -ownerType : HistoryOwnerType
+}
+
+
+class LongTextChangedException {
+	{field} {static} -serialVersionUID : long
 }
 
 
@@ -2233,6 +2238,12 @@ class ReportVisibility {
 }
 
 
+class ShownText {
+	{method}  {static} +matches ( shown : String , stored : String ) : boolean
+	{method}  {static} ~normalized ( text : String ) : String
+}
+
+
 class StoredImage {
 	{field} -data : byte[]
 	{field} -own : boolean
@@ -2491,6 +2502,7 @@ InvalidMissionException --|>  InvalidDataException
 InvalidNoteToOperativesException --|>  InvalidDataException
 InvalidReportException --|>  InvalidDataException
 InvalidUserProfileException --|>  InvalidDataException
+LongTextChangedException --|>  ConcurrentChangeException
 MissionService *--  CatalogReferencePort : catalog
 MissionService *--  DcisEventPort : events
 MissionService *--  MissionPersistencePort : persistence

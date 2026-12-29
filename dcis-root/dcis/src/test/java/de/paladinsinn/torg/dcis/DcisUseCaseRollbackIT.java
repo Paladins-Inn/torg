@@ -133,7 +133,7 @@ class DcisUseCaseRollbackIT {
         doThrow(new IllegalStateException("The save of the test fails.")).when(points).save(any());
 
         assertThatThrownBy(() -> decisionPoints.rate(point.getId(),
-                Map.of(first.getSlug(), 40, second.getSlug(), 25), null, null, ORGA))
+                Map.of(first.getSlug(), 40, second.getSlug(), 25), null, "Invented text.", null, ORGA))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(accounts.find(first.getId())).isEmpty();

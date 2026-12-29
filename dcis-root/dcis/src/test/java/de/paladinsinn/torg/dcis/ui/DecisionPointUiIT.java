@@ -112,4 +112,41 @@ class DecisionPointUiIT extends DcisUiTestSupport {
         LayoutRules.assertNoHorizontalOverflow(list);
         assertThat(list.locator(".dcis-sidebar a[href$='/history']")).hasCount(1);
     }
+
+    /**
+     * On a phone, an organiser reads the long text that the rating publishes before the button. A text that changed
+     * meanwhile is shown and refuses the rating; the input stays, and the next click rates.
+     */
+    @Test
+    void onAPhoneTheRatingShowsTheTextThatItPublishes() {
+        UUID due = data.insert("SYN-UI due point", SEED_FROM, SEED_TO, false, HOME);
+        Page page = open(DcisPersonas.ORGA, PHONE, "/history/" + due + "/rate");
+        Locator story = page.locator("#dcis-rating-story");
+        Locator submit = page.locator("#dcis-main form button[type=submit]");
+
+        assertThat(story.locator("h2").first()).hasText("The rating publishes this story");
+        assertThat(story).containsText("The invented world of SYN-UI due point changes.");
+        assertThat(story.boundingBox().y).isLessThan(submit.boundingBox().y);
+        LayoutRules.assertInsideViewport(story);
+        LayoutRules.assertNoHorizontalOverflow(page);
+
+        jdbc.update("update dcis_decision_point set long_text = ? where id = ?",
+                "SYN new text.\n\n* first line\n* second line", due);
+        page.locator("#f-xp-" + HOME).fill("4");
+        page.locator("#f-history-entry").fill("SYN kept entry");
+        submit.click();
+
+        assertThat(page.locator("#dcis-main [role=alert]").first()).containsText("Read the new text below");
+        assertThat(story).containsText("second line");
+        assertThat(page.locator("#f-xp-" + HOME)).hasValue("4");
+        assertThat(page.locator("#f-history-entry")).hasValue("SYN kept entry");
+        assertThat(jdbc.queryForObject("select rated is null from dcis_decision_point where id = ?", Boolean.class,
+                due)).isTrue();
+
+        // The browser sends the line breaks of the text as CR LF.
+        submit.click();
+        page.waitForURL("**/history/" + due);
+        assertThat(jdbc.queryForObject("select rated is not null from dcis_decision_point where id = ?", Boolean.class,
+                due)).isTrue();
+    }
 }

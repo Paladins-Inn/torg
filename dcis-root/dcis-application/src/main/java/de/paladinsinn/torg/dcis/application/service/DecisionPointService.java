@@ -18,8 +18,10 @@ import de.paladinsinn.torg.dcis.application.port.in.DeletedEntries;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidDecisionPointException;
+import de.paladinsinn.torg.dcis.application.port.in.LongTextChangedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.in.ShownText;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
@@ -211,7 +213,7 @@ public class DecisionPointService implements DecisionPointQuery, DecisionPointCo
 
     @Override
     public DecisionPoint rate(final UUID id, final Map<String, Integer> xp, final Map<String, Integer> expectedXp,
-                              final String historyEntry, final OperativeCaller caller) {
+                              final String expectedLongText, final String historyEntry, final OperativeCaller caller) {
         log.debug("Rating decision point. decisionPoint={}, caller={}", id, caller.logId());
         authorizeManager(id, caller);
         DecisionPoint stored = requireActive(id);
@@ -219,6 +221,13 @@ public class DecisionPointService implements DecisionPointQuery, DecisionPointCo
         if (!presentXp(stored).equals(expectedXp == null ? Map.of() : expectedXp)) {
             log.info("Decision point not rated: rated by another user or twice. decisionPoint={}", id);
             throw new ConcurrentChangeException(HistoryOwnerType.DECISION_POINT, id);
+        }
+        // The rating publishes the long text, so it needs exactly the text that the caller read. An empty text is refused
+        // below: there is nothing to publish.
+        if (stored.getLongText() != null && !stored.getLongText().isBlank()
+                && !ShownText.matches(expectedLongText, stored.getLongText())) {
+            log.info("Decision point not rated: another user changed the long text. decisionPoint={}", id);
+            throw new LongTextChangedException(id);
         }
         Map<String, Integer> values = xp == null ? Map.of() : xp;
         List<Violation> violations = new ArrayList<>(policy.violationsOfRating(stored, values, clock));

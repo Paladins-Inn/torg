@@ -39,6 +39,7 @@ import de.paladinsinn.torg.dcis.domain.event.DcisChange;
 import de.paladinsinn.torg.dcis.domain.event.DecisionPointEvent;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
+import de.paladinsinn.torg.dcis.application.port.in.LongTextChangedException;
 
 import static de.paladinsinn.torg.dcis.application.service.DecisionPointFixtures.ALPHA_ID;
 import static de.paladinsinn.torg.dcis.application.service.DecisionPointFixtures.BETA_ID;
@@ -70,6 +71,9 @@ import static org.mockito.Mockito.when;
  * soft delete, and the XP booking of ratings and new ratings. The data is synthetic.
  */
 class DecisionPointServiceTest {
+    /** The long text of the decision points of the fixtures. */
+    private static final String TEXT = "Synthetic world history.";
+
     private static final OperativeCaller HANDLER = new OperativeCaller("test-handler", Set.of("HANDLER"),
             UUID.fromString("00000000-0000-4000-8000-000000000a08"));
     private static final PageRequest PAGE = new PageRequest(0, 10);
@@ -351,7 +355,7 @@ class DecisionPointServiceTest {
         DecisionPoint due = due();
         accounts.put(BETA_ID, BETA, 10);
 
-        DecisionPoint result = service.rate(due.getId(), xp(3, 5), null, null, ORGA);
+        DecisionPoint result = service.rate(due.getId(), xp(3, 5), null, TEXT, null, ORGA);
 
         assertThat(result.isRated()).isTrue();
         assertThat(result.getRated()).isEqualTo(NOW);
@@ -374,22 +378,54 @@ class DecisionPointServiceTest {
     @Test
     void aDoubleSubmitOfARatingBooksOnce() {
         DecisionPoint due = due();
-        service.rate(due.getId(), xp(3, 5), Map.of(), null, ORGA);
+        service.rate(due.getId(), xp(3, 5), Map.of(), TEXT, null, ORGA);
 
-        assertThatThrownBy(() -> service.rate(due.getId(), xp(3, 5), Map.of(), null, ORGA))
+        assertThatThrownBy(() -> service.rate(due.getId(), xp(3, 5), Map.of(), TEXT, null, ORGA))
                 .isInstanceOf(ConcurrentChangeException.class);
         assertThat(accounts.stored.get(ALPHA_ID).getBalance()).isEqualTo(3);
         assertThat(accounts.entries).hasSize(2);
     }
 
+    /** The rating publishes the long text, so it needs exactly the text that the organiser read (ADR-062). */
+    @Test
+    void aRatingOfAnUnreadLongTextIsRefused() {
+        DecisionPoint due = points.put(due().toBuilder().longText("## SYN\n\nNew *story*.").build());
+
+        for (String read : new String[] {null, "", TEXT, "## SYN\n\nNew story."}) {
+            assertThatThrownBy(() -> service.rate(due.getId(), xp(3, 5), null, read, null, ORGA))
+                    .isInstanceOfSatisfying(LongTextChangedException.class, error -> {
+                        assertThat(error.getType()).isEqualTo(HistoryOwnerType.DECISION_POINT);
+                        assertThat(error.getId()).isEqualTo(due.getId());
+                    });
+        }
+        assertThat(accounts.entries).isEmpty();
+        assertThat(points.stored.get(due.getId()).isRated()).isFalse();
+
+        // A browser sends each line break as CR LF.
+        assertThat(service.rate(due.getId(), xp(3, 5), null, "## SYN\r\n\r\nNew *story*.", null, ORGA).isRated())
+                .isTrue();
+    }
+
+    /** Without a long text there is nothing to publish: the rule of the rating refuses it. */
+    @Test
+    void aRatingWithoutALongTextIsInvalid() {
+        for (String empty : new String[] {null, " "}) {
+            DecisionPoint due = points.put(due().toBuilder().longText(empty).build());
+
+            assertThatThrownBy(() -> service.rate(due.getId(), xp(3, 5), null, null, null, ORGA))
+                    .isInstanceOfSatisfying(InvalidDecisionPointException.class, error -> assertThat(
+                            error.violationCodes()).containsExactly(Violation.of("longText", Violation.REQUIRED)));
+        }
+    }
+
     @Test
     void aNewRatingBooksTheDifference() {
         DecisionPoint due = due();
-        service.rate(due.getId(), xp(3, 5), null, null, ORGA);
+        service.rate(due.getId(), xp(3, 5), null, TEXT, null, ORGA);
         // a judge changed the balance of alpha meanwhile
         accounts.stored.put(ALPHA_ID, accounts.stored.get(ALPHA_ID).toBuilder().balance(20).build());
 
-        DecisionPoint result = service.rate(due.getId(), xp(1, 5), xp(3, 5), " SYN correction ", ADMIN);
+        DecisionPoint result = service.rate(due.getId(), xp(1, 5), xp(3, 5), TEXT, " SYN correction ", ADMIN);
 
         assertThat(result.getAwards()).containsExactly(new FactionAward(ALPHA, 1, 18), new FactionAward(BETA, 5, 5));
         assertThat(accounts.entries).extracting(HistoryEntry::getData).endsWith(
@@ -398,19 +434,19 @@ class DecisionPointServiceTest {
         assertThat(points.entries).extracting(HistoryEntry::getData)
                 .containsExactly("Rated world history", "SYN correction");
         // without a text of the user, a new rating writes its default
-        service.rate(due.getId(), xp(1, 6), xp(1, 5), null, ORGA);
+        service.rate(due.getId(), xp(1, 6), xp(1, 5), TEXT, null, ORGA);
         assertThat(points.entries.getLast().getData()).isEqualTo("Changed the rating of world history");
     }
 
     @Test
     void aNewRatingThatWouldMakeABalanceNegativeIsRefused() {
         DecisionPoint due = due();
-        service.rate(due.getId(), xp(10, 5), null, null, ORGA);
+        service.rate(due.getId(), xp(10, 5), null, TEXT, null, ORGA);
         // a judge lowered the balance of alpha meanwhile: removing 8 XP would leave -6 (decision F45)
         accounts.stored.put(ALPHA_ID, accounts.stored.get(ALPHA_ID).toBuilder().balance(2).build());
         int bookings = accounts.entries.size();
 
-        assertThatThrownBy(() -> service.rate(due.getId(), xp(2, 0), xp(10, 5), null, ORGA))
+        assertThatThrownBy(() -> service.rate(due.getId(), xp(2, 0), xp(10, 5), TEXT, null, ORGA))
                 .isInstanceOfSatisfying(InvalidDecisionPointException.class, error -> assertThat(
                         error.violationCodes()).containsExactly(Violation.of("xp." + ALPHA, Violation.XP_NEGATIVE, ALPHA)));
         assertThat(accounts.entries).hasSize(bookings);
@@ -420,7 +456,7 @@ class DecisionPointServiceTest {
                 .containsExactly(new FactionAward(ALPHA, 10, 10), new FactionAward(BETA, 5, 5));
 
         // down to exactly 0 is allowed
-        assertThat(service.rate(due.getId(), xp(8, 0), xp(10, 5), null, ORGA).getAwards())
+        assertThat(service.rate(due.getId(), xp(8, 0), xp(10, 5), TEXT, null, ORGA).getAwards())
                 .containsExactly(new FactionAward(ALPHA, 8, 0), new FactionAward(BETA, 0, 0));
     }
 
@@ -429,7 +465,7 @@ class DecisionPointServiceTest {
         DecisionPoint rated = points.put(stored(NOW.plusDays(5)).withRating(
                 List.of(new FactionAward(ALPHA, 2, 2), new FactionAward(BETA, 2, 2)), CLOCK));
 
-        assertThat(service.rate(rated.getId(), xp(4, 2), xp(2, 2), null, ORGA).getAwards())
+        assertThat(service.rate(rated.getId(), xp(4, 2), xp(2, 2), TEXT, null, ORGA).getAwards())
                 .containsExactly(new FactionAward(ALPHA, 4, 2), new FactionAward(BETA, 2, 0));
     }
 
@@ -437,7 +473,7 @@ class DecisionPointServiceTest {
     void aPointIsNotRatedBeforeItsTargetTime() {
         DecisionPoint open = points.put(stored(NOW.plusSeconds(1)));
 
-        assertThatThrownBy(() -> service.rate(open.getId(), xp(1, 1), null, null, ORGA))
+        assertThatThrownBy(() -> service.rate(open.getId(), xp(1, 1), null, TEXT, null, ORGA))
                 .isInstanceOfSatisfying(InvalidDecisionPointException.class, error -> assertThat(
                         error.violationCodes()).containsExactly(Violation.of("target", Violation.DECISION_POINT_NOT_DUE)));
         assertThat(accounts.stored).isEmpty();
@@ -450,11 +486,11 @@ class DecisionPointServiceTest {
         Map<String, Integer> foreign = new HashMap<>(xp(1, 1));
         foreign.put(UNKNOWN, 1);
 
-        assertThatThrownBy(() -> service.rate(due.getId(), null, null, null, ORGA))
+        assertThatThrownBy(() -> service.rate(due.getId(), null, null, TEXT, null, ORGA))
                 .isInstanceOfSatisfying(InvalidDecisionPointException.class, error -> assertThat(
                         error.violationCodes()).containsExactly(
                         Violation.of("xp." + ALPHA, Violation.REQUIRED), Violation.of("xp." + BETA, Violation.REQUIRED)));
-        assertThatThrownBy(() -> service.rate(due.getId(), foreign, null, tooLongEntry(), ORGA))
+        assertThatThrownBy(() -> service.rate(due.getId(), foreign, null, TEXT, tooLongEntry(), ORGA))
                 .isInstanceOfSatisfying(InvalidDecisionPointException.class, error -> assertThat(
                         error.violationCodes()).containsExactly(
                         Violation.of("xp", Violation.FACTION_NOT_IN_DECISION_POINT, UNKNOWN),
@@ -469,12 +505,12 @@ class DecisionPointServiceTest {
         when(factions.findBySlug(BETA)).thenReturn(Optional.of(faction(BETA_ID, BETA).delete(CLOCK)));
         DecisionPoint other = points.put(stored(NOW).toBuilder().faction("syn-gone").build());
 
-        assertThatThrownBy(() -> service.rate(due.getId(), xp(1, 1), null, null, ORGA))
+        assertThatThrownBy(() -> service.rate(due.getId(), xp(1, 1), null, TEXT, null, ORGA))
                 .isInstanceOfSatisfying(InvalidDecisionPointException.class, error -> assertThat(
                         error.violationCodes()).containsExactly(Violation.of("factions", Violation.UNKNOWN_FACTION, BETA)));
         Map<String, Integer> all = new HashMap<>(xp(1, 1));
         all.put("syn-gone", 1);
-        assertThatThrownBy(() -> service.rate(other.getId(), all, null, null, ORGA))
+        assertThatThrownBy(() -> service.rate(other.getId(), all, null, TEXT, null, ORGA))
                 .isInstanceOf(InvalidDecisionPointException.class);
         assertThat(accounts.entries).isEmpty();
     }
@@ -484,9 +520,9 @@ class DecisionPointServiceTest {
         DecisionPoint due = due();
         DecisionPoint deleted = points.put(stored(NOW).delete(CLOCK));
 
-        assertThatThrownBy(() -> service.rate(due.getId(), xp(1, 1), xp(1, 1), null, ORGA))
+        assertThatThrownBy(() -> service.rate(due.getId(), xp(1, 1), xp(1, 1), TEXT, null, ORGA))
                 .isInstanceOf(ConcurrentChangeException.class);
-        assertThatThrownBy(() -> service.rate(deleted.getId(), xp(1, 1), null, null, ORGA))
+        assertThatThrownBy(() -> service.rate(deleted.getId(), xp(1, 1), null, TEXT, null, ORGA))
                 .isInstanceOf(DecisionPointNotFoundException.class);
         assertThat(accounts.entries).isEmpty();
     }
@@ -496,7 +532,7 @@ class DecisionPointServiceTest {
         DecisionPoint due = due();
 
         for (OperativeCaller caller : List.of(JUDGE, COMMANDER, HANDLER, ANONYMOUS)) {
-            assertThatThrownBy(() -> service.rate(due.getId(), xp(1, 1), null, null, caller))
+            assertThatThrownBy(() -> service.rate(due.getId(), xp(1, 1), null, TEXT, null, caller))
                     .as(caller.name()).isInstanceOf(OperativeAccessDeniedException.class);
         }
         assertThat(accounts.entries).isEmpty();
@@ -584,7 +620,7 @@ class DecisionPointServiceTest {
         DecisionPoint due = due();
         accounts.put(BETA_ID, BETA, 10);
 
-        DecisionPoint result = service.rate(due.getId(), xp(3, 5), null, " SYN text ", ORGA);
+        DecisionPoint result = service.rate(due.getId(), xp(3, 5), null, TEXT, " SYN text ", ORGA);
 
         DecisionPointEvent event = EventAsserts.assertEvent(events.single(DecisionPointEvent.class),
                 DcisChange.RATED, ORGA_ID, " SYN text ",
@@ -606,9 +642,9 @@ class DecisionPointServiceTest {
     @Test
     void aNewRatingPublishesARatedEventWithTheChangedRatingKey() {
         DecisionPoint due = due();
-        service.rate(due.getId(), xp(3, 5), null, null, ORGA);
+        service.rate(due.getId(), xp(3, 5), null, TEXT, null, ORGA);
 
-        service.rate(due.getId(), xp(1, 5), xp(3, 5), null, ADMIN);
+        service.rate(due.getId(), xp(1, 5), xp(3, 5), TEXT, null, ADMIN);
 
         assertThat(events.history(DecisionPointEvent.class)).hasSize(2);
         DecisionPointEvent second = events.history(DecisionPointEvent.class).getLast();
@@ -623,7 +659,7 @@ class DecisionPointServiceTest {
     void aRefusedRatingPublishesNoEvent() {
         DecisionPoint open = points.put(stored(NOW.plusDays(5)));
 
-        assertThatThrownBy(() -> service.rate(open.getId(), xp(1, 1), null, null, HANDLER))
+        assertThatThrownBy(() -> service.rate(open.getId(), xp(1, 1), null, TEXT, null, HANDLER))
                 .isInstanceOf(OperativeAccessDeniedException.class);
 
         assertThat(events.all).isEmpty();

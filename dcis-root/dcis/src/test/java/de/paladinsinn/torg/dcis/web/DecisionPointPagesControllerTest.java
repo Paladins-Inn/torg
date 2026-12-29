@@ -20,6 +20,7 @@ import de.paladinsinn.torg.dcis.application.port.in.OutcomeFilter;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPoint;
 import de.paladinsinn.torg.dcis.application.port.in.DecisionPointEvaluation;
 import de.paladinsinn.torg.dcis.application.port.in.DecisionPointShown;
+import de.paladinsinn.torg.dcis.application.port.in.LongTextChangedException;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPointState;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
@@ -27,6 +28,7 @@ import de.paladinsinn.torg.dcis.support.DecisionPointImages;
 import de.paladinsinn.torg.dcis.support.Factions;
 import de.paladinsinn.torg.dcis.support.TestLocalizer;
 import de.paladinsinn.torg.dcis.web.model.DecisionPointFormInput;
+import de.paladinsinn.torg.dcis.web.model.FormErrors;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -66,6 +68,7 @@ import static org.mockito.Mockito.when;
  * with image, window, and violations of the use case.
  */
 class DecisionPointPagesControllerTest {
+    private static final String TEXT = "SYN long text";
     private static final UUID ID = UUID.fromString("00000000-0000-4000-8000-00000000d0b1");
     private static final UUID IMAGE = UUID.fromString("00000000-0000-4000-8000-00000000d0b2");
     private static final OperativeCaller ORGA = new OperativeCaller("test-orga", Set.of("ORGA"),
@@ -87,7 +90,7 @@ class DecisionPointPagesControllerTest {
     private final MockHttpServletResponse response = new MockHttpServletResponse();
     private final ConcurrentModel model = new ConcurrentModel();
     private final MessageLocalizer t = TestLocalizer.create();
-    private final DecisionPoint point = DecisionPoint.builder().id(ID).version(1).name("SYN point")
+    private final DecisionPoint point = DecisionPoint.builder().id(ID).version(1).name("SYN point").longText(TEXT)
             .factions(Set.of("alpha", "beta")).build();
     private DecisionPointPagesController controller;
 
@@ -193,11 +196,11 @@ class DecisionPointPagesControllerTest {
         parameters.put("expectedXp.alpha", "3");
         parameters.put("expectedXp.beta", "x");
 
-        String view = controller.rate(ID, null, parameters, auth, request, response, model);
+        String view = controller.rate(ID, null, TEXT, parameters, auth, request, response, model);
 
         assertThat(view).isEqualTo("dcis/pages/decisionPointRating");
         assertThat(response.getStatus()).isEqualTo(422);
-        verify(command, never()).rate(any(), anyMap(), any(), any(), any());
+        verify(command, never()).rate(any(), anyMap(), any(), any(), any(), any());
         // The refused form keeps the rating that it showed at first; a malformed value matches no rating.
         verify(mapper).rating(any(), any(), any(), any(), eq(Map.of("alpha", 3, "beta", -1)), any(), any());
     }
@@ -208,13 +211,43 @@ class DecisionPointPagesControllerTest {
         doThrow(new InvalidDecisionPointException(List.of(Violation.of("xp.alpha", Violation.RANGE, 0, "beta"),
                 Violation.of("xp.beta", Violation.RANGE, 0, "other"),
                 Violation.of("historyEntry", Violation.LENGTH, 1, 5))))
-                .when(command).rate(any(), anyMap(), any(), any(), any());
+                .when(command).rate(any(), anyMap(), any(), any(), any(), any());
 
-        String view = controller.rate(ID, "entry", Map.of("xp.alpha", "5", "xp.beta", "7"), auth, request,
+        String view = controller.rate(ID, "entry", TEXT, Map.of("xp.alpha", "5", "xp.beta", "7"), auth, request,
                 response, model);
 
         assertThat(view).isEqualTo("dcis/pages/decisionPointRating");
         assertThat(response.getStatus()).isEqualTo(422);
+    }
+
+    /** The refused page shows the present text and keeps the input (ADR-062). */
+    @Test
+    void aRatingOfAnUnreadTextShowsThePresentTextAndKeepsTheInput() {
+        DecisionPoint present = point.toBuilder().longText("SYN new text").build();
+        when(query.findById(ID, false, ORGA)).thenReturn(Optional.of(point), Optional.of(present));
+        doThrow(new LongTextChangedException(ID)).when(command).rate(any(), anyMap(), any(), any(), any(), any());
+        Map<String, String> parameters = Map.of("xp.alpha", "5", "xp.beta", "7");
+
+        String view = controller.rate(ID, "entry", TEXT, parameters, auth, request, response, model);
+
+        assertThat(view).isEqualTo("dcis/pages/decisionPointRating");
+        assertThat(response.getStatus()).isEqualTo(409);
+        verify(mapper).rating(any(), eq(present), any(), eq(Map.of("alpha", "5", "beta", "7")), eq(Map.of()),
+                eq("entry"), any());
+        assertThat(((FormErrors) model.getAttribute(FormErrors.ATTRIBUTE)).links()).containsValue("dcis-rating-story");
+    }
+
+    /** The page after an invalid input shows the present text too, so it says if the user did not read it. */
+    @Test
+    void anInvalidRatingAlsoNamesAChangedText() {
+        when(query.findById(ID, false, ORGA)).thenReturn(Optional.of(point));
+
+        controller.rate(ID, null, "SYN old text", Map.of("xp.alpha", "many"), auth, request, response, model);
+
+        assertThat(response.getStatus()).isEqualTo(422);
+        assertThat(((FormErrors) model.getAttribute(FormErrors.ATTRIBUTE)).links()).hasSize(2)
+                .containsValue("dcis-rating-story");
+        verify(command, never()).rate(any(), anyMap(), any(), any(), any(), any());
     }
 
     // ---- form ----

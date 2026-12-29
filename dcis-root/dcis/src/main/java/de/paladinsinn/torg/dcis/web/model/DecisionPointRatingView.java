@@ -9,8 +9,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The form to rate a decision point (ADR-062): XP per faction and the text of the history entry. The long text, the
- * world history, must not be empty; it is changed in the edit form.
+ * The form to rate a decision point (ADR-062): XP per faction and the text of the history entry. The rating
+ * publishes the long text, the world history, so the page shows it. It must not be empty; the edit form changes it.
  *
  * @param frame        the layout data.
  * @param action       the target of the form.
@@ -20,12 +20,15 @@ import java.util.Map;
  * @param expectedXp   the XP per faction of the rating that the form was opened with, sent back hidden; empty without a
  *                     rating.
  * @param again        whether the decision point is rated already.
- * @param longTextMissing whether the long text is empty, so the rating will be refused.
+ * @param longText     the stored long text, which the form sends back; {@code null} if it is empty, so the rating will
+ *                     be refused.
+ * @param longTextHtml the sanitised HTML of the long text, which the rating publishes; {@code null} if it is empty.
  * @param rows         the factions with their XP.
  * @param historyEntry the text of the history entry.
  * @param errors       the localised errors.
  */
 public record DecisionPointRatingView(Frame frame, String action, String cancelUrl, String editUrl, String name,
-                                      Map<String, Integer> expectedXp, boolean again, boolean longTextMissing, List<RatingRow> rows,
+                                      Map<String, Integer> expectedXp, boolean again, String longText,
+                                      String longTextHtml, List<RatingRow> rows,
                                       String historyEntry, List<String> errors) {
 }

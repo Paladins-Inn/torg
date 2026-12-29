@@ -141,6 +141,7 @@ class ApiExceptionHandler {
 	{method} +invalidMission ( exception : InvalidMissionException ) : ResponseEntity
 	{method} +invalidUserProfile ( exception : InvalidUserProfileException ) : ResponseEntity
 	{method} +legalEntryNotWritten ( exception : LegalEntryNotWrittenException ) : ResponseEntity
+	{method} +longTextChanged ( exception : LongTextChangedException ) : ResponseEntity
 	{method} +missionNotFound ( exception : MissionNotFoundException ) : ResponseEntity
 	{method} +notFound ( exception : RuntimeException ) : ResponseEntity
 	{method} -problem ( status : HttpStatus , kind : String ) : ProblemDetail
@@ -2746,6 +2747,7 @@ class DecisionPointPagesController {
 	{field} {static} -FIELD_IDS : Map
 	{field} {static} -FIELD_IDS_OF_THE_RATING : Map
 	{field} {static} -LIST : String
+	{field} {static} -LONG_TEXT : String
 	{field} {static} -NEW : String
 	{field} {static} -RATE : String
 	{field} {static} -SECRET_TABS : Set
@@ -2776,8 +2778,9 @@ class DecisionPointPagesController {
 	{method} -message ( violation : Violation , label : UnaryOperator ) : String
 	{method} +newForm ( authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method}  {static} -parse ( value : String , parser : Function ) : Object
-	{method} +rate ( id : UUID , historyEntry : String , parameters : Map , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +rate ( id : UUID , historyEntry : String , expectedLongText : String , parameters : Map , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +ratingForm ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} -refusedRating ( status : HttpStatus , textChanged : boolean , point : DecisionPoint , values : Map , expected : Map , historyEntry : String , fieldErrors : FormErrors , errors : List , frame : Frame , response : HttpServletResponse , model : Model ) : String
 	{method} -renderDetail ( request : HttpServletRequest , model : Model , caller : OperativeCaller , point : DecisionPoint , tab : String , page : int , filter : OutcomeFilter , errors : List ) : String
 	{method} -require ( id : UUID , caller : OperativeCaller ) : DecisionPoint
 	{method} -requireActive ( id : UUID , caller : OperativeCaller ) : DecisionPoint
@@ -2812,10 +2815,12 @@ class DecisionPointRatedV1 {
 
 
 class DecisionPointRatingDto {
+	{field} -expectedLongText : String
 	{field} -expectedXp : Map
 	{field} -historyEntry : String
 	{field} -xp : Map
 	{method} +equals ( o : Object ) : boolean
+	{method} +expectedLongText () : String
 	{method} +expectedXp () : Map
 	{method} +hashCode () : int
 	{method} +historyEntry () : String
@@ -2832,7 +2837,8 @@ class DecisionPointRatingView {
 	{field} -errors : List
 	{field} -expectedXp : Map
 	{field} -historyEntry : String
-	{field} -longTextMissing : boolean
+	{field} -longText : String
+	{field} -longTextHtml : String
 	{field} -name : String
 	{method} +action () : String
 	{method} +again () : boolean
@@ -2844,7 +2850,8 @@ class DecisionPointRatingView {
 	{method} +frame () : Frame
 	{method} +hashCode () : int
 	{method} +historyEntry () : String
-	{method} +longTextMissing () : boolean
+	{method} +longText () : String
+	{method} +longTextHtml () : String
 	{method} +name () : String
 	{method} +rows () : List
 	{method} +toString () : String
@@ -2982,6 +2989,7 @@ class DecisionPointViewMapper {
 	{method}  {static} -image ( frame : Frame , point : DecisionPoint ) : FramedImage
 	{method} -links ( htmlId : String , empty : String , rows : List , page : Page , url : String ) : LinkListView
 	{method} +list ( frame : Frame , text : String , faction : String , state : DecisionPointState , deleted : boolean , page : Page , stateOf : Function , caller : OperativeCaller ) : DecisionPointListView
+	{method} -longTextHtml ( point : DecisionPoint ) : String
 	{method} +missions ( frame : Frame , id : UUID , page : Page ) : LinkListView
 	{method} +notes ( frame : Frame , id : UUID , page : Page ) : LinkListView
 	{method} -number ( value : long ) : String

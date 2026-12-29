@@ -141,6 +141,10 @@ public before its rating.
   * The rating, the bookings, and their history entries share one transaction: all are stored, or none.
   * The form and the REST API send the XP of the present rating that the caller saw. Another stored rating answers
     `409`. So a second submit books nothing, and no organiser replaces a rating unseen.
+  * A rating publishes the long text. The rating page therefore shows the text before the button and sends it back, and
+    the REST API takes it as `expectedLongText`. The use case compares it with the stored text in its transaction;
+    different line breaks are no difference. Another text, or none, answers `409` with the request to read the new
+    text. The page then shows the present text and keeps the input.
   * Deleting or restoring a rated point books nothing; the XP stay with the factions.
 . **Each faction has an XP account.** The account holds the XP balance of the faction, a whole number that starts at
   `0`.
@@ -204,7 +208,8 @@ The following table lists the changes of this ADR ({adr-001}).
 |===
 | Date | Change
 | 2026-12-29
-| No JPA version reaches a user. The last save wins; a rating and a change of an XP balance name the state that the caller saw.
+| No JPA version reaches a user. The last save wins; a rating and a change of an XP balance name the state that the caller saw. The rating page shows the long text that
+  the rating publishes, and another stored text refuses the rating.
 | 2026-12-29
 | Missions, briefings, debriefs, reports, notes to operatives, and decision points have a CED of their own. A migration dates
   the existing objects, and an admin sends all objects again.

@@ -1174,6 +1174,13 @@ include::attachment$bdd/dcis/decision-point-rate.feature[lines=144..149,indent=0
 include::attachment$bdd/dcis/decision-point-rate.feature[lines=151..156,indent=0]
 ----
 
+==== Rating a decision point whose long text changed meanwhile
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-rate.feature[lines=159..164,indent=0]
+----
+
 === Managing the XP balance of a faction
 
 [quote]

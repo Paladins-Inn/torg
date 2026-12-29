@@ -52,8 +52,8 @@ public record ArbitrationShown(String claim, Set<UUID> parties, String judgment)
         return text(judgment).equals(text(arbitration.getJudgment()));
     }
 
-    /** A form sends each line break as CR LF. */
+    /** Name and claim are stored without surrounding blanks. */
     private static String text(final String value) {
-        return value == null ? "" : value.replace("\r\n", "\n").strip();
+        return ShownText.normalized(value).strip();
     }
 }

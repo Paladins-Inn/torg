@@ -1,7 +1,8 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 <%-- The rating of a decision point (ADR-062), for ORGA and ADMIN: XP per faction, 0 to 100000, and the text of the
-     history entry. The long text, the world history, must not be empty; the edit form changes it. A balance never
+     history entry. The rating publishes the long text, the world history: the page shows it, and it must not be
+     empty; the edit form changes it. A balance never
      becomes negative (decision F45). --%>
 @param de.paladinsinn.torg.dcis.web.model.DecisionPointRatingView view
 @param de.paladinsinn.torg.dcis.web.model.FormErrors fieldErrors = de.paladinsinn.torg.dcis.web.model.FormErrors.none()
@@ -13,8 +14,8 @@
         <h1 class="h4 mb-0"><i class="bi bi-trophy me-2" aria-hidden="true"></i>${t.text("decision-point.rate.title", view.name())}</h1>
     </div>
     @template.dcis.fragments.errors(errors = view.errors(), t = t, fields = fieldErrors.links())
-    @if(view.longTextMissing())
-        <div class="alert alert-warning" role="status">
+    @if(view.longText() == null)
+        <div class="alert alert-warning" role="status" id="dcis-rating-story" tabindex="-1">
             ${t.text("decision-point.rate.long-text-missing")}
             <a href="${view.editUrl()}">${t.text("action.edit")}</a>
         </div>
@@ -47,6 +48,16 @@
                 </tbody>
             </table>
         </div>
+        @if(view.longText() != null)
+            <%-- The rating publishes this text. The form sends it back, so nobody publishes a text unread. --%>
+            <input type="hidden" name="expectedLongText" value="${view.longText()}">
+            <section class="mb-3" id="dcis-rating-story" tabindex="-1" aria-labelledby="dcis-rating-story-heading">
+                <h2 class="h6" id="dcis-rating-story-heading">${t.text("decision-point.rate.publishes")}</h2>
+                <p class="form-text">${t.text("decision-point.rate.publishes.hint")}</p>
+                <div class="card"><div class="card-body dcis-text dcis-article">$unsafe{view.longTextHtml()}</div></div>
+                @template.dcis.fragments.fieldError(errors = fieldErrors, id = "dcis-rating-story")
+            </section>
+        @endif
         <div class="mb-3">
             <label class="form-label" for="f-history-entry">${t.text("form.history-entry")}</label>
             <input class="form-control${fieldErrors.css("f-history-entry")}" id="f-history-entry" name="historyEntry" type="text" maxlength="5000" value="${view.historyEntry()}"

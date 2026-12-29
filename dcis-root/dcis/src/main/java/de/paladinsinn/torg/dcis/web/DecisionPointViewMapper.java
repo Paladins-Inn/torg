@@ -206,8 +206,7 @@ public class DecisionPointViewMapper {
                         number(award.xp()), number(award.balanceAfter())))
                 .toList();
         boolean manage = DecisionPointVisibility.canManage(caller);
-        String longText = point.getLongText() == null || point.getLongText().isBlank() ? null
-                : renderer.render(point.getLongText());
+        String longText = longTextHtml(point);
         return new DecisionPointDetailView(frame, point.getId().toString(), frame.decisionPointUrl(point.getId()),
                 point.getName(), point.getShortDescription(), longText,
                 image(frame, point), t.date(point.getEarliestStart()),
@@ -493,12 +492,19 @@ public class DecisionPointViewMapper {
                         number(balances.containsKey(slug) ? balances.get(slug).getBalance() : 0)))
                 .toList();
         String base = frame.decisionPointUrl(point.getId());
+        String html = longTextHtml(point);
         return new DecisionPointRatingView(frame, base + "/rate", base, base + "/edit", point.getName(),
                 expectedXp, point.isRated(),
-                point.getLongText() == null || point.getLongText().isBlank(), rows, text, errors);
+                html == null ? null : point.getLongText(), html, rows, text, errors);
     }
 
     // ---- shared ----
+
+    /** The sanitised HTML of the long text; {@code null} if it is empty. */
+    private String longTextHtml(final DecisionPoint point) {
+        return point.getLongText() == null || point.getLongText().isBlank() ? null
+                : renderer.render(point.getLongText());
+    }
 
     /**
      * @param state a state.
