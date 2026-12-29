@@ -56,6 +56,10 @@ databaseChangeLog:
       file: 2026-12-29-301-expand.yaml
       relativeToChangelogFile: true
   - include:
+      # Before 302, which copies the present state into the widened columns.
+      file: 2026-12-29-303-expand.yaml
+      relativeToChangelogFile: true
+  - include:
       file: 2026-12-29-302-migrate.yaml
       relativeToChangelogFile: true
   - include:
