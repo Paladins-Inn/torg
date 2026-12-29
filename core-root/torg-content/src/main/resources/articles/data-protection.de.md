@@ -93,7 +93,14 @@ Derzeit führen wir keine dauerhaft gespeicherten Protokolle.
 
 ### Cookies und Speicher im Browser
 
-Die Plattform verwendet nur Cookies und Browserspeicher, die für den Dienst technisch erforderlich sind:
+Beim ersten Besuch fragt dich jeder Dienst, welche optionalen Cookies er setzen darf.
+Vor deiner Entscheidung setzt er keines davon.
+Deine Auswahl kannst du jederzeit in den [Cookie-Einstellungen](/torg/cookies?returnTo=/articles/data-protection) ändern
+oder widerrufen; der Link steht auch am Ende jeder Seite.
+Mit einem Nutzerprofil findest du sie dort im Tab **Cookie-Einstellungen**.
+
+**Notwendige Cookies und Browserspeicher** braucht der Dienst, um zu funktionieren.
+Du kannst sie nicht abschalten:
 
 * **Daten:** Sitzungs-Cookie mit einer zufälligen Sitzungskennung\
   **Zweck:** Damit der Server deine Anmeldung und deine Auswahl (zum Beispiel die Fraktion im DCIS oder die Zahl der
@@ -106,19 +113,17 @@ Die Plattform verwendet nur Cookies und Browserspeicher, die für den Dienst tec
   Solange die Seite zum Bearbeiten eines Artikels in Core Earth News ungespeicherten Text enthält, sendet sie alle zehn
   Minuten eine Anfrage, damit die Sitzung nicht endet.
 
+* **Daten:** Cookie `TORG_CONSENT` mit deiner Entscheidung über die optionalen Cookies, ohne Kennung deiner Person oder
+  deines Browsers\
+  **Zweck:** Damit der Dienst deine Entscheidung beachtet und nicht auf jeder Seite neu fragt.
+  Jeder Dienst setzt sein eigenes Cookie.
+  Wir speichern deine Entscheidung nur in deinem Browser, nicht auf unseren Servern.\
+  **Speicherdauer:** Ein Jahr.
+
 * **Daten:** Cookie `TORG_LANG` mit der Sprache, die du ausgewählt hast\
   **Zweck:** Anzeige der Plattform in deiner Sprache.
-  Das Cookie entsteht nur, wenn du selbst eine Sprache auswählst.\
-  **Speicherdauer:** Ein Jahr, oder bis du die Auswahl zurücksetzt.
-
-* **Daten:** Cookie `TORG_TZ` des DCIS, des Torg Codex und von Core Earth News, künftig auch von Torgen, mit der
-  Zeitzone deines Browsers, zum Beispiel `Europe/Berlin`\
-  **Zweck:** Anzeige von Datum und Uhrzeit in deiner Zeitzone und Vorbelegung der Zeitzone, wenn der Dienst ein neues
-  Nutzerprofil für dich anlegt.
-  Ein Skript der Seite legt das Cookie beim ersten Aufruf an, auch ohne Anmeldung, und ändert es nur, wenn sich die
-  Zeitzone deines Browsers ändert.
-  Jeder Dienst setzt sein eigenes Cookie.\
-  **Speicherdauer:** Ein Jahr.
+  Das Cookie entsteht, wenn du eine Sprache auswählst oder einen Link mit einer Sprachangabe öffnest.\
+  **Speicherdauer:** Bis du den Browser schließt; mit deiner Einwilligung länger, siehe unten.
 
 * **Daten:** Liste der letzten Meldungen des Torg Codex, des DCIS und von Core Earth News im Sitzungsspeicher deines
   Browsers (`sessionStorage`), wenn du angemeldet bist: höchstens 20 Einträge je Dienst mit Titel, Text, Uhrzeit und
@@ -130,8 +135,27 @@ Die Plattform verwendet nur Cookies und Browserspeicher, die für den Dienst tec
   **Speicherdauer:** Bis du den Browser-Tab schließt, nach der Abmeldung wieder eine Seite des Dienstes öffnest oder sich
   im selben Tab jemand anderes anmeldet.
 
-**Rechtsgrundlage:** § 25 Abs. 2 Nr. 2 TDDDG für das Speichern und Auslesen im Browser, weil es für den von dir
-gewünschten Dienst unbedingt erforderlich ist; für die weitere Verarbeitung Art. 6 Abs. 1 lit. b DSGVO.
+**Rechtsgrundlage der notwendigen Cookies und Speicher:** § 25 Abs. 2 Nr. 2 TDDDG für das Speichern und Auslesen im
+Browser, weil es für den von dir gewünschten Dienst unbedingt erforderlich ist; für die weitere Verarbeitung Art. 6
+Abs. 1 lit. b DSGVO.
+
+**Optionale Cookies** setzen wir nur mit deiner Einwilligung.
+Ohne sie kannst du die Plattform uneingeschränkt nutzen; du siehst Zeiten dann in UTC, wenn dein Nutzerprofil keine
+andere Zeitzone enthält:
+
+* **Daten:** Cookie `TORG_LANG` mit der Sprache, die du ausgewählt hast, über das Ende der Browsersitzung hinaus\
+  **Zweck:** Damit die Plattform bei deinem nächsten Besuch in deiner Sprache erscheint.\
+  **Speicherdauer:** Ein Jahr, oder bis du deine Einwilligung widerrufst.
+
+* **Daten:** Cookie `TORG_TZ` des DCIS, des Torg Codex und von Core Earth News, künftig auch von Torgen, mit der
+  Zeitzone deines Browsers, zum Beispiel `Europe/Berlin`\
+  **Zweck:** Anzeige von Datum und Uhrzeit in deiner Zeitzone und Vorbelegung der Zeitzone, wenn der Dienst ein neues
+  Nutzerprofil für dich anlegt.
+  Jeder Dienst setzt sein eigenes Cookie.\
+  **Speicherdauer:** Ein Jahr, oder bis du deine Einwilligung widerrufst.
+
+**Rechtsgrundlage der optionalen Cookies:** deine Einwilligung nach § 25 Abs. 1 TDDDG und Art. 6 Abs. 1 lit. a DSGVO.
+Der Widerruf gilt für die Zukunft (Art. 7 Abs. 3 DSGVO).
 
 ### Technische Protokolle und Metriken
 
@@ -1004,8 +1028,9 @@ Postfachs kann in einem Drittland sitzen, darauf haben wir keinen Einfluss.
 * Zähler und Namensvorschläge des Bots: eine Minute und zwei Minuten.
 * Benachrichtigungen des DCIS: keine Speicherung; eine fehlgeschlagene Zustellung wird nur im Arbeitsspeicher
   wiederholt.
-* Cookie `TORG_LANG`: ein Jahr.
-* Cookie `TORG_TZ`: ein Jahr.
+* Cookie `TORG_CONSENT`: ein Jahr.
+* Cookie `TORG_LANG`: bis zum Schließen des Browsers; mit deiner Einwilligung ein Jahr.
+* Cookie `TORG_TZ`: nur mit deiner Einwilligung, ein Jahr.
 * Liste der letzten Meldungen im Browser: bis zum Schließen des Tabs oder bis zur Abmeldung.
 * Technische Protokolle: 90 Tage.
 * Nutzerprofil im Torg Codex mit seinen API-Keys, seiner Historie und dem Prüfprotokoll der Redaktion: solange das

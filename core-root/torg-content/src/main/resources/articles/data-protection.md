@@ -88,7 +88,14 @@ At present, we keep no persistent logs.
 
 ### Cookies and browser storage
 
-The platform uses only cookies and browser storage that are technically required for the service:
+At your first visit, each service asks you which optional cookies it may set.
+It sets none of them before your decision.
+You can change or withdraw your choice at any time in the
+[cookie settings](/torg/cookies?returnTo=/articles/data-protection); the link is also at the end of every page.
+With a user profile, you find them there in the tab **Cookie settings**.
+
+**Necessary cookies and browser storage** are required for the service to work.
+You cannot switch them off:
 
 * **Data:** Session cookie with a random session identifier\
   **Purpose:** So that the server recognises your sign-in and your selection (for example the faction in the DCIS or
@@ -100,19 +107,17 @@ The platform uses only cookies and browser storage that are technically required
   As long as the page for editing an article in Core Earth News holds unsaved text, it sends a request every ten minutes
   so that the session does not end.
 
+* **Data:** Cookie `TORG_CONSENT` with your decision about the optional cookies, without an identifier of you or of your
+  browser\
+  **Purpose:** So that the service respects your decision and does not ask again on every page.
+  Each service sets its own cookie.
+  We store your decision only in your browser, not on our servers.\
+  **Storage period:** One year.
+
 * **Data:** Cookie `TORG_LANG` with the language you have selected\
   **Purpose:** Showing the platform in your language.
-  The cookie is created only when you select a language yourself.\
-  **Storage period:** One year, or until you reset the selection.
-
-* **Data:** Cookie `TORG_TZ` of the DCIS, the Torg Codex, and Core Earth News, in future also of Torgen, with the time
-  zone of your browser, for example `Europe/Berlin`\
-  **Purpose:** Showing dates and times in your time zone, and presetting the time zone when the service creates a new
-  user profile for you.
-  A script of the page creates the cookie at your first visit, even without signing in, and changes it only when the time
-  zone of your browser changes.
-  Each service sets its own cookie.\
-  **Storage period:** One year.
+  The cookie is created when you select a language or open a link that names a language.\
+  **Storage period:** Until you close the browser; longer with your consent, see below.
 
 * **Data:** List of the last messages of the Torg Codex, the DCIS, and Core Earth News in the session storage of your
   browser (`sessionStorage`) when you are signed in: at most 20 entries for each service with title, text, time, and a link
@@ -124,9 +129,27 @@ The platform uses only cookies and browser storage that are technically required
   **Storage period:** Until you close the browser tab, open a page of the service again after signing out, or somebody else
   signs in in the same tab.
 
-**Legal basis:** § 25(2) No. 2 TDDDG (German Telecommunications Digital Services Data Protection Act) for storing and
+**Legal basis of the necessary cookies and storage:** § 25(2) No. 2 TDDDG (German Telecommunications Digital Services Data Protection Act) for storing and
 reading in the browser, because it is strictly necessary for the service you requested; Art. 6(1)(b) GDPR for the
 further processing.
+
+**Optional cookies** are set only with your consent.
+You can use the platform without restriction if you do not allow them; you then see times in UTC unless your user
+profile contains another time zone:
+
+* **Data:** Cookie `TORG_LANG` with the language you have selected, beyond the end of the browser session\
+  **Purpose:** So that the platform appears in your language at your next visit.\
+  **Storage period:** One year, or until you withdraw your consent.
+
+* **Data:** Cookie `TORG_TZ` of the DCIS, the Torg Codex, and Core Earth News, in future also of Torgen, with the time
+  zone of your browser, for example `Europe/Berlin`\
+  **Purpose:** Showing dates and times in your time zone, and presetting the time zone when the service creates a new
+  user profile for you.
+  Each service sets its own cookie.\
+  **Storage period:** One year, or until you withdraw your consent.
+
+**Legal basis of the optional cookies:** your consent under § 25(1) TDDDG and Art. 6(1)(a) GDPR.
+The withdrawal works for the future (Art. 7(3) GDPR).
 
 ### Technical logs and metrics
 
@@ -964,8 +987,9 @@ be in a third country, which we cannot influence.
 * Notices about the loading of the library: at most one hour.
 * Counter and name suggestions of the Bot: one minute and two minutes.
 * Notifications of the DCIS: not stored; a failed delivery is retried in memory only.
-* Cookie `TORG_LANG`: one year.
-* Cookie `TORG_TZ`: one year.
+* Cookie `TORG_CONSENT`: one year.
+* Cookie `TORG_LANG`: until you close the browser; one year with your consent.
+* Cookie `TORG_TZ`: only with your consent, one year.
 * List of the last messages in the browser: until you close the tab or sign out.
 * Technical logs: 90 days.
 * User profile in the Torg Codex, with its API keys, its history, and the editorial audit log: as long as the account
