@@ -115,8 +115,11 @@ system information too; without them, Core Earth News does not start.
 [[update, Update]]
 == Update
 
-Until the version `1.0.0`, Core Earth News stops while its database is migrated ({adr-065}). Never run two versions side by
-side:
+Core Earth News stops for every update up to and including the one to the version `1.0.0`, while its database is migrated
+({adr-065}). Never run two versions side by side during these updates. Later updates need no stop: run the database updater
+first, and then roll out the new version.
+
+For an update up to the version `1.0.0`:
 
 . Scale Core Earth News to zero pods, or use the deployment strategy `Recreate`.
 . Run the database updater.
