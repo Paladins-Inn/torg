@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileLogin;
+import de.paladinsinn.torg.dcis.OperativeRace;
 import de.paladinsinn.torg.dcis.TestSsoRegistration;
 import de.paladinsinn.torg.dcis.TestUserProfiles.TestUser;
 import de.paladinsinn.torg.dcis.TestUserProfiles;
@@ -24,8 +25,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.util.List;
@@ -60,6 +63,8 @@ class OperativeOwnerWebIT {
     private WebApplicationContext context;
     @Autowired
     private OperativeCommand command;
+    @Autowired
+    private PlatformTransactionManager transactions;
     @Autowired
     private OperativeQuery query;
     @Autowired
@@ -347,6 +352,20 @@ class OperativeOwnerWebIT {
                         .param("cosm", "core-earth").param("occupation", "SYN later").param("version", "0"))
                 .andExpect(status().isSeeOther());
         assertThat(query.findById(operative.getId()).orElseThrow().getOccupation()).isEqualTo("SYN later");
+    }
+
+    @Test
+    void twoSavesOfAnOperativeAtTheSameMomentRefuseTheSecondOne() throws Exception {
+        Operative operative = persist("alice");
+        RequestPostProcessor alice = login("alice", "HANDLER");
+
+        MvcResult second = OperativeRace.during(transactions, jdbc, operative.getId(), () -> mvc.perform(
+                multipart(OPERATIVE + operative.getId() + "/edit").with(alice).with(csrf())
+                        .param("name", operative.getName()).param("cosm", "core-earth").param("occupation", "SYN second"))
+                .andReturn());
+
+        assertThat(second.getResponse().getStatus()).isEqualTo(409);
+        assertThat(second.getResponse().getContentAsString()).contains("Changed by another user");
     }
 
     @Test

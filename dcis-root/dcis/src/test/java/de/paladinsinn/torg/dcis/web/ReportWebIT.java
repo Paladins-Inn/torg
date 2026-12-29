@@ -180,7 +180,7 @@ class ReportWebIT {
                 .andExpect(redirectedUrl(LIST + "/" + id));
         // Another form that was opened before: the last save wins.
         mvc.perform(post(LIST + "/" + id + "/edit").with(login(commander, "COMMANDER")).with(csrf())
-                        .param("name", name).param("factionSlug", HOME).param("note", "").param("date", DATE)
+                        .param("name", name + " II").param("factionSlug", HOME).param("note", "").param("date", DATE)
                         .param("success", "GOOD"))
                 .andExpect(status().isSeeOther());
         mvc.perform(post(LIST + "/" + id + "/edit").with(login(commander, "COMMANDER")).with(csrf())
