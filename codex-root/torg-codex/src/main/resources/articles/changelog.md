@@ -6,6 +6,33 @@ id: b3a08d46-d21c-48f4-a733-db747f9051f3
 All notable changes of the Torg Codex. release-please writes the entries of each release from the Conventional
 Commits (ADR-048). The entries up to the first automated release were written by hand.
 
+## [4.0.0](https://github.com/Paladins-Inn/torg/compare/codex/v3.2.0...codex/v4.0.0) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* **codex:** the admin API of the catalogue sends no ETag, takes no If-Match, and answers 409 instead of 412 and 428.
+
+### Features
+
+* **codex-data-open,dcis-data-open:** keep the article about each system in the open data ([5eec9b4](https://github.com/Paladins-Inn/torg/commit/5eec9b45656cdedae84eb299a49bb77fb5f8fd74))
+* **codex,dcis,cen:** show the consent dialog and link the cookie settings ([b05a24f](https://github.com/Paladins-Inn/torg/commit/b05a24faabdbb620c89825d9bca979b3784ab480))
+* **codex:** keep the revision of a catalogue entry inside the application ([0b305df](https://github.com/Paladins-Inn/torg/commit/0b305df650377a9991f76805f615b46df1aeccaf))
+* **codex:** lead the factions as catalogue entries and announce factions and cosms as events ([a4d8771](https://github.com/Paladins-Inn/torg/commit/a4d8771dab5b26ddc52447b1fff96774def66666))
+* **codex:** show editors the history of a catalogue entry with the values before and after ([a4d8771](https://github.com/Paladins-Inn/torg/commit/a4d8771dab5b26ddc52447b1fff96774def66666))
+* **codex:** show the logo of the Torg Codex in the reader and in the admin interface ([6f20915](https://github.com/Paladins-Inn/torg/commit/6f20915dcae735abdf304dab12d69cc4971fa4e2))
+* select page sizes, delete news articles, and show an icon on every action ([605df1b](https://github.com/Paladins-Inn/torg/commit/605df1b936c04dee59e7a05cf1b4d66b3dcba1c8))
+
+
+### Dependencies
+
+* bump com.googlecode.owasp-java-html-sanitizer:owasp-java-html-sanitizer ([b1b401a](https://github.com/Paladins-Inn/torg/commit/b1b401abfc6ac00a0524b1013b104a60975a1272))
+* merge the Dependabot pull request [#126](https://github.com/Paladins-Inn/torg/issues/126) ([7e456e4](https://github.com/Paladins-Inn/torg/commit/7e456e441befd156c233140ee31f0cb18bd063d3))
+* use the new releases of the dependencies ([028a399](https://github.com/Paladins-Inn/torg/commit/028a399b61bacb55094a9d2903a33884e0ed66ae))
+* use the new releases of the dependencies ([1731cb8](https://github.com/Paladins-Inn/torg/commit/1731cb8f03e42ede75030e2f6c79973327bdf32e))
+* use the new releases of the dependencies ([e7a0362](https://github.com/Paladins-Inn/torg/commit/e7a03622c7e57e265a8e51c95551e9c9bea4fbe0))
+* use the new releases of the dependencies ([47f6402](https://github.com/Paladins-Inn/torg/commit/47f640288504e36f9811a59f89bd125db3728f65))
+
 ## [3.2.0](https://github.com/Paladins-Inn/torg/compare/codex/v3.1.0...codex/v3.2.0) (2026-12-28)
 
 
