@@ -29,6 +29,7 @@
     <link rel="stylesheet" href="/webjars/bootstrap-icons/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="/torg/css/messages.css">
     <link rel="stylesheet" href="/torg/css/history.css">
+    <link rel="stylesheet" href="/torg/css/cookies.css">
     <link rel="stylesheet" href="/themes/codex/codex.css">
     <link rel="stylesheet" href="/themes/admin/admin.css">
     @if(head != null)
@@ -38,6 +39,8 @@
 <body class="codex-reader-theme codex-admin-theme" hx-history="false" hx-sync:inherited="queue last"
       hx-status:4xx:inherited="swap:none push:false replace:false"
       hx-status:5xx:inherited="swap:none push:false replace:false">
+<%-- The consent dialog lies modally over the page until the visitor has decided about the cookies (ADR-067). --%>
+@template.torg.cookies.notice(text = de.paladinsinn.torg.core.i18n.consent.CookieTexts.forLocale(java.util.Locale.UK))
 <a class="codex-skip-link visually-hidden-focusable" href="#admin-main">Skip to main content</a>
 <%-- The one live region of every page (A11Y-15, ADR-024): empty at page load, filled only by the shared messages.js,
      which announces each toast and each failed request once through it. --%>
@@ -76,6 +79,13 @@
                 </div>
             </div>
         </main>
+        @if(navigation)
+            <footer class="codex-site-footer border-top py-3 text-muted small">
+                <div class="container-fluid">
+                    <a class="link-secondary text-decoration-none" href="${de.paladinsinn.torg.core.i18n.consent.CookieConsentView.settingsUrl()}"><i class="bi bi-cookie me-1" aria-hidden="true"></i>Cookie Settings</a>
+                </div>
+            </footer>
+        @endif
     </div>
 </div>
 <script src="/webjars/bootstrap/dist/js/bootstrap.bundle.min.js"></script>

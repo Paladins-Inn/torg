@@ -32,12 +32,15 @@
     <link rel="stylesheet" href="${frame.ctx()}/webjars/tom-select/dist/css/tom-select.bootstrap5.min.css">
     <link rel="stylesheet" href="${frame.ctx()}/torg/css/messages.css">
     <link rel="stylesheet" href="${frame.ctx()}/torg/css/history.css">
+    <link rel="stylesheet" href="${frame.ctx()}/torg/css/cookies.css">
     <link rel="stylesheet" href="${frame.ctx()}/themes/dcis/dcis.css">
     @if(head != null)${head}@endif
 </head>
 <body class="${frame.brand().themeClass()}" hx-sync:inherited="queue last"
       hx-status:4xx:inherited="swap:none push:false replace:false"
       hx-status:5xx:inherited="swap:none push:false replace:false">
+<%-- The consent dialog lies modally over the page until the visitor has decided about the cookies (ADR-067). --%>
+@template.torg.cookies.notice(text = de.paladinsinn.torg.core.i18n.consent.CookieTexts.forLocale(t.locale()))
 <a class="dcis-skip-link visually-hidden-focusable" href="#dcis-main">${t.text("nav.skip")}</a>
 <%-- The one live region of every page (concept accessability.adoc): empty at page load, filled only by the shared
      messages.js with short status messages, for example the number of found entries after an HTMX swap or the text of

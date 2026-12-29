@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.api.security;
 
+import de.paladinsinn.torg.core.i18n.consent.CookieConsentController;
 import de.paladinsinn.torg.core.security.security.ApiKeyAuthenticationFilterFactory;
 import de.paladinsinn.torg.core.security.security.LandingPageSuccessHandler;
 import de.paladinsinn.torg.core.security.security.LoginReturnToFilter;
@@ -110,9 +111,11 @@ public class DcisSecurityConfig {
 
     /** Static resources of the UI, the time zone script of torg-i18n (ADR-044), and the images (ADR-042). */
     static final String[] PUBLIC_RESOURCES = {"/images/**", "/webjars/**", "/themes/**", "/torg/flags/**",
-        "/torg/js/**", "/torg/css/**", "/js/**", "/error"};
+        "/torg/js/**", "/torg/css/**", "/js/**", "/error",
+        // The cookie settings (ADR-067).
+        CookieConsentController.PATH, CookieConsentController.SETTINGS};
 
-    /** The faction select box of the UI (ADR-043): public and without CSRF token, the only such request. */
+    /** The faction select box of the UI (ADR-043): public and without CSRF token, like the choice of the cookies. */
     static final String FACTION_SELECTION = "/faction";
 
     /**
@@ -245,15 +248,18 @@ public class DcisSecurityConfig {
             final Environment environment
     ) {
         // The faction select box stores a view preference in the session and changes no data; anonymous visitors use
-        // it without a CSRF token, so viewing a page never needs a token (and a session). Only this request is exempt.
+        // it without a CSRF token, so viewing a page never needs a token (and a session). The choice of the cookies
+        // changes only cookies of the visitor and is exempt for the same reason (ADR-067). No other request is exempt.
         RequestMatcher factionSelection = PathPatternRequestMatcher.pathPattern(HttpMethod.POST, FACTION_SELECTION);
+        RequestMatcher cookieChoice =
+                PathPatternRequestMatcher.pathPattern(HttpMethod.POST, CookieConsentController.PATH);
         http.csrf(csrf -> csrf
                         .csrfTokenRepository(new HttpSessionCsrfTokenRepository())
                         .csrfTokenRequestHandler(new XorCsrfTokenRequestAttributeHandler())
-                        .ignoringRequestMatchers(factionSelection))
+                        .ignoringRequestMatchers(factionSelection, cookieChoice))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(PUBLIC_PATHS).permitAll()
-                        .requestMatchers(factionSelection).permitAll()
+                        .requestMatchers(factionSelection, cookieChoice).permitAll()
                         .requestMatchers(HttpMethod.GET, PUBLIC_RESOURCES).permitAll()
                         .requestMatchers(HttpMethod.GET, PUBLIC_PAGES).permitAll()
                         // A locked or closed profile writes nothing (ADR-064).

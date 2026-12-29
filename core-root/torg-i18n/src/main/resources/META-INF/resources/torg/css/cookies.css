@@ -64,8 +64,23 @@ html:has(.torg-cookies[open]) {
     border-bottom: 1px solid var(--torg-cookies-rule, rgba(60, 45, 25, 0.32));
 }
 
+.torg-cookies-form {
+    background: var(--torg-cookies-bg, #efe7d4);
+    color: var(--torg-cookies-fg, #231c10);
+}
+
+/* On the settings page of the application, the settings are a surface of their own. */
+:not(.torg-cookies) > .torg-cookies-form {
+    border: 1px solid var(--torg-cookies-rule, rgba(60, 45, 25, 0.32));
+    border-radius: 0.5rem;
+}
+
+:not(.torg-cookies) > .torg-cookies-form .torg-cookies-body {
+    padding: 1rem 1.25rem;
+}
+
 .torg-cookies h2,
-.torg-cookies h3 {
+.torg-cookies-form h3 {
     margin: 0;
     color: var(--torg-cookies-heading, #1b1409);
     font-family: var(--torg-cookies-heading-font, Georgia, "Iowan Old Style", "Palatino Linotype", serif);
@@ -75,9 +90,6 @@ html:has(.torg-cookies[open]) {
     font-size: 1.5rem;
 }
 
-.torg-cookies h2:focus {
-    outline: none;
-}
 
 .torg-cookies-form h3 {
     margin: 1rem 0 0.25rem;
@@ -194,6 +206,12 @@ html:has(.torg-cookies[open]) {
 .torg-cookies-form :focus-visible {
     outline: 3px solid var(--torg-cookies-link, #6e2d0c);
     outline-offset: 2px;
+    box-shadow: none;
+}
+
+/* The heading takes the focus only so that a screen reader starts there; it is no control. */
+.torg-cookies .torg-cookies-head h2:focus {
+    outline: none;
     box-shadow: none;
 }
 

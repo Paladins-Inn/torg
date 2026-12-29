@@ -10,6 +10,9 @@
             <a class="link-secondary text-decoration-none" href="/articles/data-protection">
                 <i class="bi bi-shield-lock me-1"></i>Data Protection
             </a>
+            <a class="link-secondary text-decoration-none" href="${de.paladinsinn.torg.core.i18n.consent.CookieConsentView.settingsUrl()}">
+                <i class="bi bi-cookie me-1" aria-hidden="true"></i>Cookie Settings
+            </a>
             <a class="link-secondary text-decoration-none" href="/articles/terms-of-service">
                 <i class="bi bi-file-earmark-text me-1"></i>Terms and Conditions
             </a>

@@ -14,6 +14,7 @@ import de.paladinsinn.torg.cen.TestcontainersConfiguration;
 import de.paladinsinn.torg.core.test.ui.OidcStandIn;
 import de.paladinsinn.torg.core.test.ui.Persona;
 import de.paladinsinn.torg.core.test.ui.UiBrowser;
+import de.paladinsinn.torg.core.test.ui.UiConsent;
 import de.paladinsinn.torg.core.test.ui.UiDevice;
 import de.paladinsinn.torg.core.test.ui.UiScreenshots;
 import de.paladinsinn.torg.core.test.ui.UiTest;
@@ -99,6 +100,8 @@ public abstract class CenUiTestSupport {
     protected Page open(final UiDevice device, final String path) {
         BrowserContext context = UiBrowser.shared().newContext(device);
         contexts.add(context);
+        // The consent dialog would cover every page (ADR-067).
+        UiConsent.allowAll(context, url("/"));
         Page page = context.newPage();
         page.navigate(url(path));
         return page;

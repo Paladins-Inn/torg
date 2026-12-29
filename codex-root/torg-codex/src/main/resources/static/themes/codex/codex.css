@@ -631,3 +631,24 @@ a.entity-ref {
     background-color: var(--codex-brand-accent);
     color: var(--codex-brand-bg);
 }
+
+/* The consent dialog and the cookie settings (ADR-067, /torg/css/cookies.css). */
+.codex-reader-theme {
+    --torg-cookies-bg: var(--codex-parchment);
+    --torg-cookies-fg: var(--codex-ink);
+    --torg-cookies-muted: var(--codex-ink-muted);
+    --torg-cookies-heading: var(--codex-heading);
+    --torg-cookies-link: var(--codex-link);
+    --torg-cookies-rule: var(--codex-rule);
+    --torg-cookies-scrim: rgba(12, 18, 26, 0.62);
+    --torg-cookies-button-bg: var(--codex-link);
+    --torg-cookies-button-fg: var(--codex-on-dark);
+    --torg-cookies-edge: var(--codex-brand-accent);
+}
+
+/* The active tab on the dark backdrop: the text colours of the backdrop would vanish on its light surface. */
+.codex-reader-theme .nav-tabs .nav-link.active {
+    border-color: var(--codex-rule);
+    background-color: var(--codex-parchment);
+    color: var(--codex-heading);
+}

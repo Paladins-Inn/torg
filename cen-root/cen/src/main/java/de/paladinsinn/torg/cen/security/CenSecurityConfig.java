@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.cen.security;
 
 import de.paladinsinn.torg.cen.domain.FactionCatalogue;
+import de.paladinsinn.torg.core.i18n.consent.CookieConsentController;
 import de.paladinsinn.torg.core.security.autoconfigure.RoleScopeSource;
 import de.paladinsinn.torg.core.security.security.ProfileSessionState;
 import de.paladinsinn.torg.core.security.security.ProfileSessionStateFilter;
@@ -33,6 +34,8 @@ import org.springframework.security.web.authentication.logout.LogoutSuccessHandl
 import org.springframework.security.web.authentication.logout.SimpleUrlLogoutSuccessHandler;
 
 import java.util.Map;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 
 /**
  * Security of Core Earth News (ADR-007, ADR-064, ADR-065): one filter chain for the web UI. The pages of the readers
@@ -149,9 +152,14 @@ public class CenSecurityConfig {
                                                       final EditorCallerFactory callers,
                                                       final Environment environment,
                                                       final ObjectProvider<ProfileSessionState> sessionStates) {
+        // The choice of the cookies changes only cookies of the visitor; a CSRF token would create a session (ADR-067).
+        RequestMatcher cookieChoice =
+                PathPatternRequestMatcher.pathPattern(HttpMethod.POST, CookieConsentController.PATH);
+        http.csrf(csrf -> csrf.ignoringRequestMatchers(cookieChoice));
         http.authorizeHttpRequests(authorize -> authorize
                 .requestMatchers(PUBLIC_PATHS).permitAll()
                 .requestMatchers(HttpMethod.GET, PUBLIC_PAGES).permitAll()
+                .requestMatchers(cookieChoice).permitAll()
                 .requestMatchers(EDITOR_PAGES).access(editorsOnly(callers))
                 .requestMatchers(ADMIN_PAGES).access(adminsOnly())
                 .requestMatchers(API_KEY_PAGES).denyAll()

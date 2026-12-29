@@ -9,6 +9,7 @@ import de.paladinsinn.drivethru.DriveThruRPGService;
 import de.paladinsinn.security.*;
 import de.paladinsinn.torg.codex.api.observability.UserRequestLoggingFilter;
 import de.paladinsinn.torg.codex.web.notification.NotificationSessionListener;
+import de.paladinsinn.torg.core.i18n.consent.CookieConsentController;
 import de.paladinsinn.torg.core.security.security.ProfileSessionState;
 import de.paladinsinn.torg.core.security.security.ProfileSessionStateFilter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -22,6 +23,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -36,6 +38,7 @@ import org.springframework.security.web.authentication.logout.LogoutFilter;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.session.DisableEncodeUrlFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -278,7 +281,10 @@ public class TorgCodexSecurityConfig {
             .cors(cors -> cors.configurationSource(uiCorsConfigurationSource))
             .csrf(csrf -> csrf
                 .csrfTokenRepository(csrfTokenRepository)
-                .csrfTokenRequestHandler(new XorCsrfTokenRequestAttributeHandler()))
+                .csrfTokenRequestHandler(new XorCsrfTokenRequestAttributeHandler())
+                // The choice of the cookies changes only cookies of the visitor; a token would create a session (ADR-067).
+                .ignoringRequestMatchers(PathPatternRequestMatcher.pathPattern(HttpMethod.POST,
+                        CookieConsentController.PATH)))
             .securityContext(sc -> sc.securityContextRepository(contextRepository))
             .sessionManagement(session ->
                 session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))

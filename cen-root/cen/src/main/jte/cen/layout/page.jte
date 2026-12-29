@@ -33,10 +33,13 @@
     <link rel="stylesheet" href="${frame.ctx()}/webjars/bootstrap-icons/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="${frame.ctx()}/torg/css/messages.css">
     <link rel="stylesheet" href="${frame.ctx()}/torg/css/history.css">
+    <link rel="stylesheet" href="${frame.ctx()}/torg/css/cookies.css">
     <link rel="stylesheet" href="${frame.ctx()}/css/cen.css">
     @if(head != null)${head}@endif
 </head>
 <body class="cen-body ${frame.themeClass()}">
+<%-- The consent dialog lies modally over the page until the visitor has decided about the cookies (ADR-067). --%>
+@template.torg.cookies.notice(text = de.paladinsinn.torg.core.i18n.consent.CookieTexts.forLocale(t.locale()))
 <a class="cen-skip-link visually-hidden-focusable" href="#cen-main">${t.text("nav.skip")}</a>
 <div id="cen-live" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 @template.torg.system-information.bar(bar = frame.bar(), label = t.text("system-information.title"),

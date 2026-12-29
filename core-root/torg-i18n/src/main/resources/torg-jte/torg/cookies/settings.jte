@@ -12,18 +12,6 @@
     <input type="hidden" name="returnTo" value="${returnTo != null ? returnTo : view.returnTo()}">
     <div class="torg-cookies-body">
         <p>${text.apply("intro")} ${text.apply("browser-only")}</p>
-        <h3>${text.apply("necessary.title")}</h3>
-        <p>${text.apply("necessary.intro")}</p>
-        <ul class="torg-cookies-list">
-            @for(var key : java.util.List.of("session", "consent", "messages"))
-                <li>
-                    <div class="torg-cookies-name"><strong>${text.apply(key + ".title")}</strong>
-                        <span class="torg-cookies-always">${text.apply("always")}</span></div>
-                    <p>${text.apply(key + ".purpose")}</p>
-                    <p class="torg-cookies-meta"><code>${text.apply(key + ".name")}</code> · ${text.apply(key + ".duration")}</p>
-                </li>
-            @endfor
-        </ul>
         <h3>${text.apply("optional.title")}</h3>
         <p>${text.apply("optional.intro")}</p>
         <ul class="torg-cookies-list">
@@ -37,6 +25,18 @@
                         </span>
                     </div>
                     <p id="${prefix}-${key}-purpose">${text.apply(key + ".purpose")}</p>
+                    <p class="torg-cookies-meta"><code>${text.apply(key + ".name")}</code> · ${text.apply(key + ".duration")}</p>
+                </li>
+            @endfor
+        </ul>
+        <h3>${text.apply("necessary.title")}</h3>
+        <p>${text.apply("necessary.intro")}</p>
+        <ul class="torg-cookies-list">
+            @for(var key : java.util.List.of("session", "consent", "messages"))
+                <li>
+                    <div class="torg-cookies-name"><strong>${text.apply(key + ".title")}</strong>
+                        <span class="torg-cookies-always">${text.apply("always")}</span></div>
+                    <p>${text.apply(key + ".purpose")}</p>
                     <p class="torg-cookies-meta"><code>${text.apply(key + ".name")}</code> · ${text.apply(key + ".duration")}</p>
                 </li>
             @endfor

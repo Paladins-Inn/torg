@@ -172,6 +172,10 @@
                   <directory>${project.basedir}/../../core-root/torg-content/src/main/resources/torg-jte</directory>
                 </resource>
                 <resource>
+                  <!-- Shared consent dialog of torg-i18n (ADR-067), copied like those of torg-content. -->
+                  <directory>${project.basedir}/../../core-root/torg-i18n/src/main/resources/torg-jte</directory>
+                </resource>
+                <resource>
                   <!-- Shared templates of the profile pages (ADR-064), copied from the module as well. -->
                   <directory>${project.basedir}/../../core-root/torg-security/src/main/resources/torg-jte</directory>
                 </resource>

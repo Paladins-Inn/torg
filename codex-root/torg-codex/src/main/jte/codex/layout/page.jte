@@ -28,12 +28,15 @@
     <link rel="stylesheet" href="/webjars/bootstrap-icons/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="/torg/css/messages.css">
     <link rel="stylesheet" href="/torg/css/history.css">
+    <link rel="stylesheet" href="/torg/css/cookies.css">
     <link rel="stylesheet" href="/themes/codex/codex.css">
     @if(head != null)${head}@endif
 </head>
 <body class="codex-reader-theme" hx-sync:inherited="queue last"
       hx-status:4xx:inherited="swap:none push:false replace:false"
       hx-status:5xx:inherited="swap:none push:false replace:false">
+<%-- The consent dialog lies modally over the page until the visitor has decided about the cookies (ADR-067). --%>
+@template.torg.cookies.notice(text = de.paladinsinn.torg.core.i18n.consent.CookieTexts.forLocale(java.util.Locale.forLanguageTag(lang)))
 <a class="codex-skip-link visually-hidden-focusable" href="#codex-main">Skip to main content</a>
 <%-- The one live region of every page (A11Y-15, ADR-024): empty at page load, filled only by the shared messages.js,
      which announces each toast and each failed request once through it. --%>

@@ -1274,3 +1274,17 @@ body.dcis-theme.dcis-cosm-tharkold,
         scroll-behavior: auto;
     }
 }
+
+/* The consent dialog and the cookie settings (ADR-067, /torg/css/cookies.css). */
+.dcis-theme {
+    --torg-cookies-bg: var(--dcis-parchment);
+    --torg-cookies-fg: var(--dcis-ink);
+    --torg-cookies-muted: var(--dcis-ink-muted);
+    --torg-cookies-heading: var(--dcis-heading);
+    --torg-cookies-link: var(--dcis-link);
+    --torg-cookies-rule: var(--dcis-rule);
+    --torg-cookies-scrim: rgba(12, 18, 26, 0.62);
+    --torg-cookies-button-bg: var(--dcis-link);
+    --torg-cookies-button-fg: var(--dcis-on-dark);
+    --torg-cookies-edge: var(--dcis-accent);
+}

@@ -1477,3 +1477,18 @@ body .torg-toast-region:has(> [data-toast-init="pending"]) {
     --bs-alert-border-color: var(--cen-alert-text);
     --bs-heading-color: var(--cen-alert-text);
 }
+
+/* The consent dialog and the cookie settings (ADR-067, /torg/css/cookies.css). */
+.cen-body {
+    --torg-cookies-bg: var(--cen-background);
+    --torg-cookies-fg: var(--cen-text);
+    --torg-cookies-muted: var(--cen-muted);
+    --torg-cookies-heading: var(--cen-heading);
+    --torg-cookies-link: var(--cen-link);
+    --torg-cookies-rule: var(--cen-rule);
+    --torg-cookies-scrim: rgba(6, 26, 69, 0.62);
+    --torg-cookies-button-bg: var(--cen-nav-background);
+    --torg-cookies-button-fg: var(--cen-accent-text);
+    --torg-cookies-edge: var(--cen-breaking);
+    --torg-cookies-heading-font: var(--cen-headline-font);
+}

@@ -14,6 +14,7 @@
                 <li><a href="${frame.ctx()}/articles/about${query}">${t.text("footer.about")}</a></li>
                 <li><a href="${frame.ctx()}/articles/imprint${query}">${t.text("footer.imprint")}</a></li>
                 <li><a href="${frame.ctx()}/articles/data-protection${query}">${t.text("footer.privacy")}</a></li>
+                <li><a href="${de.paladinsinn.torg.core.i18n.consent.CookieConsentView.settingsUrl()}">${t.text("footer.cookies")}</a></li>
                 <li><a href="${frame.ctx()}/articles/terms-of-service${query}">${t.text("footer.terms")}</a></li>
                 <li><a href="${frame.ctx()}/articles/changelog${query}">${t.text("footer.changelog")}</a></li>
                 @if(frame.statusUrl() != null)

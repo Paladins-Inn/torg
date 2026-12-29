@@ -13,6 +13,7 @@ import de.paladinsinn.torg.core.security.keycloak.UnconfiguredRoleAdapter;
 import de.paladinsinn.torg.core.test.ui.OidcStandIn;
 import de.paladinsinn.torg.core.test.ui.Persona;
 import de.paladinsinn.torg.core.test.ui.UiBrowser;
+import de.paladinsinn.torg.core.test.ui.UiConsent;
 import de.paladinsinn.torg.core.test.ui.UiDevice;
 import de.paladinsinn.torg.core.test.ui.UiTest;
 import org.junit.jupiter.api.AfterEach;
@@ -104,6 +105,8 @@ public abstract class CodexUiTestSupport {
     protected Page open(final Persona persona, final UiDevice device, final String path) {
         BrowserContext context = UiBrowser.shared().newContext(device);
         contexts.add(context);
+        // The consent dialog would cover every page (ADR-067).
+        UiConsent.allowAll(context, url("/"));
         Page page = context.newPage();
         // A prepared login stays in force until the next one; the anonymous persona cancels it.
         STAND_IN.prepareLogin(persona, CLIENT_ID);
