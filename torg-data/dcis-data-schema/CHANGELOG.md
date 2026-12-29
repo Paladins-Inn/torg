@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.2.0](https://github.com/Paladins-Inn/torg/compare/dcis-data-schema/v4.1.0...dcis-data-schema/v4.2.0) (2026-12-29)
+
+
+### Features
+
+* **dcis-data-schema:** add the campaign, the Core Earth Date, the cosms, and the change log ([593989c](https://github.com/Paladins-Inn/torg/commit/593989cb083cdec9893af49a0f9a95784cff4af7))
+
+
+### Dependencies
+
+* use the new releases of the dependencies ([47f6402](https://github.com/Paladins-Inn/torg/commit/47f640288504e36f9811a59f89bd125db3728f65))
+
 ## [4.1.0](https://github.com/Paladins-Inn/torg/compare/dcis-data-schema/v4.0.0...dcis-data-schema/v4.1.0) (2026-12-28)
 
 
