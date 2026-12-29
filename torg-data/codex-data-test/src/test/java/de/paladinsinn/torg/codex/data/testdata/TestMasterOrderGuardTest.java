@@ -48,7 +48,7 @@ class TestMasterOrderGuardTest {
     void anOptionalIncludeThatIsMissingKeepsItsPlaceInTheOrder() {
         List<String> schema = expand(SCHEMA_MASTER);
 
-        assertThat(schema.subList(schema.size() - 10, schema.size() - 1)).containsExactly(
+        assertThat(schema.subList(schema.size() - 11, schema.size() - 1)).containsExactly(
                 "optional:db/changelog/torg-images/torg-images.changelog.yaml",
                 "optional:db/changelog/torg-security/torg-security.changelog.yaml",
                 "db/changelog/2026-12-25-001-expand.yaml|2026-12-25-001-expand|paladins-inn",
@@ -57,6 +57,7 @@ class TestMasterOrderGuardTest {
                 "db/changelog/2026-12-27-001-migrate.yaml|2026-12-27-001-migrate|paladins-inn",
                 "db/changelog/2026-12-29-001-expand.yaml|2026-12-29-001-expand|paladins-inn",
                 "db/changelog/2026-12-29-301-expand.yaml|2026-12-29-301-expand|paladins-inn",
+                "db/changelog/2026-12-29-303-expand.yaml|2026-12-29-303-expand|paladins-inn",
                 "db/changelog/2026-12-29-302-migrate.yaml|2026-12-29-302-migrate|paladins-inn");
         assertThat(schema).last().asString()
                 .as("the version tag of codex-data is the last changeset of the schema master (ADR-047)")

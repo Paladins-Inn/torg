@@ -42,6 +42,13 @@ class ChangeLogMigrationIT {
     private static final File TORG_SECURITY = new File("../../core-root/torg-security/src/main/resources");
     private static final File TORG_PERSISTENCE = new File("../../core-root/torg-persistence/src/main/resources");
     private static final String SCHEMA = "dcis";
+    /** The columns whose audit column does not take every value of the table (ADR-066). */
+    private static final String NARROW_AUDIT_COLUMNS = "SELECT b.table_name || '.' || b.column_name FROM information_schema.columns b"
+            + " JOIN information_schema.columns a ON a.table_schema = b.table_schema AND a.table_name = b.table_name || '_aud'"
+            + " AND a.column_name = b.column_name WHERE b.table_schema = current_schema()"
+            + " AND a.data_type <> 'text' AND (a.data_type <> b.data_type"
+            + " OR coalesce(a.character_maximum_length, 0) < coalesce(b.character_maximum_length, 0)"
+            + " OR coalesce(a.numeric_precision, 0) < coalesce(b.numeric_precision, 0)) ORDER BY 1";
     private static final String ID = "'92000000-0000-4000-8000-0000000000%s'";
     private static final String PROFILE = ID.formatted("01");
     private static final String OTHER = ID.formatted("02");
@@ -61,6 +68,7 @@ class ChangeLogMigrationIT {
 
             // Every audited table with its rows: the first revision holds each row once.
             assertThat(tables(connection)).hasSize(23);
+            assertThat(strings(connection, NARROW_AUDIT_COLUMNS)).isEmpty();
             for (String table : tables(connection)) {
                 if (table.startsWith("dcis_campaign")) {
                     // The campaign is new together with its audit tables; a data load brings it (ADR-062).

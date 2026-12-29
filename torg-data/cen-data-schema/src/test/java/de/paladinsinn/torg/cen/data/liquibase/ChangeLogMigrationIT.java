@@ -41,6 +41,13 @@ class ChangeLogMigrationIT {
     private static final String CHANGELOG = "db/changelog/cen-schema.changelog-master.yaml";
     private static final File TORG_SECURITY = new File("../../core-root/torg-security/src/main/resources");
     private static final File TORG_PERSISTENCE = new File("../../core-root/torg-persistence/src/main/resources");
+    /** The columns whose audit column does not take every value of the table (ADR-066). */
+    private static final String NARROW_AUDIT_COLUMNS = "SELECT b.table_name || '.' || b.column_name FROM information_schema.columns b"
+            + " JOIN information_schema.columns a ON a.table_schema = b.table_schema AND a.table_name = b.table_name || '_aud'"
+            + " AND a.column_name = b.column_name WHERE b.table_schema = current_schema()"
+            + " AND a.data_type <> 'text' AND (a.data_type <> b.data_type"
+            + " OR coalesce(a.character_maximum_length, 0) < coalesce(b.character_maximum_length, 0)"
+            + " OR coalesce(a.numeric_precision, 0) < coalesce(b.numeric_precision, 0)) ORDER BY 1";
     private static final String AUDIT_TABLES = "SELECT table_name FROM information_schema.tables WHERE table_schema = 'cen'"
             + " AND table_name LIKE 'cen%\\_aud' ORDER BY 1";
 
@@ -64,6 +71,7 @@ class ChangeLogMigrationIT {
 
             migrate(TORG_SECURITY, TORG_PERSISTENCE);
 
+            assertThat(strings(connection, NARROW_AUDIT_COLUMNS)).isEmpty();
             assertThat(strings(connection, AUDIT_TABLES)).containsExactly("cen_article_aud", "cen_article_image_aud",
                     "cen_article_variant_aud");
             assertThat(strings(connection, "SELECT count(*) || ' ' || max(revtype) FROM cen_article_aud"
