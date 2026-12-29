@@ -19,7 +19,7 @@ public class EditorialCatalogException extends RuntimeException {
         NOT_FOUND,
         /** Operation or proposed scope not allowed for the caller. */
         DENIED,
-        /** The expected revision is no longer current. */
+        /** Somebody else saved the record at the same moment. */
         STALE,
         /** Invalid fields or markup. */
         INVALID,
@@ -49,7 +49,7 @@ public class EditorialCatalogException extends RuntimeException {
 
     public static EditorialCatalogException stale() {
         return new EditorialCatalogException(Reason.STALE,
-                "The record was changed since it was opened. Reload it and reconcile your changes.", List.of());
+                "Somebody else saved the record at the same moment. Reload it and repeat your changes.", List.of());
     }
 
     public static EditorialCatalogException invalid(List<EditorialCatalog.Issue> issues) {

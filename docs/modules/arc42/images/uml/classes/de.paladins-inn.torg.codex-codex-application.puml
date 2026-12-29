@@ -961,12 +961,12 @@ interface EditorialCatalog {
 	{field} {static} +MAX_PAGE_SIZE : int
 	{method}  {abstract} +choices ( area : String , query : ChoiceQuery ) : Page
 	{method}  {abstract} +create ( area : String , change : Change ) : Record
-	{method}  {abstract} +delete ( area : String , id : UUID , expectedRevision : long ) : void
+	{method}  {abstract} +delete ( area : String , id : UUID ) : void
 	{method}  {abstract} +fields ( area : String , record : UUID ) : List
 	{method}  {abstract} +initialValues ( area : String ) : Map
 	{method}  {abstract} +read ( area : String , id : UUID ) : Record
 	{method}  {abstract} +search ( area : String , query : String , offset : int , limit : int ) : Page
-	{method}  {abstract} +update ( area : String , id : UUID , expectedRevision : long , change : Change ) : Record
+	{method}  {abstract} +update ( area : String , id : UUID , change : Change ) : Record
 	{method}  {abstract} +validate ( area : String , record : UUID , change : Change ) : void
 }
 
@@ -992,7 +992,7 @@ class EditorialCatalogService {
 	{method}  {static} -area ( area : String ) : CatalogArea
 	{method} +choices ( area : String , query : ChoiceQuery ) : Page
 	{method} +create ( area : String , change : Change ) : Record
-	{method} +delete ( area : String , id : UUID , expectedRevision : long ) : void
+	{method} +delete ( area : String , id : UUID ) : void
 	{method} +fields ( area : String , record : UUID ) : List
 	{method} -images ( saved : CatalogEntry , proposed : CatalogEntry , issues : List ) : void
 	{method} +initialValues ( area : String ) : Map
@@ -1004,7 +1004,7 @@ class EditorialCatalogService {
 	{method} ~prepare ( area : String , id : UUID , change : Change ) : Draft
 	{method} -publications ( query : ChoiceQuery , grants : Grants , markers : boolean ) : Page
 	{method} +read ( area : String , id : UUID ) : Record
-	{method} -record ( entry : CatalogEntry , members : CatalogEntry , revision : long ) : Record
+	{method} -record ( entry : CatalogEntry , members : CatalogEntry ) : Record
 	{method} -references ( area : CatalogArea , added : Map , issues : List ) : void
 	{method}  {static} -rejected () : EditorialCatalogException
 	{method}  {static} -relatedConflict () : EditorialCatalogException
@@ -1016,7 +1016,7 @@ class EditorialCatalogService {
 	{method} -source ( area : CatalogArea ) : Source
 	{method} -source ( area : CatalogArea , id : UUID ) : CatalogEntry
 	{method} -stored ( area : CatalogArea , saved : CatalogEntry ) : CatalogEntry
-	{method} +update ( area : String , id : UUID , expectedRevision : long , change : Change ) : Record
+	{method} +update ( area : String , id : UUID , change : Change ) : Record
 	{method} +validate ( area : String , record : UUID , change : Change ) : void
 	{method} +withEvents ( events : DomainEventPublisher ) : EditorialCatalogService
 	{method} +withImages ( images : EditorialImagePort ) : EditorialCatalogService
@@ -2056,11 +2056,9 @@ enum Reason {
 
 
 class Record {
-	{field} -revision : long
 	{field} -values : Map
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
-	{method} +revision () : long
 	{method} +summary () : Summary
 	{method} +toString () : String
 	{method} +values () : Map

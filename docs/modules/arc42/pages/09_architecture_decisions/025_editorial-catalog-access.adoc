@@ -98,7 +98,9 @@ maintain the catalog. Reader enforcement from ADR-019 must remain unchanged.
 * Scope applies to stored and proposed records and the affected endpoints of
   relationship writes. Do not expose partial editorial records when a check
   fails. The application service enforces shared rules and writes with
-  revision checking and transactional audit. If the eligibility check fails
+  transactional audit. The last save wins; the revision of a record
+  stays inside the application and refuses only a save at the same moment
+  with `409` ({adr-006}). If the eligibility check fails
   with an unexpected error, the admin API answers `503` with the code
   `unavailable`.
 * Chief editors and administrators send all factions and cosms to the other systems again ({adr-003}). The page
@@ -106,12 +108,12 @@ maintain the catalog. Reader enforcement from ADR-019 must remain unchanged.
   record, so the role `admin` is enough.
 * Editors delete factions ({adr-043}), and nothing else. The same scope as for an update applies: `chief-editor` deletes
   every faction, and a scoped editor only the factions whose publications its roles cover.
-  ** The deletion is soft. It compares and advances the revision, stores the time of the deletion, and appends the
+  ** The deletion is soft. It advances the revision, stores the time of the deletion, and appends the
      audit entry `delete` in the same transaction. No reader and no editor finds the faction any more, and no page and
      no endpoint restores it.
   ** The slug of a deleted faction stays taken, because the DCIS keeps references to it.
-  ** `DELETE /api/admin/catalog/factions/+{id}+` needs the header `If-Match`. A request for any other category answers
-     `405`. The admin browser asks for a confirmation on a page of its own, which works without JavaScript.
+  ** `DELETE /api/admin/catalog/factions/+{id}+` needs no precondition. A request for any other category answers `405`, and a
+     deleted faction `404`. The admin browser asks for a confirmation on a page of its own, which works without JavaScript.
 * Only the admin browser UI renders reader previews of authorized drafts. It
   uses the existing reader policy and sanitized render pipeline as described in
   ADR-026 and Constitution Principle V. The REST API validates without rendering.
@@ -146,6 +148,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| The revision of a record leaves the pages and the admin API. The last save wins.
 | 2026-12-29
 | Editors delete factions softly within their scope. No other category allows a deletion.
 | 2026-12-29

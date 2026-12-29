@@ -84,7 +84,7 @@ class EditorialFormErrorsTest {
 
     private static EditorialViews.EditPage page(final List<EditorialViews.Message> messages,
                                                 final List<EditorialViews.Input> inputs) {
-        return new EditorialViews.EditPage(CHROME, "spells", "Spells", UUID.randomUUID(), "Spell", "1", inputs,
+        return new EditorialViews.EditPage(CHROME, "spells", "Spells", UUID.randomUUID(), "Spell", inputs,
                 messages, false, null);
     }
 

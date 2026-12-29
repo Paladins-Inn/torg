@@ -51,13 +51,6 @@ public class EditorialApiErrors implements HandlerExceptionResolver, Ordered {
     private static final String ADMIN_API = "/api/admin/";
     private final EditorialApiMapper mapper;
 
-    /** An update without the required {@code If-Match} precondition. */
-    static class MissingRevisionException extends RuntimeException {
-        MissingRevisionException() {
-            super("Missing If-Match", null, false, false);
-        }
-    }
-
     /**
      * HTTP status of an editorial outcome, shared by the admin API and the admin browser.
      * @param reason the outcome category
@@ -67,9 +60,8 @@ public class EditorialApiErrors implements HandlerExceptionResolver, Ordered {
         return switch (reason) {
             case NOT_FOUND -> HttpStatus.NOT_FOUND;
             case DENIED -> HttpStatus.FORBIDDEN;
-            case STALE -> HttpStatus.PRECONDITION_FAILED;
             case INVALID -> HttpStatus.UNPROCESSABLE_CONTENT;
-            case CONFLICT -> HttpStatus.CONFLICT;
+            case STALE, CONFLICT -> HttpStatus.CONFLICT;
             case UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
         };
     }
@@ -78,12 +70,6 @@ public class EditorialApiErrors implements HandlerExceptionResolver, Ordered {
     ResponseEntity<EditorialApiDtos.Problem> editorial(EditorialCatalogException failure) {
         return problem(status(failure.reason()), failure.reason().name().toLowerCase(Locale.ROOT).replace('_', '-'),
                 failure.getMessage(), mapper.toIssueDtos(failure.issues()));
-    }
-
-    @ExceptionHandler(MissingRevisionException.class)
-    ResponseEntity<EditorialApiDtos.Problem> missingRevision() {
-        return problem(HttpStatus.PRECONDITION_REQUIRED, "precondition-required",
-                "Send the record's current ETag in If-Match.", List.of());
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)

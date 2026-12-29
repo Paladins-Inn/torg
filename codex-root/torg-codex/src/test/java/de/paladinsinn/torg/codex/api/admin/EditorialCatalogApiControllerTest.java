@@ -23,21 +23,14 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 /**
- * Preconditions of the admin API that are checked before the shared rules: a missing or blank {@code If-Match}
- * requires the current ETag, a strong ETag names the expected revision, and only known choice purposes are passed on.
+ * What the admin API adds to the shared rules: an update needs no precondition and its answer carries no revision (ADR-006),
+ * and only known choice purposes are passed on.
  */
 class EditorialCatalogApiControllerTest {
     private static final UUID ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private final EditorialCatalog catalog = mock(EditorialCatalog.class);
     private final EditorialCatalogApiController controller = new EditorialCatalogApiController(catalog,
             new EditorialApiMapperImpl());
-
-    @Test
-    void aBlankIfMatchRequiresTheCurrentRevision() {
-        assertThatThrownBy(() -> controller.update("spells", ID, "  ", Map.of()))
-                .isInstanceOf(EditorialApiErrors.MissingRevisionException.class);
-        verifyNoInteractions(catalog);
-    }
 
     @Test
     void anUnknownChoicePurposeIsInvalid() {
@@ -53,15 +46,13 @@ class EditorialCatalogApiControllerTest {
     }
 
     @Test
-    void aMissingIfMatchRequiresTheCurrentRevisionAndAStrongETagUpdatesThatRevision() {
-        assertThatThrownBy(() -> controller.update("spells", ID, null, Map.of()))
-                .isInstanceOf(EditorialApiErrors.MissingRevisionException.class);
-        when(catalog.update(eq("spells"), eq(ID), eq(3L), any())).thenReturn(new EditorialCatalog.Record(
-                new EditorialCatalog.Summary("spells", ID, "Fireball"), 4L, Map.of()));
+    void anUpdateAnswersTheRecordWithoutAnETag() {
+        when(catalog.update(eq("spells"), eq(ID), any())).thenReturn(new EditorialCatalog.Record(
+                new EditorialCatalog.Summary("spells", ID, "Fireball"), Map.of()));
 
-        var response = controller.update("spells", ID, " \"3\" ", Map.of());
+        var response = controller.update("spells", ID, Map.of());
 
-        assertThat(response.getHeaders().getETag()).isEqualTo("\"4\"");
+        assertThat(response.getHeaders().getETag()).isNull();
         assertThat(response.getBody().record().name()).isEqualTo("Fireball");
     }
 

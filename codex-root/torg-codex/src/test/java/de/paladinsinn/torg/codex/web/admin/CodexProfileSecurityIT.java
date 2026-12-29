@@ -230,19 +230,18 @@ class CodexProfileSecurityIT extends EditorialTestSupport {
         UUID grantee = profileId(db, "profile-grantee");
         MockHttpSession chief = browserLogin(mvc, "profile-grant-chief", "profile-grant-chief", List.of(CHIEF));
         stubKeycloakGroups("profile-grantee", "group-core");
-        Long version = db.queryForObject("select version from torg_user_profile where id = ?", Long.class, grantee);
 
         // The chief editor never grants admin or chief-editor.
         mvc.perform(post("/user-profile/" + grantee + "/roles").session(chief).with(csrf())
-                        .param("version", String.valueOf(version)).param("roles", "admin"))
+                        .param("roles", "admin"))
                 .andExpect(status().isForbidden());
         mvc.perform(post("/user-profile/" + grantee + "/roles").session(chief).with(csrf())
-                        .param("version", String.valueOf(version)).param("roles", "chief-editor"))
+                        .param("roles", "chief-editor"))
                 .andExpect(status().isForbidden());
         assertThat(db.queryForList("select role from torg_user_profile_role where user_profile_id = ?", String.class,
                 grantee)).isEmpty();
         mvc.perform(post("/user-profile/" + grantee + "/roles").session(chief).with(csrf())
-                        .param("version", String.valueOf(version)).param("scope-editors", "core-rulebook"))
+                        .param("scope-editors", "core-rulebook"))
                 .andExpect(status().is3xxRedirection());
 
         // Keycloak leads: the group changes there first, then in the profile.
@@ -264,10 +263,9 @@ class CodexProfileSecurityIT extends EditorialTestSupport {
         UUID grantee = profileId(db, "profile-admin-grantee");
         MockHttpSession admin = browserLogin(mvc, "profile-granter", "profile-granter", List.of(ADMIN));
         stubKeycloakGroups("profile-admin-grantee", "group-core");
-        Long version = db.queryForObject("select version from torg_user_profile where id = ?", Long.class, grantee);
 
         mvc.perform(post("/user-profile/" + grantee + "/roles").session(admin).with(csrf())
-                        .param("version", String.valueOf(version)).param("scope-editors", "core-rulebook"))
+                        .param("scope-editors", "core-rulebook"))
                 .andExpect(status().is3xxRedirection());
 
         IDP.verify(putRequestedFor(

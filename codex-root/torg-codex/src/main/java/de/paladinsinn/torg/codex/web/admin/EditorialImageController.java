@@ -66,7 +66,7 @@ class EditorialImageController {
 
     /** Stores the chosen files, removes the marked images, and saves the record. */
     @PostMapping
-    String save(@PathVariable final String area, @PathVariable final UUID id, @RequestParam final long revision,
+    String save(@PathVariable final String area, @PathVariable final UUID id,
                 @RequestParam final Map<String, MultipartFile> files, @RequestParam final MultiValueMap<String, String> form,
                 final Authentication authentication, final Model model, final HttpServletRequest request,
                 final HttpServletResponse response) {
@@ -85,7 +85,7 @@ class EditorialImageController {
                 }
             }
             if (!values.isEmpty()) {
-                catalog.update(area, id, revision, new EditorialCatalog.Change(values, null));
+                catalog.update(area, id, new EditorialCatalog.Change(values, null));
             }
             request.setAttribute(View.RESPONSE_STATUS_ATTRIBUTE, HttpStatus.SEE_OTHER);
             return "redirect:" + EditorialActionPages.BASE + area + "/" + id;
@@ -130,7 +130,7 @@ class EditorialImageController {
                     problem)).toList();
             model.addAttribute(EditorialActionPages.MODEL, new EditorialViews.ImagesPage(
                     pages.chrome((problem == null ? "" : "Error: ") + "Images of " + name, area, request), area,
-                    EditorialActionPages.label(area), id, name, record.revision(), inputs,
+                    EditorialActionPages.label(area), id, name, inputs,
                     problem == null ? null : problem.getMessage()));
             return VIEW;
         } catch (EditorialCatalogException failure) {

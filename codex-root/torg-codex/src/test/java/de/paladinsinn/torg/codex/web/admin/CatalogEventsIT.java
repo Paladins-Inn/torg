@@ -103,9 +103,8 @@ class CatalogEventsIT extends EditorialTestSupport {
                 "Free text.");
         UUID bound = save(chief, "factions", "values.slug", "syn-events-bound", "values.name", "SYN Bound",
                 "values.publications", AYSLE, "values.systemName", TEXT, "values.text", TEXT);
-        save(chief, "factions/" + free, "revision", "0", "values.text", "Free. <IF:" + AYSLE + ">" + TEXT + "</IF>");
-        assertThat(perform(post(CATALOG + "factions/" + bound + "/delete").session(chief).with(csrf())
-                .param("revision", "0")).getStatus()).isEqualTo(303);
+        save(chief, "factions/" + free, "values.text", "Free. <IF:" + AYSLE + ">" + TEXT + "</IF>");
+        assertThat(perform(post(CATALOG + "factions/" + bound + "/delete").session(chief).with(csrf())).getStatus()).isEqualTo(303);
 
         assertThat(sent(FactionCreatedV1.class)).extracting(FactionCreatedV1::data).containsExactly(
                 new FactionData(free, 0, null, "syn-events-free", "SYN Free", false, "core-earth", null, "Free text.",
@@ -128,7 +127,7 @@ class CatalogEventsIT extends EditorialTestSupport {
         var chief = browserLogin(mvc, "catalog-events-cosm", List.of(CHIEF));
         UUID cosm = save(chief, "cosms", "values.slug", "syn-events-cosm", "values.name", "SYN Cosm",
                 "values.publications", CORE, "values.text", TEXT, "values.worldLaws", TEXT);
-        save(chief, "cosms/" + cosm, "revision", "0", "values.name", "SYN Cosm II");
+        save(chief, "cosms/" + cosm, "values.name", "SYN Cosm II");
 
         assertThat(sent(CosmCreatedV1.class)).containsExactly(new CosmCreatedV1(new CosmData(cosm, 0, "syn-events-cosm",
                 "SYN Cosm")));

@@ -24,7 +24,7 @@ class EditorialCatalogExceptionTest {
         assertThat(EditorialCatalogException.denied("nope").reason()).isEqualTo(Reason.DENIED);
         assertThat(EditorialCatalogException.denied("nope")).hasMessage("nope");
         assertThat(EditorialCatalogException.stale().reason()).isEqualTo(Reason.STALE);
-        assertThat(EditorialCatalogException.stale()).hasMessageContaining("changed since it was opened");
+        assertThat(EditorialCatalogException.stale()).hasMessageContaining("at the same moment");
         assertThat(EditorialCatalogException.unavailable().reason()).isEqualTo(Reason.UNAVAILABLE);
         assertThat(EditorialCatalogException.unavailable()).hasMessageContaining("cannot be checked right now");
         assertThat(EditorialCatalogException.invalid(List.of(issue)).reason()).isEqualTo(Reason.INVALID);

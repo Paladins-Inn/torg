@@ -19,11 +19,17 @@ Feature: Update a catalog record
     When The editor saves it
     Then The form shows the diagnostic with status 422 and nothing is saved
 
-  Scenario: Updating an outdated revision
+  Scenario: Updating a record that another editor saved meanwhile
     Given Another editor saved the record after the editor opened it
     When The editor saves the changes
-    Then The save is rejected with status 412 and nothing is saved
-    And The form offers a link to the saved version
+    Then The record is updated, because the last save wins
+    And The page shows no version of the record
+
+  Scenario: Two editors save at the same moment
+    Given Another editor saves the record at the same moment
+    When The editor saves the changes
+    Then One of the saves is rejected with status 409 and nothing of it is saved
+    And The form keeps the draft and offers a link to the saved record
 
   Scenario: Seeing that an entry is saved
     Given An authorised record exists

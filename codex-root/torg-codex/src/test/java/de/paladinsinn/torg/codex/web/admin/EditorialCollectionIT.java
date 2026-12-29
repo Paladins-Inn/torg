@@ -48,7 +48,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * T058 (FR-019, ADR-034): the server-side option search beyond the first 100 eligible targets with its no-JS
  * fallback, member-side list selection of spells, miracles and powers and perk-group selection of perks, offered
  * and changeable only for lists and groups within the editor's scope while hidden ones stay invisible and
- * preserved, and revision conflicts on a changed list.
+ * preserved, and conflicts on a changed list.
  */
 @Sql(scripts = {"/sql/editorial-suite-collections.sql", "/sql/editorial-fixture-keys.sql",
         "/sql/editorial-catalog-seed.sql", "/sql/editorial-collections-seed.sql"},
@@ -64,7 +64,6 @@ class EditorialCollectionIT extends EditorialTestSupport {
     private static final String BASE = "/admin/catalog/";
     private static final String UNAVAILABLE =
             "A selected record does not exist or cannot be changed within your editorial scope.";
-    private static final Pattern REVISION = Pattern.compile("name=\"revision\" value=\"([^\"]+)\"");
     private static final RequestPostProcessor A_OWNER = owner("collections-a-owner", A);
     private static final RequestPostProcessor B_OWNER = owner("collections-b-owner", B);
     private static final RequestPostProcessor BOTH = owner("collections-both-owner", A, B);
@@ -110,7 +109,7 @@ class EditorialCollectionIT extends EditorialTestSupport {
                 .doesNotContain("collections Perk B").doesNotContain(extra("perk-in-b").toString());
         assertThat(search(editor, "groups", slot(9), "perks", "Perk A2", 0).getContentAsString())
                 .contains(offered(extra("perk-a2"))).doesNotContain(extra("perk-b").toString());
-        assertThat(save(editor, "groups", slot(9), revision(group), "relationships.perks.add", extra("perk-a2").toString(),
+        assertThat(save(editor, "groups", slot(9), "relationships.perks.add", extra("perk-a2").toString(),
                 "relationships.perks.remove", slot(10).toString()).getStatus()).isEqualTo(303);
         assertThat(perkGroup(extra("perk-a2"))).isEqualTo(A + "-group");
         assertThat(perkGroup(slot(10))).isNull();
@@ -127,7 +126,7 @@ class EditorialCollectionIT extends EditorialTestSupport {
             var page = open(editor, list.area(), slot(list.slot()));
             assertThat(page.getContentAsString()).as(list.area())
                     .doesNotContain(extra(list.prefix() + "-b").toString()).doesNotContain("collections " + label(list) + " B");
-            var saved = save(editor, list.area(), slot(list.slot()), revision(page),
+            var saved = save(editor, list.area(), slot(list.slot()),
                     "relationships." + list.field() + ".add", extra(list.prefix() + "-a2").toString(),
                     "relationships." + list.field() + ".remove", slot(list.member()).toString());
             assertThat(saved.getStatus()).as(list.area()).isEqualTo(303);
@@ -169,7 +168,7 @@ class EditorialCollectionIT extends EditorialTestSupport {
         var scoped = aOnly("collections-a-mover");
         var offered = open(scoped, "groups", target);
         assertThat(offered.getContentAsString()).doesNotContain(perk.toString()).doesNotContain("collections Group B");
-        var denied = save(scoped, "groups", target, revision(offered), "relationships.perks.add", perk.toString());
+        var denied = save(scoped, "groups", target, "relationships.perks.add", perk.toString());
         assertThat(denied.getStatus()).isEqualTo(422);
         assertThat(denied.getContentAsString()).contains(UNAVAILABLE).doesNotContain("collections Group B")
                 .doesNotContain(SUITE + "-group-b");
@@ -178,10 +177,9 @@ class EditorialCollectionIT extends EditorialTestSupport {
                 revision("torg_perk_group", previous))).containsExactly(perkRevision, targetRevision, previousRevision);
 
         var both = aAndB("collections-a-b-mover");
-        String staleGroup = revision(open(both, "groups", previous));
         var moving = open(both, "groups", target);
         assertThat(search(both, "groups", target, "perks", "Perk in B", 0).getContentAsString()).contains(offered(perk));
-        assertThat(save(both, "groups", target, revision(moving), "relationships.perks.add", perk.toString())
+        assertThat(save(both, "groups", target, "relationships.perks.add", perk.toString())
                 .getStatus()).isEqualTo(303);
         assertThat(perkGroup(perk)).isEqualTo(SUITE + "-group-a2");
         assertThat(products("torg_perk_products", "perk_id", perk)).containsExactly(A);
@@ -192,9 +190,6 @@ class EditorialCollectionIT extends EditorialTestSupport {
         assertThat(auditActions(previous)).containsExactly("relate");
         assertThat(auditActions(target)).containsExactly("update");
 
-        var stale = save(both, "groups", previous, staleGroup, "values.text", "Overwritten.");
-        assertThat(stale.getStatus()).isEqualTo(412);
-        assertThat(text("torg_perk_group", previous)).isEqualTo("Group.");
         assertThat(perkGroup(perk)).isEqualTo(SUITE + "-group-a2");
 
         assertThat(reader("/groups/" + SUITE + "-group-a2", A_OWNER).getContentAsString()).contains("collections Perk in B");
@@ -207,14 +202,14 @@ class EditorialCollectionIT extends EditorialTestSupport {
         var page = open(editor, "spell-lists", slot(11));
         assertThat(page.getContentAsString()).doesNotContain(extra("perk-b").toString())
                 .doesNotContain("collections Perk B");
-        assertThat(save(editor, "spell-lists", slot(11), revision(page), "relationships.unlockingPerks.add",
+        assertThat(save(editor, "spell-lists", slot(11), "relationships.unlockingPerks.add",
                 extra("perk-a2").toString()).getStatus()).isEqualTo(303);
         assertThat(unlocking(slot(11))).containsExactlyInAnyOrder(SUITE + "-perk-b", SUITE + "-perk-a2");
         var reopened = open(editor, "spell-lists", slot(11));
         assertThat(reopened.getContentAsString()).contains("collections Perk A2").doesNotContain(extra("perk-b").toString());
         assertThat(reader("/spell-lists/editorial-spells", A_OWNER).getContentAsString()).contains("Collections Perk A2");
 
-        assertThat(save(editor, "spell-lists", slot(11), revision(reopened), "relationships.unlockingPerks.remove",
+        assertThat(save(editor, "spell-lists", slot(11), "relationships.unlockingPerks.remove",
                 extra("perk-a2").toString()).getStatus()).isEqualTo(303);
         assertThat(unlocking(slot(11))).containsExactly(SUITE + "-perk-b");
     }
@@ -227,12 +222,12 @@ class EditorialCollectionIT extends EditorialTestSupport {
         assertThat(created.getStatus()).isEqualTo(303);
         UUID list = UUID.fromString(created.getRedirectedUrl().replaceAll("^.*/([0-9a-f-]{36})$", "$1"));
         assertThat(members("torg_power_list_entries", "power_id", list)).containsExactly(extra("power-a2"));
-        assertThat(save(editor, "power-lists", list, revision(open(editor, "power-lists", list)),
+        assertThat(save(editor, "power-lists", list,
                 "relationships.powers.remove", extra("power-a2").toString()).getStatus()).isEqualTo(303);
         assertThat(members("torg_power_list_entries", "power_id", list)).isEmpty();
         assertThat(count("torg_power", extra("power-a2"))).isEqualTo(1);
 
-        var unrelated = save(editor, "miracle-lists", slot(13), revision(open(editor, "miracle-lists", slot(13))),
+        var unrelated = save(editor, "miracle-lists", slot(13),
                 "values.notes", "Edited notes.");
         assertThat(unrelated.getStatus()).isEqualTo(303);
         assertThat(members("torg_miracle_list_entries", "miracle_id", slot(13))).contains(extra("miracle-b"));
@@ -245,19 +240,18 @@ class EditorialCollectionIT extends EditorialTestSupport {
         List<UUID> before = members("torg_spell_list_entries", "spell_id", list);
         assertThat(before).containsExactly(slot(4), extra("spell-b"));
         long revision = revision("torg_spell_list", list);
-        String form = revision(open(editor, "spell-lists", list));
 
-        var duplicate = save(editor, "spell-lists", list, form, "relationships.spells.add", slot(4).toString());
+        var duplicate = save(editor, "spell-lists", list, "relationships.spells.add", slot(4).toString());
         assertThat(duplicate.getStatus()).isEqualTo(422);
         assertThat(duplicate.getContentAsString()).contains("already a member");
-        var notMember = save(editor, "spell-lists", list, form, "relationships.spells.remove", extra("spell-a2").toString());
+        var notMember = save(editor, "spell-lists", list, "relationships.spells.remove", extra("spell-a2").toString());
         assertThat(notMember.getStatus()).isEqualTo(422);
         assertThat(notMember.getContentAsString()).contains("not a member");
 
-        var missing = save(editor, "spell-lists", list, form, "relationships.spells.add", UUID.randomUUID().toString());
-        var wrongCategory = save(editor, "spell-lists", list, form, "relationships.spells.add", slot(12).toString());
-        var outOfScope = save(editor, "spell-lists", list, form, "relationships.spells.add", extra("spell-b").toString());
-        var hiddenRemoval = save(editor, "spell-lists", list, form, "relationships.spells.remove",
+        var missing = save(editor, "spell-lists", list, "relationships.spells.add", UUID.randomUUID().toString());
+        var wrongCategory = save(editor, "spell-lists", list, "relationships.spells.add", slot(12).toString());
+        var outOfScope = save(editor, "spell-lists", list, "relationships.spells.add", extra("spell-b").toString());
+        var hiddenRemoval = save(editor, "spell-lists", list, "relationships.spells.remove",
                 extra("spell-b").toString());
         for (var rejected : List.of(missing, wrongCategory, outOfScope, hiddenRemoval)) {
             assertThat(rejected.getStatus()).isEqualTo(422);
@@ -267,11 +261,11 @@ class EditorialCollectionIT extends EditorialTestSupport {
         assertThat(issues(missing)).containsExactly("spells: " + UNAVAILABLE).isEqualTo(issues(wrongCategory))
                 .isEqualTo(issues(outOfScope)).isEqualTo(issues(hiddenRemoval));
 
-        var partial = save(editor, "spell-lists", list, form, "relationships.spells.add", extra("spell-a2").toString(),
+        var partial = save(editor, "spell-lists", list, "relationships.spells.add", extra("spell-a2").toString(),
                 "relationships.spells.add", UUID.randomUUID().toString());
         assertThat(partial.getStatus()).isEqualTo(422);
         assertThat(issues(partial)).containsExactly("spells: " + UNAVAILABLE);
-        var contradictory = save(editor, "spell-lists", list, form, "relationships.spells.add", slot(4).toString(),
+        var contradictory = save(editor, "spell-lists", list, "relationships.spells.add", slot(4).toString(),
                 "relationships.spells.remove", slot(4).toString());
         assertThat(contradictory.getStatus()).isEqualTo(422);
         assertThat(contradictory.getContentAsString()).contains("added and removed in the same change");
@@ -330,19 +324,19 @@ class EditorialCollectionIT extends EditorialTestSupport {
         assertThat(search(editor, "spells", spell, "unknown", "zeta", 0).getStatus()).isEqualTo(422);
 
         long before = revision("torg_spell", spell);
-        var fallback = post(editor, BASE + "spells/" + spell + "/relations", "revision", revision(page),
+        var fallback = post(editor, BASE + "spells/" + spell + "/relations",
                 "values.castingTime", "Draft time", "relationships.lists.q", "zeta");
         assertThat(fallback.getStatus()).isEqualTo(200);
         assertThat(fallback.getContentAsString()).contains(offered(zeta)).contains("value=\"Draft time\"")
                 .contains("value=\"zeta\"").doesNotContain(bulk(1).toString());
         assertThat(revision("torg_spell", spell)).isEqualTo(before);
 
-        var rejected = save(editor, "spells", spell, revision(page), "relationships.lists.add", zeta.toString(),
+        var rejected = save(editor, "spells", spell, "relationships.lists.add", zeta.toString(),
                 "relationships.lists.add", UUID.randomUUID().toString());
         assertThat(rejected.getStatus()).isEqualTo(422);
         assertThat(rejected.getContentAsString()).contains(member(zeta))
                 .contains("collections Member spell list zeta");
-        assertThat(save(editor, "spells", spell, revision(page), "relationships.lists.add", zeta.toString())
+        assertThat(save(editor, "spells", spell, "relationships.lists.add", zeta.toString())
                 .getStatus()).isEqualTo(303);
         assertThat(members("torg_spell_list_entries", "spell_id", zeta)).containsExactly(spell);
         assertThat(open(editor, "spells", spell).getContentAsString()).contains(member(zeta));
@@ -369,7 +363,7 @@ class EditorialCollectionIT extends EditorialTestSupport {
             assertThat(search(editor, type + "s", member, "lists", "Member " + type + " list", 0).getContentAsString())
                     .as(type).contains(offered(listA2)).contains(offered(listA3))
                     .doesNotContain(offered(listA)).doesNotContain(listB.toString());
-            var saved = save(editor, type + "s", member, revision(page), "relationships.lists.add", listA2.toString(),
+            var saved = save(editor, type + "s", member, "relationships.lists.add", listA2.toString(),
                     "relationships.lists.add", listA3.toString(), "relationships.lists.remove", listA.toString());
             assertThat(saved.getStatus()).as(type).isEqualTo(303);
             assertThat(members(entries, column, listA)).as(type).isEmpty();
@@ -385,11 +379,11 @@ class EditorialCollectionIT extends EditorialTestSupport {
                     .contains(member(listA2)).contains(member(listA3))
                     .doesNotContain(member(listA)).doesNotContain(listB.toString());
 
-            var duplicate = save(editor, type + "s", member, revision(open(editor, type + "s", member)),
+            var duplicate = save(editor, type + "s", member,
                     "relationships.lists.add", listA2.toString());
             assertThat(duplicate.getStatus()).as(type).isEqualTo(422);
             assertThat(duplicate.getContentAsString()).as(type).contains("already a member");
-            var hidden = save(editor, type + "s", member, revision(open(editor, type + "s", member)),
+            var hidden = save(editor, type + "s", member,
                     "relationships.lists.remove", listB.toString());
             assertThat(issues(hidden)).as(type).containsExactly("lists: " + UNAVAILABLE);
             assertThat(members(entries, column, listB)).as(type).contains(member);
@@ -412,11 +406,11 @@ class EditorialCollectionIT extends EditorialTestSupport {
         assertThat(search(editor, "perks", perk, "group", "Member group", 0).getContentAsString())
                 .contains(offered(groupA2)).doesNotContain(offered(groupA))
                 .doesNotContain(groupB.toString());
-        var two = save(editor, "perks", perk, revision(page), "relationships.group.add", groupA2.toString(),
+        var two = save(editor, "perks", perk, "relationships.group.add", groupA2.toString(),
                 "relationships.group.add", groupA.toString());
         assertThat(two.getStatus()).isEqualTo(422);
         assertThat(two.getContentAsString()).contains("Choose at most one");
-        assertThat(save(editor, "perks", perk, revision(page), "relationships.group.add", groupA2.toString())
+        assertThat(save(editor, "perks", perk, "relationships.group.add", groupA2.toString())
                 .getStatus()).isEqualTo(303);
         assertThat(perkGroup(perk)).isEqualTo(SUITE + "-member-group-a2");
         assertThat(List.of(revision("torg_perk", perk), revision("torg_perk_group", groupA),
@@ -427,7 +421,7 @@ class EditorialCollectionIT extends EditorialTestSupport {
         assertThat(products("torg_perk_products", "perk_id", perk)).containsExactly(A);
         assertThat(reader("/groups/" + SUITE + "-member-group-a2", A_OWNER).getContentAsString())
                 .contains("collections Member perk");
-        assertThat(save(editor, "perks", perk, revision(open(editor, "perks", perk)), "relationships.group.remove",
+        assertThat(save(editor, "perks", perk, "relationships.group.remove",
                 groupA2.toString()).getStatus()).isEqualTo(303);
         assertThat(perkGroup(perk)).isNull();
 
@@ -435,7 +429,7 @@ class EditorialCollectionIT extends EditorialTestSupport {
         var hidden = open(editor, "perks", inB);
         assertThat(hidden.getContentAsString()).doesNotContain(groupB.toString()).doesNotContain("collections Member group b")
                 .doesNotContain(groupA2.toString());
-        var moved = save(editor, "perks", inB, revision(hidden), "relationships.group.add", groupA2.toString());
+        var moved = save(editor, "perks", inB, "relationships.group.add", groupA2.toString());
         assertThat(issues(moved)).containsExactly("group: " + UNAVAILABLE);
         assertThat(moved.getContentAsString()).doesNotContain("collections Member group b");
         assertThat(perkGroup(inB)).isEqualTo(SUITE + "-member-group-b");
@@ -447,12 +441,10 @@ class EditorialCollectionIT extends EditorialTestSupport {
         UUID spell = extra("c-spell");
         UUID list = extra("m-spell-list-a3");
         var page = open(editor, "spells", spell);
-        assertThat(save(editor, "spells", spell, revision(page), "values.range", "Changed range").getStatus())
+        assertThat(save(editor, "spells", spell, "values.range", "Changed range").getStatus())
                 .isEqualTo(303);
         long listRevision = revision("torg_spell_list", list);
         long spellRevision = revision("torg_spell", spell);
-        var stale = save(editor, "spells", spell, revision(page), "relationships.lists.add", list.toString());
-        assertThat(stale.getStatus()).isEqualTo(412);
         assertThat(members("torg_spell_list_entries", "spell_id", list)).doesNotContain(spell);
         assertThat(revision("torg_spell_list", list)).isEqualTo(listRevision);
 
@@ -520,12 +512,9 @@ class EditorialCollectionIT extends EditorialTestSupport {
         return response;
     }
 
-    private MockHttpServletResponse save(MockHttpSession session, String area, UUID id, String revision,
-                                         String... params) throws Exception {
-        String[] all = Arrays.copyOf(params, params.length + 2);
-        all[params.length] = "revision";
-        all[params.length + 1] = revision;
-        return post(session, BASE + area + "/" + id, all);
+    private MockHttpServletResponse save(MockHttpSession session, String area, UUID id, String... params)
+            throws Exception {
+        return post(session, BASE + area + "/" + id, params);
     }
 
     private MockHttpServletResponse post(MockHttpSession session, String path, String... params) throws Exception {
@@ -540,11 +529,6 @@ class EditorialCollectionIT extends EditorialTestSupport {
         return mvc.perform(get(path).with(caller)).andReturn().getResponse();
     }
 
-    private static String revision(MockHttpServletResponse page) throws Exception {
-        var matcher = REVISION.matcher(page.getContentAsString());
-        assertThat(matcher.find()).as("revision field").isTrue();
-        return matcher.group(1);
-    }
 
     private static List<String> issues(MockHttpServletResponse page) throws Exception {
         return Pattern.compile("<li>(?:<a [^>]*>)?([^<]*)(?:</a>)?</li>").matcher(page.getContentAsString()).results()

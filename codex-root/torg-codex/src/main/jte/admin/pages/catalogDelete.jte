@@ -20,7 +20,6 @@
         @if(page.chrome().csrf() != null)
             <input type="hidden" name="${page.chrome().csrf().parameterName()}" value="${page.chrome().csrf().token()}">
         @endif
-        <input type="hidden" name="revision" value="${page.revision()}">
         <button id="editorial-delete-confirm" class="btn btn-danger" type="submit">
             <i class="bi bi-trash me-1" aria-hidden="true"></i>Delete
         </button>

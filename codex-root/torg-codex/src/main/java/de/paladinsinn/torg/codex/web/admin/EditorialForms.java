@@ -40,7 +40,6 @@ import java.util.UUID;
 final class EditorialForms {
     static final String VALUES = "values.";
     static final String RELATIONSHIPS = "relationships.";
-    static final String REVISION = "revision";
     static final String ADD = ".add";
     static final String SELECTED = ".selected";
     static final String PRESENT = ".present";
@@ -535,6 +534,6 @@ final class EditorialForms {
         var inputs = page.inputs().stream().map(input -> problems.containsKey(input.id())
                 ? input.toBuilder().problems(problems.get(input.id())).build() : input).toList();
         return new EditorialViews.EditPage(page.chrome(), page.area(), page.areaLabel(), page.id(), page.name(),
-                page.revision(), inputs, messages, page.saved(), page.preview());
+                inputs, messages, page.saved(), page.preview());
     }
 }

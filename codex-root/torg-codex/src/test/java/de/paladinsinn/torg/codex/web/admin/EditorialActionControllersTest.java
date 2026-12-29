@@ -42,7 +42,6 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -89,7 +88,7 @@ class EditorialActionControllersTest {
         Map<String, Object> values = new HashMap<>(Map.of("logo", "/images/" + STORED));
         values.put("icon", null);
         when(catalog.read(AREA, ID)).thenReturn(new EditorialCatalog.Record(
-                new EditorialCatalog.Summary(AREA, ID, "Syn"), 7, values));
+                new EditorialCatalog.Summary(AREA, ID, "Syn"), values));
         when(catalog.fields(AREA, ID)).thenReturn(List.of(NAME, LOGO, ICON));
         when(images.upload(any(), eq(CALLER))).thenReturn(Image.builder().id(UPLOADED).build());
     }
@@ -99,7 +98,7 @@ class EditorialActionControllersTest {
         for (String field : removed) {
             form.add(field + "Remove", "true");
         }
-        return imagePages.save(AREA, ID, 7, files, form, editor, model, request, response);
+        return imagePages.save(AREA, ID, files, form, editor, model, request, response);
     }
 
     private static Map<String, MultipartFile> file(final String name) {
@@ -117,7 +116,6 @@ class EditorialActionControllersTest {
         var page = imagesPage();
         assertThat(page.recordPath()).isEqualTo("/admin/catalog/factions/" + ID);
         assertThat(page.areaLabel()).isEqualTo("Factions");
-        assertThat(page.revision()).isEqualTo(7);
         assertThat(page.message()).isNull();
         assertThat(page.images()).extracting(EditorialViews.ImageInput::label).containsExactly("Logo", "Icon");
         assertThat(page.images().getFirst().view()).returns("/images/" + STORED, view -> view.src())
@@ -132,7 +130,7 @@ class EditorialActionControllersTest {
 
         Map<String, Object> values = new HashMap<>(Collections.singletonMap("logo", null));
         values.put("icon", "/images/" + UPLOADED);
-        verify(catalog).update(AREA, ID, 7, new Change(values, null));
+        verify(catalog).update(AREA, ID, new Change(values, null));
         verify(images, never()).delete(any(), any());
         assertThat(request.getAttribute(View.RESPONSE_STATUS_ATTRIBUTE)).isEqualTo(HttpStatus.SEE_OTHER);
     }
@@ -142,13 +140,13 @@ class EditorialActionControllersTest {
         assertThat(save(Map.of("logoFile", new MockMultipartFile("logoFile", new byte[0]))))
                 .startsWith("redirect:");
 
-        verify(catalog, never()).update(any(), any(), anyLong(), any());
+        verify(catalog, never()).update(any(), any(), any());
         verifyNoInteractions(images);
     }
 
     @Test
     void aRefusedChangeDeletesTheUploadedImagesAndNamesTheReasonAtTheField() {
-        when(catalog.update(any(), any(), anyLong(), any())).thenThrow(EditorialCatalogException.invalid(List.of(
+        when(catalog.update(any(), any(), any())).thenThrow(EditorialCatalogException.invalid(List.of(
                 new EditorialCatalog.Issue("icon", "square-png", "Too wide."))));
 
         assertThat(save(file("iconFile"))).isEqualTo("admin/pages/catalogImages");
@@ -171,7 +169,7 @@ class EditorialActionControllersTest {
         when(unreadable.getBytes()).thenThrow(new IOException("gone"));
         save(Map.of("logoFile", unreadable));
         assertThat(imagesPage().images().getFirst().view().error()).startsWith("The file could not be read.");
-        verify(catalog, never()).update(any(), any(), anyLong(), any());
+        verify(catalog, never()).update(any(), any(), any());
     }
 
     static Stream<Arguments> hidden() {
@@ -185,12 +183,12 @@ class EditorialActionControllersTest {
     @MethodSource("hidden")
     void aFailureThatHidesTheRecordShowsItsOwnPage(final EditorialCatalogException failure, final String view,
                                                    final int status) {
-        when(catalog.update(any(), any(), anyLong(), any())).thenThrow(failure);
+        when(catalog.update(any(), any(), any())).thenThrow(failure);
         assertThat(save(file("logoFile"))).isEqualTo(view);
         assertThat(response.getStatus()).isEqualTo(status);
 
-        doThrow(failure).when(catalog).delete(AREA, ID, 7);
-        assertThat(deletion.delete(AREA, ID, 7, model, request, response)).isEqualTo(view);
+        doThrow(failure).when(catalog).delete(AREA, ID);
+        assertThat(deletion.delete(AREA, ID, model, request, response)).isEqualTo(view);
 
         when(catalog.read(AREA, ID)).thenThrow(failure);
         assertThat(imagePages.show(AREA, ID, model, request, response)).isEqualTo(view);
@@ -210,22 +208,22 @@ class EditorialActionControllersTest {
     void aDeletionNeedsAConfirmationAndLeadsToTheList() {
         assertThat(deletion.confirm(AREA, ID, model, request, response)).isEqualTo("admin/pages/catalogDelete");
         var page = (EditorialViews.DeletePage) model.getAttribute("page");
-        assertThat(page).returns("Syn", EditorialViews.DeletePage::name).returns(7L, EditorialViews.DeletePage::revision)
+        assertThat(page).returns("Syn", EditorialViews.DeletePage::name)
                 .returns("/admin/catalog/factions/" + ID, EditorialViews.DeletePage::recordPath)
                 .returns(null, EditorialViews.DeletePage::message);
 
-        assertThat(deletion.delete(AREA, ID, 7, model, request, response)).isEqualTo("redirect:/admin/catalog/factions");
-        verify(catalog).delete(AREA, ID, 7);
+        assertThat(deletion.delete(AREA, ID, model, request, response)).isEqualTo("redirect:/admin/catalog/factions");
+        verify(catalog).delete(AREA, ID);
         assertThat(request.getAttribute(View.RESPONSE_STATUS_ATTRIBUTE)).isEqualTo(HttpStatus.SEE_OTHER);
     }
 
     @Test
-    void aStaleDeletionAsksAgain() {
-        doThrow(STALE).when(catalog).delete(AREA, ID, 6);
+    void aDeletionBesideASaveAsksAgain() {
+        doThrow(STALE).when(catalog).delete(AREA, ID);
 
-        assertThat(deletion.delete(AREA, ID, 6, model, request, response)).isEqualTo("admin/pages/catalogDelete");
+        assertThat(deletion.delete(AREA, ID, model, request, response)).isEqualTo("admin/pages/catalogDelete");
 
-        assertThat(response.getStatus()).isEqualTo(412);
+        assertThat(response.getStatus()).isEqualTo(409);
         assertThat(((EditorialViews.DeletePage) model.getAttribute("page")).message()).isEqualTo(STALE.getMessage());
         assertThat(EditorialActionPages.label("nowhere")).isEqualTo("nowhere");
     }
@@ -255,6 +253,6 @@ class EditorialActionControllersTest {
     }
 
     private static EditorialViews.EditPage edit(final UUID id, final String area, final List<EditorialViews.Input> inputs) {
-        return new EditorialViews.EditPage(null, area, "Area", id, "Syn", "7", inputs, List.of(), false, null);
+        return new EditorialViews.EditPage(null, area, "Area", id, "Syn", inputs, List.of(), false, null);
     }
 }

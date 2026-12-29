@@ -125,7 +125,7 @@ class RevokedRoleIT extends EditorialTestSupport {
 
     private int changeRoles(final MockHttpSession caller, final UUID target, final String... roles) throws Exception {
         return mvc.perform(post("/user-profile/" + target + "/roles").session(caller).with(csrf())
-                .param("roles", roles)).andReturn().getResponse().getStatus();
+                .param("shownRoles", storedRoles(target).toArray(String[]::new)).param("roles", roles)).andReturn().getResponse().getStatus();
     }
 
     private int page(final MockHttpSession session, final String path) throws Exception {

@@ -936,7 +936,6 @@ class DeletePage {
 	{field} -id : UUID
 	{field} -message : String
 	{field} -name : String
-	{field} -revision : long
 	{method} +area () : String
 	{method} +areaLabel () : String
 	{method} +chrome () : Chrome
@@ -946,7 +945,6 @@ class DeletePage {
 	{method} +message () : String
 	{method} +name () : String
 	{method} +recordPath () : String
-	{method} +revision () : long
 	{method} +toString () : String
 }
 
@@ -1246,7 +1244,6 @@ class EditPage {
 	{field} -areaLabel : String
 	{field} -id : UUID
 	{field} -name : String
-	{field} -revision : String
 	{field} -saved : boolean
 	{method} +area () : String
 	{method} +areaLabel () : String
@@ -1268,7 +1265,6 @@ class EditPage {
 	{method} +previewActive () : boolean
 	{method} +previewPath () : String
 	{method} +previewWindowPath () : String
-	{method} +revision () : String
 	{method} +saved () : boolean
 	{method} +title () : String
 	{method} +toString () : String
@@ -1280,7 +1276,6 @@ class EditorialApiErrors {
 	{method} ~editorial ( failure : EditorialCatalogException ) : ResponseEntity
 	{method} +getOrder () : int
 	{method} ~mismatch ( failure : MethodArgumentTypeMismatchException ) : ResponseEntity
-	{method} ~missingRevision () : ResponseEntity
 	{method}  {static} -notFound ( response : HttpServletResponse ) : void
 	{method}  {static} ~problem ( status : HttpStatus , code : String , message : String , issues : List ) : ResponseEntity
 	{method} +resolveException ( request : HttpServletRequest , response : HttpServletResponse , handler : Object , failure : Exception ) : ModelAndView
@@ -1344,7 +1339,6 @@ class EditorialAuthors {
 class EditorialCatalogApiController {
 	{field} {static} +MEDIA_TYPE : String
 	{field} {static} -NO_STORE : CacheControl
-	{field} {static} -STRONG_ETAG : Pattern
 	{field} -catalog : EditorialCatalog
 	{method} +choices ( area : String , purpose : String , record : UUID , field : String , query : String , offset : int , limit : int ) : ResponseEntity
 	{method} +create ( area : String , body : Map ) : ResponseEntity
@@ -1353,9 +1347,8 @@ class EditorialCatalogApiController {
 	{method}  {static} -purpose ( purpose : String ) : Purpose
 	{method} +read ( area : String , id : UUID ) : ResponseEntity
 	{method} -record ( record : Record ) : ResponseEntity
-	{method}  {static} ~revision ( ifMatch : String ) : long
 	{method} +search ( area : String , query : String , offset : int , limit : int ) : ResponseEntity
-	{method} +update ( area : String , id : UUID , ifMatch : String , body : Map ) : ResponseEntity
+	{method} +update ( area : String , id : UUID , body : Map ) : ResponseEntity
 }
 
 
@@ -1394,7 +1387,6 @@ class EditorialCatalogController {
 	{field} {static} -PUBLICATIONS : String
 	{field} {static} -RELATIONS : String
 	{field} {static} -RESULTS : int
-	{field} {static} -REVISION : Pattern
 	{field} {static} -UNAVAILABLE : String
 	{field} -catalog : EditorialCatalog
 	{field} -chromes : EditorialChrome
@@ -1419,7 +1411,7 @@ class EditorialCatalogController {
 	{method}  {static} -offset ( submitted : String ) : int
 	{method}  {static} -option ( field : Field , choice : Summary ) : Option
 	{method} +options ( area : String , field : String , record : UUID , query : String , offset : String , model : Model , response : HttpServletResponse ) : String
-	{method} -page ( record : Record , revision : String , draft : MultiValueMap , messages : List , saved : boolean , preview : Preview , request : HttpServletRequest ) : EditPage
+	{method} -page ( record : Record , draft : MultiValueMap , messages : List , saved : boolean , preview : Preview , request : HttpServletRequest ) : EditPage
 	{method} +preview ( area : String , id : UUID , form : MultiValueMap , htmx : String , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
 	{method} +previewCreation ( area : String , form : MultiValueMap , htmx : String , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
 	{method} +previewCreationWindow ( area : String , form : MultiValueMap , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
@@ -1447,7 +1439,7 @@ class EditorialDeletionApiController {
 	{field} {static} -AREA : String
 	{field} {static} ~PATH : String
 	{field} -catalog : EditorialCatalog
-	{method} +delete ( id : UUID , ifMatch : String ) : ResponseEntity
+	{method} +delete ( id : UUID ) : ResponseEntity
 }
 
 
@@ -1811,7 +1803,6 @@ class ImagesPage {
 	{field} -id : UUID
 	{field} -message : String
 	{field} -name : String
-	{field} -revision : long
 	{method} +area () : String
 	{method} +areaLabel () : String
 	{method} +chrome () : Chrome
@@ -1822,7 +1813,6 @@ class ImagesPage {
 	{method} +message () : String
 	{method} +name () : String
 	{method} +recordPath () : String
-	{method} +revision () : long
 	{method} +toString () : String
 }
 

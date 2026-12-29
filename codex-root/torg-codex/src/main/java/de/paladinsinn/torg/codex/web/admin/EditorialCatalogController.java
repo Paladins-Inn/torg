@@ -27,7 +27,6 @@ import org.springframework.web.util.UriUtils;
 
 import java.nio.charset.StandardCharsets;
 import java.util.*;
-import java.util.regex.Pattern;
 
 /**
  * Admin browser surface of the editorial catalog (ADR-020, ADR-025, ADR-026, ADR-034) for all 17 categories: search,
@@ -57,7 +56,6 @@ public class EditorialCatalogController {
     private static final String NOT_FOUND = "admin/pages/catalogNotFound";
     private static final String DENIED = "admin/pages/catalogDenied";
     private static final String UNAVAILABLE = "admin/pages/catalogUnavailable";
-    private static final Pattern REVISION = Pattern.compile("0|[1-9][0-9]{0,18}");
     private static final int CHOICES = EditorialCatalog.MAX_PAGE_SIZE;
     private static final int RESULTS = EditorialCatalog.DEFAULT_PAGE_SIZE;
     private static final String PUBLICATIONS = "publications";
@@ -183,7 +181,7 @@ public class EditorialCatalogController {
                        Model model, HttpServletRequest request, HttpServletResponse response) {
         try {
             var record = catalog.read(area, id);
-            model.addAttribute(MODEL, page(record, String.valueOf(record.revision()), null, List.of(), false,
+            model.addAttribute(MODEL, page(record, null, List.of(), false,
                     null, request));
             return EDIT;
         } catch (EditorialCatalogException failure) {
@@ -195,13 +193,9 @@ public class EditorialCatalogController {
     public String save(@PathVariable String area, @PathVariable UUID id,
                        @RequestParam MultiValueMap<String, String> form, Model model,
                        HttpServletRequest request, HttpServletResponse response) {
-        String revision = form.getFirst(EditorialForms.REVISION);
         try {
-            if (revision == null || !REVISION.matcher(revision).matches()) {
-                throw EditorialCatalogException.stale();
-            }
             var change = EditorialForms.change(form, catalog.fields(area, id), catalog.read(area, id).values());
-            catalog.update(area, id, Long.parseLong(revision), change);
+            catalog.update(area, id, change);
             // Post/Redirect/Get with 303 so a reload never resubmits the save.
             request.setAttribute(View.RESPONSE_STATUS_ATTRIBUTE, HttpStatus.SEE_OTHER);
             return "redirect:" + BASE + area + "/" + id;
@@ -225,11 +219,9 @@ public class EditorialCatalogController {
             model.addAttribute("preview", rendered.preview());
             return PREVIEW_FRAGMENT;
         }
-        String revision = form.getFirst(EditorialForms.REVISION);
         try {
             var record = catalog.read(area, id);
-            model.addAttribute(MODEL, EditorialForms.mark(page(record, revision == null ? String.valueOf(record.revision())
-                    : revision, form, List.of(), false, rendered.preview(), request), rendered.issues()));
+            model.addAttribute(MODEL, EditorialForms.mark(page(record, form, List.of(), false, rendered.preview(), request), rendered.issues()));
             return EDIT;
         } catch (EditorialCatalogException failure) {
             return lost(failure, model, request, response);
@@ -305,10 +297,9 @@ public class EditorialCatalogController {
     public String search(@PathVariable String area, @PathVariable UUID id,
                          @RequestParam MultiValueMap<String, String> form, Model model, HttpServletRequest request,
                          HttpServletResponse response) {
-        String revision = form.getFirst(EditorialForms.REVISION);
         try {
             var record = catalog.read(area, id);
-            model.addAttribute(MODEL, page(record, revision == null ? String.valueOf(record.revision()) : revision, form,
+            model.addAttribute(MODEL, page(record, form,
                     List.of(), false, null, request));
             return EDIT;
         } catch (EditorialCatalogException failure) {
@@ -392,22 +383,20 @@ public class EditorialCatalogController {
             return lost(lost, exchange.model(), exchange.request(), exchange.response());
         }
         exchange.response().setStatus(status(failure).value());
-        String revision = form.getFirst(EditorialForms.REVISION);
         var message = new EditorialViews.Message("danger", failure.getMessage(), problems(failure));
-        exchange.model().addAttribute(MODEL, EditorialForms.mark(page(current, revision == null
-                ? String.valueOf(current.revision()) : revision, form, List.of(message), false, null, exchange.request()),
+        exchange.model().addAttribute(MODEL, EditorialForms.mark(page(current, form, List.of(message), false, null, exchange.request()),
                 failure.issues()));
         return EDIT;
     }
 
-    private EditorialViews.EditPage page(EditorialCatalog.Record record, String revision,
+    private EditorialViews.EditPage page(EditorialCatalog.Record record,
                                          MultiValueMap<String, String> draft, List<EditorialViews.Message> messages,
                                          boolean saved, EditorialViews.Preview preview, HttpServletRequest request) {
         String area = record.summary().area();
         UUID id = record.summary().id();
         var fields = catalog.fields(area, id);
         return new EditorialViews.EditPage(chrome(record.summary().name(), area, request), area, label(area), id,
-                record.summary().name(), revision, EditorialForms.inputs(fields, record.values(), draft,
+                record.summary().name(), EditorialForms.inputs(fields, record.values(), draft,
                 sources(area, fields, id), searches(area, fields, id, draft), this::label, authoring(area, fields)),
                 messages, saved, preview);
     }
@@ -417,7 +406,7 @@ public class EditorialCatalogController {
                                                  HttpServletRequest request) {
         var fields = catalog.fields(area, null);
         String title = "New " + singular(area);
-        return new EditorialViews.EditPage(chrome(title, area, request), area, label(area), null, title, null,
+        return new EditorialViews.EditPage(chrome(title, area, request), area, label(area), null, title,
                 EditorialForms.inputs(fields, catalog.initialValues(area), draft, sources(area, fields, null),
                         searches(area, fields, null, draft), this::label, authoring(area, fields)),
                 messages, false, preview);

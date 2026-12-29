@@ -71,14 +71,14 @@ class ObservedEditorialCatalog implements EditorialCatalog, EditorialPreview {
     }
 
     @Override
-    public Record update(String area, UUID id, long expectedRevision, Change change) {
-        return observe("update", area, () -> catalog.update(area, id, expectedRevision, change));
+    public Record update(String area, UUID id, Change change) {
+        return observe("update", area, () -> catalog.update(area, id, change));
     }
 
     @Override
-    public void delete(String area, UUID id, long expectedRevision) {
+    public void delete(String area, UUID id) {
         observe("delete", area, () -> {
-            catalog.delete(area, id, expectedRevision);
+            catalog.delete(area, id);
             return null;
         });
     }

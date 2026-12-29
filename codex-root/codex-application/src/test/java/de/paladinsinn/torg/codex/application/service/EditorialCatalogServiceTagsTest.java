@@ -94,7 +94,7 @@ class EditorialCatalogServiceTagsTest {
     void savesPassTheAssignmentToTheWriterWithTheEntry() {
         var relations = ArgumentCaptor.forClass(Relations.class);
 
-        catalog.update("spells", fireball.id(), 3L, new Change(Map.of("tags", List.of("new:Fire",
+        catalog.update("spells", fireball.id(), new Change(Map.of("tags", List.of("new:Fire",
                 magic.id().toString())), null));
 
         verify(writer).update(eq(CatalogArea.SPELL), any(), eq(3L), relations.capture(), eq(ACTOR));
@@ -106,7 +106,7 @@ class EditorialCatalogServiceTagsTest {
     void untouchedTagsKeepTheStoredAssignment() {
         var relations = ArgumentCaptor.forClass(Relations.class);
 
-        catalog.update("spells", fireball.id(), 3L, new Change(Map.of("range", "Far"), null));
+        catalog.update("spells", fireball.id(), new Change(Map.of("range", "Far"), null));
 
         verify(writer).update(eq(CatalogArea.SPELL), any(), eq(3L), relations.capture(), eq(ACTOR));
         assertThat(relations.getValue().tagging()).isNull();
@@ -115,7 +115,7 @@ class EditorialCatalogServiceTagsTest {
     @Test
     void invalidTagsRejectTheSaveBeforeTheWriter() {
         var failure = catchThrowableOfType(EditorialCatalogException.class, () -> catalog.update("spells",
-                fireball.id(), 3L, new Change(Map.of("tags", List.of(UUID.randomUUID().toString())), null)));
+                fireball.id(), new Change(Map.of("tags", List.of(UUID.randomUUID().toString())), null)));
 
         assertThat(failure.reason()).isEqualTo(EditorialCatalogException.Reason.INVALID);
         assertThat(failure.issues()).extracting(EditorialCatalog.Issue::field).containsExactly("tags");

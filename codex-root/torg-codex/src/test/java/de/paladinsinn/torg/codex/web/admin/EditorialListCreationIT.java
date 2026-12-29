@@ -52,7 +52,6 @@ class EditorialListCreationIT extends EditorialTestSupport {
     private static final String BASE = "/admin/catalog/";
     private static final String API = "/api/admin/catalog/";
     private static final String REQUIRED = "Assign at least one publication.";
-    private static final Pattern REVISION = Pattern.compile("name=\"revision\" value=\"([^\"]+)\"");
     private static final List<Kind> KINDS = List.of(
             new Kind("groups", "Group", "torg_perk_group", "torg_perk_group_products", "group_id", "perks", 10, "group",
                     null, null),
@@ -91,7 +90,7 @@ class EditorialListCreationIT extends EditorialTestSupport {
             assertThat(audits(id, actor)).as(kind.area()).containsExactly("create");
 
             var page = open(editor, kind.area(), id);
-            assertThat(post(editor, BASE + kind.area() + "/" + id, "revision", revision(page), "values.text", "Edited.")
+            assertThat(post(editor, BASE + kind.area() + "/" + id, "values.text", "Edited.")
                     .getStatus()).as(kind.area()).isEqualTo(303);
             assertThat(text(kind.table(), id)).as(kind.area()).isEqualTo("Edited.");
             assertThat(audits(id, actor)).as(kind.area()).containsExactly("create", "update");
@@ -101,8 +100,7 @@ class EditorialListCreationIT extends EditorialTestSupport {
             var found = mvc.perform(get(BASE + kind.memberArea() + "/options/" + field).session(editor)
                     .param("record", member.toString()).param("q", name)).andReturn().getResponse();
             assertThat(found.getContentAsString()).as(kind.area()).contains("<option value=\"" + id + "\">");
-            var selected = post(editor, BASE + kind.memberArea() + "/" + member, "revision",
-                    revision(open(editor, kind.memberArea(), member)), "relationships." + field + ".add", id.toString());
+            var selected = post(editor, BASE + kind.memberArea() + "/" + member, "relationships." + field + ".add", id.toString());
             assertThat(selected.getStatus()).as(selected.getContentAsString()).isEqualTo(303);
             assertThat(open(editor, kind.memberArea(), member).getContentAsString()).as(kind.area())
                     .contains("<option value=\"" + id + "\" selected>");
@@ -142,8 +140,7 @@ class EditorialListCreationIT extends EditorialTestSupport {
         for (Kind kind : KINDS) {
             String name = SUITE + " Api " + kind.label();
             var created = exchange("POST", API + kind.area(), Map.of(), token,
-                    "{\"values\":{\"name\":\"" + name + "\",\"publications\":[\"" + A + "\"],\"text\":\"Created.\"}}",
-                    null);
+                    "{\"values\":{\"name\":\"" + name + "\",\"publications\":[\"" + A + "\"],\"text\":\"Created.\"}}");
             assertThat(created.getStatus()).as(created.getContentAsString()).isEqualTo(201);
             UUID id = UUID.fromString((String) ((Map<String, Object>) json(created).get("record")).get("id"));
             assertThat(created.getHeader("Location")).isEqualTo(API + kind.area() + "/" + id);
@@ -151,13 +148,12 @@ class EditorialListCreationIT extends EditorialTestSupport {
             assertThat(products(kind, id)).as(kind.area()).containsExactly(A);
             assertThat(audits(id, actor)).as(kind.area()).containsExactly("create");
 
-            var read = exchange("GET", API + kind.area() + "/" + id, Map.of(), token, null, null);
+            var read = exchange("GET", API + kind.area() + "/" + id, Map.of(), token, null);
             assertThat(read.getStatus()).as(kind.area()).isEqualTo(200);
             assertThat(values(read)).containsEntry("name", name).containsEntry("publications", List.of(A));
             var edited = exchange("PATCH", API + kind.area() + "/" + id, Map.of(), token,
-                    "{\"values\":{\"text\":\"Edited.\"}}", read.getHeader("ETag"));
+                    "{\"values\":{\"text\":\"Edited.\"}}");
             assertThat(edited.getStatus()).as(edited.getContentAsString()).isEqualTo(200);
-            assertThat(edited.getHeader("ETag")).isEqualTo("\"1\"");
             assertThat(text(kind.table(), id)).as(kind.area()).isEqualTo("Edited.");
             assertThat(audits(id, actor)).as(kind.area()).containsExactly("create", "update");
 
@@ -165,12 +161,11 @@ class EditorialListCreationIT extends EditorialTestSupport {
             String memberPath = API + kind.memberArea() + "/" + member;
             String field = kind.memberField();
             var choices = exchange("GET", API + kind.memberArea() + "/choices", Map.of("purpose", "relationship",
-                    "field", field, "record", member.toString(), "q", name), token, null, null);
+                    "field", field, "record", member.toString(), "q", name), token, null);
             assertThat(choices.getStatus()).as(kind.area()).isEqualTo(200);
             assertThat(((List<Map<String, Object>>) json(choices).get("items"))).as(kind.area())
                     .extracting(item -> item.get("id")).containsExactly(id.toString());
-            var selected = exchange("PATCH", memberPath, Map.of(), token, delta(field, id),
-                    exchange("GET", memberPath, Map.of(), token, null, null).getHeader("ETag"));
+            var selected = exchange("PATCH", memberPath, Map.of(), token, delta(field, id));
             assertThat(selected.getStatus()).as(selected.getContentAsString()).isEqualTo(200);
             assertThat((List<Map<String, Object>>) values(selected).get(field)).as(kind.area())
                     .contains(Map.of("id", id.toString(), "name", name, "editable", true));
@@ -186,18 +181,18 @@ class EditorialListCreationIT extends EditorialTestSupport {
         for (Kind kind : KINDS) {
             String path = API + kind.area();
             String unassigned = SUITE + " Unassigned api " + kind.label();
-            var missing = exchange("POST", path, Map.of(), token, "{\"values\":{\"name\":\"" + unassigned + "\"}}", null);
+            var missing = exchange("POST", path, Map.of(), token, "{\"values\":{\"name\":\"" + unassigned + "\"}}");
             assertThat(missing.getStatus()).as(missing.getContentAsString()).isEqualTo(422);
             assertThat(missing.getContentAsString()).as(kind.area()).contains("publications");
             var empty = exchange("POST", path, Map.of(), token,
-                    "{\"values\":{\"name\":\"" + unassigned + "\",\"publications\":[]}}", null);
+                    "{\"values\":{\"name\":\"" + unassigned + "\",\"publications\":[]}}");
             assertThat(empty.getStatus()).as(empty.getContentAsString()).isEqualTo(422);
             assertThat(empty.getContentAsString()).as(kind.area()).contains("publications");
 
             String foreign = SUITE + " Foreign api " + kind.label();
             for (String publications : List.of("[\"" + B + "\"]", "[\"" + A + "\",\"" + B + "\"]")) {
                 var denied = exchange("POST", path, Map.of(), token,
-                        "{\"values\":{\"name\":\"" + foreign + "\",\"publications\":" + publications + "}}", null);
+                        "{\"values\":{\"name\":\"" + foreign + "\",\"publications\":" + publications + "}}");
                 assertThat(denied.getStatus()).as(denied.getContentAsString()).isEqualTo(403);
             }
             assertThat(count(kind, unassigned) + count(kind, foreign)).as(kind.area()).isZero();
@@ -236,15 +231,12 @@ class EditorialListCreationIT extends EditorialTestSupport {
     }
 
     private MockHttpServletResponse exchange(String method, String path, Map<String, String> query, String token,
-                                             String body, String ifMatch) throws Exception {
+                                             String body) throws Exception {
         var request = MockMvcRequestBuilders.request(HttpMethod.valueOf(method), path)
                 .header("Authorization", "Bearer " + token).accept(MEDIA_TYPE);
         query.forEach(request::queryParam);
         if (body != null) {
             request.contentType(MEDIA_TYPE).content(body);
-        }
-        if (ifMatch != null) {
-            request.header("If-Match", ifMatch);
         }
         return mvc.perform(request).andReturn().getResponse();
     }
@@ -263,11 +255,6 @@ class EditorialListCreationIT extends EditorialTestSupport {
         return (Map<String, Object>) json(response).get("values");
     }
 
-    private static String revision(MockHttpServletResponse page) throws Exception {
-        var matcher = REVISION.matcher(page.getContentAsString());
-        assertThat(matcher.find()).as("revision field").isTrue();
-        return matcher.group(1);
-    }
 
     @SuppressWarnings("unchecked")
     private List<String> products(Kind kind, UUID id) {

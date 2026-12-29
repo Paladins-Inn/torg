@@ -22,7 +22,6 @@
         @if(page.chrome().csrf() != null)
             <input type="hidden" name="${page.chrome().csrf().parameterName()}" value="${page.chrome().csrf().token()}">
         @endif
-        <input type="hidden" name="revision" value="${page.revision()}">
         @for(var image : page.images())
             <fieldset class="mb-4">
                 <legend class="h5">${image.label()}</legend>

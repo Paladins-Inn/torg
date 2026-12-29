@@ -46,8 +46,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 /**
  * Validates the admin API operations against the editorial OpenAPI contract. T016: authorized search before
- * paging, full source with strong revision ETags, field descriptors, {@code If-Match} semantics and
- * non-rendering, non-persisting draft validation. T026: creation with {@code Location} and ETag,
+ * paging, full source, field descriptors, the last update that wins, and
+ * non-rendering, non-persisting draft validation. T026: creation with {@code Location},
  * operation-specific descriptors, paged assignment choices and browser/API agreement on uniqueness, invalid
  * assignments and authority outcomes. T032: typed relationship descriptors and lookups that offer only eligible
  * targets, UUID membership deltas with the same checks on direct updates, and multi-record moves that change
@@ -118,47 +118,47 @@ class EditorialApiContractIT extends EditorialTestSupport {
 
     @Test
     void searchAuthorizesBeforePagingAndReturnsNoSource() throws Exception {
-        var page = exchange("GET", SPELLS, Map.of("q", "Editorial spell", "limit", "2"), chief(), null, null);
+        var page = exchange("GET", SPELLS, Map.of("q", "Editorial spell", "limit", "2"), chief(), null);
         assertThat(page.getStatus()).isEqualTo(200);
         assertThat(page.getContentType()).isEqualTo(MEDIA_TYPE);
         assertThat(names(page)).containsExactly("Editorial spell 3", "Editorial spell 4");
         assertThat(((Number) json(page).get("nextOffset")).intValue()).isEqualTo(2);
         assertThat(page.getContentAsString()).doesNotContain("Plain draft").doesNotContain("<IF:");
 
-        var scoped = exchange("GET", SPELLS, Map.of("q", "editorial spell", "limit", "1"), aOnly(), null, null);
+        var scoped = exchange("GET", SPELLS, Map.of("q", "editorial spell", "limit", "1"), aOnly(), null);
         assertThat(scoped.getStatus()).isEqualTo(200);
         assertThat(names(scoped)).containsExactly("Editorial spell 4");
         assertThat(json(scoped)).doesNotContainKey("nextOffset");
 
-        var both = exchange("GET", SPELLS, Map.of("q", "editorial spell"), aAndB(), null, null);
+        var both = exchange("GET", SPELLS, Map.of("q", "editorial spell"), aAndB(), null);
         assertThat(names(both)).containsExactly("Editorial spell 4", "Editorial spell 5", "Editorial spell 6",
                 "Editorial spell 7");
     }
 
     @Test
-    void detailReturnsCompleteSourceWithStrongRevisionOnlyWhenEveryPublicationIsInScope() throws Exception {
-        var detail = exchange("GET", SPELLS + "/" + spell(6), Map.of(), aAndB(), null, null);
+    void detailReturnsCompleteSourceOnlyWhenEveryPublicationIsInScope() throws Exception {
+        var detail = exchange("GET", SPELLS + "/" + spell(6), Map.of(), aAndB(), null);
         assertThat(detail.getStatus()).isEqualTo(200);
-        assertThat(detail.getHeader("ETag")).matches("\"[^\"]+\"");
+        assertThat(detail.getHeader("ETag")).isNull();
         assertThat(detail.getHeader("Cache-Control")).contains("no-store");
         assertThat(values(detail)).containsEntry("text",
                 "Draft. <IF:" + B + ">Owned passage.</IF><IF:!" + B + ">Alternative.</IF>");
         assertThat(values(detail).get("publications")).asInstanceOf(InstanceOfAssertFactories.LIST)
                 .containsExactlyInAnyOrder(A, B);
 
-        var hidden = exchange("GET", SPELLS + "/" + spell(6), Map.of(), aOnly(), null, null);
-        var missing = exchange("GET", SPELLS + "/" + UUID.randomUUID(), Map.of(), aOnly(), null, null);
+        var hidden = exchange("GET", SPELLS + "/" + spell(6), Map.of(), aOnly(), null);
+        var missing = exchange("GET", SPELLS + "/" + UUID.randomUUID(), Map.of(), aOnly(), null);
         assertThat(hidden.getStatus()).isEqualTo(404);
         assertThat(hidden.getContentAsString()).isEqualTo(missing.getContentAsString()).doesNotContain("Draft");
-        assertThat(exchange("GET", SPELLS + "/" + spell(7), Map.of(), aOnly(), null, null).getStatus()).isEqualTo(404);
-        assertThat(exchange("GET", SPELLS + "/" + spell(4), Map.of(), aOnly(), null, null).getStatus()).isEqualTo(200);
-        assertThat(exchange("GET", SPELLS + "/" + spell(8), Map.of(), chief(), null, null).getStatus()).isEqualTo(200);
+        assertThat(exchange("GET", SPELLS + "/" + spell(7), Map.of(), aOnly(), null).getStatus()).isEqualTo(404);
+        assertThat(exchange("GET", SPELLS + "/" + spell(4), Map.of(), aOnly(), null).getStatus()).isEqualTo(200);
+        assertThat(exchange("GET", SPELLS + "/" + spell(8), Map.of(), chief(), null).getStatus()).isEqualTo(200);
     }
 
     @Test
     @SuppressWarnings("unchecked")
     void fieldDescriptorsExposeTheEditableSpellShape() throws Exception {
-        var fields = exchange("GET", SPELLS + "/fields", Map.of("record", spell(4).toString()), aOnly(), null, null);
+        var fields = exchange("GET", SPELLS + "/fields", Map.of("record", spell(4).toString()), aOnly(), null);
         assertThat(fields.getStatus()).isEqualTo(200);
         Map<String, Map<String, Object>> byKey = new LinkedHashMap<>();
         JsonParserFactory.getJsonParser().parseList(fields.getContentAsString())
@@ -166,72 +166,64 @@ class EditorialApiContractIT extends EditorialTestSupport {
         assertThat(byKey).containsKeys("name", "publications", "text", "castingTime", "dn", "requiredSkills");
         assertThat(byKey.get("text")).containsEntry("kind", "markdown").containsEntry("mutable", true);
         assertThat(byKey.get("name")).containsEntry("mutable", true);
-        assertThat(exchange("GET", SPELLS + "/fields", Map.of("record", spell(6).toString()), aOnly(), null, null)
+        assertThat(exchange("GET", SPELLS + "/fields", Map.of("record", spell(6).toString()), aOnly(), null)
                 .getStatus()).isEqualTo(404);
     }
 
     @Test
-    void updateRequiresTheCurrentStrongRevision() throws Exception {
+    void theLastUpdateWinsAndNoAnswerCarriesARevision() throws Exception {
         String path = SPELLS + "/" + spell(5);
-        String change = "{\"values\":{\"castingTime\":\"1 round\"}}";
-        var read = exchange("GET", path, Map.of(), aAndB(), null, null);
-        String etag = read.getHeader("ETag");
 
-        assertThat(exchange("PATCH", path, Map.of(), aAndB(), change, null).getStatus()).isEqualTo(428);
-        assertThat(exchange("PATCH", path, Map.of(), aAndB(), change, "\"999\"").getStatus()).isEqualTo(412);
-        assertThat(exchange("PATCH", path, Map.of(), aAndB(), change, "*").getStatus()).isEqualTo(412);
-        assertThat(exchange("PATCH", path, Map.of(), aAndB(), change, "W/" + etag).getStatus()).isEqualTo(412);
+        for (String time : List.of("1 round", "2 rounds")) {
+            var updated = exchange("PATCH", path, Map.of(), aAndB(), "{\"values\":{\"castingTime\":\"" + time + "\"}}");
+            assertThat(updated.getStatus()).isEqualTo(200);
+            assertThat(updated.getHeader("ETag")).isNull();
+            assertThat(values(updated)).containsEntry("castingTime", time).containsEntry("text", "Plain draft.");
+        }
+        var read = exchange("GET", path, Map.of(), aAndB(), null);
+        assertThat(values(read)).containsEntry("castingTime", "2 rounds");
+        assertThat(read.getHeader("ETag")).isNull();
+        assertThat(read.getContentAsString()).doesNotContain("evision", "ersion");
 
-        var updated = exchange("PATCH", path, Map.of(), aAndB(), change, etag);
-        assertThat(updated.getStatus()).isEqualTo(200);
-        assertThat(updated.getHeader("ETag")).isNotEqualTo(etag).matches("\"[^\"]+\"");
-        assertThat(values(updated)).containsEntry("castingTime", "1 round").containsEntry("text", "Plain draft.");
-
-        var stale = exchange("PATCH", path, Map.of(), aAndB(), "{\"values\":{\"castingTime\":\"2 rounds\"}}", etag);
-        assertThat(stale.getStatus()).isEqualTo(412);
-        assertThat(values(exchange("GET", path, Map.of(), aAndB(), null, null))).containsEntry("castingTime", "1 round");
-
-        var invalid = exchange("PATCH", path, Map.of(), aAndB(), "{\"values\":{\"unknown\":\"x\",\"publications\":[]}}",
-                updated.getHeader("ETag"));
+        var invalid = exchange("PATCH", path, Map.of(), aAndB(), "{\"values\":{\"unknown\":\"x\",\"publications\":[]}}");
         assertThat(invalid.getStatus()).isEqualTo(422);
         assertThat(invalid.getContentAsString()).contains("\"unknown\"").contains("\"publications\"");
-        assertThat(exchange("PATCH", SPELLS + "/" + spell(6), Map.of(), aOnly(), change, etag).getStatus()).isEqualTo(404);
+        assertThat(exchange("PATCH", SPELLS + "/" + spell(6), Map.of(), aOnly(),
+                "{\"values\":{\"castingTime\":\"1 round\"}}").getStatus()).isEqualTo(404);
     }
 
     @Test
     void draftValidationAcceptsWithoutRenderingOrPersistingAndRejectsSafely() throws Exception {
         String path = SPELLS + "/" + spell(4);
-        var before = exchange("GET", path, Map.of(), aOnly(), null, null);
+        var before = exchange("GET", path, Map.of(), aOnly(), null);
         String drafts = SPELLS + "/drafts";
 
         var valid = exchange("POST", drafts, Map.of(), aOnly(), draft(spell(4), "## Heading\n\n**Bold** <IF:" + A
-                + ">Owner text.</IF>"), null);
+                + ">Owner text.</IF>"));
         assertThat(valid.getStatus()).isEqualTo(200);
         assertThat(valid.getContentAsString()).isEqualTo("{\"valid\":true}");
 
         String secret = "Confidential draft words";
-        var malformed = exchange("POST", drafts, Map.of(), aOnly(), draft(spell(4), secret + " <IF:" + A + ">open"), null);
+        var malformed = exchange("POST", drafts, Map.of(), aOnly(), draft(spell(4), secret + " <IF:" + A + ">open"));
         assertThat(malformed.getStatus()).isEqualTo(422);
         assertThat(malformed.getContentAsString()).contains("\"text\"").doesNotContain(secret).doesNotContain("<");
 
-        var unknown = exchange("POST", drafts, Map.of(), aOnly(), draft(spell(4), "<IF:api-unknown>x</IF>"), null);
+        var unknown = exchange("POST", drafts, Map.of(), aOnly(), draft(spell(4), "<IF:api-unknown>x</IF>"));
         assertThat(unknown.getStatus()).isEqualTo(422);
-        var unresolved = exchange("POST", drafts, Map.of(), aOnly(), draft(spell(4), "See <spell:no-such-spell>."), null);
+        var unresolved = exchange("POST", drafts, Map.of(), aOnly(), draft(spell(4), "See <spell:no-such-spell>."));
         assertThat(unresolved.getStatus()).isEqualTo(422);
-        var linked = exchange("POST", drafts, Map.of(), aOnly(), draft(spell(4), "See <spell:editorial-spell-7>."), null);
+        var linked = exchange("POST", drafts, Map.of(), aOnly(), draft(spell(4), "See <spell:editorial-spell-7>."));
         assertThat(linked.getStatus()).isEqualTo(200);
 
-        var foreign = exchange("POST", drafts, Map.of(), aOnly(), draft(spell(4), "<IF:" + B + ">x</IF>"), null);
+        var foreign = exchange("POST", drafts, Map.of(), aOnly(), draft(spell(4), "<IF:" + B + ">x</IF>"));
         assertThat(foreign.getStatus()).isEqualTo(403);
-        assertThat(exchange("POST", drafts, Map.of(), aOnly(), draft(spell(6), "x"), null).getStatus()).isEqualTo(404);
+        assertThat(exchange("POST", drafts, Map.of(), aOnly(), draft(spell(6), "x")).getStatus()).isEqualTo(404);
 
         var scenario = exchange("POST", drafts, Map.of(), aOnly(),
-                "{\"record\":\"" + spell(4) + "\",\"change\":{\"values\":{\"text\":\"x\"}},\"scenario\":[\"" + B + "\"]}",
-                null);
+                "{\"record\":\"" + spell(4) + "\",\"change\":{\"values\":{\"text\":\"x\"}},\"scenario\":[\"" + B + "\"]}");
         assertThat(scenario.getStatus()).isEqualTo(422);
 
-        var after = exchange("GET", path, Map.of(), aOnly(), null, null);
-        assertThat(after.getHeader("ETag")).isEqualTo(before.getHeader("ETag"));
+        var after = exchange("GET", path, Map.of(), aOnly(), null);
         assertThat(after.getContentAsString()).isEqualTo(before.getContentAsString());
     }
 
@@ -240,34 +232,33 @@ class EditorialApiContractIT extends EditorialTestSupport {
         var json = mvc.perform(request(HttpMethod.GET, SPELLS)
                 .header("Authorization", "Bearer " + chief()).accept("application/json")).andReturn().getResponse();
         assertThat(json.getStatus()).isEqualTo(406);
-        var vendor = exchange("GET", SPELLS, Map.of(), chief(), null, null);
+        var vendor = exchange("GET", SPELLS, Map.of(), chief(), null);
         assertThat(vendor.getContentType()).isEqualTo(MEDIA_TYPE);
     }
 
     @Test
-    void creationReturnsLocationAndStrongRevision() throws Exception {
+    void creationReturnsTheLocation() throws Exception {
         var created = exchange("POST", SPELLS, Map.of(), aOnly(),
                 "{\"values\":{\"name\":\"api Created spell\",\"publications\":[\"" + A + "\"],\"text\":\"Created.\","
                         + "\"dn\":{\"level\":\"hard\",\"text\":\"Mind\"},\"requiredSkills\":[{\"skill\":\"alteration\","
-                        + "\"value\":2}]}}", null);
+                        + "\"value\":2}]}}");
         assertThat(created.getStatus()).as(created.getContentAsString()).isEqualTo(201);
-        assertThat(created.getHeader("ETag")).isEqualTo("\"0\"");
+        assertThat(created.getHeader("ETag")).isNull();
+        assertThat(revision(created.getHeader("Location"))).isZero();
         assertThat(created.getHeader("Cache-Control")).contains("no-store");
         String location = created.getHeader("Location");
         @SuppressWarnings("unchecked")
         String id = (String) ((Map<String, Object>) json(created).get("record")).get("id");
         assertThat(location).isEqualTo(SPELLS + "/" + id);
-        var read = exchange("GET", location, Map.of(), aOnly(), null, null);
+        var read = exchange("GET", location, Map.of(), aOnly(), null);
         assertThat(read.getStatus()).isEqualTo(200);
-        assertThat(read.getHeader("ETag")).isEqualTo("\"0\"");
         assertThat(values(read)).containsEntry("name", "api Created spell").containsEntry("text", "Created.")
                 .containsEntry("publications", List.of(A));
         assertThat(values(read).get("dn")).isEqualTo(Map.of("level", "hard", "text", "Mind"));
 
-        var updated = exchange("PATCH", location, Map.of(), aOnly(), "{\"values\":{\"name\":\"api Renamed spell\"}}",
-                "\"0\"");
+        var updated = exchange("PATCH", location, Map.of(), aOnly(), "{\"values\":{\"name\":\"api Renamed spell\"}}");
         assertThat(updated.getStatus()).isEqualTo(200);
-        assertThat(updated.getHeader("ETag")).isEqualTo("\"1\"");
+        assertThat(revision(location)).isEqualTo(1);
     }
 
     @Test
@@ -287,7 +278,7 @@ class EditorialApiContractIT extends EditorialTestSupport {
                 Map.of("record", fixtureId(SUITE, 1).toString()), chief());
         assertThat(chiefUpdate.get("codexId")).containsEntry("mutable", false);
         assertThat(chiefUpdate.get("primaryProductId")).containsEntry("mutable", true);
-        assertThat(exchange("GET", "/api/admin/catalog/publications/fields", Map.of(), aOnly(), null, null).getStatus())
+        assertThat(exchange("GET", "/api/admin/catalog/publications/fields", Map.of(), aOnly(), null).getStatus())
                 .isEqualTo(403);
 
         var spellCreate = fields(SPELLS + "/fields", Map.of(), aOnly());
@@ -321,51 +312,51 @@ class EditorialApiContractIT extends EditorialTestSupport {
                 .containsEntry("targetArea", "powers");
 
         UUID list = createdId(exchange("POST", lists, Map.of(), chief(), "{\"values\":{\"name\":\"api Lookup list\","
-                + "\"publications\":[\"" + A + "\"]}," + delta("spells", List.of(spell(4)), List.of()).substring(1), null));
-        var record = values(exchange("GET", lists + "/" + list, Map.of(), chief(), null, null));
+                + "\"publications\":[\"" + A + "\"]}," + delta("spells", List.of(spell(4)), List.of()).substring(1)));
+        var record = values(exchange("GET", lists + "/" + list, Map.of(), chief(), null));
         assertThat((List<Map<String, Object>>) record.get("spells")).containsExactly(
                 Map.of("id", spell(4).toString(), "name", "Editorial spell 4", "editable", true));
 
         Map<String, String> spells = Map.of("purpose", "relationship", "field", "spells", "record", list.toString(),
                 "q", "Editorial spell");
-        var both = exchange("GET", lists + "/choices", spells, aAndB(), null, null);
+        var both = exchange("GET", lists + "/choices", spells, aAndB(), null);
         assertThat(both.getStatus()).isEqualTo(200);
         assertThat(names(both)).containsExactly("Editorial spell 5", "Editorial spell 6", "Editorial spell 7");
         assertThat((List<Map<String, Object>>) json(both).get("items")).extracting(item -> item.get("area"))
                 .containsOnly("spells");
-        assertThat(names(exchange("GET", lists + "/choices", spells, aOnly(), null, null))).isEmpty();
+        assertThat(names(exchange("GET", lists + "/choices", spells, aOnly(), null))).isEmpty();
         var paged = exchange("GET", lists + "/choices", Map.of("purpose", "relationship", "field", "spells",
-                "q", "Editorial spell", "limit", "2", "offset", "1"), chief(), null, null);
+                "q", "Editorial spell", "limit", "2", "offset", "1"), chief(), null);
         assertThat(names(paged)).containsExactly("Editorial spell 4", "Editorial spell 5");
         assertThat(((Number) json(paged).get("nextOffset")).intValue()).isEqualTo(3);
         assertThat(names(exchange("GET", lists + "/choices", Map.of("purpose", "relationship", "field", "unlockingPerks",
-                "record", fixtureId(SUITE, 11).toString(), "q", "Editorial perk"), aOnly(), null, null)))
+                "record", fixtureId(SUITE, 11).toString(), "q", "Editorial perk"), aOnly(), null)))
                 .containsExactly("Editorial perk");
 
         String groups = "/api/admin/catalog/groups";
         String perks = "/api/admin/catalog/perks";
         createdId(exchange("POST", perks, Map.of(), chief(),
-                "{\"values\":{\"name\":\"api Lookup perk\",\"publications\":[\"" + A + "\"]}}", null));
+                "{\"values\":{\"name\":\"api Lookup perk\",\"publications\":[\"" + A + "\"]}}"));
         UUID grouped = createdId(exchange("POST", perks, Map.of(), chief(),
-                "{\"values\":{\"name\":\"api Lookup member\",\"publications\":[\"" + A + "\"]}}", null));
+                "{\"values\":{\"name\":\"api Lookup member\",\"publications\":[\"" + A + "\"]}}"));
         UUID elsewhere = createdId(exchange("POST", perks, Map.of(), chief(),
-                "{\"values\":{\"name\":\"api Lookup elsewhere\",\"publications\":[\"" + A + "\"]}}", null));
+                "{\"values\":{\"name\":\"api Lookup elsewhere\",\"publications\":[\"" + A + "\"]}}"));
         UUID group = createdId(exchange("POST", groups, Map.of(), chief(), "{\"values\":{\"name\":\"api Lookup group\","
-                + "\"publications\":[\"" + A + "\"]}," + delta("perks", List.of(grouped), List.of()).substring(1), null));
+                + "\"publications\":[\"" + A + "\"]}," + delta("perks", List.of(grouped), List.of()).substring(1)));
         createdId(exchange("POST", groups, Map.of(), chief(), "{\"values\":{\"name\":\"api Lookup B group\","
-                + "\"publications\":[\"" + B + "\"]}," + delta("perks", List.of(elsewhere), List.of()).substring(1), null));
+                + "\"publications\":[\"" + B + "\"]}," + delta("perks", List.of(elsewhere), List.of()).substring(1)));
         Map<String, String> candidates = Map.of("purpose", "relationship", "field", "perks", "record", group.toString(),
                 "q", "api Lookup");
-        assertThat(names(exchange("GET", groups + "/choices", candidates, aOnly(), null, null)))
+        assertThat(names(exchange("GET", groups + "/choices", candidates, aOnly(), null)))
                 .containsExactly("api Lookup perk");
-        assertThat(names(exchange("GET", groups + "/choices", candidates, aAndB(), null, null)))
+        assertThat(names(exchange("GET", groups + "/choices", candidates, aAndB(), null)))
                 .containsExactly("api Lookup elsewhere", "api Lookup perk");
         assertThat(exchange("GET", lists + "/choices", Map.of("purpose", "relationship", "field", "perks"), chief(),
-                null, null).getStatus()).isEqualTo(422);
+                null).getStatus()).isEqualTo(422);
         assertThat(exchange("GET", lists + "/choices", Map.of("purpose", "relationship", "field", "spells",
-                "record", fixtureId(SUITE, 13).toString()), chief(), null, null).getStatus()).isEqualTo(404);
+                "record", fixtureId(SUITE, 13).toString()), chief(), null).getStatus()).isEqualTo(404);
         assertThat(exchange("GET", lists + "/choices", Map.of("purpose", "relationship", "field", "spells",
-                "record", list.toString()), aAndB(), null, null).getContentAsString()).doesNotContain("Plain draft")
+                "record", list.toString()), aAndB(), null).getContentAsString()).doesNotContain("Plain draft")
                 .doesNotContain("<IF:");
     }
 
@@ -374,13 +365,13 @@ class EditorialApiContractIT extends EditorialTestSupport {
     void memberSideListsAndPerkGroupsChangeWithTheRulesOfTheBrowser() throws Exception {
         String lists = "/api/admin/catalog/spell-lists";
         UUID member = createdId(exchange("POST", SPELLS, Map.of(), chief(),
-                "{\"values\":{\"name\":\"api Member spell\",\"publications\":[\"" + A + "\"]}}", null));
+                "{\"values\":{\"name\":\"api Member spell\",\"publications\":[\"" + A + "\"]}}"));
         UUID listA = createdId(exchange("POST", lists, Map.of(), chief(), "{\"values\":{\"name\":\"api Member list a\","
-                + "\"publications\":[\"" + A + "\"]}," + delta("spells", List.of(member), List.of()).substring(1), null));
+                + "\"publications\":[\"" + A + "\"]}," + delta("spells", List.of(member), List.of()).substring(1)));
         UUID listA2 = createdId(exchange("POST", lists, Map.of(), chief(),
-                "{\"values\":{\"name\":\"api Member list a2\",\"publications\":[\"" + A + "\"]}}", null));
+                "{\"values\":{\"name\":\"api Member list a2\",\"publications\":[\"" + A + "\"]}}"));
         UUID listB = createdId(exchange("POST", lists, Map.of(), chief(), "{\"values\":{\"name\":\"api Member list b\","
-                + "\"publications\":[\"" + B + "\"]}," + delta("spells", List.of(member), List.of()).substring(1), null));
+                + "\"publications\":[\"" + B + "\"]}," + delta("spells", List.of(member), List.of()).substring(1)));
         String path = SPELLS + "/" + member;
 
         assertThat(fields(SPELLS + "/fields", Map.of("record", member.toString()), aOnly()).get("lists"))
@@ -389,13 +380,13 @@ class EditorialApiContractIT extends EditorialTestSupport {
         assertThat(fields("/api/admin/catalog/perks/fields", Map.of(), chief()).get("group"))
                 .containsEntry("kind", "reference").containsEntry("repeated", false).containsEntry("mutable", true)
                 .containsEntry("relationship", true).containsEntry("targetArea", "groups");
-        var scoped = exchange("GET", path, Map.of(), aOnly(), null, null);
+        var scoped = exchange("GET", path, Map.of(), aOnly(), null);
         assertThat((List<Map<String, Object>>) values(scoped).get("lists")).containsExactly(
                 Map.of("id", listA.toString(), "name", "api Member list a", "editable", true));
         assertThat(scoped.getContentAsString()).doesNotContain(listB.toString()).doesNotContain("api Member list b");
         Map<String, String> choices = Map.of("purpose", "relationship", "field", "lists", "record", member.toString(),
                 "q", "api Member list");
-        assertThat(names(exchange("GET", SPELLS + "/choices", choices, aOnly(), null, null)))
+        assertThat(names(exchange("GET", SPELLS + "/choices", choices, aOnly(), null)))
                 .containsExactly("api Member list a2");
 
         var session = browserLogin(mvc, "api-member-lists", List.of(editorRole(A)));
@@ -410,71 +401,66 @@ class EditorialApiContractIT extends EditorialTestSupport {
                 .doesNotContain(listB.toString());
 
         List<String> paths = List.of(path, lists + "/" + listA, lists + "/" + listA2, lists + "/" + listB);
-        List<String> etags = etags(paths);
-        var hidden = exchange("PATCH", path, Map.of(), aOnly(), delta("lists", List.of(), List.of(listB)),
-                etags.getFirst());
+        List<Long> revisions = revisions(paths);
+        var hidden = exchange("PATCH", path, Map.of(), aOnly(), delta("lists", List.of(), List.of(listB)));
         assertThat(hidden.getStatus()).isEqualTo(422);
         assertThat(hidden.getContentAsString()).contains("\"unavailable\"");
-        assertThat(etags(paths)).isEqualTo(etags);
+        assertThat(revisions(paths)).isEqualTo(revisions);
 
-        var changed = exchange("PATCH", path, Map.of(), aOnly(), delta("lists", List.of(listA2), List.of(listA)),
-                etags.getFirst());
+        var changed = exchange("PATCH", path, Map.of(), aOnly(), delta("lists", List.of(listA2), List.of(listA)));
         assertThat(changed.getStatus()).as(changed.getContentAsString()).isEqualTo(200);
         assertThat((List<Map<String, Object>>) values(changed).get("lists")).extracting(item -> item.get("id"))
                 .containsExactly(listA2.toString());
-        List<String> advanced = etags(paths);
+        List<Long> advanced = revisions(paths);
         for (int i = 0; i < 3; i++) {
-            assertThat(revision(advanced.get(i))).as(paths.get(i)).isEqualTo(revision(etags.get(i)) + 1);
+            assertThat(advanced.get(i)).as(paths.get(i)).isEqualTo(revisions.get(i) + 1);
         }
-        assertThat(advanced.get(3)).isEqualTo(etags.get(3));
-        assertThat((List<Map<String, Object>>) values(exchange("GET", paths.get(1), Map.of(), chief(), null, null))
+        assertThat(advanced.get(3)).isEqualTo(revisions.get(3));
+        assertThat((List<Map<String, Object>>) values(exchange("GET", paths.get(1), Map.of(), chief(), null))
                 .get("spells")).isEmpty();
-        assertThat((List<Map<String, Object>>) values(exchange("GET", paths.get(3), Map.of(), chief(), null, null))
+        assertThat((List<Map<String, Object>>) values(exchange("GET", paths.get(3), Map.of(), chief(), null))
                 .get("spells")).extracting(item -> item.get("id")).containsExactly(member.toString());
-        assertThat(exchange("PATCH", path, Map.of(), aOnly(), "{\"values\":{\"lists\":[\"" + listA + "\"]}}",
-                advanced.getFirst()).getStatus()).isEqualTo(422);
+        assertThat(exchange("PATCH", path, Map.of(), aOnly(), "{\"values\":{\"lists\":[\"" + listA + "\"]}}").getStatus()).isEqualTo(422);
 
         String groups = "/api/admin/catalog/groups";
         String perks = "/api/admin/catalog/perks";
         UUID perk = createdId(exchange("POST", perks, Map.of(), chief(),
-                "{\"values\":{\"name\":\"api Member perk\",\"publications\":[\"" + A + "\"]}}", null));
+                "{\"values\":{\"name\":\"api Member perk\",\"publications\":[\"" + A + "\"]}}"));
         List<UUID> targets = new ArrayList<>();
         for (String name : List.of("a", "a2", "a3")) {
             targets.add(createdId(exchange("POST", groups, Map.of(), chief(), "{\"values\":{\"name\":\"api Member group "
-                    + name + "\",\"publications\":[\"" + A + "\"]}}", null)));
+                    + name + "\",\"publications\":[\"" + A + "\"]}}")));
         }
         var grouped = exchange("PATCH", perks + "/" + perk, Map.of(), aOnly(), delta("group", List.of(targets.get(0)),
-                List.of()), "\"0\"");
+                List.of()));
         assertThat(grouped.getStatus()).as(grouped.getContentAsString()).isEqualTo(200);
         assertThat((List<Map<String, Object>>) values(grouped).get("group")).containsExactly(
                 Map.of("id", targets.get(0).toString(), "name", "api Member group a", "editable", true));
         var two = exchange("PATCH", perks + "/" + perk, Map.of(), aOnly(), delta("group",
-                List.of(targets.get(1), targets.get(2)), List.of()), grouped.getHeader("ETag"));
+                List.of(targets.get(1), targets.get(2)), List.of()));
         assertThat(two.getStatus()).isEqualTo(422);
         assertThat(two.getContentAsString()).contains("\"single\"");
         var moved = exchange("PATCH", perks + "/" + perk, Map.of(), aOnly(), delta("group", List.of(targets.get(1)),
-                List.of()), grouped.getHeader("ETag"));
+                List.of()));
         assertThat(moved.getStatus()).as(moved.getContentAsString()).isEqualTo(200);
         assertThat((List<Map<String, Object>>) values(exchange("GET", groups + "/" + targets.get(0), Map.of(), chief(),
-                null, null)).get("perks")).isEmpty();
+                null)).get("perks")).isEmpty();
         assertThat((List<Map<String, Object>>) values(exchange("GET", groups + "/" + targets.get(1), Map.of(), chief(),
-                null, null)).get("perks")).extracting(item -> item.get("id")).containsExactly(perk.toString());
-        assertThat(exchange("PATCH", perks + "/" + perk, Map.of(), aOnly(), "{\"values\":{\"group\":\"x\"}}",
-                moved.getHeader("ETag")).getStatus()).isEqualTo(422);
+                null)).get("perks")).extracting(item -> item.get("id")).containsExactly(perk.toString());
+        assertThat(exchange("PATCH", perks + "/" + perk, Map.of(), aOnly(), "{\"values\":{\"group\":\"x\"}}").getStatus()).isEqualTo(422);
     }
 
     @Test
     @SuppressWarnings("unchecked")
     void relationshipDeltasEnforceTheLookupRulesOnDirectUpdates() throws Exception {
         String list = "/api/admin/catalog/spell-lists/" + fixtureId(SUITE, 11);
-        var before = exchange("GET", list, Map.of(), aOnly(), null, null);
-        String etag = before.getHeader("ETag");
+        var before = exchange("GET", list, Map.of(), aOnly(), null);
+        long revision = revision(list);
 
-        var outOfScope = exchange("PATCH", list, Map.of(), aOnly(), delta("spells", List.of(spell(6)), List.of()), etag);
-        var missing = exchange("PATCH", list, Map.of(), aOnly(), delta("spells", List.of(UUID.randomUUID()), List.of()),
-                etag);
+        var outOfScope = exchange("PATCH", list, Map.of(), aOnly(), delta("spells", List.of(spell(6)), List.of()));
+        var missing = exchange("PATCH", list, Map.of(), aOnly(), delta("spells", List.of(UUID.randomUUID()), List.of()));
         var wrongCategory = exchange("PATCH", list, Map.of(), aOnly(),
-                delta("spells", List.of(fixtureId(SUITE, 12)), List.of()), etag);
+                delta("spells", List.of(fixtureId(SUITE, 12)), List.of()));
         for (var rejected : List.of(outOfScope, missing, wrongCategory)) {
             assertThat(rejected.getStatus()).isEqualTo(422);
             assertThat(rejected.getContentAsString()).doesNotContain("Editorial spell 6").doesNotContain("miracle")
@@ -482,83 +468,76 @@ class EditorialApiContractIT extends EditorialTestSupport {
         }
         assertThat(json(outOfScope).get("issues")).isEqualTo(json(missing).get("issues"))
                 .isEqualTo(json(wrongCategory).get("issues"));
-        assertThat(exchange("PATCH", list, Map.of(), aOnly(), delta("spells", List.of(spell(4)), List.of()), etag)
+        assertThat(exchange("PATCH", list, Map.of(), aOnly(), delta("spells", List.of(spell(4)), List.of()))
                 .getContentAsString()).contains("\"duplicate\"");
-        assertThat(exchange("PATCH", list, Map.of(), aAndB(), delta("spells", List.of(), List.of(spell(7))), etag)
+        assertThat(exchange("PATCH", list, Map.of(), aAndB(), delta("spells", List.of(), List.of(spell(7))))
                 .getContentAsString()).contains("\"not-member\"");
-        assertThat(exchange("PATCH", list, Map.of(), aOnly(), delta("members", List.of(spell(7)), List.of()), etag)
+        assertThat(exchange("PATCH", list, Map.of(), aOnly(), delta("members", List.of(spell(7)), List.of()))
                 .getStatus()).isEqualTo(422);
-        assertThat(exchange("PATCH", list, Map.of(), aOnly(), "{\"values\":{\"spells\":[\"" + spell(7) + "\"]}}", etag)
+        assertThat(exchange("PATCH", list, Map.of(), aOnly(), "{\"values\":{\"spells\":[\"" + spell(7) + "\"]}}")
                 .getStatus()).isEqualTo(422);
         assertThat(exchange("PATCH", list, Map.of(), aOnly(), "{\"relationships\":{\"spells\":{\"add\":[\"" + spell(4)
-                + "\",\"" + spell(4) + "\"]}}}", etag).getStatus()).isEqualTo(422);
+                + "\",\"" + spell(4) + "\"]}}}").getStatus()).isEqualTo(422);
         assertThat(exchange("POST", "/api/admin/catalog/spell-lists/drafts", Map.of(), aOnly(), "{\"record\":\""
-                + fixtureId(SUITE, 11) + "\",\"change\":" + delta("spells", List.of(spell(6)), List.of()) + "}", null)
+                + fixtureId(SUITE, 11) + "\",\"change\":" + delta("spells", List.of(spell(6)), List.of()) + "}")
                 .getStatus()).isEqualTo(422);
-        var after = exchange("GET", list, Map.of(), aOnly(), null, null);
-        assertThat(after.getHeader("ETag")).isEqualTo(etag);
+        var after = exchange("GET", list, Map.of(), aOnly(), null);
+        assertThat(revision(list)).isEqualTo(revision);
         assertThat(after.getContentAsString()).isEqualTo(before.getContentAsString());
 
-        var added = exchange("PATCH", list, Map.of(), aAndB(), delta("spells", List.of(spell(5)), List.of()),
-                exchange("GET", list, Map.of(), aAndB(), null, null).getHeader("ETag"));
+        var added = exchange("PATCH", list, Map.of(), aAndB(), delta("spells", List.of(spell(5)), List.of()));
         assertThat(added.getStatus()).isEqualTo(200);
         assertThat((List<Map<String, Object>>) values(added).get("spells")).extracting(item -> item.get("id"))
                 .containsExactly(spell(4).toString(), spell(5).toString());
 
-        var scoped = exchange("GET", list, Map.of(), aOnly(), null, null);
+        var scoped = exchange("GET", list, Map.of(), aOnly(), null);
         assertThat((List<Map<String, Object>>) values(scoped).get("spells")).extracting(item -> item.get("id"))
                 .containsExactly(spell(4).toString());
         assertThat(scoped.getContentAsString()).doesNotContain(spell(5).toString()).doesNotContain("Editorial spell 5");
-        var unrelated = exchange("PATCH", list, Map.of(), aOnly(), "{\"values\":{\"notes\":\"Edited.\"}}",
-                scoped.getHeader("ETag"));
+        var unrelated = exchange("PATCH", list, Map.of(), aOnly(), "{\"values\":{\"notes\":\"Edited.\"}}");
         assertThat(unrelated.getStatus()).isEqualTo(200);
-        assertThat((List<Map<String, Object>>) values(exchange("GET", list, Map.of(), chief(), null, null)).get("spells"))
+        assertThat((List<Map<String, Object>>) values(exchange("GET", list, Map.of(), chief(), null)).get("spells"))
                 .extracting(item -> item.get("id")).containsExactly(spell(4).toString(), spell(5).toString());
     }
 
     @Test
     @SuppressWarnings("unchecked")
-    void aMultiRecordConflictAdvancesNoRevisionAndAppliesNoPartialMembership() throws Exception {
+    void aRefusedMoveAdvancesNoRevisionAndAppliesNoPartialMembership() throws Exception {
         String groups = "/api/admin/catalog/groups";
         String perks = "/api/admin/catalog/perks";
         UUID target = createdId(exchange("POST", groups, Map.of(), chief(),
-                "{\"values\":{\"name\":\"api Target group\",\"publications\":[\"" + A + "\"]}}", null));
+                "{\"values\":{\"name\":\"api Target group\",\"publications\":[\"" + A + "\"]}}"));
         UUID hidden = createdId(exchange("POST", groups, Map.of(), chief(),
-                "{\"values\":{\"name\":\"api B group\",\"publications\":[\"" + B + "\"]}}", null));
+                "{\"values\":{\"name\":\"api B group\",\"publications\":[\"" + B + "\"]}}"));
         UUID moved = createdId(exchange("POST", perks, Map.of(), chief(),
-                "{\"values\":{\"name\":\"api Moved perk\",\"publications\":[\"" + A + "\"]}}", null));
-        assertThat(exchange("PATCH", groups + "/" + hidden, Map.of(), chief(), delta("perks", List.of(moved), List.of()),
-                "\"0\"").getStatus()).isEqualTo(200);
+                "{\"values\":{\"name\":\"api Moved perk\",\"publications\":[\"" + A + "\"]}}"));
+        assertThat(exchange("PATCH", groups + "/" + hidden, Map.of(), chief(), delta("perks", List.of(moved), List.of())).getStatus()).isEqualTo(200);
         UUID member = fixtureId(SUITE, 10);
         UUID source = fixtureId(SUITE, 9);
         List<String> paths = List.of(groups + "/" + target, groups + "/" + hidden, groups + "/" + source,
                 perks + "/" + moved, perks + "/" + member);
-        List<String> etags = etags(paths);
+        List<Long> revisions = revisions(paths);
 
         String move = delta("perks", List.of(member, moved), List.of());
-        var partial = exchange("PATCH", paths.getFirst(), Map.of(), aOnly(), move, etags.getFirst());
+        var partial = exchange("PATCH", paths.getFirst(), Map.of(), aOnly(), move);
         assertThat(partial.getStatus()).isEqualTo(422);
         assertThat(partial.getContentAsString()).doesNotContain("api B group");
-        assertThat(etags(paths)).isEqualTo(etags);
+        assertThat(revisions(paths)).isEqualTo(revisions);
 
-        var renamed = exchange("PATCH", paths.getFirst(), Map.of(), chief(), "{\"values\":{\"text\":\"Target.\"}}",
-                etags.getFirst());
+        var renamed = exchange("PATCH", paths.getFirst(), Map.of(), chief(), "{\"values\":{\"text\":\"Target.\"}}");
         assertThat(renamed.getStatus()).isEqualTo(200);
-        assertThat(exchange("PATCH", paths.getFirst(), Map.of(), chief(), move, etags.getFirst()).getStatus())
-                .isEqualTo(412);
-        assertThat(etags(paths).subList(1, paths.size())).isEqualTo(etags.subList(1, etags.size()));
-        assertThat((List<Map<String, Object>>) values(exchange("GET", paths.get(2), Map.of(), chief(), null, null))
+        assertThat((List<Map<String, Object>>) values(exchange("GET", paths.get(2), Map.of(), chief(), null))
                 .get("perks")).extracting(item -> item.get("id")).contains(member.toString());
 
-        var both = exchange("PATCH", paths.getFirst(), Map.of(), aAndB(), move, renamed.getHeader("ETag"));
+        var both = exchange("PATCH", paths.getFirst(), Map.of(), aAndB(), move);
         assertThat(both.getStatus()).as(both.getContentAsString()).isEqualTo(200);
         assertThat((List<Map<String, Object>>) values(both).get("perks")).extracting(item -> item.get("id"))
                 .containsExactlyInAnyOrder(member.toString(), moved.toString());
-        List<String> advanced = etags(paths);
+        List<Long> advanced = revisions(paths);
         for (int i = 1; i < paths.size(); i++) {
-            assertThat(revision(advanced.get(i))).as(paths.get(i)).isEqualTo(revision(etags.get(i)) + 1);
+            assertThat(advanced.get(i)).as(paths.get(i)).isEqualTo(revisions.get(i) + 1);
         }
-        assertThat((List<Map<String, Object>>) values(exchange("GET", paths.get(1), Map.of(), chief(), null, null))
+        assertThat((List<Map<String, Object>>) values(exchange("GET", paths.get(1), Map.of(), chief(), null))
                 .get("perks")).isEmpty();
     }
 
@@ -577,30 +556,29 @@ class EditorialApiContractIT extends EditorialTestSupport {
                 .as("browser control of %s", key).isEqualTo(Boolean.TRUE.equals(field.get("mutable"))));
 
         var choices = (List<Map<String, Object>>) json(exchange("GET", SPELLS + "/choices",
-                Map.of("purpose", "assignment", "record", spell(4).toString()), aOnly(), null, null)).get("items");
+                Map.of("purpose", "assignment", "record", spell(4).toString()), aOnly(), null)).get("items");
         assertThat(choices).extracting(choice -> choice.get("markupKey")).containsExactly(A);
         assertThat(html).contains("name=\"values.publications\"").contains("<option value=\"" + A + "\" selected>")
                 .doesNotContain("value=\"" + B + "\"");
 
-        var api = exchange("GET", SPELLS, Map.of("q", "Editorial spell", "limit", "1"), aOnly(), null, null);
+        var api = exchange("GET", SPELLS, Map.of("q", "Editorial spell", "limit", "1"), aOnly(), null);
         assertThat(json(api)).doesNotContainKey("nextOffset");
         assertThat(browserNames(session, "Editorial spell")).containsExactlyElementsOf(names(api))
                 .containsExactly("Editorial spell 4");
         var bothSession = browserLogin(mvc, "api-parity-fields-b", List.of(editorRole(A), editorRole(B)));
         assertThat(browserNames(bothSession, "Editorial spell"))
-                .containsExactlyElementsOf(names(exchange("GET", SPELLS, Map.of("q", "Editorial spell"), aAndB(), null,
-                        null)));
+                .containsExactlyElementsOf(names(exchange("GET", SPELLS, Map.of("q", "Editorial spell"), aAndB(), null)));
     }
 
     @Test
     void validationAndPreviewShareOutcomesAndNeverWrite() throws Exception {
         var session = browserLogin(mvc, "api-parity-drafts", List.of(editorRole(A)));
         String path = SPELLS + "/" + spell(4);
-        String etag = exchange("GET", path, Map.of(), chief(), null, null).getHeader("ETag");
+        long revision = revision(path);
         int audits = reviewerAudit(spell(4)).size();
 
         String valid = "## Heading\n\n**Bold** <IF:" + A + ">Owner text.</IF>";
-        assertThat(exchange("POST", SPELLS + "/drafts", Map.of(), aOnly(), draft(spell(4), valid), null)
+        assertThat(exchange("POST", SPELLS + "/drafts", Map.of(), aOnly(), draft(spell(4), valid))
                 .getContentAsString()).isEqualTo("{\"valid\":true}");
         var accepted = preview(session, 4, valid);
         assertThat(accepted.getStatus()).isEqualTo(200);
@@ -608,7 +586,7 @@ class EditorialApiContractIT extends EditorialTestSupport {
 
         String secret = "Parity validation words";
         var malformed = exchange("POST", SPELLS + "/drafts", Map.of(), aOnly(),
-                draft(spell(4), secret + " <IF:" + A + ">open"), null);
+                draft(spell(4), secret + " <IF:" + A + ">open"));
         assertThat(malformed.getStatus()).isEqualTo(422);
         @SuppressWarnings("unchecked")
         var issue = ((List<Map<String, Object>>) json(malformed).get("issues")).getFirst();
@@ -617,17 +595,16 @@ class EditorialApiContractIT extends EditorialTestSupport {
         assertThat(rejected).contains("cannot be previewed").contains(issue.get("field") + ": " + issue.get("message"))
                 .doesNotContain(secret);
 
-        var foreign = exchange("POST", SPELLS + "/drafts", Map.of(), aOnly(), draft(spell(4), "<IF:" + B + ">x</IF>"),
-                null);
+        var foreign = exchange("POST", SPELLS + "/drafts", Map.of(), aOnly(), draft(spell(4), "<IF:" + B + ">x</IF>"));
         assertThat(foreign.getStatus()).isEqualTo(403);
         assertThat(preview(session, 4, "<IF:" + B + ">" + secret + "</IF>").getContentAsString())
                 .contains("cannot be previewed").doesNotContain(secret);
         for (String browserOnly : List.of("scenario", "preview", "owned")) {
             assertThat(exchange("POST", SPELLS + "/drafts", Map.of(), aOnly(), "{\"record\":\"" + spell(4)
-                    + "\",\"change\":{\"values\":{\"text\":\"x\"}},\"" + browserOnly + "\":[\"" + A + "\"]}", null)
+                    + "\",\"change\":{\"values\":{\"text\":\"x\"}},\"" + browserOnly + "\":[\"" + A + "\"]}")
                     .getStatus()).as(browserOnly).isEqualTo(422);
         }
-        assertThat(exchange("GET", path, Map.of(), chief(), null, null).getHeader("ETag")).isEqualTo(etag);
+        assertThat(revision(path)).isEqualTo(revision);
         assertThat(reviewerAudit(spell(4))).hasSize(audits);
     }
 
@@ -635,45 +612,36 @@ class EditorialApiContractIT extends EditorialTestSupport {
     void revisionsAndAuditAdvanceAlikeOnBothSurfaces() throws Exception {
         var session = browserLogin(mvc, "api-parity-saves", List.of(editorRole(A)));
         String path = SPELLS + "/" + spell(4);
-        String etag = exchange("GET", path, Map.of(), aOnly(), null, null).getHeader("ETag");
+        long revision = revision(path);
         int audits = reviewerAudit(spell(4)).size();
 
-        var saved = exchange("PATCH", path, Map.of(), aOnly(), "{\"values\":{\"castingTime\":\"api round\"}}", etag);
+        var saved = exchange("PATCH", path, Map.of(), aOnly(), "{\"values\":{\"castingTime\":\"api round\"}}");
         assertThat(saved.getStatus()).isEqualTo(200);
-        assertThat(revision(saved.getHeader("ETag"))).isEqualTo(revision(etag) + 1);
+        assertThat(revision(path)).isEqualTo(revision + 1);
         assertThat(reviewerAudit(spell(4))).hasSize(audits + 1).last().satisfies(row -> assertThat(row)
-                .containsEntry("action", "update").containsEntry("resulting_revision", revision(etag) + 1));
+                .containsEntry("action", "update").containsEntry("resulting_revision", revision + 1));
 
-        String stale = String.valueOf(revision(etag));
-        assertThat(exchange("PATCH", path, Map.of(), aOnly(), "{\"values\":{\"castingTime\":\"stale\"}}", etag)
-                .getStatus()).isEqualTo(412);
-        assertThat(browserSave(session, 4, stale, "browser stale").getStatus()).isEqualTo(412);
-        assertThat(reviewerAudit(spell(4))).hasSize(audits + 1);
-
-        var page = browserSave(session, 4, String.valueOf(revision(etag) + 1), "browser round");
+        var page = browserSave(session, 4, "browser round");
         assertThat(page.getStatus()).isEqualTo(303);
-        var reopened = exchange("GET", path, Map.of(), aOnly(), null, null);
-        assertThat(revision(reopened.getHeader("ETag"))).isEqualTo(revision(etag) + 2);
+        var reopened = exchange("GET", path, Map.of(), aOnly(), null);
+        assertThat(revision(path)).isEqualTo(revision + 2);
         assertThat(values(reopened)).containsEntry("castingTime", "browser round");
         assertThat(reviewerAudit(spell(4))).hasSize(audits + 2).last().satisfies(row -> assertThat(row)
-                .containsEntry("action", "update").containsEntry("resulting_revision", revision(etag) + 2));
-        assertThat(exchange("PATCH", path, Map.of(), aOnly(), "{\"values\":{\"castingTime\":\"x\"}}", null)
-                .getStatus()).isEqualTo(428);
+                .containsEntry("action", "update").containsEntry("resulting_revision", revision + 2));
     }
 
     @Test
     void foreignRecordsAreIndistinguishableFromMissingOnesWithoutChallenge() throws Exception {
         String missing = SPELLS + "/" + UUID.randomUUID();
         String plain = scoped("api-plain-a", List.of(A));
-        var hidden = exchange("GET", SPELLS + "/" + spell(6), Map.of(), plain, null, null);
-        var absent = exchange("GET", missing, Map.of(), plain, null, null);
+        var hidden = exchange("GET", SPELLS + "/" + spell(6), Map.of(), plain, null);
+        var absent = exchange("GET", missing, Map.of(), plain, null);
         assertThat(hidden.getStatus()).isEqualTo(404);
         assertThat(absent.getStatus()).isEqualTo(404);
         assertThat(hidden.getHeader("WWW-Authenticate")).isNull();
         assertThat(hidden.getContentAsString()).isEqualTo(absent.getContentAsString()).doesNotContain("Owned passage");
-        assertThat(exchange("PATCH", SPELLS + "/" + spell(6), Map.of(), plain, "{\"values\":{\"castingTime\":\"x\"}}",
-                "\"0\"").getContentAsString()).isEqualTo(absent.getContentAsString());
-        assertThat(names(exchange("GET", SPELLS, Map.of("q", "Editorial spell"), plain, null, null)))
+        assertThat(exchange("PATCH", SPELLS + "/" + spell(6), Map.of(), plain, "{\"values\":{\"castingTime\":\"x\"}}").getContentAsString()).isEqualTo(absent.getContentAsString());
+        assertThat(names(exchange("GET", SPELLS, Map.of("q", "Editorial spell"), plain, null)))
                 .containsExactly("Editorial spell 4");
     }
 
@@ -691,15 +659,11 @@ class EditorialApiContractIT extends EditorialTestSupport {
         outcomes.put("406 json", raw(request(HttpMethod.GET, SPELLS).header("Authorization", "Bearer " + chiefToken)
                 .accept("application/json")));
         outcomes.put("415 json", raw(request(HttpMethod.PATCH, SPELLS + "/" + spell(4)).header("Authorization",
-                "Bearer " + chiefToken).header("If-Match", "\"0\"").contentType("application/json").content("{}")));
+                "Bearer " + chiefToken).contentType("application/json").content("{}")));
         outcomes.put("405 delete", raw(request(HttpMethod.DELETE, SPELLS + "/" + spell(4)).header("Authorization",
                 "Bearer " + chiefToken)));
         outcomes.put("404 unknown", raw(request(HttpMethod.GET, "/api/admin/unknown").header("Authorization",
                 "Bearer " + chiefToken)));
-        outcomes.put("412 weak", raw(request(HttpMethod.PATCH, SPELLS + "/" + spell(4)).header("Authorization",
-                "Bearer " + chiefToken).header("If-Match", "W/\"0\"").contentType(MEDIA_TYPE).content("{}")));
-        outcomes.put("428 missing", raw(request(HttpMethod.PATCH, SPELLS + "/" + spell(4)).header("Authorization",
-                "Bearer " + chiefToken).contentType(MEDIA_TYPE).content("{}")));
         outcomes.forEach((label, response) -> {
             assertThat(response.getStatus()).as(label).isEqualTo(Integer.parseInt(label.substring(0, 3)));
             assertThat(response.getHeader("Location")).as(label).isNull();
@@ -724,14 +688,13 @@ class EditorialApiContractIT extends EditorialTestSupport {
         String secret = "Telemetry secret words";
         String rpt = scoped(subject, List.of(A, B));
         var session = browserLogin(mvc, subject, List.of(editorRole(A), editorRole(B)));
-        assertThat(exchange("GET", SPELLS + "/" + spell(6), Map.of(), rpt, null, null).getContentAsString())
+        assertThat(exchange("GET", SPELLS + "/" + spell(6), Map.of(), rpt, null).getContentAsString())
                 .contains("Owned passage");
-        assertThat(exchange("POST", SPELLS + "/drafts", Map.of(), rpt, draft(spell(6), secret + " <IF:" + B + ">open"),
-                null).getStatus()).isEqualTo(422);
+        assertThat(exchange("POST", SPELLS + "/drafts", Map.of(), rpt, draft(spell(6), secret + " <IF:" + B + ">open")).getStatus()).isEqualTo(422);
         assertThat(exchange("POST", SPELLS + "/drafts", Map.of(), aOnly(), draft(spell(4), "<IF:" + B + ">" + secret
-                + "</IF>"), null).getStatus()).isEqualTo(403);
+                + "</IF>")).getStatus()).isEqualTo(403);
         assertThat(preview(session, 6, secret).getContentAsString()).contains("Simulated reader");
-        assertThat(exchange("GET", SPELLS + "/" + UUID.randomUUID(), Map.of(), rpt, null, null).getStatus())
+        assertThat(exchange("GET", SPELLS + "/" + UUID.randomUUID(), Map.of(), rpt, null).getStatus())
                 .isEqualTo(404);
 
         for (int slot : List.of(3, 4, 6)) {
@@ -776,42 +739,42 @@ class EditorialApiContractIT extends EditorialTestSupport {
     @Test
     void markerAndLinkChoicesOfferOnlyEligiblePublicationsAndPermittedTargets() throws Exception {
         Map<String, String> markers = Map.of("purpose", "drm-marker");
-        assertThat(keys(exchange("GET", SPELLS + "/choices", markers, aOnly(), null, null))).containsExactly(A);
-        assertThat(keys(exchange("GET", SPELLS + "/choices", markers, aAndB(), null, null))).containsExactly(A, B);
-        assertThat(keys(exchange("GET", SPELLS + "/choices", markers, chief(), null, null))).contains(A, B)
+        assertThat(keys(exchange("GET", SPELLS + "/choices", markers, aOnly(), null))).containsExactly(A);
+        assertThat(keys(exchange("GET", SPELLS + "/choices", markers, aAndB(), null))).containsExactly(A, B);
+        assertThat(keys(exchange("GET", SPELLS + "/choices", markers, chief(), null))).contains(A, B)
                 .doesNotContain("core-rulebook");
         assertThat(keys(exchange("GET", SPELLS + "/choices", Map.of("purpose", "drm-marker",
-                "record", spell(4).toString()), aOnly(), null, null))).containsExactly(A);
+                "record", spell(4).toString()), aOnly(), null))).containsExactly(A);
         var missing = exchange("GET", SPELLS + "/choices", Map.of("purpose", "drm-marker",
-                "record", UUID.randomUUID().toString()), aOnly(), null, null);
+                "record", UUID.randomUUID().toString()), aOnly(), null);
         assertThat(missing.getStatus()).isEqualTo(404);
         for (int slot : List.of(5, 6, 7)) {
             var hidden = exchange("GET", SPELLS + "/choices", Map.of("purpose", "drm-marker",
-                    "record", spell(slot).toString()), aOnly(), null, null);
+                    "record", spell(slot).toString()), aOnly(), null);
             assertThat(hidden.getStatus()).as("marker choices of %d", slot).isEqualTo(404);
             assertThat(hidden.getContentAsString()).isEqualTo(missing.getContentAsString());
         }
 
         Map<String, String> links = Map.of("purpose", "codex-link", "q", "Editorial spell");
-        var scoped = exchange("GET", SPELLS + "/choices", links, aOnly(), null, null);
+        var scoped = exchange("GET", SPELLS + "/choices", links, aOnly(), null);
         assertThat(names(scoped)).containsExactly("Editorial spell 4");
         assertThat(keys(scoped)).containsExactly("<spell:editorial-spell-4>");
         assertThat(scoped.getContentAsString()).doesNotContain("Plain draft").doesNotContain("passage");
-        assertThat(names(exchange("GET", SPELLS + "/choices", links, aAndB(), null, null)))
+        assertThat(names(exchange("GET", SPELLS + "/choices", links, aAndB(), null)))
                 .containsExactly("Editorial spell 4", "Editorial spell 5", "Editorial spell 6", "Editorial spell 7");
-        assertThat(keys(exchange("GET", SPELLS + "/choices", links, chief(), null, null))).containsExactly(
+        assertThat(keys(exchange("GET", SPELLS + "/choices", links, chief(), null))).containsExactly(
                 "<spell:editorial-spell-3>", "<spell:editorial-spell-4>", "<spell:editorial-spell-5>",
                 "<spell:editorial-spell-6>", "<spell:editorial-spell-7>", "<spell:editorial-spell-8>");
         var paged = exchange("GET", SPELLS + "/choices", Map.of("purpose", "codex-link", "q", "Editorial spell",
-                "limit", "2", "offset", "1"), chief(), null, null);
+                "limit", "2", "offset", "1"), chief(), null);
         assertThat(names(paged)).containsExactly("Editorial spell 4", "Editorial spell 5");
         assertThat(((Number) json(paged).get("nextOffset")).intValue()).isEqualTo(3);
         assertThat(exchange("GET", "/api/admin/catalog/publications/choices", Map.of("purpose", "codex-link"), chief(),
-                null, null).getStatus()).isEqualTo(422);
+                null).getStatus()).isEqualTo(422);
         assertThat(exchange("GET", SPELLS + "/choices", Map.of("purpose", "codex-link", "record", spell(4).toString()),
-                aOnly(), null, null).getStatus()).isEqualTo(422);
+                aOnly(), null).getStatus()).isEqualTo(422);
         assertThat(exchange("POST", SPELLS + "/drafts", Map.of(), aOnly(),
-                draft(spell(4), "See " + keys(scoped).getFirst() + "."), null).getStatus()).isEqualTo(200);
+                draft(spell(4), "See " + keys(scoped).getFirst() + ".")).getStatus()).isEqualTo(200);
     }
 
     @Test
@@ -819,21 +782,20 @@ class EditorialApiContractIT extends EditorialTestSupport {
         String path = SPELLS + "/" + spell(7);
         String source = "Intro.\n\n<IF:" + B + ">Owner passage.</IF>\n\n<IF:!" + B + ">Other passage.</IF>"
                 + " See <spell:editorial-spell-4>.";
-        assertThat(exchange("POST", SPELLS + "/drafts", Map.of(), aAndB(), draft(spell(7), source), null)
+        assertThat(exchange("POST", SPELLS + "/drafts", Map.of(), aAndB(), draft(spell(7), source))
                 .getContentAsString()).isEqualTo("{\"valid\":true}");
-        var saved = exchange("PATCH", path, Map.of(), aAndB(), change(source),
-                exchange("GET", path, Map.of(), aAndB(), null, null).getHeader("ETag"));
+        var saved = exchange("PATCH", path, Map.of(), aAndB(), change(source));
         assertThat(saved.getStatus()).isEqualTo(200);
         assertThat(values(saved)).containsEntry("text", source);
-        assertThat(values(exchange("GET", path, Map.of(), aAndB(), null, null))).containsEntry("text", source);
+        assertThat(values(exchange("GET", path, Map.of(), aAndB(), null))).containsEntry("text", source);
 
         String secret = "Foreign marker words";
-        String etag = exchange("GET", SPELLS + "/" + spell(4), Map.of(), aOnly(), null, null).getHeader("ETag");
+        long revision = revision(SPELLS + "/" + spell(4));
         for (String marker : List.of("<IF:" + B + ">", "<IF:!" + B + ">")) {
             String text = "Plain draft.\n" + marker + secret + "</IF>";
             for (var denied : List.of(
-                    exchange("POST", SPELLS + "/drafts", Map.of(), aOnly(), draft(spell(4), text), null),
-                    exchange("PATCH", SPELLS + "/" + spell(4), Map.of(), aOnly(), change(text), etag))) {
+                    exchange("POST", SPELLS + "/drafts", Map.of(), aOnly(), draft(spell(4), text)),
+                    exchange("PATCH", SPELLS + "/" + spell(4), Map.of(), aOnly(), change(text)))) {
                 assertThat(denied.getStatus()).as(marker).isEqualTo(403);
                 assertThat(denied.getContentAsString()).doesNotContain(secret).doesNotContain(B);
                 @SuppressWarnings("unchecked")
@@ -842,46 +804,45 @@ class EditorialApiContractIT extends EditorialTestSupport {
                 assertThat((String) issue.get("message")).contains("line 2, column 1");
             }
         }
-        assertThat(exchange("GET", SPELLS + "/" + spell(4), Map.of(), aOnly(), null, null).getHeader("ETag"))
-                .isEqualTo(etag);
+        assertThat(revision(SPELLS + "/" + spell(4))).isEqualTo(revision);
 
-        String unchanged = exchange("GET", SPELLS + "/" + spell(5), Map.of(), aAndB(), null, null).getContentAsString();
-        var absent = exchange("POST", SPELLS + "/drafts", Map.of(), aOnly(), draft(UUID.randomUUID(), "x"), null);
+        String unchanged = exchange("GET", SPELLS + "/" + spell(5), Map.of(), aAndB(), null).getContentAsString();
+        var absent = exchange("POST", SPELLS + "/drafts", Map.of(), aOnly(), draft(UUID.randomUUID(), "x"));
         for (var denied : List.of(
-                exchange("POST", SPELLS + "/drafts", Map.of(), aOnly(), draft(spell(5), "<IF:" + A + ">x</IF>"), null),
-                exchange("PATCH", SPELLS + "/" + spell(5), Map.of(), aOnly(), change("Marker-free edit."), "\"0\""),
-                exchange("GET", SPELLS + "/" + spell(5), Map.of(), aOnly(), null, null))) {
+                exchange("POST", SPELLS + "/drafts", Map.of(), aOnly(), draft(spell(5), "<IF:" + A + ">x</IF>")),
+                exchange("PATCH", SPELLS + "/" + spell(5), Map.of(), aOnly(), change("Marker-free edit.")),
+                exchange("GET", SPELLS + "/" + spell(5), Map.of(), aOnly(), null))) {
             assertThat(denied.getStatus()).isEqualTo(404);
             assertThat(denied.getContentAsString()).isEqualTo(absent.getContentAsString());
         }
-        assertThat(exchange("GET", SPELLS + "/" + spell(5), Map.of(), aAndB(), null, null).getContentAsString())
+        assertThat(exchange("GET", SPELLS + "/" + spell(5), Map.of(), aAndB(), null).getContentAsString())
                 .isEqualTo(unchanged);
     }
 
     @Test
     void draftsRejectBrowserOnlyFieldsAndNeverRenderOrReturnRelatedProtectedContent() throws Exception {
         String path = SPELLS + "/" + spell(4);
-        String etag = exchange("GET", path, Map.of(), aOnly(), null, null).getHeader("ETag");
+        long revision = revision(path);
         int audits = reviewerAudit(spell(4)).size();
         String linked = "<IF:" + A + ">See <spell:editorial-spell-7>.</IF>";
 
-        var valid = exchange("POST", SPELLS + "/drafts", Map.of(), aOnly(), draft(spell(4), linked), null);
+        var valid = exchange("POST", SPELLS + "/drafts", Map.of(), aOnly(), draft(spell(4), linked));
         assertThat(valid.getContentAsString()).isEqualTo("{\"valid\":true}");
         for (String body : List.of(
                 "{\"record\":\"" + spell(4) + "\",\"change\":{\"values\":{\"text\":\"x\"}},\"preview.owned\":[\"" + A + "\"]}",
                 "{\"record\":\"" + spell(4) + "\",\"change\":{\"values\":{\"text\":\"x\"},\"scenario\":[\"" + A + "\"]}}",
                 "{\"record\":\"" + spell(4) + "\",\"change\":{\"values\":{\"text\":\"x\",\"preview.owned\":[\"" + A
                         + "\"]}}}")) {
-            var rejected = exchange("POST", SPELLS + "/drafts", Map.of(), aOnly(), body, null);
+            var rejected = exchange("POST", SPELLS + "/drafts", Map.of(), aOnly(), body);
             assertThat(rejected.getStatus()).as(body).isEqualTo(422);
             assertThat(rejected.getContentAsString()).doesNotContain("Simulated reader").doesNotContain("<");
         }
         for (var response : List.of(valid, exchange("POST", SPELLS + "/drafts", Map.of(), aAndB(),
-                draft(spell(7), linked.replace(A, B)), null))) {
+                draft(spell(7), linked.replace(A, B))))) {
             assertThat(response.getContentAsString()).isEqualTo("{\"valid\":true}").doesNotContain("Owner passage")
                     .doesNotContain("Owned passage").doesNotContain("Editorial spell 7").doesNotContain("href");
         }
-        assertThat(exchange("GET", path, Map.of(), aOnly(), null, null).getHeader("ETag")).isEqualTo(etag);
+        assertThat(revision(path)).isEqualTo(revision);
         assertThat(reviewerAudit(spell(4))).hasSize(audits);
     }
 
@@ -906,10 +867,10 @@ class EditorialApiContractIT extends EditorialTestSupport {
                 .param("values.text", text).with(csrf())).andReturn().getResponse();
     }
 
-    private MockHttpServletResponse browserSave(MockHttpSession session, int slot, String revision, String castingTime)
+    private MockHttpServletResponse browserSave(MockHttpSession session, int slot, String castingTime)
             throws Exception {
         return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                .post("/admin/catalog/spells/" + spell(slot)).session(session).param("revision", revision)
+                .post("/admin/catalog/spells/" + spell(slot)).session(session)
                 .param("values.castingTime", castingTime).with(csrf())).andReturn().getResponse();
     }
 
@@ -949,16 +910,27 @@ class EditorialApiContractIT extends EditorialTestSupport {
         }
     }
 
-    private List<String> etags(List<String> paths) throws Exception {
-        List<String> etags = new java.util.ArrayList<>();
+    private List<Long> revisions(List<String> paths) throws Exception {
+        List<Long> revisions = new java.util.ArrayList<>();
         for (String path : paths) {
-            etags.add(exchange("GET", path, Map.of(), chief(), null, null).getHeader("ETag"));
+            revisions.add(revision(path));
         }
-        return etags;
+        return revisions;
     }
 
-    private static long revision(String etag) {
-        return Long.parseLong(etag.replace("\"", ""));
+    /** The stored revision of the record of an API path; no answer of the API carries it. */
+    private long revision(String path) throws Exception {
+        String[] parts = path.split("/");
+        String table = Map.of("spells", "torg_spell", "spell-lists", "torg_spell_list", "groups", "torg_perk_group", "perks",
+                "torg_perk").get(parts[parts.length - 2]);
+        try (var connection = dataSource.getConnection();
+             var query = connection.prepareStatement("select editorial_revision from " + table + " where id = ?")) {
+            query.setObject(1, UUID.fromString(parts[parts.length - 1]));
+            try (var result = query.executeQuery()) {
+                assertThat(result.next()).as(path).isTrue();
+                return result.getLong(1);
+            }
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -976,7 +948,7 @@ class EditorialApiContractIT extends EditorialTestSupport {
     @Test
     @SuppressWarnings("unchecked")
     void assignmentChoicesArePagedAndLimitedToTheEditorialScope() throws Exception {
-        var scoped = exchange("GET", SPELLS + "/choices", Map.of("purpose", "assignment"), aOnly(), null, null);
+        var scoped = exchange("GET", SPELLS + "/choices", Map.of("purpose", "assignment"), aOnly(), null);
         assertThat(scoped.getStatus()).isEqualTo(200);
         var items = (List<Map<String, Object>>) json(scoped).get("items");
         assertThat(items).extracting(item -> item.get("markupKey")).containsExactly(A);
@@ -984,14 +956,14 @@ class EditorialApiContractIT extends EditorialTestSupport {
                 .containsEntry("id", fixtureId(SUITE, 1).toString()).containsEntry("name", "Editorial 1");
 
         var first = exchange("GET", SPELLS + "/choices", Map.of("purpose", "assignment", "q", "editorial 1",
-                "limit", "1"), aAndB(), null, null);
+                "limit", "1"), aAndB(), null);
         assertThat(((List<Map<String, Object>>) json(first).get("items"))).extracting(item -> item.get("markupKey"))
                 .containsExactly(A);
         var chiefPage = exchange("GET", SPELLS + "/choices", Map.of("purpose", "assignment", "q", "Editorial",
-                "limit", "1"), chief(), null, null);
+                "limit", "1"), chief(), null);
         assertThat(((Number) json(chiefPage).get("nextOffset")).intValue()).isEqualTo(1);
         var second = exchange("GET", SPELLS + "/choices", Map.of("purpose", "assignment", "q", "Editorial",
-                "limit", "1", "offset", "1"), chief(), null, null);
+                "limit", "1", "offset", "1"), chief(), null);
         assertThat(((List<Map<String, Object>>) json(second).get("items"))).extracting(item -> item.get("markupKey"))
                 .containsExactly(B);
         assertThat(json(second)).doesNotContainKey("nextOffset");
@@ -1005,47 +977,47 @@ class EditorialApiContractIT extends EditorialTestSupport {
         String publications = "/api/admin/catalog/publications";
 
         var created = exchange("POST", publications, Map.of(), chief(),
-                "{\"values\":{\"codexId\":\"api-unique\",\"name\":\"api Unique\"}}", null);
+                "{\"values\":{\"codexId\":\"api-unique\",\"name\":\"api Unique\"}}");
         assertThat(created.getStatus()).isEqualTo(201);
         var apiDuplicate = exchange("POST", publications, Map.of(), chief(),
-                "{\"values\":{\"codexId\":\"api-unique\",\"name\":\"api Second\"}}", null);
+                "{\"values\":{\"codexId\":\"api-unique\",\"name\":\"api Second\"}}");
         assertThat(apiDuplicate.getStatus()).isEqualTo(409);
         assertThat(apiDuplicate.getContentAsString()).contains("\"codexId\"");
         assertThat(browserCreate(session, "publications", "values.codexId", "api-unique", "values.name", "api Third")
                 .getStatus()).isEqualTo(409);
 
         var apiUnknown = exchange("POST", SPELLS, Map.of(), chief(),
-                "{\"values\":{\"name\":\"api Unknown\",\"publications\":[\"api-missing\"]}}", null);
+                "{\"values\":{\"name\":\"api Unknown\",\"publications\":[\"api-missing\"]}}");
         assertThat(apiUnknown.getStatus()).isEqualTo(422);
         assertThat(apiUnknown.getContentAsString()).contains("\"publications\"");
         assertThat(browserCreate(session, "spells", "values.name", "api Unknown", "values.publications", "api-missing")
                 .getStatus()).isEqualTo(422);
 
         var apiForeign = exchange("POST", SPELLS, Map.of(), aOnly(),
-                "{\"values\":{\"name\":\"api Foreign\",\"publications\":[\"" + A + "\",\"" + B + "\"]}}", null);
+                "{\"values\":{\"name\":\"api Foreign\",\"publications\":[\"" + A + "\",\"" + B + "\"]}}");
         assertThat(apiForeign.getStatus()).isEqualTo(403);
         assertThat(browserCreate(scopedSession, "spells", "values.name", "api Foreign", "values.publications", A,
                 "values.publications", B).getStatus()).isEqualTo(403);
 
         assertThat(exchange("POST", publications, Map.of(), aOnly(),
-                "{\"values\":{\"codexId\":\"api-by-editor\",\"name\":\"api By editor\"}}", null).getStatus())
+                "{\"values\":{\"codexId\":\"api-by-editor\",\"name\":\"api By editor\"}}").getStatus())
                 .isEqualTo(403);
         assertThat(browserCreate(scopedSession, "publications", "values.codexId", "api-by-editor",
                 "values.name", "api By editor").getStatus()).isEqualTo(403);
 
         var apiDraft = exchange("POST", SPELLS + "/drafts", Map.of(), aOnly(),
-                "{\"change\":{\"values\":{\"name\":\"api Draft\",\"publications\":[\"" + A + "\"]}}}", null);
+                "{\"change\":{\"values\":{\"name\":\"api Draft\",\"publications\":[\"" + A + "\"]}}}");
         assertThat(apiDraft.getStatus()).isEqualTo(200);
-        var searched = exchange("GET", SPELLS, Map.of("q", "api "), chief(), null, null);
+        var searched = exchange("GET", SPELLS, Map.of("q", "api "), chief(), null);
         assertThat(names(searched)).doesNotContain("api Unknown", "api Foreign", "api Draft", "api By editor");
-        assertThat(exchange("GET", publications, Map.of("q", "api "), chief(), null, null).getContentAsString())
+        assertThat(exchange("GET", publications, Map.of("q", "api "), chief(), null).getContentAsString())
                 .contains("api Unique").doesNotContain("api Second").doesNotContain("api Third")
                 .doesNotContain("api By editor");
     }
 
     private Map<String, Map<String, Object>> fields(String path, Map<String, String> query, String token)
             throws Exception {
-        var response = exchange("GET", path, query, token, null, null);
+        var response = exchange("GET", path, query, token, null);
         assertThat(response.getStatus()).as("fields %s", path).isEqualTo(200);
         Map<String, Map<String, Object>> byKey = new LinkedHashMap<>();
         JsonParserFactory.getJsonParser().parseList(response.getContentAsString()).forEach(field -> {
@@ -1077,7 +1049,7 @@ class EditorialApiContractIT extends EditorialTestSupport {
         for (String[] call : List.of(new String[] {"POST", "/api/admin/catalog/articles"},
                 new String[] {"PATCH", "/api/admin/catalog/articles/" + UUID.randomUUID()},
                 new String[] {"POST", "/api/admin/catalog/articles/drafts"})) {
-            var response = exchange(call[0], call[1], Map.of(), chief(), "{}", null);
+            var response = exchange(call[0], call[1], Map.of(), chief(), "{}");
 
             assertThat(response.getStatus()).as("%s %s", call[0], call[1]).isEqualTo(410);
             assertThat(response.getHeader("Deprecation")).isEqualTo("@1797292800");
@@ -1090,7 +1062,7 @@ class EditorialApiContractIT extends EditorialTestSupport {
     }
 
     private MockHttpServletResponse exchange(String method, String path, Map<String, String> query, String token,
-                                             String body, String ifMatch) throws Exception {
+                                             String body) throws Exception {
         MockHttpServletRequestBuilder builder = request(HttpMethod.valueOf(method), path)
                 .header("Authorization", "Bearer " + token).accept(MEDIA_TYPE);
         var contractRequest = ContractRequest.builder(method, path)
@@ -1102,10 +1074,6 @@ class EditorialApiContractIT extends EditorialTestSupport {
         if (body != null) {
             builder.contentType(MEDIA_TYPE).content(body);
             contractRequest.contentType(MEDIA_TYPE).body(body);
-        }
-        if (ifMatch != null) {
-            builder.header("If-Match", ifMatch);
-            contractRequest.header("If-Match", ifMatch);
         }
         var response = mvc.perform(builder).andReturn().getResponse();
         var contractResponse = ContractResponse.status(response.getStatus());

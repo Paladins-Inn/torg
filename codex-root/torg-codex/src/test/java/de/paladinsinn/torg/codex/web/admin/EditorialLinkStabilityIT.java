@@ -176,18 +176,17 @@ class EditorialLinkStabilityIT extends EditorialTestSupport {
     }
 
     private MockHttpServletResponse patch(String area, UUID id, Map<String, Object> values) throws Exception {
-        String etag = read(area, id).getHeader("ETag");
         return api(HttpMethod.PATCH, "/api/admin/catalog/" + area + "/" + id,
-                "{\"values\":" + JsonWriter.standard().writeToString(values) + "}", etag);
+                "{\"values\":" + JsonWriter.standard().writeToString(values) + "}");
     }
 
     private MockHttpServletResponse create(String area, Map<String, Object> values) throws Exception {
         return api(HttpMethod.POST, "/api/admin/catalog/" + area,
-                "{\"values\":" + JsonWriter.standard().writeToString(values) + "}", null);
+                "{\"values\":" + JsonWriter.standard().writeToString(values) + "}");
     }
 
     private MockHttpServletResponse read(String area, UUID id) throws Exception {
-        var response = api(HttpMethod.GET, "/api/admin/catalog/" + area + "/" + id, null, null);
+        var response = api(HttpMethod.GET, "/api/admin/catalog/" + area + "/" + id, null);
         assertThat(response.getStatus()).as("read %s/%s", area, id).isEqualTo(200);
         return response;
     }
@@ -200,13 +199,10 @@ class EditorialLinkStabilityIT extends EditorialTestSupport {
                 .map(item -> UUID.fromString((String) item.get("id"))).toList();
     }
 
-    private MockHttpServletResponse api(HttpMethod method, String path, String body, String ifMatch) throws Exception {
+    private MockHttpServletResponse api(HttpMethod method, String path, String body) throws Exception {
         var request = request(method, path).accept(MEDIA_TYPE).header("Authorization", "Bearer " + chief());
         if (body != null) {
             request.contentType(MEDIA_TYPE).content(body);
-        }
-        if (ifMatch != null) {
-            request.header("If-Match", ifMatch);
         }
         return mvc.perform(request).andReturn().getResponse();
     }

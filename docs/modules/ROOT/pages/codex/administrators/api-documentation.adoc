@@ -55,6 +55,13 @@ The REST API of the user profiles has the base path `/api/admin/user-profile` an
   changes (`hasChanges`).
 |===
 
+[[codex-editorial-changes, Changes of the Catalogue]]
+== Changes of the Catalogue
+
+A change of an entry below `/api/admin/catalog` needs no precondition, and no answer carries a revision of the entry
+({adr-006}). The last change wins. Two changes at the same moment answer `409` with the code `stale`; read the entry again and
+repeat the change.
+
 [[codex-editorial-history-api, Editorial History API]]
 == Editorial History API
 

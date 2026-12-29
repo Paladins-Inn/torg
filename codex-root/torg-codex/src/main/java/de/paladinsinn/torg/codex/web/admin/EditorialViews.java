@@ -325,11 +325,10 @@ public final class EditorialViews {
      * @param areaLabel area display name
      * @param id record UUID
      * @param name record name
-     * @param revision revision the form is based on
      * @param images the image fields with their labels
      * @param message why the last change failed, or {@code null}
      */
-    public record ImagesPage(Chrome chrome, String area, String areaLabel, UUID id, String name, long revision,
+    public record ImagesPage(Chrome chrome, String area, String areaLabel, UUID id, String name,
                              List<ImageInput> images, String message) {
         public ImagesPage {
             images = List.copyOf(images);
@@ -356,10 +355,9 @@ public final class EditorialViews {
      * @param areaLabel area display name
      * @param id record UUID
      * @param name record name
-     * @param revision revision the deletion is based on
      * @param message why the last attempt failed, or {@code null}
      */
-    public record DeletePage(Chrome chrome, String area, String areaLabel, UUID id, String name, long revision,
+    public record DeletePage(Chrome chrome, String area, String areaLabel, UUID id, String name,
                              String message) {
         /** The edit page of the record. */
         public String recordPath() {
@@ -374,13 +372,12 @@ public final class EditorialViews {
      * @param areaLabel area display name
      * @param id record UUID, or {@code null} on creation
      * @param name record name, or the new-entry title
-     * @param revision revision the form is based on, or {@code null} on creation
      * @param inputs form controls
      * @param messages alerts
      * @param saved whether the last save succeeded
      * @param preview preview to show, or {@code null}
      */
-    public record EditPage(Chrome chrome, String area, String areaLabel, UUID id, String name, String revision,
+    public record EditPage(Chrome chrome, String area, String areaLabel, UUID id, String name,
                            List<Input> inputs, List<Message> messages, boolean saved, Preview preview) {
         /** Form target: the record, or the category on creation. */
         public String path() {

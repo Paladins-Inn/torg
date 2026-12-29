@@ -264,8 +264,8 @@ The admin catalog editor (`/admin`) edits the stored Markdown source; it never e
   The simulated ownership is request-local: it is never stored, never becomes an authority or session state and is
   applied only to the submitted draft, never to related records. A paid-only draft without simulated ownership
   shows the reader teaser.
-* *Saving*: Only an explicit save writes. The write, the revision check and the metadata-only audit row (actor
-  UUID, target, time, action, resulting revision) commit in one transaction; a stale revision or a rejected value
+* *Saving*: Only an explicit save writes. The write and the metadata-only audit row (actor
+  UUID, target, time, action, resulting revision) commit in one transaction. The last save wins ({adr-006}); a save at the same moment or a rejected value
   writes neither the record nor the audit.
 
 What stays separate from reader permissions:

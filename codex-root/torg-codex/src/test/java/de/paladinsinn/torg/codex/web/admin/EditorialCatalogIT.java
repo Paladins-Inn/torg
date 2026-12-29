@@ -46,7 +46,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 /**
  * Transactional editorial writes through the browser surface (T017): saved and proposed scope, markup
- * validation of changed constructs only, revision conflicts, loss of grants and metadata-only audit that is
+ * validation of changed constructs only, the last save that wins, loss of grants and metadata-only audit that is
  * visible solely through the restricted reviewer view. T024 adds the create/update matrix of all 16 categories,
  * publication registration with the Keycloak Protection API, explicit assignments and the resulting reader
  * views for owners and non-owners.
@@ -61,7 +61,6 @@ class EditorialCatalogIT extends EditorialTestSupport {
     private static final String SUITE = "catalog";
     private static final String A = SUITE + "-a";
     private static final String B = SUITE + "-b";
-    private static final Pattern REVISION = Pattern.compile("name=\"revision\" value=\"([^\"]+)\"");
 
     private final WebApplicationContext context;
     private final SpellRepository spells;
@@ -104,13 +103,14 @@ class EditorialCatalogIT extends EditorialTestSupport {
     void chiefSaveCommitsChangeRevisionAndMetadataOnlyAudit() throws Exception {
         var session = chief("catalog-chief");
         Instant before = Instant.now().minusSeconds(1);
-        String revision = revision(open(session, 3));
-        var saved = save(session, 3, revision, Map.of("values.text", "## Heading\n\nDraft. <IF:" + B
+        open(session, 3);
+        long revision = revision(3);
+        var saved = save(session, 3, Map.of("values.text", "## Heading\n\nDraft. <IF:" + B
                 + ">Owned passage.</IF><IF:!" + B + ">Alternative.</IF>"));
         assertThat(saved.getStatus()).isEqualTo(303);
         assertThat(saved.getRedirectedUrl()).startsWith(path(3));
         assertThat(text(3)).startsWith("## Heading\n\nDraft. <IF:" + B + ">");
-        assertThat(revision(open(session, 3))).isNotEqualTo(revision);
+        assertThat(revision(3)).isEqualTo(revision + 1);
 
         UUID actor = actor(profiles, "catalog-chief");
         var audit = reviewerAudit(spell(3));
@@ -128,7 +128,7 @@ class EditorialCatalogIT extends EditorialTestSupport {
     @Test
     void omittedFieldsArePreservedAndScopedEditorsNeedEveryPublication() throws Exception {
         var both = scoped("catalog-a-b", A, B);
-        var saved = save(both, 6, revision(open(both, 6)), Map.of("values.castingTime", "1 action"));
+        var saved = save(both, 6, Map.of("values.castingTime", "1 action"));
         assertThat(saved.getStatus()).isEqualTo(303);
         assertThat(text(6)).isEqualTo("Draft. <IF:" + B + ">Owned passage.</IF><IF:!" + B + ">Alternative.</IF>");
 
@@ -136,13 +136,13 @@ class EditorialCatalogIT extends EditorialTestSupport {
         for (int slot : new int[]{5, 6, 7, 3, 8}) {
             assertThat(mvc.perform(get(path(slot)).session(aOnly)).andReturn().getResponse().getStatus())
                     .as("read slot %s", slot).isEqualTo(404);
-            var denied = save(aOnly, slot, "0", Map.of("values.text", "Overwritten by A"));
+            var denied = save(aOnly, slot, Map.of("values.text", "Overwritten by A"));
             assertThat(denied.getStatus()).as("save slot %s", slot).isEqualTo(404);
             assertThat(denied.getContentAsString()).doesNotContain("Overwritten by A");
         }
         assertThat(text(5)).isEqualTo("Plain draft.");
 
-        var own = save(aOnly, 4, revision(open(aOnly, 4)), Map.of("values.text", "A-only correction."));
+        var own = save(aOnly, 4, Map.of("values.text", "A-only correction."));
         assertThat(own.getStatus()).isEqualTo(303);
         assertThat(text(4)).isEqualTo("A-only correction.");
     }
@@ -150,24 +150,24 @@ class EditorialCatalogIT extends EditorialTestSupport {
     @Test
     void proposedScopeAndChangedMarkupAreValidatedWithoutTouchingTheSavedRecord() throws Exception {
         var aOnly = scoped("catalog-a-only-2", A);
-        String revision = revision(open(aOnly, 4));
+        open(aOnly, 4);
         int audits = reviewerAudit(spell(4)).size();
         String current = text(4);
 
-        var foreign = save(aOnly, 4, revision, Map.of("values.text", "Mine. <IF:" + B + ">Foreign.</IF>"));
+        var foreign = save(aOnly, 4, Map.of("values.text", "Mine. <IF:" + B + ">Foreign.</IF>"));
         assertThat(foreign.getStatus()).isEqualTo(403);
         assertThat(foreign.getContentAsString()).contains("Foreign.");
-        var malformed = save(aOnly, 4, revision, Map.of("values.text", "Mine. <IF:" + A + ">unclosed"));
+        var malformed = save(aOnly, 4, Map.of("values.text", "Mine. <IF:" + A + ">unclosed"));
         assertThat(malformed.getStatus()).isEqualTo(422);
         assertThat(malformed.getContentAsString()).contains("unclosed");
-        var unknown = save(aOnly, 4, revision, Map.of("values.text", "<IF:catalog-unknown>x</IF>"));
+        var unknown = save(aOnly, 4, Map.of("values.text", "<IF:catalog-unknown>x</IF>"));
         assertThat(unknown.getStatus()).isEqualTo(422);
-        var unresolved = save(aOnly, 4, revision, Map.of("values.text", "See <spell:missing-target>."));
+        var unresolved = save(aOnly, 4, Map.of("values.text", "See <spell:missing-target>."));
         assertThat(unresolved.getStatus()).isEqualTo(422);
 
         assertThat(text(4)).isEqualTo(current);
         assertThat(reviewerAudit(spell(4))).hasSize(audits);
-        assertThat(save(aOnly, 4, revision, Map.of("values.text", current + " See <spell:editorial-spell-5>."))
+        assertThat(save(aOnly, 4, Map.of("values.text", current + " See <spell:editorial-spell-5>."))
                 .getStatus()).isEqualTo(303);
     }
 
@@ -176,45 +176,44 @@ class EditorialCatalogIT extends EditorialTestSupport {
         String legacy = "Legacy <IF:legacy-x>open and <spell:gone-target> link";
         transactions.executeWithoutResult(tx -> spells.findById(spell(8)).orElseThrow().setText(legacy));
         var session = chief("catalog-chief-legacy");
-        String revision = revision(open(session, 8));
+        open(session, 8);
 
-        var unrelated = save(session, 8, revision, Map.of("values.castingTime", "Instant", "values.text", legacy));
+        var unrelated = save(session, 8, Map.of("values.castingTime", "Instant", "values.text", legacy));
         assertThat(unrelated.getStatus()).isEqualTo(303);
         assertThat(text(8)).isEqualTo(legacy);
 
         String prose = legacy.replace("Legacy", "Corrected legacy");
-        var proseOnly = save(session, 8, revision(open(session, 8)), Map.of("values.text", prose));
+        var proseOnly = save(session, 8, Map.of("values.text", prose));
         assertThat(proseOnly.getStatus()).isEqualTo(303);
         assertThat(text(8)).isEqualTo(prose);
 
-        var newBroken = save(session, 8, revision(open(session, 8)), Map.of("values.text", prose + " <IF:" + A + ">nested"));
+        var newBroken = save(session, 8, Map.of("values.text", prose + " <IF:" + A + ">nested"));
         assertThat(newBroken.getStatus()).isEqualTo(422);
         assertThat(text(8)).isEqualTo(prose);
     }
 
     @Test
-    void twoEditorConflictNeverOverwritesSilently() throws Exception {
+    void theLastOfTwoSavesWinsAndBothAreAudited() throws Exception {
         var first = chief("catalog-chief-first");
         var second = chief("catalog-chief-second");
-        String revision = revision(open(first, 7));
-        assertThat(revision(open(second, 7))).isEqualTo(revision);
+        assertThat(open(first, 7).getContentAsString()).doesNotContain("name=\"revision\"");
+        open(second, 7);
         int audits = reviewerAudit(spell(7)).size();
 
-        assertThat(save(first, 7, revision, Map.of("values.duration", "First wins")).getStatus()).isEqualTo(303);
-        var stale = save(second, 7, revision, Map.of("values.duration", "Second draft kept"));
-        assertThat(stale.getStatus()).isEqualTo(412);
-        assertThat(stale.getContentAsString()).contains("Second draft kept");
-        assertThat(spells.findById(spell(7)).orElseThrow().getDuration()).isEqualTo("First wins");
-        assertThat(reviewerAudit(spell(7))).hasSize(audits + 1);
+        assertThat(save(first, 7, Map.of("values.duration", "First")).getStatus()).isEqualTo(303);
+        assertThat(save(second, 7, Map.of("values.duration", "Second wins")).getStatus()).isEqualTo(303);
+
+        assertThat(spells.findById(spell(7)).orElseThrow().getDuration()).isEqualTo("Second wins");
+        assertThat(reviewerAudit(spell(7))).hasSize(audits + 2);
     }
 
     @Test
     void submitIsDeniedWhenEffectiveGrantsNoLongerCoverTheRecord() throws Exception {
         var both = scoped("catalog-a-b-lost", A, B);
-        String revision = revision(open(both, 5));
+        open(both, 5);
         // The editor leaves the group of B; the next sign-in carries only the group of A.
         var renewed = scoped("catalog-a-b-lost", A);
-        var lost = save(renewed, 5, revision, Map.of("values.text", "Draft after losing B"));
+        var lost = save(renewed, 5, Map.of("values.text", "Draft after losing B"));
         assertThat(lost.getStatus()).isEqualTo(404);
         assertThat(lost.getContentAsString()).doesNotContain("Draft after losing B").doesNotContain("Plain draft.");
         assertThat(text(5)).isEqualTo("Plain draft.");
@@ -223,15 +222,15 @@ class EditorialCatalogIT extends EditorialTestSupport {
     @Test
     void failedWritesRollBackWithoutAudit() throws Exception {
         var session = chief("catalog-chief-rollback");
-        String revision = revision(open(session, 3));
+        long revision = revision(3);
         String current = text(3);
         int audits = reviewerAudit(spell(3)).size();
-        var rejected = save(session, 3, revision, Map.of("values.text", "Never committed",
+        var rejected = save(session, 3, Map.of("values.text", "Never committed",
                 "values.axiom", "x".repeat(40)));
         assertThat(rejected.getStatus()).isEqualTo(422);
         assertThat(text(3)).isEqualTo(current);
         assertThat(reviewerAudit(spell(3))).hasSize(audits);
-        assertThat(revision(open(session, 3))).isEqualTo(revision);
+        assertThat(revision(3)).isEqualTo(revision);
     }
 
     @Test
@@ -239,10 +238,9 @@ class EditorialCatalogIT extends EditorialTestSupport {
         var session = chief("catalog-chief-fields");
         var opened = open(session, 7);
         assertThat(opened.getHeader("Cache-Control")).contains("no-store");
-        String revision = revision(opened);
         String current = text(7);
 
-        var markup = save(session, 7, revision, Map.of("values.text", "Fine.\n<IF:" + A + ">unclosed"));
+        var markup = save(session, 7, Map.of("values.text", "Fine.\n<IF:" + A + ">unclosed"));
         assertThat(markup.getStatus()).isEqualTo(422);
         String page = markup.getContentAsString();
         assertThat(page).containsPattern("<div class=\"alert alert-danger\"[^>]*>\\s*[^<]+\\s*<ul class=\"mb-0\">")
@@ -257,7 +255,7 @@ class EditorialCatalogIT extends EditorialTestSupport {
         assertThat(page).doesNotContain("id=\"field-castingTime-problem\"").doesNotContain("id=\"relation-lists-problem\"")
                 .doesNotContain("id=\"field-name-problem\"");
 
-        var name = save(session, 7, revision, Map.of("values.name", ""));
+        var name = save(session, 7, Map.of("values.name", ""));
         assertThat(name.getStatus()).isEqualTo(422);
         assertThat(name.getContentAsString()).contains("data-error-field=\"field-name\">name: ")
                 .containsPattern("<input class=\"form-control is-invalid\" id=\"field-name\"\\s+name=\"values.name\""
@@ -265,7 +263,7 @@ class EditorialCatalogIT extends EditorialTestSupport {
                         + "\\s*<div class=\"invalid-feedback d-block\""
                         + " id=\"field-name-problem\" data-field-problem=\"field-name\">");
 
-        var relationship = save(session, 7, revision, Map.of("relationships.lists.add", UUID.randomUUID().toString()));
+        var relationship = save(session, 7, Map.of("relationships.lists.add", UUID.randomUUID().toString()));
         assertThat(relationship.getStatus()).isEqualTo(422);
         String related = relationship.getContentAsString();
         assertThat(related).contains("data-error-field=\"relation-lists\">lists: A selected record does not exist")
@@ -278,13 +276,13 @@ class EditorialCatalogIT extends EditorialTestSupport {
         assertThat(related.indexOf("id=\"relation-lists-problem\"")).isLessThan(related.indexOf("id=\"relation-lists-help\""));
         assertThat(related).doesNotContain("id=\"field-text-problem\"");
 
-        var store = save(session, 7, revision, Map.of("values.axiom", "x".repeat(40)));
+        var store = save(session, 7, Map.of("values.axiom", "x".repeat(40)));
         assertThat(store.getStatus()).isEqualTo(422);
         assertThat(store.getContentAsString()).contains("The catalog store rejected a value")
                 .doesNotContain("is-invalid").doesNotContain("invalid-feedback");
 
         var preview = mvc.perform(post(path(7) + "/preview").session(session).with(csrf()).header("HX-Request", "true")
-                .param("revision", revision).param("values.text", "See <spell:catalog-missing-target>."))
+                .param("values.text", "See <spell:catalog-missing-target>."))
                 .andReturn().getResponse();
         assertThat(preview.getStatus()).isEqualTo(422);
         assertThat(preview.getHeader("Cache-Control")).contains("no-store");
@@ -293,7 +291,7 @@ class EditorialCatalogIT extends EditorialTestSupport {
                         + " \\(line 1, column 5\\)\\.</li>")
                 .doesNotContain("catalog-missing-target");
         var nativePreview = mvc.perform(post(path(7) + "/preview").session(session).with(csrf())
-                .param("revision", revision).param("values.text", "See <spell:catalog-missing-target>."))
+                .param("values.text", "See <spell:catalog-missing-target>."))
                 .andReturn().getResponse();
         assertThat(nativePreview.getContentAsString()).contains("id=\"field-text-problem\"")
                 .containsPattern("class=\"form-control font-monospace is-invalid\" id=\"field-text\"");
@@ -317,8 +315,7 @@ class EditorialCatalogIT extends EditorialTestSupport {
 
             var page = mvc.perform(get("/admin/catalog/" + area.area() + "/" + id).session(session)).andReturn().getResponse();
             assertThat(page.getStatus()).as("open created %s", area.area()).isEqualTo(200);
-            var update = post("/admin/catalog/" + area.area() + "/" + id).session(session).with(csrf())
-                    .param("revision", revision(page));
+            var update = post("/admin/catalog/" + area.area() + "/" + id).session(session).with(csrf());
             area.update().forEach((key, value) -> update.param(key, value.toArray(String[]::new)));
             var updated = mvc.perform(update).andReturn().getResponse();
             assertThat(updated.getStatus()).as("update %s: %s", area.area(), updated.getContentAsString())
@@ -415,11 +412,10 @@ class EditorialCatalogIT extends EditorialTestSupport {
         var publication = mvc.perform(get("/admin/catalog/publications/" + publicationA).session(aOnly)).andReturn()
                 .getResponse();
         assertThat(publication.getStatus()).isEqualTo(200);
-        String revision = revision(publication);
-        var storefront = savePath(aOnly, "/admin/catalog/publications/" + publicationA, revision,
+        var storefront = savePath(aOnly, "/admin/catalog/publications/" + publicationA,
                 form("values.primaryProductId", "999"));
         assertThat(storefront.getStatus()).isEqualTo(403);
-        var title = savePath(aOnly, "/admin/catalog/publications/" + publicationA, revision,
+        var title = savePath(aOnly, "/admin/catalog/publications/" + publicationA,
                 form("values.name", "Editorial 1 corrected"));
         assertThat(title.getStatus()).as(title.getContentAsString()).isEqualTo(303);
         assertThat(apiValues("publications", publicationA)).containsEntry("name", "Editorial 1 corrected")
@@ -428,22 +424,20 @@ class EditorialCatalogIT extends EditorialTestSupport {
                 .getResponse().getStatus()).isEqualTo(404);
 
         var ownPage = mvc.perform(get("/admin/catalog/spells/" + ownId).session(aOnly)).andReturn().getResponse();
-        var moved = savePath(aOnly, "/admin/catalog/spells/" + ownId, revision(ownPage), form("values.publications", B));
+        var moved = savePath(aOnly, "/admin/catalog/spells/" + ownId, form("values.publications", B));
         assertThat(moved.getStatus()).isEqualTo(403);
-        var emptied = savePath(aOnly, "/admin/catalog/spells/" + ownId, revision(ownPage), form("values.publications", ""));
+        var emptied = savePath(aOnly, "/admin/catalog/spells/" + ownId, form("values.publications", ""));
         assertThat(emptied.getStatus()).isEqualTo(422);
         assertThat(apiValues("spells", ownId)).containsEntry("publications", List.of(A));
 
         var chiefSession = chief("catalog-chief-storefront");
         var chiefPage = mvc.perform(get("/admin/catalog/publications/" + publicationA).session(chiefSession)).andReturn()
                 .getResponse();
-        assertThat(savePath(chiefSession, "/admin/catalog/publications/" + publicationA, revision(chiefPage),
+        assertThat(savePath(chiefSession, "/admin/catalog/publications/" + publicationA,
                 form("values.primaryProductId", "800101", "values.codexId", A)).getStatus()).isEqualTo(303);
         assertThat(apiValues("publications", publicationA)).containsEntry("primaryProductId", 800101)
                 .containsEntry("codexId", A);
-        var renamedId = savePath(chiefSession, "/admin/catalog/publications/" + publicationA,
-                revision(mvc.perform(get("/admin/catalog/publications/" + publicationA).session(chiefSession))
-                        .andReturn().getResponse()), form("values.codexId", "catalog-renamed"));
+        var renamedId = savePath(chiefSession, "/admin/catalog/publications/" + publicationA, form("values.codexId", "catalog-renamed"));
         assertThat(renamedId.getStatus()).isEqualTo(422);
         assertThat(apiValues("publications", publicationA)).containsEntry("codexId", A);
     }
@@ -639,9 +633,9 @@ class EditorialCatalogIT extends EditorialTestSupport {
         return mvc.perform(request).andReturn().getResponse();
     }
 
-    private MockHttpServletResponse savePath(MockHttpSession session, String path, String revision,
+    private MockHttpServletResponse savePath(MockHttpSession session, String path,
                                              MultiValueMap<String, String> params) throws Exception {
-        var request = post(path).session(session).with(csrf()).param("revision", revision);
+        var request = post(path).session(session).with(csrf());
         params.forEach((key, values) -> request.param(key, values.toArray(String[]::new)));
         return mvc.perform(request).andReturn().getResponse();
     }
@@ -698,17 +692,18 @@ class EditorialCatalogIT extends EditorialTestSupport {
         return response;
     }
 
-    private MockHttpServletResponse save(MockHttpSession session, int slot, String revision, Map<String, String> values)
+    private MockHttpServletResponse save(MockHttpSession session, int slot, Map<String, String> values)
             throws Exception {
-        MockHttpServletRequestBuilder request = post(path(slot)).session(session).with(csrf()).param("revision", revision);
+        MockHttpServletRequestBuilder request = post(path(slot)).session(session).with(csrf());
         values.forEach(request::param);
         return mvc.perform(request).andReturn().getResponse();
     }
 
-    private static String revision(MockHttpServletResponse page) throws Exception {
-        var matcher = REVISION.matcher(page.getContentAsString());
-        assertThat(matcher.find()).as("revision field").isTrue();
-        return matcher.group(1);
+
+    /** The stored revision of a spell; no page carries it. */
+    private long revision(int slot) {
+        return transactions.execute(tx -> entities.createQuery("SELECT s.editorialRevision FROM Spell s WHERE s.id = :id",
+                Long.class).setParameter("id", spell(slot)).getSingleResult());
     }
 
     private String text(int slot) {

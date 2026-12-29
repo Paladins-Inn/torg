@@ -29,7 +29,7 @@ class EditorialErrorLinksTest {
                 ToastRegionViewModel.empty(), "Quinn", List.of());
         var message = new EditorialViews.Message("danger", "Not saved.",
                 ISSUES.stream().map(EditorialForms::detail).toList());
-        return new EditorialViews.EditPage(chrome, "spells", "Spells", UUID.randomUUID(), "Spell", "1",
+        return new EditorialViews.EditPage(chrome, "spells", "Spells", UUID.randomUUID(), "Spell",
                 List.of(EditorialViews.Input.builder().kind("text").name("values.name").id("field-name").label("Name")
                         .required(true).build()), List.of(message), false, null);
     }

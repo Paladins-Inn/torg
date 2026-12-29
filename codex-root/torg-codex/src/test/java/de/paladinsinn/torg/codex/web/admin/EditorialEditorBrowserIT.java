@@ -210,7 +210,7 @@ class EditorialEditorBrowserIT extends EditorialTestSupport {
         var aOnly = browserLogin(mvc, "browser-a-only", List.of(editorRole(SUITE + "-a")));
         String draft = "Unauthorized draft words";
         var denied = mvc.perform(post("/admin/catalog/spells/" + spell(6) + "/preview").session(aOnly).with(csrf())
-                .header("HX-Request", "true").param("revision", "0").param("values.text", draft)).andReturn().getResponse();
+                .header("HX-Request", "true").param("values.text", draft)).andReturn().getResponse();
         assertThat(denied.getStatus()).isEqualTo(404);
         assertThat(denied.getContentAsString()).doesNotContain("Simulated reader").doesNotContain(draft)
                 .doesNotContain("Owned passage");
@@ -362,7 +362,7 @@ class EditorialEditorBrowserIT extends EditorialTestSupport {
     private org.springframework.mock.web.MockHttpServletResponse simulate(MockHttpSession editor, int slot, String draft,
                                                                           String owned) throws Exception {
         var request = post("/admin/catalog/spells/" + spell(slot) + "/preview").session(editor).with(csrf())
-                .header("HX-Request", "true").param("revision", "0");
+                .header("HX-Request", "true");
         if (draft != null) {
             request.param("values.text", draft);
         }

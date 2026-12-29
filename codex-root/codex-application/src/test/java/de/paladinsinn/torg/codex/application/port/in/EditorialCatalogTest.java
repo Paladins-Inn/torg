@@ -24,7 +24,6 @@ class EditorialCatalogTest {
 
     private static final int OFFSET = 5;
     private static final int LIMIT = 10;
-    private static final long REVISION = 3L;
 
     private final UUID id = UUID.randomUUID();
 
@@ -63,10 +62,9 @@ class EditorialCatalogTest {
 
     @Test
     void recordsExposeRevisionAndValues() {
-        var record = new EditorialCatalog.Record(new EditorialCatalog.Summary("races", id, "Elf"), REVISION,
+        var record = new EditorialCatalog.Record(new EditorialCatalog.Summary("races", id, "Elf"),
                 Map.of("name", "Elf"));
 
-        assertThat(record.revision()).isEqualTo(REVISION);
         assertThat(record.values()).containsEntry("name", "Elf");
     }
 

@@ -66,8 +66,8 @@ class EditorialHistoryIT extends EditorialTestSupport {
         var created = perform(post(API).contentType(MEDIA_TYPE).content(body(B, FOREIGN)), chief());
         assertThat(created.getStatus()).as(created.getContentAsString()).isEqualTo(201);
         spell = JsonPath.read(created.getContentAsString(), "$.record.id");
-        change(0, body(A, FIRST));
-        change(1, body(A, SECOND));
+        change(body(A, FIRST));
+        change(body(A, SECOND));
     }
 
     @AfterEach
@@ -83,8 +83,8 @@ class EditorialHistoryIT extends EditorialTestSupport {
                 + "\"}}";
     }
 
-    private void change(final int revision, final String body) throws Exception {
-        var changed = perform(patch(API + "/" + spell).contentType(MEDIA_TYPE).header("If-Match", "\"" + revision + "\"")
+    private void change(final String body) throws Exception {
+        var changed = perform(patch(API + "/" + spell).contentType(MEDIA_TYPE)
                 .content(body), chief());
         assertThat(changed.getStatus()).as(changed.getContentAsString()).isEqualTo(200);
     }

@@ -226,9 +226,9 @@ class EditorialFormsTest {
     void aPagePreviewSelectsThePreviewTabAndOpensTheWindowOnItsOwnPath() {
         var chrome = new EditorialViews.Chrome("t", null, null, null);
         var preview = EditorialViews.Preview.unavailable(List.of(), List.of());
-        var editing = new EditorialViews.EditPage(chrome, "spells", "Spells", A, "n", "0", List.of(), List.of(), false,
+        var editing = new EditorialViews.EditPage(chrome, "spells", "Spells", A, "n", List.of(), List.of(), false,
                 null);
-        var previewing = new EditorialViews.EditPage(chrome, "spells", "Spells", null, "n", null, List.of(), List.of(),
+        var previewing = new EditorialViews.EditPage(chrome, "spells", "Spells", null, "n", List.of(), List.of(),
                 false, preview);
 
         assertThat(editing.previewActive()).isFalse();

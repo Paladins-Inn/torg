@@ -47,7 +47,6 @@ class EditorialTagsIT extends EditorialTestSupport {
     private static final String SUITE = "tags";
     private static final String A = SUITE + "-a";
     private static final String BASE = "/admin/catalog/";
-    private static final Pattern REVISION = Pattern.compile("name=\"revision\" value=\"([^\"]+)\"");
     private static final UUID FIRE = fixtureId(SUITE, "fire");
 
     private final WebApplicationContext context;
@@ -75,7 +74,7 @@ class EditorialTagsIT extends EditorialTestSupport {
         assertThat(options).contains("<option value=\"" + FIRE + "\">tags Magic › tags Fire</option>")
                 .doesNotContain("<html");
 
-        var saved = save(editor, spell, revision(page), "values.tags", "", "values.tags", FIRE.toString(),
+        var saved = save(editor, spell, "values.tags", "", "values.tags", FIRE.toString(),
                 "values.tags", "new:tags Ice", "values.tags", "new:TAGS ICE");
         assertThat(saved.getStatus()).as(saved.getContentAsString()).isEqualTo(303);
         UUID ice = tag("tags Ice");
@@ -86,7 +85,7 @@ class EditorialTagsIT extends EditorialTestSupport {
         assertThat(reopened.getContentAsString()).contains("<option value=\"" + FIRE + "\" selected>tags Magic › tags Fire")
                 .contains("<option value=\"" + ice + "\" selected>tags Ice");
 
-        assertThat(save(editor, spell, revision(reopened), "values.tags", "", "values.tags", "new:tags ice")
+        assertThat(save(editor, spell, "values.tags", "", "values.tags", "new:tags ice")
                 .getStatus()).isEqualTo(303);
         assertThat(assigned(spell)).containsExactly(ice);
         assertThat(count("SELECT count(*) FROM torg_tag WHERE lower(name) = 'tags ice'")).isOne();
@@ -102,10 +101,10 @@ class EditorialTagsIT extends EditorialTestSupport {
         assertThat(mvc.perform(get("/spells").param("tag", "tags-unknown").with(owner)).andReturn().getResponse()
                 .getContentAsString()).doesNotContain("Editorial spell 4");
 
-        var invalid = save(editor, spell, revision(open(editor, spell)), "values.tags", UUID.randomUUID().toString());
+        var invalid = save(editor, spell, "values.tags", UUID.randomUUID().toString());
         assertThat(invalid.getStatus()).isEqualTo(422);
         assertThat(invalid.getContentAsString()).contains("tags: A selected record does not exist");
-        assertThat(save(editor, spell, revision(open(editor, spell)), "values.tags", "").getStatus()).isEqualTo(303);
+        assertThat(save(editor, spell, "values.tags", "").getStatus()).isEqualTo(303);
         assertThat(assigned(spell)).isEmpty();
     }
 
@@ -115,21 +114,15 @@ class EditorialTagsIT extends EditorialTestSupport {
         return response;
     }
 
-    private MockHttpServletResponse save(MockHttpSession session, UUID id, String revision, String... params)
+    private MockHttpServletResponse save(MockHttpSession session, UUID id, String... params)
             throws Exception {
-        var request = MockMvcRequestBuilders.post(BASE + "spells/" + id).session(session).with(csrf())
-                .param("revision", revision);
+        var request = MockMvcRequestBuilders.post(BASE + "spells/" + id).session(session).with(csrf());
         for (int i = 0; i < params.length; i += 2) {
             request.param(params[i], params[i + 1]);
         }
         return mvc.perform(request).andReturn().getResponse();
     }
 
-    private static String revision(MockHttpServletResponse page) throws Exception {
-        var matcher = REVISION.matcher(page.getContentAsString());
-        assertThat(matcher.find()).as("revision field").isTrue();
-        return matcher.group(1);
-    }
 
     private UUID tag(String name) {
         return transactions.execute(tx -> (UUID) entities.createNativeQuery(

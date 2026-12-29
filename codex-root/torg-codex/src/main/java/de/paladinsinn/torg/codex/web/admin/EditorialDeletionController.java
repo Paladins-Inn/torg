@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.View;
 
 import java.util.UUID;
@@ -43,12 +42,12 @@ class EditorialDeletionController {
         return show(area, id, null, model, request, response);
     }
 
-    /** Deletes the record if it is unchanged since the confirmation page, and leads to the list of the category. */
+    /** Deletes the record, and leads to the list of the category. */
     @PostMapping
-    String delete(@PathVariable final String area, @PathVariable final UUID id, @RequestParam final long revision,
+    String delete(@PathVariable final String area, @PathVariable final UUID id,
                   final Model model, final HttpServletRequest request, final HttpServletResponse response) {
         try {
-            catalog.delete(area, id, revision);
+            catalog.delete(area, id);
             request.setAttribute(View.RESPONSE_STATUS_ATTRIBUTE, HttpStatus.SEE_OTHER);
             return "redirect:" + EditorialActionPages.BASE + area;
         } catch (EditorialCatalogException failure) {
@@ -67,7 +66,7 @@ class EditorialDeletionController {
             String name = record.summary().name();
             model.addAttribute(EditorialActionPages.MODEL, new EditorialViews.DeletePage(
                     pages.chrome("Delete " + name, area, request), area, EditorialActionPages.label(area), id, name,
-                    record.revision(), message));
+                    message));
             return VIEW;
         } catch (EditorialCatalogException failure) {
             return pages.failed(failure, model, request, response);

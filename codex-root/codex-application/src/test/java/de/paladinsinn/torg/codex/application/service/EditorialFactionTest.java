@@ -46,6 +46,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.Set;
 import java.util.UUID;
 
@@ -91,6 +92,7 @@ class EditorialFactionTest {
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setUp() {
+        when(writer.revision(any(), any())).thenReturn(OptionalLong.of(0));
         RestrictedCatalogQuery<Faction> factions = mock(RestrictedCatalogQuery.class);
         for (Faction faction : List.of(light, council)) {
             when(factions.editorialDetail(faction.id())).thenAnswer(call ->
@@ -175,7 +177,7 @@ class EditorialFactionTest {
         assertThat(fields).filteredOn(field -> !field.mutable()).extracting(Field::key).containsExactly("slug", "cosm");
         assertThat(fields).filteredOn(field -> field.kind() == Kind.IMAGE).extracting(Field::key)
                 .containsExactly("logo", "favicon", "icon");
-        assertThat(failure(() -> catalog.update("factions", light.id(), 0, change("slug", "other", "cosm", "core-earth")))
+        assertThat(failure(() -> catalog.update("factions", light.id(), change("slug", "other", "cosm", "core-earth")))
                 .issues()).extracting(Issue::field, Issue::code).containsExactly(
                 tuple("slug", "immutable"),
                 tuple("cosm", "immutable"));
@@ -226,14 +228,14 @@ class EditorialFactionTest {
     @Test
     void imagesMustExistAndTheFaviconIsASquarePng() {
         for (UUID refused : List.of(WIDE, JPEG, UNSIZED)) {
-            assertThat(failure(() -> catalog.update("factions", council.id(), 0, change("favicon", "/images/" + refused)))
+            assertThat(failure(() -> catalog.update("factions", council.id(), change("favicon", "/images/" + refused)))
                     .issues()).containsExactly(new Issue("favicon", "square-png",
                     "The favicon must be a square PNG image."));
         }
-        assertThat(failure(() -> catalog.update("factions", council.id(), 0, change("logo", "/images/" + CREATED)))
+        assertThat(failure(() -> catalog.update("factions", council.id(), change("logo", "/images/" + CREATED)))
                 .issues()).extracting(Issue::code).containsExactly("unknown-image");
 
-        var saved = catalog.update("factions", council.id(), 0, change("favicon", "/images/" + SQUARE, "icon",
+        var saved = catalog.update("factions", council.id(), change("favicon", "/images/" + SQUARE, "icon",
                 "/images/" + JPEG));
         assertThat(saved.values()).containsEntry("logo", null);
         verify(writer).update(eq(CatalogArea.FACTION), eq(new Faction(council.id(), council.slug(), council.name(), null,
@@ -243,7 +245,7 @@ class EditorialFactionTest {
     @Test
     void aKeptImageIsNotCheckedAgainAndCanBeRemoved() {
         catalog.validate("factions", light.id(), change("name", "Syn Light II", "logo", "/images/" + LOGO));
-        catalog.update("factions", light.id(), 0, change("logo", ""));
+        catalog.update("factions", light.id(), change("logo", ""));
 
         verify(writer).update(eq(CatalogArea.FACTION), eq(new Faction(light.id(), light.slug(), light.name(), null,
                 light.products(), light.cosm(), null, "Light.", null, null, null)), eq(0L), any(), eq(ACTOR));
@@ -253,10 +255,11 @@ class EditorialFactionTest {
 
     @Test
     void anEditorDeletesAFactionOfTheOwnPublications() {
+        when(writer.revision(CatalogArea.FACTION, light.id())).thenReturn(OptionalLong.of(4));
         when(writer.delete(CatalogArea.FACTION, light.id(), 4, ACTOR)).thenReturn(5L);
         grants = AYSLE_ONLY;
 
-        catalog.delete("factions", light.id(), 4);
+        catalog.delete("factions", light.id());
 
         assertThat(events).extracting(DomainEvent::type).containsExactly(EditorialEntryDeleted.TYPE);
         assertThat(events.getFirst().payload()).isEqualTo(new EditorialEntryDeleted("factions", light, 5, ACTOR));
@@ -266,7 +269,7 @@ class EditorialFactionTest {
     void aFactionOutsideTheScopeIsNotFoundAndStays() {
         grants = AYSLE_ONLY;
 
-        assertThat(failure(() -> catalog.delete("factions", council.id(), 0)).reason()).isEqualTo(Reason.NOT_FOUND);
+        assertThat(failure(() -> catalog.delete("factions", council.id())).reason()).isEqualTo(Reason.NOT_FOUND);
         verify(writer, never()).delete(any(), any(), anyLong(), any());
         assertThat(events).isEmpty();
     }
@@ -274,7 +277,7 @@ class EditorialFactionTest {
     @ParameterizedTest
     @ValueSource(strings = {"cosms", "tags", "publications", "shards"})
     void nobodyDeletesAnotherKindOfEntry(final String area) {
-        assertThat(failure(() -> catalog.delete(area, light.id(), 0)))
+        assertThat(failure(() -> catalog.delete(area, light.id())))
                 .returns(Reason.DENIED, EditorialCatalogException::reason)
                 .hasMessage("Records of this category cannot be deleted.");
         verify(writer, never()).delete(any(), any(), anyLong(), any());
@@ -287,9 +290,9 @@ class EditorialFactionTest {
                 .thenThrow(new EditorialCatalogWritePort.MissingRecordException())
                 .thenThrow(new EditorialCatalogWritePort.RejectedWriteException());
 
-        assertThat(failure(() -> catalog.delete("factions", light.id(), 0)).reason()).isEqualTo(Reason.STALE);
-        assertThat(failure(() -> catalog.delete("factions", light.id(), 0)).reason()).isEqualTo(Reason.NOT_FOUND);
-        assertThat(failure(() -> catalog.delete("factions", light.id(), 0)).reason()).isEqualTo(Reason.INVALID);
+        assertThat(failure(() -> catalog.delete("factions", light.id())).reason()).isEqualTo(Reason.STALE);
+        assertThat(failure(() -> catalog.delete("factions", light.id())).reason()).isEqualTo(Reason.NOT_FOUND);
+        assertThat(failure(() -> catalog.delete("factions", light.id())).reason()).isEqualTo(Reason.INVALID);
         assertThat(events).isEmpty();
     }
 }

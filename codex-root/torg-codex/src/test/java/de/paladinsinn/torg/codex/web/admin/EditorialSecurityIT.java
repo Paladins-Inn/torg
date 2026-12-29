@@ -241,7 +241,7 @@ class EditorialSecurityIT {
             assertThat(browserNames(session)).as("%s browser search", persona.label()).containsExactlyElementsOf(expected);
             for (int slot = 3; slot <= 8; slot++) {
                 int status = persona.visible().contains(slot) ? 200 : 404;
-                var api = api("GET", SPELLS + "/" + spell(slot), token, null, null);
+                var api = api("GET", SPELLS + "/" + spell(slot), token, null);
                 var page = mvc.perform(get(EDITOR + "/" + spell(slot)).session(session)).andReturn().getResponse();
                 assertThat(api.getStatus()).as("%s API read %d", persona.label(), slot).isEqualTo(status);
                 assertThat(page.getStatus()).as("%s browser read %d", persona.label(), slot).isEqualTo(status);
@@ -252,7 +252,7 @@ class EditorialSecurityIT {
             }
             for (int slot = 4; slot <= 7; slot++) {
                 int status = persona.visible().contains(slot) ? 200 : 404;
-                var validated = api("POST", SPELLS + "/drafts", token, draft(spell(slot), "Parity draft."), null);
+                var validated = api("POST", SPELLS + "/drafts", token, draft(spell(slot), "Parity draft."));
                 var previewed = preview(session, slot, "Parity draft.");
                 assertThat(validated.getStatus()).as("%s API validation %d", persona.label(), slot).isEqualTo(status);
                 assertThat(previewed.getStatus()).as("%s browser preview %d", persona.label(), slot).isEqualTo(status);
@@ -267,8 +267,8 @@ class EditorialSecurityIT {
         String token = apiToken(A_ONLY);
         var session = browserLogin(A_ONLY.roles(), 300);
         for (int slot : List.of(5, 7)) {
-            var api = api("PATCH", SPELLS + "/" + spell(slot), token, change("text", secret), "\"0\"");
-            var browser = save(session, slot, "0", Map.of("values.text", secret));
+            var api = api("PATCH", SPELLS + "/" + spell(slot), token, change("text", secret));
+            var browser = save(session, slot, Map.of("values.text", secret));
             assertThat(api.getStatus()).as("API save %d", slot).isEqualTo(404);
             assertThat(browser.getStatus()).as("browser save %d", slot).isEqualTo(404);
             assertThat(api.getContentAsString() + browser.getContentAsString()).doesNotContain(secret)
@@ -276,27 +276,27 @@ class EditorialSecurityIT {
         }
         for (String marker : List.of("<IF:" + B + ">", "<IF:!" + B + ">")) {
             String text = "Plain draft. " + marker + secret + "</IF>";
-            assertThat(api("POST", SPELLS + "/drafts", token, draft(spell(4), text), null).getStatus()).isEqualTo(403);
-            var api = api("PATCH", SPELLS + "/" + spell(4), token, change("text", text), etag(4));
+            assertThat(api("POST", SPELLS + "/drafts", token, draft(spell(4), text)).getStatus()).isEqualTo(403);
+            var api = api("PATCH", SPELLS + "/" + spell(4), token, change("text", text));
             assertThat(api.getStatus()).as("API %s", marker).isEqualTo(403);
             assertThat(api.getContentAsString()).doesNotContain(secret);
-            assertThat(save(session, 4, revisionOf(4), Map.of("values.text", text)).getStatus())
+            assertThat(save(session, 4, Map.of("values.text", text)).getStatus())
                     .as("browser %s", marker).isEqualTo(403);
             assertThat(preview(session, 4, text).getContentAsString()).doesNotContain(secret)
                     .contains("cannot be previewed");
         }
         assertThat(text(4)).isEqualTo("Plain draft.");
 
-        assertThat(api("PATCH", SPELLS + "/" + spell(4), token, change("castingTime", "1 round"), etag(4)).getStatus())
+        assertThat(api("PATCH", SPELLS + "/" + spell(4), token, change("castingTime", "1 round")).getStatus())
                 .isEqualTo(200);
-        assertThat(save(session, 4, revisionOf(4), Map.of("values.castingTime", "2 rounds")).getStatus()).isEqualTo(303);
+        assertThat(save(session, 4, Map.of("values.castingTime", "2 rounds")).getStatus()).isEqualTo(303);
 
         String both = apiToken(A_AND_B);
         var bothSession = browserLogin(A_AND_B.roles(), 300);
         String negated = "Plain draft. <IF:!" + B + ">Alternative.</IF>";
-        assertThat(api("PATCH", SPELLS + "/" + spell(5), both, change("text", negated), etag(5)).getStatus())
+        assertThat(api("PATCH", SPELLS + "/" + spell(5), both, change("text", negated)).getStatus())
                 .isEqualTo(200);
-        assertThat(save(bothSession, 5, revisionOf(5), Map.of("values.text", negated + " Saved.")).getStatus())
+        assertThat(save(bothSession, 5, Map.of("values.text", negated + " Saved.")).getStatus())
                 .isEqualTo(303);
         assertThat(text(5)).isEqualTo(negated + " Saved.");
     }
@@ -305,7 +305,7 @@ class EditorialSecurityIT {
     void identitiesWithoutUsableEditorialGrantsAreDeniedOnBothSurfaces() throws Exception {
         String reader = token("browser", List.of("ROLE_" + A), 300, null);
         for (String path : List.of(SPELLS, SPELLS + "/" + spell(4))) {
-            var denied = api("GET", path, reader, null, null);
+            var denied = api("GET", path, reader, null);
             assertThat(denied.getStatus()).as("non-editor %s", path).isEqualTo(403);
             assertThat(denied.getContentAsString()).doesNotContain("Editorial spell");
         }
@@ -319,7 +319,7 @@ class EditorialSecurityIT {
         String unassigned = "ROLE_EDITOR_" + SUITE + "-none";
         String unassignedToken = token("browser", List.of(unassigned), 300, null);
         assertThat(apiNames(unassignedToken)).isEmpty();
-        assertThat(api("GET", SPELLS + "/" + spell(4), unassignedToken, null, null).getStatus()).isEqualTo(404);
+        assertThat(api("GET", SPELLS + "/" + spell(4), unassignedToken, null).getStatus()).isEqualTo(404);
         var unassignedSession = browserLogin(List.of(unassigned), 300);
         assertThat(browserNames(unassignedSession)).isEmpty();
         assertThat(mvc.perform(get(EDITOR + "/" + spell(4)).session(unassignedSession)).andReturn().getResponse()
@@ -327,8 +327,8 @@ class EditorialSecurityIT {
 
         // A record of a foreign publication is indistinguishable from a missing one.
         String plain = token("browser", A_ONLY.roles(), 300, null);
-        var hidden = api("GET", SPELLS + "/" + spell(6), plain, null, null);
-        var missing = api("GET", SPELLS + "/" + java.util.UUID.randomUUID(), plain, null, null);
+        var hidden = api("GET", SPELLS + "/" + spell(6), plain, null);
+        var missing = api("GET", SPELLS + "/" + java.util.UUID.randomUUID(), plain, null);
         assertThat(hidden.getStatus()).isEqualTo(404);
         assertThat(missing.getStatus()).isEqualTo(404);
         assertThat(hidden.getHeader("WWW-Authenticate")).isNull();
@@ -341,28 +341,27 @@ class EditorialSecurityIT {
         String roleA = A_ONLY.roles().getFirst();
         String roleB = "ROLE_EDITOR_" + B;
         var expired = api("GET", SPELLS + "/" + spell(4), token("browser", List.of(roleA),
-                -EXPIRED_BEYOND_CLOCK_SKEW, null), null, null);
+                -EXPIRED_BEYOND_CLOCK_SKEW, null), null);
         assertThat(expired.getStatus()).isEqualTo(401);
         assertThat(expired.getHeader("Location")).isNull();
         String renewed = token("browser", List.of(roleB), 300, null);
         assertThat(apiNames(renewed)).doesNotContain("Editorial spell 4");
-        for (var response : List.of(api("GET", SPELLS + "/" + spell(4), renewed, null, null),
-                api("POST", SPELLS + "/drafts", renewed, draft(spell(4), secret), null),
-                api("PATCH", SPELLS + "/" + spell(4), renewed, change("text", secret), etag(4)))) {
+        for (var response : List.of(api("GET", SPELLS + "/" + spell(4), renewed, null),
+                api("POST", SPELLS + "/drafts", renewed, draft(spell(4), secret)),
+                api("PATCH", SPELLS + "/" + spell(4), renewed, change("text", secret)))) {
             assertThat(response.getStatus()).isEqualTo(404);
             assertThat(response.getContentAsString()).doesNotContain(secret).doesNotContain("Plain draft");
         }
-        assertThat(api("GET", SPELLS, token("browser", List.of("ROLE_" + B), 300, null), null, null)
+        assertThat(api("GET", SPELLS, token("browser", List.of("ROLE_" + B), 300, null), null)
                 .getStatus()).isEqualTo(403);
 
         var session = browserLogin(List.of(roleA), 300);
         var opened = mvc.perform(get(EDITOR + "/" + spell(4)).session(session)).andReturn().getResponse();
         assertThat(opened.getStatus()).isEqualTo(200);
-        String revision = revision(opened);
 
         // A new sign-in takes the roles of its own token: the grant of A is gone.
         var renewedSession = browserLogin(List.of(roleB), 300);
-        for (var response : List.of(save(renewedSession, 4, revision, Map.of("values.text", secret)),
+        for (var response : List.of(save(renewedSession, 4, Map.of("values.text", secret)),
                 preview(renewedSession, 4, secret))) {
             assertThat(response.getStatus()).isEqualTo(404);
             assertThat(response.getContentAsString()).doesNotContain(secret).doesNotContain("Plain draft");
@@ -450,7 +449,6 @@ class EditorialSecurityIT {
     static final String MEDIA_TYPE = "application/vnd.1.3.6.1.4.1.33132.1.v1+json";
     /** Seconds past expiry that exceed the clock skew of 60 seconds of Spring Boot's decoder. */
     static final long EXPIRED_BEYOND_CLOCK_SKEW = 120;
-    static final java.util.regex.Pattern REVISION = java.util.regex.Pattern.compile("name=\"revision\" value=\"([^\"]+)\"");
     static final java.util.regex.Pattern HIT = java.util.regex.Pattern.compile("data-record=\"[^\"]+\">([^<]+)<");
 
     /**
@@ -483,8 +481,8 @@ class EditorialSecurityIT {
         profiles.update("update torg_user_profile set modified = created - interval '1 day' where subject = ?", subject);
     }
 
-    org.springframework.mock.web.MockHttpServletResponse api(String method, String path, String token, String body,
-                                                             String ifMatch) throws Exception {
+    org.springframework.mock.web.MockHttpServletResponse api(String method, String path, String token,
+                                                             String body) throws Exception {
         profileUnchangedForLong();
         var request = org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                 .request(org.springframework.http.HttpMethod.valueOf(method), path)
@@ -495,9 +493,6 @@ class EditorialSecurityIT {
         if (body != null) {
             request.contentType(MEDIA_TYPE).content(body);
         }
-        if (ifMatch != null) {
-            request.header("If-Match", ifMatch);
-        }
         var response = mvc.perform(request).andReturn().getResponse();
         assertThat(response.getHeader("Location")).as("no interactive redirect").satisfiesAnyOf(
                 location -> assertThat(location).isNull(), location -> assertThat(location).startsWith(SPELLS));
@@ -506,7 +501,7 @@ class EditorialSecurityIT {
     }
 
     List<String> apiNames(String token) throws Exception {
-        var response = api("GET", SPELLS, token, null, null);
+        var response = api("GET", SPELLS, token, null);
         assertThat(response.getStatus()).isEqualTo(200);
         @SuppressWarnings("unchecked")
         var items = (List<Map<String, Object>>) org.springframework.boot.json.JsonParserFactory.getJsonParser()
@@ -525,9 +520,9 @@ class EditorialSecurityIT {
         return names;
     }
 
-    org.springframework.mock.web.MockHttpServletResponse save(MockHttpSession session, int slot, String revision,
+    org.springframework.mock.web.MockHttpServletResponse save(MockHttpSession session, int slot,
                                                               Map<String, String> values) throws Exception {
-        var request = post(EDITOR + "/" + spell(slot)).session(session).param("revision", revision)
+        var request = post(EDITOR + "/" + spell(slot)).session(session)
                 .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf());
         values.forEach(request::param);
         return mvc.perform(request).andReturn().getResponse();
@@ -541,26 +536,13 @@ class EditorialSecurityIT {
                 .andReturn().getResponse();
     }
 
-    String etag(int slot) throws Exception {
-        return api("GET", SPELLS + "/" + spell(slot), apiToken(CHIEF_EDITOR), null, null).getHeader("ETag");
-    }
-
-    String revisionOf(int slot) throws Exception {
-        return etag(slot).replace("\"", "");
-    }
-
     @SuppressWarnings("unchecked")
     String text(int slot) throws Exception {
-        var record = api("GET", SPELLS + "/" + spell(slot), apiToken(CHIEF_EDITOR), null, null);
+        var record = api("GET", SPELLS + "/" + spell(slot), apiToken(CHIEF_EDITOR), null);
         return (String) ((Map<String, Object>) org.springframework.boot.json.JsonParserFactory.getJsonParser()
                 .parseMap(record.getContentAsString()).get("values")).get("text");
     }
 
-    static String revision(org.springframework.mock.web.MockHttpServletResponse page) throws Exception {
-        var matcher = REVISION.matcher(page.getContentAsString());
-        assertThat(matcher.find()).as("revision field").isTrue();
-        return matcher.group(1);
-    }
 
     static String draft(java.util.UUID record, String text) {
         return "{\"record\":\"" + record + "\",\"change\":" + change("text", text) + "}";

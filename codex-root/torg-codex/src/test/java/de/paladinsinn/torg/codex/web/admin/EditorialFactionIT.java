@@ -164,7 +164,7 @@ class EditorialFactionIT extends EditorialTestSupport {
                 .contains("name=\"faviconFile\"").contains("name=\"iconFile\"").contains("multipart/form-data");
 
         var saved = mvc.perform(multipart(page).file(new MockMultipartFile("logoFile", png(8, 4)))
-                .file(new MockMultipartFile("faviconFile", png(8, 8))).param("revision", "0").session(session)
+                .file(new MockMultipartFile("faviconFile", png(8, 8))).session(session)
                 .with(csrf())).andReturn().getResponse();
         assertThat(saved.getStatus()).as(saved.getContentAsString()).isEqualTo(303);
         String body = perform(get("/api/factions/" + id)).getContentAsString();
@@ -177,13 +177,13 @@ class EditorialFactionIT extends EditorialTestSupport {
 
         long before = jdbc.queryForObject("SELECT count(*) FROM torg_image", Long.class);
         var wide = mvc.perform(multipart(page).file(new MockMultipartFile("faviconFile", png(8, 4)))
-                .param("revision", "1").session(session).with(csrf())).andReturn().getResponse();
+                .session(session).with(csrf())).andReturn().getResponse();
         assertThat(wide.getStatus()).isEqualTo(422);
         assertThat(wide.getContentAsString()).contains("The favicon must be a square PNG image.")
                 .contains("id=\"image-favicon-error\"");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM torg_image", Long.class)).isEqualTo(before);
 
-        assertThat(mvc.perform(multipart(page).param("revision", "1").param("logoRemove", "true").session(session)
+        assertThat(mvc.perform(multipart(page).param("logoRemove", "true").session(session)
                 .with(csrf())).andReturn().getResponse().getStatus()).isEqualTo(303);
         assertThat(perform(get("/api/factions/" + id)).getContentAsString()).contains("\"logoUrl\":null");
     }
@@ -196,16 +196,13 @@ class EditorialFactionIT extends EditorialTestSupport {
         var editor = browserLogin(mvc, "factions-editor", List.of(editorRole(AYSLE)));
 
         assertThat(perform(get(BASE + "/" + foreign + "/delete").session(editor)).getStatus()).isEqualTo(404);
-        assertThat(perform(post(BASE + "/" + foreign + "/delete").param("revision", "0").session(editor).with(csrf()))
+        assertThat(perform(post(BASE + "/" + foreign + "/delete").session(editor).with(csrf()))
                 .getStatus()).isEqualTo(404);
         assertThat(perform(get(BASE + "/" + own).session(editor)).getContentAsString())
                 .contains("href=\"" + BASE + "/" + own + "/delete\"");
         assertThat(perform(get(BASE + "/" + own + "/delete").session(editor)).getContentAsString())
-                .contains("Delete SYN IT syn-it-own?").contains("name=\"revision\" value=\"0\"");
-        assertThat(perform(post(BASE + "/" + own + "/delete").param("revision", "5").session(editor).with(csrf()))
-                .getStatus()).isEqualTo(412);
-
-        var deleted = perform(post(BASE + "/" + own + "/delete").param("revision", "0").session(editor).with(csrf()));
+                .contains("Delete SYN IT syn-it-own?").doesNotContain("name=\"revision\"");
+        var deleted = perform(post(BASE + "/" + own + "/delete").session(editor).with(csrf()));
         assertThat(deleted.getStatus()).isEqualTo(303);
         assertThat(deleted.getRedirectedUrl()).isEqualTo(BASE);
         assertThat(perform(get(BASE).session(editor)).getContentAsString()).contains("The entry is deleted.")
@@ -222,7 +219,7 @@ class EditorialFactionIT extends EditorialTestSupport {
     }
 
     @Test
-    void theAdminApiDeletesAFactionWithItsRevisionAndNothingElse() throws Exception {
+    void theAdminApiDeletesAFactionAndNothingElse() throws Exception {
         UUID id = create(chief("api"), "syn-it-api");
         var contract = OpenApiContract.load(Path.of("src", "test", "resources", "contracts", "admin-catalog.openapi.yaml")
                 .toAbsolutePath().normalize());
@@ -230,18 +227,16 @@ class EditorialFactionIT extends EditorialTestSupport {
         String chief = "Bearer " + accessToken("factions-api", List.of(CHIEF));
         String scoped = "Bearer " + accessToken("factions-api-editor", List.of(editorRole(AYSLE)));
 
-        assertThat(perform(delete(API + id).header("Authorization", chief)).getStatus()).isEqualTo(428);
-        assertThat(perform(delete(API + id).header("Authorization", chief).header("If-Match", "\"9\"")).getStatus())
-                .isEqualTo(412);
-        assertThat(perform(delete(API + id).header("Authorization", scoped).header("If-Match", "\"0\"")).getStatus())
+        assertThat(perform(delete(API + id).header("Authorization", scoped)).getStatus())
                 .isEqualTo(404);
         assertThat(perform(delete("/api/admin/catalog/cosms/" + fixtureId("factions", "cosm"))
-                .header("Authorization", chief).header("If-Match", "\"0\"")).getStatus()).isEqualTo(405);
+                .header("Authorization", chief)).getStatus()).isEqualTo(405);
 
-        var deleted = perform(delete(API + id).header("Authorization", chief).header("If-Match", "\"0\""));
+        var deleted = perform(delete(API + id).header("Authorization", chief));
         assertThat(deleted.getStatus()).isEqualTo(204);
         assertThat(deleted.getContentAsByteArray()).isEmpty();
         assertThat(deleted.getHeader("Cache-Control")).contains("no-store");
+        assertThat(perform(delete(API + id).header("Authorization", chief)).getStatus()).as("deleted once").isEqualTo(404);
         assertThat(perform(get(API + id).header("Authorization", chief).accept(MediaType.parseMediaType(MEDIA_TYPE)))
                 .getStatus()).isEqualTo(404);
     }

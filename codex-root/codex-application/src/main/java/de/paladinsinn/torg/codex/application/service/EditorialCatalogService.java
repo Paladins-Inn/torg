@@ -42,6 +42,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -161,11 +162,8 @@ public class EditorialCatalogService implements EditorialCatalog {
     @Override
     public Record read(String area, UUID id) {
         CatalogArea category = area(area);
-        // Read the revision first: a concurrent save then yields a newer source with an older revision, which
-        // makes a later update fail as stale instead of silently overwriting.
-        long revision = writer.revision(category, id).orElseThrow(EditorialCatalogException::notFound);
         CatalogEntry entry = source(category, id);
-        return record(entry, entry, revision);
+        return record(entry, entry);
     }
 
     @Override
@@ -186,16 +184,19 @@ public class EditorialCatalogService implements EditorialCatalog {
         events.publish(new DomainEvent<>(EditorialEntrySaved.TYPE,
                 new EditorialEntrySaved(draft.area().slug(), id, true, actor)));
         CatalogEntry created = EditorialFields.withId(draft.proposed(), id);
-        return record(created, stored(draft.area(), created), 0L);
+        return record(created, stored(draft.area(), created));
     }
 
     @Override
-    public Record update(String area, UUID id, long expectedRevision, Change change) {
+    public Record update(String area, UUID id, Change change) {
+        // Read the revision before the record: a save of somebody else beside this one then has a newer revision, and the
+        // writer refuses this one as stale. The last of two saves one after the other wins.
+        OptionalLong revision = writer.revision(area(area), id);
         Draft draft = prepare(area, id, change);
         UUID actor = actor();
-        long revision;
         try {
-            revision = writer.update(draft.area(), draft.proposed(), expectedRevision, draft.relations(), actor);
+            writer.update(draft.area(), draft.proposed(), revision.orElseThrow(EditorialCatalogException::notFound),
+                    draft.relations(), actor);
         } catch (EditorialCatalogWritePort.StaleRevisionException stale) {
             throw EditorialCatalogException.stale();
         } catch (EditorialCatalogWritePort.MissingRecordException missing) {
@@ -210,20 +211,21 @@ public class EditorialCatalogService implements EditorialCatalog {
         }
         events.publish(new DomainEvent<>(EditorialEntrySaved.TYPE,
                 new EditorialEntrySaved(draft.area().slug(), id, false, actor)));
-        return record(draft.proposed(), stored(draft.area(), draft.proposed()), revision);
+        return record(draft.proposed(), stored(draft.area(), draft.proposed()));
     }
 
     @Override
-    public void delete(String area, UUID id, long expectedRevision) {
+    public void delete(String area, UUID id) {
         CatalogArea category = area(area);
         if (!category.isDeletable()) {
             throw EditorialCatalogException.denied("Records of this category cannot be deleted.");
         }
+        OptionalLong expected = writer.revision(category, id);
         CatalogEntry saved = source(category, id);
         UUID actor = actor();
         long revision;
         try {
-            revision = writer.delete(category, id, expectedRevision, actor);
+            revision = writer.delete(category, id, expected.orElseThrow(EditorialCatalogException::notFound), actor);
         } catch (EditorialCatalogWritePort.StaleRevisionException stale) {
             throw EditorialCatalogException.stale();
         } catch (EditorialCatalogWritePort.MissingRecordException missing) {
@@ -474,7 +476,7 @@ public class EditorialCatalogService implements EditorialCatalog {
     }
 
     /** The record's values, with the relationship values of {@code members}, typically the stored state. */
-    private Record record(CatalogEntry entry, CatalogEntry members, long revision) {
+    private Record record(CatalogEntry entry, CatalogEntry members) {
         Map<String, Object> values = new java.util.LinkedHashMap<>(EditorialFields.values(entry));
         if (!EditorialFields.relationships(entry.catalogArea()).isEmpty()) {
             values.putAll(relationships.values(members));
@@ -482,7 +484,7 @@ public class EditorialCatalogService implements EditorialCatalog {
         if (tags.taggable(entry.catalogArea())) {
             values.put(EditorialTags.FIELD, tags.values(entry.catalogArea(), entry.id()));
         }
-        return new Record(new Summary(entry.catalogArea().slug(), entry.id(), entry.name()), revision, values);
+        return new Record(new Summary(entry.catalogArea().slug(), entry.id(), entry.name()), values);
     }
 
     /** The committed record as the caller may read it now, falling back to the saved draft. */
@@ -492,7 +494,7 @@ public class EditorialCatalogService implements EditorialCatalog {
 
     private static EditorialCatalogException relatedConflict() {
         return EditorialCatalogException.conflict(List.of(new Issue("relationships", "related-changed",
-                "A related record was changed since the record was opened. Reload it and reconcile your changes.")));
+                "Somebody else changed a related record at the same moment. Reload the record and repeat your changes.")));
     }
 
     private static EditorialCatalogException rejected() {

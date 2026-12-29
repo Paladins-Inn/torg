@@ -116,9 +116,6 @@ head = @`
                 @if(page.chrome().csrf() != null)
                     <input type="hidden" name="${page.chrome().csrf().parameterName()}" value="${page.chrome().csrf().token()}">
                 @endif
-                @if(!page.creating())
-                    <input type="hidden" name="revision" value="${page.revision()}">
-                @endif
                 @for(var input : page.inputs())
                     @if("readonly".equals(input.kind()))
                         <div class="mb-3">

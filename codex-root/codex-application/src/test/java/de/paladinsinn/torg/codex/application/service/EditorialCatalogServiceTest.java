@@ -117,6 +117,7 @@ class EditorialCatalogServiceTest {
 
     @BeforeEach
     void setUp() {
+        when(writer.revision(any(), any())).thenReturn(OptionalLong.of(3));
         catalog = catalog(List.of(tharkold, core, aysle));
         Set<String> known = Set.of(OwnedProducts.FREE_TIER, AYSLE, THARKOLD);
         when(references.knownPublications(any())).thenAnswer(invocation -> filter(invocation.getArgument(0), known));
@@ -233,20 +234,21 @@ class EditorialCatalogServiceTest {
     }
 
     @Test
-    void readReturnsTheStoredValuesWithRevisionAndRelationships() {
-        when(writer.revision(CatalogArea.SPELL, fireball.id())).thenReturn(OptionalLong.of(3));
-        when(writer.revision(CatalogArea.TAG, magic.id())).thenReturn(OptionalLong.of(1));
+    void readReturnsTheStoredValuesWithTheRelationships() {
         when(relationLookup.lists(CatalogArea.SPELL_LIST, fireball.id())).thenReturn(Set.of(lore.id()));
 
         var spell = catalog.read("spells", fireball.id());
         assertThat(spell.summary()).isEqualTo(new Summary("spells", fireball.id(), "Fireball"));
-        assertThat(spell.revision()).isEqualTo(3);
         assertThat(spell.values()).containsEntry("text", "Burns.").containsEntry("lists",
                 List.of(Map.of("id", lore.id().toString(), "name", "Aysle Lore", "editable", true)));
 
         var tag = catalog.read("tags", magic.id());
         assertThat(tag.values()).containsOnlyKeys("name", "clearanceLevel", "parent");
+        grants = AYSLE_ONLY;
         assertThat(failure(() -> catalog.read("spells", lightning.id())).reason()).isEqualTo(Reason.NOT_FOUND);
+        when(writer.revision(any(), any())).thenReturn(OptionalLong.empty());
+        assertThat(failure(() -> catalog.update("spells", fireball.id(), change("text", "New."))).reason())
+                .as("gone at the same moment").isEqualTo(Reason.NOT_FOUND);
     }
 
     @Test
@@ -262,7 +264,6 @@ class EditorialCatalogServiceTest {
         assertThat(proposed.getValue()).isInstanceOfSatisfying(Spell.class,
                 spell -> assertThat(spell.products()).containsExactly(AYSLE));
         assertThat(created.summary()).isEqualTo(new Summary("spells", CREATED, "Frost"));
-        assertThat(created.revision()).isZero();
 
         grants = CHIEF;
         when(writer.create(eq(CatalogArea.PUBLICATION), any(), any(), eq(ACTOR))).thenReturn(CREATED);
@@ -280,7 +281,7 @@ class EditorialCatalogServiceTest {
         Change book = change("codexId", "sourcebook-new", "name", "New Book");
 
         catalog.create("publications", book);
-        catalog.update("spells", fireball.id(), 3, change("text", "Hotter."));
+        catalog.update("spells", fireball.id(), change("text", "Hotter."));
         failure(() -> catalog.create("publications", book));
 
         assertThat(published).extracting(DomainEvent::type).containsOnly(EditorialEntrySaved.TYPE);
@@ -318,19 +319,18 @@ class EditorialCatalogServiceTest {
     }
 
     @Test
-    void anUpdateIsSavedAgainstTheExpectedRevision() {
+    void anUpdateIsSavedAgainstTheRevisionReadBeforeTheRecord() {
         when(writer.update(eq(CatalogArea.SPELL), any(), eq(3L), any(), eq(ACTOR))).thenReturn(4L);
         grants = AYSLE_ONLY;
 
-        var updated = catalog.update("spells", fireball.id(), 3, change("text", "Hotter."));
+        var updated = catalog.update("spells", fireball.id(), change("text", "Hotter."));
 
-        assertThat(updated.revision()).isEqualTo(4);
         assertThat(updated.values()).containsEntry("text", "Hotter.");
 
         grants = CHIEF;
-        when(writer.update(eq(CatalogArea.PUBLICATION), any(), eq(1L), any(), eq(ACTOR))).thenReturn(2L);
-        assertThat(catalog.update("publications", aysle.id(), 1, change("name", "Aysle Revised")).revision())
-                .isEqualTo(2);
+        when(writer.update(eq(CatalogArea.PUBLICATION), any(), eq(3L), any(), eq(ACTOR))).thenReturn(4L);
+        assertThat(catalog.update("publications", aysle.id(), change("name", "Aysle Revised")).values())
+                .containsEntry("name", "Aysle Revised");
     }
 
     @Test
@@ -343,13 +343,13 @@ class EditorialCatalogServiceTest {
                 new EditorialCatalogWritePort.RejectedWriteException())
                 .when(writer).update(any(), any(), anyLong(), any(), any());
 
-        assertThat(failure(() -> catalog.update("spells", fireball.id(), 1, text)).reason()).isEqualTo(Reason.STALE);
-        assertThat(failure(() -> catalog.update("spells", fireball.id(), 1, text)).reason()).isEqualTo(Reason.NOT_FOUND);
-        assertThat(failure(() -> catalog.update("spells", fireball.id(), 1, text)).issues())
+        assertThat(failure(() -> catalog.update("spells", fireball.id(), text)).reason()).isEqualTo(Reason.STALE);
+        assertThat(failure(() -> catalog.update("spells", fireball.id(), text)).reason()).isEqualTo(Reason.NOT_FOUND);
+        assertThat(failure(() -> catalog.update("spells", fireball.id(), text)).issues())
                 .containsExactly(new Issue("slug", "duplicate", "This identifier is already used by another record."));
-        assertThat(failure(() -> catalog.update("spells", fireball.id(), 1, text)))
+        assertThat(failure(() -> catalog.update("spells", fireball.id(), text)))
                 .returns(Reason.CONFLICT, EditorialCatalogException::reason);
-        assertThat(failure(() -> catalog.update("spells", fireball.id(), 1, text)).reason()).isEqualTo(Reason.INVALID);
+        assertThat(failure(() -> catalog.update("spells", fireball.id(), text)).reason()).isEqualTo(Reason.INVALID);
     }
 
     @Test

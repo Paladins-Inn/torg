@@ -61,7 +61,7 @@ class EditorialCatalogControllerTest {
     private static final Field LISTS = new Field("lists", "Lists", Kind.REFERENCE, false, true, true, List.of(),
             List.of(), "spell-lists", true);
     private static final EditorialCatalog.Record RECORD = new EditorialCatalog.Record(
-            new EditorialCatalog.Summary(AREA, ID, "Fireball"), 7L, Map.of("title", "Fireball"));
+            new EditorialCatalog.Summary(AREA, ID, "Fireball"), Map.of("title", "Fireball"));
     private static final EditorialPreview.Rendering RENDERING = new EditorialPreview.Rendering(
             EditorialPreview.Visibility.READABLE, List.of("free"), List.of(new EditorialPreview.Ownership("TORG-1",
             "Core Rules", true)), List.of(new EditorialPreview.Section("Title", null, "Fireball")));
@@ -123,9 +123,9 @@ class EditorialCatalogControllerTest {
     void aSaveWithoutAuthorizationServiceFailsClosedWithoutTheDraft() {
         when(catalog.fields(AREA, ID)).thenReturn(List.of(TITLE));
         when(catalog.read(AREA, ID)).thenReturn(RECORD);
-        when(catalog.update(eq(AREA), eq(ID), eq(3L), any())).thenThrow(EditorialCatalogException.unavailable());
+        when(catalog.update(eq(AREA), eq(ID), any())).thenThrow(EditorialCatalogException.unavailable());
 
-        assertThat(controller.save(AREA, ID, form("revision", "3", "values.title", "Secret"), model, request,
+        assertThat(controller.save(AREA, ID, form("values.title", "Secret"), model, request,
                 response)).isEqualTo(UNAVAILABLE);
 
         assertThat(response.getStatus()).isEqualTo(503);
@@ -262,31 +262,26 @@ class EditorialCatalogControllerTest {
     }
 
     @Test
-    void aSaveWithoutOrWithAMalformedRevisionIsStaleAndKeepsTheDraft() {
+    void aSaveAtTheSameMomentAsAnotherOneKeepsTheDraft() {
         when(catalog.read(AREA, ID)).thenReturn(RECORD);
         when(catalog.fields(AREA, ID)).thenReturn(List.of(TITLE));
+        when(catalog.update(eq(AREA), eq(ID), any())).thenThrow(EditorialCatalogException.stale());
 
         assertThat(controller.save(AREA, ID, form("values.title", "Draft"), model, request, response)).isEqualTo(EDIT);
-        var missing = (EditorialViews.EditPage) model.getAttribute("page");
-        assertThat(response.getStatus()).isEqualTo(412);
-        assertThat(missing.revision()).as("the current revision when none was posted").isEqualTo("7");
-        assertThat(missing.messages().getFirst().text()).isEqualTo(EditorialCatalogException.stale().getMessage());
-        assertThat(missing.inputs().getFirst().value()).isEqualTo("Draft");
 
-        var malformedModel = new ExtendedModelMap();
-        controller.save(AREA, ID, form("revision", "abc", "values.title", "Draft"), malformedModel, request,
-                new MockHttpServletResponse());
-        assertThat(((EditorialViews.EditPage) malformedModel.getAttribute("page")).revision()).isEqualTo("abc");
-        verify(catalog, never()).update(any(), any(), org.mockito.ArgumentMatchers.anyLong(), any());
+        var page = (EditorialViews.EditPage) model.getAttribute("page");
+        assertThat(response.getStatus()).isEqualTo(409);
+        assertThat(page.messages().getFirst().text()).isEqualTo(EditorialCatalogException.stale().getMessage());
+        assertThat(page.inputs().getFirst().value()).isEqualTo("Draft");
     }
 
     @Test
     void aConflictingSaveOfARecordThatIsGoneMeanwhileShowsNoDraft() {
         when(catalog.fields(AREA, ID)).thenReturn(List.of(TITLE));
         when(catalog.read(AREA, ID)).thenReturn(RECORD).thenThrow(EditorialCatalogException.notFound());
-        when(catalog.update(eq(AREA), eq(ID), eq(3L), any())).thenThrow(EditorialCatalogException.conflict(List.of()));
+        when(catalog.update(eq(AREA), eq(ID), any())).thenThrow(EditorialCatalogException.conflict(List.of()));
 
-        assertThat(controller.save(AREA, ID, form("revision", "3", "values.title", "Secret"), model, request,
+        assertThat(controller.save(AREA, ID, form("values.title", "Secret"), model, request,
                 response)).isEqualTo(NOT_FOUND);
 
         assertThat(response.getStatus()).isEqualTo(404);
@@ -294,7 +289,7 @@ class EditorialCatalogControllerTest {
     }
 
     @Test
-    void aNativeRecordPreviewWithoutRevisionUsesTheCurrentOne() {
+    void aNativeRecordPreviewKeepsTheDraft() {
         when(catalog.fields(AREA, ID)).thenReturn(List.of(TITLE));
         when(catalog.read(AREA, ID)).thenReturn(RECORD);
         when(previews.preview(eq(AREA), eq(ID), any(), any())).thenReturn(RENDERING);
@@ -303,7 +298,6 @@ class EditorialCatalogControllerTest {
                 .isEqualTo(EDIT);
 
         var page = (EditorialViews.EditPage) model.getAttribute("page");
-        assertThat(page.revision()).isEqualTo("7");
         assertThat(page.previewActive()).isTrue();
         assertThat(page.inputs().getFirst().value()).isEqualTo("Draft");
     }
@@ -362,13 +356,12 @@ class EditorialCatalogControllerTest {
     }
 
     @Test
-    void aRecordSearchWithoutRevisionUsesTheCurrentOneAndALostRecordFailsClosed() {
+    void aRecordSearchKeepsTheFormAndALostRecordFailsClosed() {
         when(catalog.fields(AREA, ID)).thenReturn(List.of(TITLE));
         when(catalog.read(AREA, ID)).thenReturn(RECORD).thenThrow(EditorialCatalogException.unavailable());
 
         assertThat(controller.search(AREA, ID, form("values.title", "Draft"), model, request, response))
                 .isEqualTo(EDIT);
-        assertThat(((EditorialViews.EditPage) model.getAttribute("page")).revision()).isEqualTo("7");
 
         var lostResponse = new MockHttpServletResponse();
         assertThat(controller.search(AREA, ID, form("values.title", "Draft"), new ExtendedModelMap(), request,
@@ -482,27 +475,6 @@ class EditorialCatalogControllerTest {
         assertThat(page.messages()).containsExactly(new EditorialViews.Message("danger", "The change is invalid.",
                 List.of("title: Title is required."), Map.of("title: Title is required.", "field-title")));
         assertThat(page.inputs().getFirst().problems()).containsExactly("Title is required.");
-    }
-
-    @Test
-    void aNativeRecordPreviewKeepsThePostedRevision() {
-        when(catalog.fields(AREA, ID)).thenReturn(List.of(TITLE));
-        when(catalog.read(AREA, ID)).thenReturn(RECORD);
-        when(previews.preview(eq(AREA), eq(ID), any(), any())).thenReturn(RENDERING);
-
-        controller.preview(AREA, ID, form("revision", "5", "values.title", "Draft"), null, model, request, response);
-
-        assertThat(((EditorialViews.EditPage) model.getAttribute("page")).revision()).isEqualTo("5");
-    }
-
-    @Test
-    void aRecordSearchKeepsThePostedRevision() {
-        when(catalog.fields(AREA, ID)).thenReturn(List.of(TITLE));
-        when(catalog.read(AREA, ID)).thenReturn(RECORD);
-
-        controller.search(AREA, ID, form("revision", "5", "values.title", "Draft"), model, request, response);
-
-        assertThat(((EditorialViews.EditPage) model.getAttribute("page")).revision()).isEqualTo("5");
     }
 
     @Test

@@ -106,10 +106,9 @@ public interface EditorialCatalog {
     /**
      * An authorized record with complete source.
      * @param summary identity and name
-     * @param revision opaque aggregate revision used for optimistic concurrency
      * @param values typed values keyed by field key
      */
-    record Record(Summary summary, long revision, Map<String, Object> values) { }
+    record Record(Summary summary, Map<String, Object> values) { }
 
     /**
      * Membership delta of a collection relationship; members that are not named stay untouched.
@@ -157,7 +156,7 @@ public interface EditorialCatalog {
     Record read(String area, UUID id);
 
     /**
-     * Creates a record from the change with a generated UUID and the initial revision, after the same scope, field
+     * Creates a record from the change with a generated UUID, after the same scope, field
      * and markup checks as an update; returns the committed record.
      */
     Record create(String area, Change change);
@@ -165,15 +164,18 @@ public interface EditorialCatalog {
     /** Authorized, paged choices for assignments, markers or reference fields; never contains source. */
     Page choices(String area, ChoiceQuery query);
 
-    /** Saves the change if {@code expectedRevision} is still current; returns the committed record. */
-    Record update(String area, UUID id, long expectedRevision, Change change);
+    /**
+     * Saves the change; the last save wins. Only a save of somebody else at the same moment refuses it as stale. The revision
+     * of a record stays inside the application (ADR-006). Returns the committed record.
+     */
+    Record update(String area, UUID id, Change change);
 
     /**
-     * Deletes a record softly if {@code expectedRevision} is still current: nobody reads it any more, and its unique
+     * Deletes a record softly: nobody reads it any more, and its unique
      * identifiers stay taken. The same scope as for an update applies. Only the categories with
      * {@link de.paladinsinn.torg.codex.domain.catalog.CatalogArea#isDeletable()} allow it; every other one is denied.
      */
-    void delete(String area, UUID id, long expectedRevision);
+    void delete(String area, UUID id);
 
     /** Validates a draft with the same scope and field rules as saving, without persisting or rendering it. */
     void validate(String area, UUID record, Change change);

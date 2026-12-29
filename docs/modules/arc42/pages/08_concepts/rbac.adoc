@@ -382,7 +382,7 @@ end promptly at the API. A closed or locked profile is denied on both surfaces r
 Admin API outcomes are `application/vnd.1.3.6.1.4.1.33132.1.v1+json` problems with
 `Cache-Control: private, no-store` and never redirect: `unauthorized` (no credential) and `invalid-token` (rejected
 credential) with `401` and a `Bearer` challenge, `denied` (`403` role or operation), `not-found` (`404`),
-`stale`/`precondition-required` (`412`/`428`), `invalid` (`422`), `conflict` (`409`), `not-acceptable`,
+`stale` (`409`, another save at the same moment), `invalid` (`422`), `conflict` (`409`), `not-acceptable`,
 `unsupported-media-type`, `method-not-allowed`, and `unavailable` (`503`). The API also answers `503` `unavailable`
 when the eligibility check fails with an unexpected error. The admin browser uses the same status mapping and shows no
 draft for missing, out-of-scope, or unavailable cases.

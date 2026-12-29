@@ -11,7 +11,6 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -32,14 +31,12 @@ public class EditorialDeletionApiController {
     /**
      * Deletes a faction softly.
      *
-     * @param id      the id of the faction
-     * @param ifMatch the strong ETag of the faction as it was read
+     * @param id the id of the faction
      * @return {@code 204} without a body
      */
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable final UUID id,
-                                       @RequestHeader(name = "If-Match", required = false) final String ifMatch) {
-        catalog.delete(AREA, id, EditorialCatalogApiController.revision(ifMatch));
+    public ResponseEntity<Void> delete(@PathVariable final UUID id) {
+        catalog.delete(AREA, id);
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore().cachePrivate()).build();
     }
 }

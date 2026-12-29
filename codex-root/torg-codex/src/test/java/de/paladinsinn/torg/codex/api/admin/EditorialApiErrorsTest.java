@@ -41,7 +41,7 @@ class EditorialApiErrorsTest {
         assertThat(EditorialApiErrors.status(EditorialCatalogException.Reason.NOT_FOUND)).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(EditorialApiErrors.status(EditorialCatalogException.Reason.DENIED)).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(EditorialApiErrors.status(EditorialCatalogException.Reason.STALE))
-                .isEqualTo(HttpStatus.PRECONDITION_FAILED);
+                .isEqualTo(HttpStatus.CONFLICT);
         assertThat(EditorialApiErrors.status(EditorialCatalogException.Reason.INVALID))
                 .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
         assertThat(EditorialApiErrors.status(EditorialCatalogException.Reason.CONFLICT)).isEqualTo(HttpStatus.CONFLICT);
