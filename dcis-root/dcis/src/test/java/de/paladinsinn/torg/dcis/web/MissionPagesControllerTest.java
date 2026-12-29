@@ -196,8 +196,8 @@ class MissionPagesControllerTest {
                 .thenReturn(new Page<>(List.of(early), 0, 50, 1));
         when(briefings.search("b", BriefingFilter.ofMission(ID), related, caller))
                 .thenReturn(new Page<>(List.of(late), 0, 50, 1));
-        BriefingTileView earlyTile = new BriefingTileView("u1", "n", "2026-01-01", "l", null, null, "a", false, 2);
-        BriefingTileView lateTile = new BriefingTileView("u2", "n", "2026-02-01", "l", null, null, "b", false, 2);
+        BriefingTileView earlyTile = new BriefingTileView("u1", "n", "2026-01-01", "l", null, null, "a", false, 2, null);
+        BriefingTileView lateTile = new BriefingTileView("u2", "n", "2026-02-01", "l", null, null, "b", false, 2, null);
         when(tiles.briefing(frame, early, "Operation Test")).thenReturn(earlyTile);
         when(tiles.briefing(frame, late, "Operation Test")).thenReturn(lateTile);
         UUID own = UUID.randomUUID();
@@ -528,8 +528,8 @@ class MissionPagesControllerTest {
                 .thenReturn(new Page<>(List.of(early), 0, 50, 1));
         when(briefings.search("b", BriefingFilter.ofMission(ID), related, caller))
                 .thenReturn(new Page<>(List.of(late), 0, 50, 1));
-        BriefingTileView earlyTile = new BriefingTileView("u1", "n", "2026-01-01", "l", null, null, "a", false, 2);
-        BriefingTileView lateTile = new BriefingTileView("u2", "n", "2026-02-01", "l", null, null, "b", false, 2);
+        BriefingTileView earlyTile = new BriefingTileView("u1", "n", "2026-01-01", "l", null, null, "a", false, 2, null);
+        BriefingTileView lateTile = new BriefingTileView("u2", "n", "2026-02-01", "l", null, null, "b", false, 2, null);
         when(tiles.briefing(frame, early, "Operation Test")).thenReturn(earlyTile);
         when(tiles.briefing(frame, late, "Operation Test")).thenReturn(lateTile);
         MissionBriefingsView list = mock(MissionBriefingsView.class);

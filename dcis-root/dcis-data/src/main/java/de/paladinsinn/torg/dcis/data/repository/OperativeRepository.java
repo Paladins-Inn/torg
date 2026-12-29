@@ -10,6 +10,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -80,4 +81,17 @@ public interface OperativeRepository extends JpaRepository<Operative, UUID>, Jpa
      *         letters (ADR-042).
      */
     boolean existsByPortraitUrlIgnoreCaseAndIdNot(String url, UUID id);
+
+    /**
+     * Removes the personal data of a deleted operative from its former states in the change log (ADR-041, ADR-066). The
+     * other values and the owner stay, as in the operative itself.
+     *
+     * @param id        the id of the operative.
+     * @param pseudonym the pseudonym that replaces every former name.
+     * @return the number of changed rows.
+     */
+    @Modifying
+    @Query(value = "UPDATE dcis_operative_aud SET name = :pseudonym, description = NULL, portrait_url = NULL"
+            + " WHERE id = :id", nativeQuery = true)
+    int eraseFormerValues(@Param("id") UUID id, @Param("pseudonym") String pseudonym);
 }

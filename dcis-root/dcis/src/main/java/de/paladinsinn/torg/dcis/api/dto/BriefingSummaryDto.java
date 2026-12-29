@@ -7,6 +7,7 @@ package de.paladinsinn.torg.dcis.api.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -19,8 +20,9 @@ import java.util.UUID;
  * @param date        the date and time of the briefing.
  * @param location    the location of the gaming table.
  * @param deletedAt   when the briefing was deleted; {@code null} for an active one.
+ * @param ced         the Core Earth Date (CED), a day without a time zone, or {@code null}.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record BriefingSummaryDto(UUID id, String missionName, String faction, OffsetDateTime date, String location,
-                                 OffsetDateTime deletedAt) {
+                                 OffsetDateTime deletedAt, LocalDate ced) {
 }

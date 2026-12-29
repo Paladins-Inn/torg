@@ -5,6 +5,9 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.dcis.application.port.in.FactionImageChange;
+import de.paladinsinn.torg.dcis.application.port.in.FactionImageCommand;
+import de.paladinsinn.torg.dcis.domain.model.FactionImageKind;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileLogin;
 import de.paladinsinn.torg.dcis.TestImages;
 import de.paladinsinn.torg.dcis.TestSsoRegistration;
@@ -22,7 +25,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -36,19 +38,15 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The image form of a faction and the brand (ADR-042, ADR-043): upload, alternative text, preview, the favicon rule,
- * the refused import URL, removal, the rights of {@code ORGA} and {@code ADMIN}, and the logo and favicon of the
- * selected faction with the cosm logo as fallback. No test contacts another server. Every faction a test creates is
+ * The images of a faction and the brand (ADR-042, ADR-043): the detail page, and the logo and favicon of the selected faction
+ * with the cosm logo as fallback. The Torg Codex leads the images, so no page changes them. Every faction a test creates is
  * deleted again. All data is synthetic.
  */
 @SpringBootTest
@@ -61,6 +59,8 @@ class FactionImageWebIT {
     private WebApplicationContext context;
     @Autowired
     private FactionCommand factions;
+    @Autowired
+    private FactionImageCommand images;
     @Autowired
     private FactionQuery factionQuery;
     @Autowired
@@ -99,24 +99,11 @@ class FactionImageWebIT {
     }
 
     @Test
-    void orgaUploadsTheImagesAndTheBrandOfTheSelectedFactionShowsThem() throws Exception {
+    void theBrandOfTheSelectedFactionAndItsPageShowTheImages() throws Exception {
         String slug = persist();
-        mvc.perform(get(LIST + "/" + slug + "/images").with(login("orga", "ORGA")))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("enctype=\"multipart/form-data\"")))
-                .andExpect(content().string(containsString("accept=\"image/png\" aria-describedby=\"f-favicon-help\"")))
-                .andExpect(content().string(containsString("name=\"logoAlt\"")))
-                .andExpect(content().string(containsString("Symbol image")));
-
-        mvc.perform(multipart(LIST + "/" + slug + "/images").with(login("orga", "ORGA")).with(csrf())
-                        .file(new MockMultipartFile("logoFile", "logo.png", "image/png",
-                                TestImages.png(48, 16)))
-                        .file(new MockMultipartFile("faviconFile", "icon.png", "image/png",
-                                TestImages.png(32, 32)))
-                        .param("logoAlt", "SYN logo text").param("historyEntry", "SYN images"))
-                .andExpect(status().isSeeOther())
-                .andExpect(redirectedUrl(LIST + "/" + slug));
-        Faction stored = factionQuery.findBySlug(slug).orElseThrow();
+        Faction stored = images.changeImagesBySlug(slug, List.of(
+                FactionImageChange.upload(FactionImageKind.LOGO, TestImages.png(48, 16), "SYN logo text"),
+                FactionImageChange.upload(FactionImageKind.FAVICON, TestImages.png(32, 32), null)), "SYN images", ORGA);
         assertThat(stored.getLogo().alt()).isEqualTo("SYN logo text");
         assertThat(stored.getLogo().sourceUrl()).isNull();
         String logo = "/images/" + stored.getLogo().imageId();
@@ -124,8 +111,7 @@ class FactionImageWebIT {
 
         mvc.perform(get(LIST + "/" + slug).with(login("orga", "ORGA")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("src=\"" + logo + "\" alt=\"SYN logo text\"")))
-                .andExpect(content().string(containsString("href=\"/factions/" + slug + "/images\"")));
+                .andExpect(content().string(containsString("src=\"" + logo + "\" alt=\"SYN logo text\"")));
         mvc.perform(get(logo)).andExpect(status().isOk());
 
         MockHttpSession session = new MockHttpSession();
@@ -138,49 +124,10 @@ class FactionImageWebIT {
                 .andExpect(content().string(not(containsString("cosm_living_land.webp\" alt"))));
 
         // Removing the logo brings the cosm logo back; the favicon stays.
-        mvc.perform(multipart(LIST + "/" + slug + "/images").with(login("orga", "ORGA")).with(csrf())
-                        .param("logoRemove", "true"))
-                .andExpect(status().isSeeOther());
+        images.changeImagesBySlug(slug, List.of(FactionImageChange.remove(FactionImageKind.LOGO)), null, ORGA);
         mvc.perform(get(LIST).session(session))
                 .andExpect(content().string(containsString("src=\"/themes/dcis/icons/cosm_living_land.webp\" alt=\"\"")))
                 .andExpect(content().string(containsString("href=\"" + favicon + "\"")));
         mvc.perform(get(logo)).andExpect(status().isNotFound());
-    }
-
-    @Test
-    void aWideFaviconAndAnImportFromAPrivateAddressAreShownAsErrorsAtTheirImage() throws Exception {
-        String faction = persist();
-        String id = factionQuery.findBySlug(faction).orElseThrow().getId().toString();
-
-        mvc.perform(multipart(LIST + "/" + id + "/images").with(login("admin", "ADMIN")).with(csrf())
-                        .file(new MockMultipartFile("faviconFile", "icon.png", "image/png",
-                                TestImages.png(48, 16)))
-                        .param("symbolUrl", "https://10.0.0.1/symbol.png").param("symbolAlt", "SYN kept"))
-                .andExpect(status().isUnprocessableContent())
-                .andExpect(content().string(containsString("must be a square PNG image")))
-                .andExpect(content().string(containsString("is no https URL of a public server")))
-                .andExpect(content().string(containsString("value=\"https://10.0.0.1/symbol.png\"")))
-                .andExpect(content().string(containsString("value=\"SYN kept\"")));
-        assertThat(factionQuery.findBySlug(faction).orElseThrow().getFavicon()).isNull();
-
-        mvc.perform(get(LIST + "/" + id + "/images").with(login("admin", "ADMIN"))).andExpect(status().isOk());
-    }
-
-    @Test
-    void onlyOrgaAndAdminOpenTheImageForm() throws Exception {
-        String slug = persist();
-
-        mvc.perform(get(LIST + "/" + slug + "/images").with(login("player", "PLAYER")))
-                .andExpect(status().isForbidden());
-        mvc.perform(multipart(LIST + "/" + slug + "/images").with(login("player", "PLAYER")).with(csrf())
-                        .param("logoRemove", "true"))
-                .andExpect(status().isForbidden());
-        assertThat(mvc.perform(get(LIST + "/" + slug + "/images")).andReturn().getResponse().getStatus())
-                .isNotEqualTo(200);
-        mvc.perform(get(LIST + "/" + slug).with(login("player", "PLAYER")))
-                .andExpect(status().isOk())
-                .andExpect(content().string(not(containsString("/images\""))));
-        mvc.perform(get(LIST + "/unknown-" + UUID.randomUUID().toString().substring(0, 8) + "/images")
-                .with(login("orga", "ORGA"))).andExpect(status().is3xxRedirection());
     }
 }

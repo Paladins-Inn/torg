@@ -48,7 +48,7 @@ class NewsConsentApiContractIT extends BearerTokenApiTestSupport {
     private static final String BASE = "/api/operative";
     private static final String EVIDENCE = "/api/news-consent-evidence";
     private static final String REALM = "newsconsent";
-    private static final String CONSENT = "{\"declaration\":\"2026-12-28\",\"language\":\"fr\",\"confirmed\":true}";
+    private static final String CONSENT = "{\"declaration\":\"2026-12-29\",\"language\":\"fr\",\"confirmed\":true}";
     private static OpenApiContract contract;
 
     @Autowired
@@ -138,7 +138,7 @@ class NewsConsentApiContractIT extends BearerTokenApiTestSupport {
         grant(id, alice, "handler", CONSENT, 204);
         String after = call(bearer(get(consentUrl(id)), alice, "handler").accept(MEDIA_TYPE), 200).getContentAsString();
         assertThat(JsonPath.<Boolean>read(after, "$.granted")).isTrue();
-        assertThat(JsonPath.<String>read(after, "$.declaration")).isEqualTo("2026-12-28");
+        assertThat(JsonPath.<String>read(after, "$.declaration")).isEqualTo("2026-12-29");
         call(bearer(put(BASE + "/" + id), alice, "handler").contentType(MEDIA_TYPE).accept(MEDIA_TYPE)
                 .content("{\"name\":\"Op-" + run + "\",\"newsConsent\":false}"), 200);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM dcis_operative WHERE id = ? AND news_consent_since IS NOT NULL",
@@ -147,7 +147,7 @@ class NewsConsentApiContractIT extends BearerTokenApiTestSupport {
         call(bearer(delete(consentUrl(id)), alice, "handler"), 204);
         assertThat(jdbc.queryForList("SELECT data FROM history_entry WHERE owner_id = ? AND legal ORDER BY created",
                 String.class, UUID.fromString(id))).containsExactly(
-                        "Granted the consent to be named in Core Earth News, declaration 2026-12-28",
+                        "Granted the consent to be named in Core Earth News, declaration 2026-12-29",
                         "Withdrew the consent to be named in Core Earth News");
     }
 
@@ -159,8 +159,8 @@ class NewsConsentApiContractIT extends BearerTokenApiTestSupport {
             grant(id, alice, "handler", body, 422);
         }
         MockHttpServletResponse changed = call(bearer(put(consentUrl(id)), alice, "handler").contentType(MEDIA_TYPE)
-                .accept(MEDIA_TYPE).content(CONSENT.replace("2026-12-28", "2020-01-01")), 409);
-        assertThat(JsonPath.<String>read(changed.getContentAsString(), "$.presentVersion")).isEqualTo("2026-12-28");
+                .accept(MEDIA_TYPE).content(CONSENT.replace("2026-12-29", "2026-12-28")), 409);
+        assertThat(JsonPath.<String>read(changed.getContentAsString(), "$.presentVersion")).isEqualTo("2026-12-29");
         call(bearer(delete(BASE + "/" + id), alice, "handler"), 204);
         grant(id, alice, "handler", CONSENT, 409);
         grant(UUID.randomUUID().toString(), alice, "handler", CONSENT, 404);

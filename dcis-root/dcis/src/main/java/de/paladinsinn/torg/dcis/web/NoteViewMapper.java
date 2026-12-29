@@ -90,7 +90,7 @@ public class NoteViewMapper {
                 time.date(note.getPublishDate()),
                 time.date(note.getStart()) + " – " + time.date(note.getEnd()),
                 note.isDeleted(),
-                frame.image(note.getImageUrl()));
+                frame.image(note.getImageUrl()), Ceds.label(time, note.getCed()));
     }
 
     /**
@@ -134,7 +134,7 @@ public class NoteViewMapper {
         boolean manage = NoteToOperativesVisibility.canManage(caller);
         UnaryOperator<String> label = factions.labels(t);
         List<Option> assignable = manage && !note.isDeleted()
-                ? factions.all().stream().filter(slug -> !note.isAssignedTo(slug))
+                ? factions.choices(List.of()).stream().filter(slug -> !note.isAssignedTo(slug))
                 .map(slug -> new Option(slug, label.apply(slug), false)).toList()
                 : List.of();
         return new NoteDetailView(frame, note.getId().toString(), note.getName(), factionNames(note),
@@ -144,7 +144,7 @@ public class NoteViewMapper {
                 String.valueOf(note.getPeriod()), t.date(note.getCreated()), t.date(note.getModified()),
                 note.isDeleted() ? t.date(note.getDeleted()) : null, manage, errors, assignable, base + "/edit",
                 base + "/delete", base + "/restore", base + "/factions", base + "/history", base + "/reports",
-                frame.ctx() + NotePagesController.LIST_PATH, frame.image(note.getImageUrl()));
+                frame.ctx() + NotePagesController.LIST_PATH, frame.image(note.getImageUrl()), Ceds.label(time, note.getCed()));
     }
 
     /**
@@ -164,7 +164,7 @@ public class NoteViewMapper {
                 HistoryOwnerType.NOTE_TO_OPERATIVE, create ? HistoryAction.CREATED : HistoryAction.MODIFIED);
         List<String> selected = values.factions() == null ? List.of() : values.factions();
         UnaryOperator<String> label = factions.labels(t);
-        List<Option> options = factions.all().stream()
+        List<Option> options = factions.choices(selected).stream()
                 .map(slug -> new Option(slug, label.apply(slug), selected.contains(slug))).toList();
         String list = frame.ctx() + NotePagesController.LIST_PATH;
         return new NoteFormView(frame, create,
@@ -176,13 +176,13 @@ public class NoteViewMapper {
                 values.start(), values.period(), historyEntry,
                 create ? null : list + "/" + stored.getId() + "/history", errors,
                 input != null ? input.imageUrl() : source.getImageUrl(),
-                create ? null : PortraitUrls.resolve(stored.getImageUrl(), frame.ctx()));
+                create ? null : PortraitUrls.resolve(stored.getImageUrl(), frame.ctx()), values.ced());
     }
 
     private NoteFormInput inputOf(final NoteToOperatives note) {
         return new NoteFormInput(note.getName(), List.copyOf(note.getFactions()), note.getDescription(),
                 note.getInternalNote(), time.dateField(note.getPublishDate()), time.dateField(note.getStart()),
-                String.valueOf(note.getPeriod()), null, null);
+                String.valueOf(note.getPeriod()), null, null, Ceds.field(note.getCed()));
     }
 
     private List<String> factionNames(final NoteToOperatives note) {

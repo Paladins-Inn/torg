@@ -27,6 +27,13 @@ final class CampaignPersistenceSupport {
     }
 
     /**
+     * @return the latest Core Earth Date (ADR-062) first; objects without one last.
+     */
+    static Sort latestCed() {
+        return Sort.by(Sort.Order.desc("ced").nullsLast());
+    }
+
+    /**
      * @param request the page of the port.
      * @param sort    the order.
      * @return the page of Spring Data.

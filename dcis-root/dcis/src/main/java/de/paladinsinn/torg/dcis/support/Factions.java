@@ -12,9 +12,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.function.UnaryOperator;
+import java.util.stream.Stream;
 
 /**
  * Resolves the tenant (faction) of a request (ADR-043): a slug named by a request must be one of the known factions
@@ -93,10 +95,53 @@ public class Factions {
     }
 
     /**
-     * @return the slugs of the cosms of the Torg Codex that a faction may have, in the order of the selection.
+     * The factions that a form offers: those that somebody can choose, and those of the object that it shows. A faction
+     * that the Torg Codex deleted while it had active operatives is offered nowhere else (ADR-043).
+     *
+     * @param kept the slugs of the factions that the object has already.
+     * @return the slugs in the order of all factions.
      */
-    public List<String> codexCosms() {
-        return List.copyOf(catalog.cosmIds().keySet());
+    public List<String> choices(final Collection<String> kept) {
+        List<String> withdrawn = catalog.withdrawnFactions();
+        return all().stream().filter(slug -> !withdrawn.contains(slug) || kept.contains(slug)).toList();
+    }
+
+    /**
+     * The cosms that a form offers: those that somebody can choose, and the one of the object that it shows. A deleted cosm
+     * is offered nowhere else (ADR-043).
+     *
+     * @param kept the slug of the cosm that the object has already, or {@code null}.
+     * @return the slugs in the order of the names.
+     */
+    public List<String> cosmChoices(final String kept) {
+        List<String> cosms = catalog.cosms();
+        return kept == null || cosms.contains(kept) || !catalog.cosmNames().containsKey(kept) ? cosms
+                : Stream.concat(cosms.stream(), Stream.of(kept)).toList();
+    }
+
+    /**
+     * @param t the localizer of the request.
+     * @return the display name of a cosm by its slug, see {@link #cosmLabel(MessageLocalizer, String)}.
+     */
+    public UnaryOperator<String> cosmLabels(final MessageLocalizer t) {
+        return slug -> cosmLabel(t, slug);
+    }
+
+    /**
+     * The display name of a cosm: the translation, otherwise the name that the Torg Codex sent (ADR-043, ADR-044).
+     *
+     * @param t    the localizer of the request.
+     * @param slug the slug of the cosm.
+     * @return the display name; a name built from the slug if the cosm is unknown.
+     */
+    public String cosmLabel(final MessageLocalizer t, final String slug) {
+        String key = "cosm." + slug;
+        String translated = t.lookup(key);
+        if (!key.equals(translated)) {
+            return translated;
+        }
+        String name = catalog.cosmNames().get(slug);
+        return name != null ? name : t.label("cosm", slug);
     }
 
     /**

@@ -7,6 +7,7 @@ package de.paladinsinn.torg.dcis.api.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -19,8 +20,9 @@ import java.util.UUID;
  * @param date      the date and time of the report.
  * @param success   the name of the success level; {@code null} if there is none yet.
  * @param deletedAt when the report was deleted; {@code null} for an active one.
+ * @param ced       the Core Earth Date (CED), a day without a time zone, or {@code null}.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ReportSummaryDto(UUID id, String name, String faction, OffsetDateTime date, String success,
-                               OffsetDateTime deletedAt) {
+                               OffsetDateTime deletedAt, LocalDate ced) {
 }

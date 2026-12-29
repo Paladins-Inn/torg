@@ -30,8 +30,9 @@ public record DebriefListView(
      * @param success  the localised success.
      * @param deleted  whether the debrief is deleted.
      * @param restorable whether the reader may restore the debrief.
+     * @param ced        the Core Earth Date (CED) in the language of the reader, or {@code null} (ADR-062).
      */
     public record Row(String url, String briefing, String date, String success, boolean deleted,
-                  boolean restorable) {
+                  boolean restorable, String ced) {
     }
 }

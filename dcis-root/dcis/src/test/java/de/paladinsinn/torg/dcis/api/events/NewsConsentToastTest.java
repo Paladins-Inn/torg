@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.api.events;
 
 import de.paladinsinn.torg.core.security.security.UserProfileAuthority;
+import de.paladinsinn.torg.dcis.domain.event.CampaignObjectsRepeated;
 import de.paladinsinn.torg.dcis.domain.event.DcisChange;
 import de.paladinsinn.torg.dcis.domain.event.EventHistory;
 import de.paladinsinn.torg.dcis.domain.event.EventHistoryEntry;
@@ -88,5 +89,13 @@ class NewsConsentToastTest {
         listener.on(new NewsConsentHoldChanged(UUID.randomUUID(), false, UUID.randomUUID()));
         assertThat(published).hasSize(2);
         assertThat(published.toString()).contains("news-consent-evidence-held", "news-consent-evidence-released");
+    }
+
+    @Test
+    void theRepetitionOfTheCampaignObjectsHasAToastForTheAdminWhoStartedIt() {
+        listener.on(new CampaignObjectsRepeated(3, UUID.randomUUID()));
+        assertThat(published).isEmpty();
+        listener.on(new CampaignObjectsRepeated(3, ACTOR));
+        assertThat(published.toString()).contains("campaign-repeated");
     }
 }

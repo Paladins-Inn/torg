@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class TimeFormInputsTest {
     private static MissionFormInput mission(final String months, final String weeks, final String days) {
         return new MissionFormInput("M", null, "2027-01-01", null, true, null, null, null, null, List.of(), null,
-                null, null, null, null, months, weeks, days);
+                null, null, null, null, months, weeks, days, null);
     }
 
     @Test

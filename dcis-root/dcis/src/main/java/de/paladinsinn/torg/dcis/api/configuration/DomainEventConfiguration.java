@@ -6,7 +6,8 @@
 package de.paladinsinn.torg.dcis.api.configuration;
 
 import de.paladinsinn.torg.core.security.application.port.out.ProfileHistoryPersistencePort;
-import de.paladinsinn.torg.core.security.history.HistoryWriter;
+import de.paladinsinn.torg.core.persistence.history.HistoryWriter;
+import de.paladinsinn.torg.core.persistence.history.Revisions;
 import de.paladinsinn.torg.dcis.api.events.ActionToastListener;
 import de.paladinsinn.torg.dcis.api.events.CloudEventPublisher;
 import de.paladinsinn.torg.dcis.api.events.HistoryEventListener;
@@ -14,6 +15,7 @@ import de.paladinsinn.torg.dcis.api.profiles.SharedProfileHistoryAdapter;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.ProfileHistoryPort;
 import de.paladinsinn.torg.dcis.application.service.HistoryRecorder;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -49,13 +51,15 @@ public class DomainEventConfiguration {
     }
 
     /**
-     * @param recorder the central writer of the history entries.
-     * @param writer   writes entries after the commit of the use case (ADR-053, ADR-064).
+     * @param recorder  the central writer of the history entries.
+     * @param writer    writes entries after the commit of the use case (ADR-053, ADR-064).
+     * @param revisions the revisions of the change log (ADR-066).
      * @return the synchronous listener that writes the history of every domain event.
      */
     @Bean
-    public HistoryEventListener historyEventListener(final HistoryRecorder recorder, final HistoryWriter writer) {
-        return new HistoryEventListener(recorder, writer);
+    public HistoryEventListener historyEventListener(final HistoryRecorder recorder, final HistoryWriter writer,
+                                                     final ObjectProvider<Revisions> revisions) {
+        return new HistoryEventListener(recorder, writer, () -> revisions.getObject().reserved());
     }
 
     /**

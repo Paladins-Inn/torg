@@ -80,7 +80,7 @@ public class DecisionPointPagesController {
     private static final String VIEW_FORM = "dcis/pages/decisionPointForm";
     /** The inputs of the form by the names of the fields (A11Y-16). */
     private static final Map<String, String> FIELD_IDS = Map.of("name", "f-name", "shortDescription",
-            "f-short-description", "earliestStart", "f-earliest-start", "target", "f-target", "factions", "f-factions",
+            "f-short-description", "ced", "f-ced", "earliestStart", "f-earliest-start", "target", "f-target", "factions", "f-factions",
             "longText", "f-long-text", "image", "f-image-url", "historyEntry", "f-history-entry");
     /** The inputs of the rating form apart from the XP of the factions. */
     private static final Map<String, String> FIELD_IDS_OF_THE_RATING = Map.of("historyEntry", "f-history-entry");
@@ -416,6 +416,7 @@ public class DecisionPointPagesController {
                 .name(PageSupport.blankToNull(input.name()))
                 .shortDescription(PageSupport.blankToNull(input.shortDescription()))
                 .longText(PageSupport.blankToNull(input.longText()))
+                .ced(Ceds.parse(input.ced(), fieldErrors, t))
                 .factions(input.factions() == null ? Set.of() : new LinkedHashSet<>(input.factions()));
         // Date fields in the zone of the user (ADR-044): the window starts at 00:00 of its first day and ends at the
         // end of the day of the target.

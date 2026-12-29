@@ -12,6 +12,7 @@ import de.paladinsinn.torg.dcis.domain.model.ArbitrationParty;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationPartyRole;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationSubjectType;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
+import de.paladinsinn.torg.dcis.domain.model.Campaign;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPoint;
 import de.paladinsinn.torg.dcis.domain.model.FactionAward;
@@ -25,6 +26,7 @@ import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.domain.model.Report;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.Period;
 import java.util.Collection;
@@ -66,11 +68,12 @@ public final class EventData {
      * @param start        the start of the validity.
      * @param period       the validity, starting at {@code start}.
      * @param imageUrl     the title image, or {@code null}.
+     * @param ced          the Core Earth Date (CED), a day without a time zone, or {@code null}.
      */
     public record NoteToOperativesData(UUID id, Integer version, OffsetDateTime created, OffsetDateTime modified,
                                        OffsetDateTime deleted, String name, List<String> factions,
                                        String description, String internalNote, OffsetDateTime publishDate,
-                                       OffsetDateTime start, Period period, String imageUrl) {
+                                       OffsetDateTime start, Period period, String imageUrl, LocalDate ced) {
         /**
          * @param note the note after the change.
          * @return the data of the note.
@@ -79,7 +82,7 @@ public final class EventData {
             return new NoteToOperativesData(note.getId(), note.getVersion(), note.getCreated(), note.getModified(),
                     note.getDeleted(), note.getName(), sorted(note.getFactions()), note.getDescription(),
                     note.getInternalNote(), note.getPublishDate(), note.getStart(), note.getPeriod(),
-                    note.getImageUrl());
+                    note.getImageUrl(), note.getCed());
         }
     }
 
@@ -148,12 +151,13 @@ public final class EventData {
      * @param goodSuccessCriteria        the criteria of a good success.
      * @param outstandingSuccessCriteria the criteria of an outstanding success.
      * @param imageUrl                   the title image, or {@code null}.
+     * @param ced                        the Core Earth Date (CED), a day without a time zone, or {@code null}.
      */
     public record MissionData(UUID id, Integer version, OffsetDateTime created, OffsetDateTime modified,
                               OffsetDateTime deleted, String name, String description, List<String> factions,
                               OffsetDateTime start, Period period, boolean published, String driveThruUrl,
                               String successCriteria, String goodSuccessCriteria, String outstandingSuccessCriteria,
-                              String imageUrl) {
+                              String imageUrl, LocalDate ced) {
         /**
          * @param mission the mission after the change.
          * @return the data of the mission.
@@ -163,7 +167,7 @@ public final class EventData {
                     mission.getDeleted(), mission.getName(), mission.getDescription(), sorted(mission.getFactions()),
                     mission.getStart(), mission.getPeriod(), mission.isPublished(), mission.getDriveThruUrl(),
                     mission.getSuccessCriteria(), mission.getGoodSuccessCriteria(),
-                    mission.getOutstandingSuccessCriteria(), mission.getImageUrl());
+                    mission.getOutstandingSuccessCriteria(), mission.getImageUrl(), mission.getCed());
         }
     }
 
@@ -177,6 +181,35 @@ public final class EventData {
     public record AwardData(String faction, int xp, int balanceAfter) {
         static AwardData of(final FactionAward award) {
             return new AwardData(award.faction(), award.xp(), award.balanceAfter());
+        }
+    }
+
+    /**
+     * The data of the campaign ({@code campaign}).
+     *
+     * @param id               the id of the campaign; also {@code ce-subject}.
+     * @param version          the version for optimistic locking.
+     * @param created          the time of creation.
+     * @param modified         the time of the last change, or {@code null}.
+     * @param deleted          the time of deletion, or {@code null}.
+     * @param slug             the slug.
+     * @param name             the name.
+     * @param shortDescription the short description, or {@code null}.
+     * @param ced              the current Core Earth Date, a day without a time zone.
+     * @param heroFactions     the slugs of the factions of the heroes, sorted.
+     * @param villainFactions  the slugs of the factions of the villains, sorted.
+     */
+    public record CampaignData(UUID id, Integer version, OffsetDateTime created, OffsetDateTime modified,
+                               OffsetDateTime deleted, String slug, String name, String shortDescription, LocalDate ced,
+                               List<String> heroFactions, List<String> villainFactions) {
+        /**
+         * @param campaign the campaign after the change.
+         * @return the data of the campaign.
+         */
+        public static CampaignData of(final Campaign campaign) {
+            return new CampaignData(campaign.getId(), campaign.getVersion(), campaign.getCreated(), campaign.getModified(),
+                    campaign.getDeleted(), campaign.getSlug(), campaign.getName(), campaign.getShortDescription(),
+                    campaign.getCed(), sorted(campaign.getHeroFactions()), sorted(campaign.getVillainFactions()));
         }
     }
 
@@ -197,11 +230,12 @@ public final class EventData {
      * @param factions         the slugs of the factions.
      * @param rated            the time of the rating, or {@code null}.
      * @param awards           the awards of the rating.
+     * @param ced              the Core Earth Date (CED), a day without a time zone, or {@code null}.
      */
     public record DecisionPointData(UUID id, Integer version, OffsetDateTime created, OffsetDateTime modified,
                                     OffsetDateTime deleted, String name, String shortDescription, String longText,
                                     UUID image, OffsetDateTime earliestStart, OffsetDateTime target,
-                                    List<String> factions, OffsetDateTime rated, List<AwardData> awards) {
+                                    List<String> factions, OffsetDateTime rated, List<AwardData> awards, LocalDate ced) {
         /**
          * @param point the decision point after the change.
          * @return the data of the decision point.
@@ -212,7 +246,7 @@ public final class EventData {
             return new DecisionPointData(point.getId(), point.getVersion(), point.getCreated(), point.getModified(),
                     point.getDeleted(), point.getName(), point.getShortDescription(), point.getLongText(),
                     point.getImage(), point.getEarliestStart(), point.getTarget(), sorted(point.getFactions()),
-                    point.getRated(), awards);
+                    point.getRated(), awards, point.getCed());
         }
     }
 
@@ -252,11 +286,12 @@ public final class EventData {
      * @param maxOperatives  the number of places.
      * @param reservedPlaces the number of reserved places.
      * @param team           the registrations.
+     * @param ced            the Core Earth Date (CED), a day without a time zone, or {@code null}.
      */
     public record BriefingData(UUID id, Integer version, OffsetDateTime created, OffsetDateTime modified,
                                OffsetDateTime deleted, UUID mission, String faction, UUID commander,
                                String commanderName, OffsetDateTime date, String timeZone, String location,
-                               int maxOperatives, int reservedPlaces, List<RegistrationData> team) {
+                               int maxOperatives, int reservedPlaces, List<RegistrationData> team, LocalDate ced) {
         /**
          * @param briefing the briefing after the change.
          * @return the data of the briefing.
@@ -266,7 +301,7 @@ public final class EventData {
                     briefing.getModified(), briefing.getDeleted(), briefing.getMission(), briefing.getFaction(),
                     briefing.getCommander(), briefing.getCommanderName(), briefing.getDate(), briefing.getTimeZone(),
                     briefing.getLocation(), briefing.getMaxOperatives(), briefing.getReservedPlaces(),
-                    RegistrationData.of(briefing.getTeam()));
+                    RegistrationData.of(briefing.getTeam()), briefing.getCed());
         }
     }
 
@@ -298,10 +333,11 @@ public final class EventData {
      * @param success     the outcome.
      * @param description the description.
      * @param team        the personal debriefs.
+     * @param ced         the Core Earth Date (CED), a day without a time zone, or {@code null}.
      */
     public record DebriefData(UUID id, Integer version, OffsetDateTime created, OffsetDateTime modified,
                               OffsetDateTime deleted, UUID briefing, OutcomeLevel success, String description,
-                              List<PersonalDebriefData> team) {
+                              List<PersonalDebriefData> team, LocalDate ced) {
         /**
          * @param debrief the debrief after the change.
          * @return the data of the debrief.
@@ -309,7 +345,7 @@ public final class EventData {
         public static DebriefData of(final Debrief debrief) {
             return new DebriefData(debrief.getId(), debrief.getVersion(), debrief.getCreated(), debrief.getModified(),
                     debrief.getDeleted(), debrief.getBriefing(), debrief.getSuccess(), debrief.getDescription(),
-                    PersonalDebriefData.of(debrief.getTeam()));
+                    PersonalDebriefData.of(debrief.getTeam()), debrief.getCed());
         }
     }
 
@@ -351,11 +387,12 @@ public final class EventData {
      * @param success       the outcome.
      * @param imageUrl      the title image, or {@code null}.
      * @param team          the registrations with their personal debriefs.
+     * @param ced           the Core Earth Date (CED), a day without a time zone, or {@code null}.
      */
     public record ReportData(UUID id, Integer version, OffsetDateTime created, OffsetDateTime modified,
                              OffsetDateTime deleted, String name, UUID commander, String commanderName,
                              String faction, UUID note, OffsetDateTime date, OutcomeLevel success, String imageUrl,
-                             List<ReportMemberData> team) {
+                             List<ReportMemberData> team, LocalDate ced) {
         /**
          * @param report the report after the change.
          * @return the data of the report.
@@ -364,7 +401,7 @@ public final class EventData {
             return new ReportData(report.getId(), report.getVersion(), report.getCreated(), report.getModified(),
                     report.getDeleted(), report.getName(), report.getCommander(), report.getCommanderName(),
                     report.getFaction(), report.getNote(), report.getDate(), report.getSuccess(),
-                    report.getImageUrl(), ReportMemberData.of(report.getTeam()));
+                    report.getImageUrl(), ReportMemberData.of(report.getTeam()), report.getCed());
         }
     }
 

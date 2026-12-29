@@ -92,10 +92,10 @@ class DecisionPointApiControllerTest {
         when(command.update(eq(ID), any(), any(), eq(caller))).thenAnswer(invocation -> invocation.getArgument(1));
         ArgumentCaptor<DecisionPoint> changes = ArgumentCaptor.forClass(DecisionPoint.class);
 
-        controller.update(ID, new DecisionPointWriteDto(null, "SYN new", null, null, null, null, null, null, null),
+        controller.update(ID, new DecisionPointWriteDto(null, "SYN new", null, null, null, null, null, null, null, null),
                 auth, request);
         controller.update(ID, new DecisionPointWriteDto(null, "SYN new", null, null, null, start.plusDays(5),
-                start.plusDays(9), List.of("syn-other"), null), auth, request);
+                start.plusDays(9), List.of("syn-other"), null, null), auth, request);
 
         verify(command, org.mockito.Mockito.times(2)).update(eq(ID), changes.capture(), any(), eq(caller));
         DecisionPoint kept = changes.getAllValues().get(0);

@@ -22,6 +22,8 @@ import org.springframework.web.multipart.MultipartFile;
  * @param imageUrl     the external URL or the stored URL of the title image; blank for none.
  * @param imageFile    the uploaded title image, if any; it replaces the URL.
  * @param imageRemove  whether the user removes the title image; {@code null} if the check box is missing.
+ * @param ced          the Core Earth Date (CED) as {@code yyyy-MM-dd} (ADR-062).
+     * @param ced the Core Earth Date (CED).
  */
 public record NoteFormInput(
         String name,
@@ -35,14 +37,15 @@ public record NoteFormInput(
         String version,
         String imageUrl,
         MultipartFile imageFile,
-        Boolean imageRemove
+        Boolean imageRemove,
+        String ced
 ) {
     // Explicit constructor: it keeps the form without image fields (tests, older callers) and leaves them empty.
     public NoteFormInput(final String name, final java.util.List<String> factions, final String description,
                          final String internalNote, final String publishDate, final String start, final String period,
-                         final String historyEntry, final String version) {
+                         final String historyEntry, final String version, final String ced) {
         this(name, factions, description, internalNote, publishDate, start, period, historyEntry, version, null,
-                null, null);
+                null, null, ced);
     }
 
     /**

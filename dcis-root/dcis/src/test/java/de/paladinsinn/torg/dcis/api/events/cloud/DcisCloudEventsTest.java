@@ -28,12 +28,14 @@ import de.paladinsinn.torg.dcis.domain.event.NoteToOperativesEvent;
 import de.paladinsinn.torg.dcis.domain.event.OperativeEvent;
 import de.paladinsinn.torg.dcis.domain.event.ReportEvent;
 import de.paladinsinn.torg.dcis.domain.event.UserProfileDataEvent;
+import de.paladinsinn.torg.dcis.domain.event.CampaignEvent;
 import de.paladinsinn.torg.dcis.domain.model.Arbitration;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationBlock;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationParty;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationPartyRole;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationSubject;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
+import de.paladinsinn.torg.dcis.domain.model.Campaign;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPoint;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
@@ -93,6 +95,7 @@ class DcisCloudEventsTest {
             "dcis.mission.created", "dcis.mission.updated", "dcis.mission.deleted", "dcis.mission.published",
             "dcis.decision-point.created", "dcis.decision-point.updated", "dcis.decision-point.deleted",
             "dcis.decision-point.rated",
+            "dcis.campaign.created", "dcis.campaign.updated", "dcis.campaign.deleted",
             "dcis.briefing.created", "dcis.briefing.updated", "dcis.briefing.deleted", "dcis.briefing.rescheduled",
             "dcis.briefing.registration-changed",
             "dcis.debrief.created", "dcis.debrief.updated", "dcis.debrief.deleted",
@@ -123,6 +126,7 @@ class DcisCloudEventsTest {
                 "mission", (c, h) -> new MissionEvent(c, mission(), h),
                 "operative", (c, h) -> new OperativeEvent(c, operative(), h),
                 "decision-point", (c, h) -> new DecisionPointEvent(c, point(), h),
+                "campaign", (c, h) -> new CampaignEvent(c, Campaign.builder().id(ID).ced(Campaign.START).build(), h),
                 "briefing", (c, h) -> new BriefingEvent(c, briefing(), h),
                 "debrief", (c, h) -> new DebriefEvent(c, debrief(), h),
                 "report", (c, h) -> new ReportEvent(c, report(), h),
@@ -180,6 +184,20 @@ class DcisCloudEventsTest {
         assertThat(DcisCloudEvents.of(new UserProfileClosed(PROFILE_A, Set.of("judge"), ACTOR, now))).isEmpty();
         assertThat(DcisCloudEvents.of(new UserProfileDataEvent(DcisChange.UPDATED,
                 UserProfile.builder().id(PROFILE_A).build(), HISTORY))).isEmpty();
+    }
+
+    @Test
+    void theCampaignCarriesItsCedAsADayAndItsFactionsSorted() {
+        JsonNode campaign = json(new CampaignEvent(DcisChange.UPDATED, Campaign.builder().id(ID).version(2).created(NOW)
+                .slug("syn-campaign").name("SYN").ced(Campaign.START).heroFaction("syn-b").heroFaction("syn-a")
+                .villainFaction("syn-c").build(), HISTORY));
+
+        assertThat(campaign.get("ced").asString()).isEqualTo("2017-04-02");
+        assertThat(campaign.get("heroFactions")).extracting(JsonNode::asString).containsExactly("syn-a", "syn-b");
+        assertThat(campaign.get("villainFactions")).extracting(JsonNode::asString).containsExactly("syn-c");
+        assertThat(campaign.get("shortDescription").isNull()).isTrue();
+        assertThat(campaign.propertyNames()).containsExactlyInAnyOrder("id", "version", "created", "modified", "deleted",
+                "slug", "name", "shortDescription", "ced", "heroFactions", "villainFactions");
     }
 
     @Test

@@ -11,13 +11,10 @@ import de.paladinsinn.torg.dcis.TestUserProfiles.TestUser;
 import de.paladinsinn.torg.dcis.TestUserProfiles;
 import de.paladinsinn.torg.dcis.TestcontainersConfiguration;
 import de.paladinsinn.torg.dcis.application.port.in.FactionCommand;
-import de.paladinsinn.torg.dcis.application.port.in.FactionNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCommand;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
-import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,7 +28,6 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -76,7 +72,6 @@ class OperativeOwnerWebIT {
 
     private MockMvc mvc;
     private TestUserProfiles.Users users;
-    private final List<String> createdFactions = new ArrayList<>();
     private String run;
 
     @BeforeEach
@@ -84,17 +79,6 @@ class OperativeOwnerWebIT {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
         users = new TestUserProfiles.Users(profileLogin);
         run = UUID.randomUUID().toString().substring(0, 8);
-    }
-
-    @AfterEach
-    void deleteCreatedFactions() {
-        for (String slug : createdFactions) {
-            try {
-                factions.deleteBySlug(slug, SYSTEM_ORGA);
-            } catch (FactionNotFoundException alreadyDeleted) {
-                // nothing left to clean up
-            }
-        }
     }
 
     private TestUser user(final String name) {
@@ -367,31 +351,6 @@ class OperativeOwnerWebIT {
         // A malformed version counts as none: the state the use case reads decides.
         mvc.perform(multipart(edit).with(login("alice", "HANDLER")).with(csrf()).param("name", operative.getName())
                         .param("cosm", "core-earth").param("version", "x"))
-                .andExpect(status().isSeeOther());
-    }
-
-    @Test
-    void theFactionFormCarriesTheVersionAndRefusesAnOlderOne() throws Exception {
-        String slug = "test-" + run;
-        createdFactions.add(slug);
-        Faction faction = factions.create(Faction.builder().slug(slug).name("Invented Lock").cosm("core-earth")
-                .build(), SYSTEM_ORGA);
-        String edit = "/factions/" + slug + "/edit";
-        String version = faction.getVersion().toString();
-
-        mvc.perform(get(edit).with(login("orga", "ORGA")))
-                .andExpect(content().string(containsString("name=\"version\" value=\"" + version + "\"")));
-        factions.updateBySlug(slug, "Invented Other", null, null, null, SYSTEM_ORGA);
-
-        mvc.perform(post(edit).with(login("orga", "ORGA")).with(csrf()).param("name", "Invented Stale")
-                        .param("version", version))
-                .andExpect(status().isConflict())
-                .andExpect(content().string(containsString("Changed by another user")));
-        mvc.perform(post("/factions/" + faction.getId() + "/edit").with(login("orga", "ORGA")).with(csrf())
-                        .param("name", "Invented Stale").param("version", version))
-                .andExpect(status().isConflict());
-        mvc.perform(post(edit).with(login("orga", "ORGA")).with(csrf()).param("name", "Invented Fresh")
-                        .param("version", "x"))
                 .andExpect(status().isSeeOther());
     }
 

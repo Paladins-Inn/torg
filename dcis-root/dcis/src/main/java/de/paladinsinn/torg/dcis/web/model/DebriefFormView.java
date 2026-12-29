@@ -23,6 +23,7 @@ import java.util.List;
  * @param historyEntry the text of the history entry.
  * @param historyUrl   the history fragment; {@code null} when creating.
  * @param errors       the localised errors.
+ * @param ced          the Core Earth Date (CED) as {@code yyyy-MM-dd} (ADR-062).
  */
 public record DebriefFormView(
         Frame frame,
@@ -37,7 +38,8 @@ public record DebriefFormView(
         List<Member> members,
         String historyEntry,
         String historyUrl,
-        List<String> errors
+        List<String> errors,
+        String ced
 ) {
     /**
      * @param operativeId the id of the operative; part of the names of the fields.

@@ -112,7 +112,7 @@ public class DecisionPointViewMapper {
         return new DecisionPointTileView(frame.decisionPointUrl(point.getId()), point.getName(),
                 point.getShortDescription(), image(frame, point),
                 t.date(point.getTarget()), factionNames(point.getFactions()), state.getSlug(), stateLabel(state),
-                point.isDeleted());
+                point.isDeleted(), Ceds.label(dates.time(), point.getCed()));
     }
 
     /** The image of the decision point with its framing (ADR-042); {@code null} without an image. */
@@ -215,7 +215,7 @@ public class DecisionPointViewMapper {
                 point.isRated() ? t.date(point.getRated()) : null, factionNames(point.getFactions()),
                 point.isDeleted(), awards, evaluation(point.getId(), parts.evaluation()), parts.activeTab(),
                 parts.missions(), parts.reports(), parts.notes(), parts.rows(), parts.operatives(), manage,
-                manage && !point.isDeleted() && parts.state() != DecisionPointState.OPEN, errors);
+                manage && !point.isDeleted() && parts.state() != DecisionPointState.OPEN, errors, Ceds.label(dates.time(), point.getCed()));
     }
 
     /**
@@ -287,7 +287,7 @@ public class DecisionPointViewMapper {
     public LinkListView missions(final Frame frame, final UUID id, final Page<Mission> page) {
         List<LinkRow> rows = page.content().stream()
                 .map(mission -> new LinkRow(frame.missionUrl(mission.getId()), mission.getName(),
-                        t.date(mission.getEnd()), mission.isPublished() ? null : t.text("mission.draft")))
+                        t.date(mission.getEnd()), mission.isPublished() ? null : t.text("mission.draft"), Ceds.label(dates.time(), mission.getCed())))
                 .toList();
         return links(MISSIONS_ID, t.text("decision-point.missions.empty"), rows, page,
                 tabUrl(frame, id, "missions"));
@@ -303,7 +303,7 @@ public class DecisionPointViewMapper {
         List<LinkRow> rows = page.content().stream()
                 .map(report -> new LinkRow(frame.url(Frame.REPORTS) + "/" + report.getId(), report.getName(),
                         t.date(report.getDate()),
-                        report.getSuccess() == null ? null : outcomeLabel(report.getSuccess())))
+                        report.getSuccess() == null ? null : outcomeLabel(report.getSuccess()), Ceds.label(dates.time(), report.getCed())))
                 .toList();
         return links(REPORTS_ID, t.text("decision-point.reports.empty"), rows, page, tabUrl(frame, id, "reports"));
     }
@@ -317,7 +317,7 @@ public class DecisionPointViewMapper {
     public LinkListView notes(final Frame frame, final UUID id, final Page<NoteToOperatives> page) {
         List<LinkRow> rows = page.content().stream()
                 .map(note -> new LinkRow(frame.url(Frame.NOTES_TO_OPERATIVES) + "/" + note.getId(), note.getName(),
-                        t.date(note.getStart()), null))
+                        t.date(note.getStart()), null, Ceds.label(dates.time(), note.getCed())))
                 .toList();
         return links(NOTES_ID, t.text("decision-point.notes.empty"), rows, page, tabUrl(frame, id, "notes"));
     }
@@ -342,7 +342,7 @@ public class DecisionPointViewMapper {
         List<OutcomeRowView> rows = page.content().stream()
                 .map(row -> new OutcomeRowView(sourceLabel(row.source()), row.name(), rowUrl(frame, row),
                         label.apply(row.faction()), t.date(row.date()), outcomeLabel(row.outcome()),
-                        row.outcome().getSlug()))
+                        row.outcome().getSlug(), Ceds.label(dates.time(), row.ced())))
                 .toList();
         String url = tabUrl(frame, id, "rows");
         return new OutcomeListView(ROWS_ID, t, url, false, outcomeOptions(filter.outcome()),
@@ -366,7 +366,7 @@ public class DecisionPointViewMapper {
                         label.apply(member.faction()),
                         member.success() == null ? t.text("decision-point.operatives.no-success")
                                 : outcomeLabel(member.success()),
-                        member.row().name(), rowUrl(frame, member.row()), t.date(member.row().date())))
+                        member.row().name(), rowUrl(frame, member.row()), t.date(member.row().date()), Ceds.label(dates.time(), member.row().ced())))
                 .toList();
         String url = tabUrl(frame, id, "operatives");
         return new OutcomeListView(OPERATIVES_ID, t, url, true, outcomeOptions(filter.outcome()),
@@ -467,7 +467,7 @@ public class DecisionPointViewMapper {
                 input == null ? point.getLongText() : input.longText(), image, preview,
                 input == null ? dates.time().dateField(point.getEarliestStart()) : input.earliestStart(),
                 input == null ? dates.time().dateField(point.getTarget()) : input.target(),
-                factionOptions(chosen), !create && point.isRated(), historyEntry, errors);
+                factionOptions(chosen), !create && point.isRated(), historyEntry, errors, input == null ? Ceds.field(point.getCed()) : input.ced());
     }
 
     /**
@@ -523,7 +523,7 @@ public class DecisionPointViewMapper {
 
     private List<Option> factionOptions(final Set<String> selected) {
         UnaryOperator<String> label = factions.labels(t);
-        return factions.all().stream().map(slug -> new Option(slug, label.apply(slug), selected.contains(slug)))
+        return factions.choices(selected).stream().map(slug -> new Option(slug, label.apply(slug), selected.contains(slug)))
                 .toList();
     }
 

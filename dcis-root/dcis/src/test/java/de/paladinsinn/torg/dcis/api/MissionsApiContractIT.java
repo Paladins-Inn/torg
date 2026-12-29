@@ -283,4 +283,22 @@ class MissionsApiContractIT extends BearerTokenApiTestSupport {
         assertThat((String) JsonPath.read(call(get(BASE + "/" + SEED_ID), 200).getContentAsString(), "$.name"))
                 .isEqualTo("SYN Mission");
     }
+
+    /** The CED is optional (ADR-062): that of the campaign for a new mission, the stored one for a change. */
+    @Test
+    void theCoreEarthDateIsOptional() throws Exception {
+        String preset = create("orga", "API Mission preset " + run, ",\"factions\":[\"" + HOME + "\"],\"published\":true");
+        String own = create("orga", "API Mission own " + run,
+                ",\"factions\":[\"" + HOME + "\"],\"published\":true,\"ced\":\"2018-03-31\"");
+
+        assertThat(ced(preset)).isEqualTo("2017-04-02");
+        assertThat(ced(own)).isEqualTo("2018-03-31");
+        call(bearer(put(BASE + "/" + own), "orga").contentType(MEDIA_TYPE).accept(MEDIA_TYPE)
+                .content(body("API Mission own " + run, "")), 200);
+        assertThat(ced(own)).isEqualTo("2018-03-31");
+    }
+
+    private String ced(final String id) throws Exception {
+        return JsonPath.read(call(get(BASE + "/" + id).accept(MEDIA_TYPE), 200).getContentAsString(), "$.ced");
+    }
 }

@@ -12,6 +12,7 @@ import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.MissionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
+import de.paladinsinn.torg.dcis.domain.model.Campaign;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.MissionPolicy;
@@ -75,7 +76,7 @@ class MissionDeleteRefusalTest {
     void setUp() {
         when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         service = new MissionService(persistence, CATALOG, new MissionPolicy(),
-                ServiceFixtures.events(historyPersistence), CLOCK, new TitleImages(images, references));
+                ServiceFixtures.events(historyPersistence), CLOCK, new TitleImages(images, references), () -> Campaign.START);
     }
 
     private static Mission stored() {

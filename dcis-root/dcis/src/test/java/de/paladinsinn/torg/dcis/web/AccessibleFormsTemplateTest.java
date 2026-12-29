@@ -141,8 +141,8 @@ class AccessibleFormsTemplateTest {
     @Test
     void theRelatedTileAnnouncesItsHeadingAndName() {
         MissionTileView mission = new MissionTileView("/ctx/missions/1", "SYN Mission", null, "2026-12-22", true,
-                "", false);
-        NoteTile note = new NoteTile("/ctx/notes/1", "SYN Note", List.of(), "2026-12-01", "", false, null);
+                "", false, null);
+        NoteTile note = new NoteTile("/ctx/notes/1", "SYN Note", List.of(), "2026-12-01", "", false, null, null);
 
         assertThat(render("dcis/fragments/relatedTile.jte", Map.of("related", new RelatedTileView(t, mission,
                 null)))).contains("data-announce=\"Mission: SYN Mission\"");

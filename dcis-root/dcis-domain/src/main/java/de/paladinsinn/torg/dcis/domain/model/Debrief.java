@@ -14,6 +14,7 @@ import lombok.Singular;
 import lombok.ToString;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.Set;
@@ -45,6 +46,8 @@ public class Debrief {
 
     /** The id of the briefing of the debrief; never changes. */
     private final UUID briefing;
+    /** The Core Earth Date (CED), a day of the game world without a time zone; {@code null} if none is stored (ADR-062). */
+    private final LocalDate ced;
     /** The success level of the mission. */
     private final OutcomeLevel success;
     /** A short description of the outcome of the mission. */
@@ -73,6 +76,14 @@ public class Debrief {
     }
 
     /**
+     * @param preset the CED of an object without one, usually that of the campaign (ADR-062).
+     * @return this debrief with its own CED, or with the preset.
+     */
+    public Debrief withCedOr(final LocalDate preset) {
+        return ced == null ? toBuilder().ced(preset).build() : this;
+    }
+
+    /**
      * Takes the editable data of the changes: success, description, and team. Id, version, briefing, and the
      * lifecycle timestamps stay.
      *
@@ -82,6 +93,7 @@ public class Debrief {
      */
     public Debrief withDetailsOf(final Debrief changes, final Clock clock) {
         return toBuilder()
+                .ced(changes.getCed() == null ? ced : changes.getCed())
                 .success(changes.getSuccess())
                 .description(changes.getDescription())
                 .clearTeam()

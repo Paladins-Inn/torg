@@ -69,7 +69,7 @@ public class NotePagesController {
     private static final String VIEW_FORM = "dcis/pages/noteForm";
     /** The inputs of the form by the names of the fields (A11Y-16). */
     private static final Map<String, String> FIELD_IDS = Map.of("name", "f-name", "factions", "f-factions",
-            "description", "f-description", "internalNote", "f-internal", "publishDate", "f-publish",
+            "description", "f-description", "internalNote", "f-internal", "ced", "f-ced", "publishDate", "f-publish",
             "start", "f-start", "period", "f-period", "imageUrl", "f-image-url", "historyEntry", "f-history-entry");
 
     private final NoteToOperativesQuery query;
@@ -333,6 +333,7 @@ public class NotePagesController {
         NoteToOperatives.NoteToOperativesBuilder builder = base.toBuilder()
                 .name(blankToNull(input.name())).description(blankToNull(input.description()))
                 .internalNote(blankToNull(input.internalNote()))
+                .ced(Ceds.parse(input.ced(), fieldErrors, t))
                 .publishDate(date(input.publishDate(), "publishDate", fieldErrors))
                 .start(date(input.start(), "start", fieldErrors))
                 .period(period(input.period(), fieldErrors))

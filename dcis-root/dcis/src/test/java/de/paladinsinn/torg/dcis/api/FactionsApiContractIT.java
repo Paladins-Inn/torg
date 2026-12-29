@@ -222,9 +222,6 @@ class FactionsApiContractIT extends BearerTokenApiTestSupport {
         MockHttpServletResponse unknown = call(bearer(post(BASE), orga, "orga").contentType(MEDIA_TYPE)
                 .content("{\"slug\":\"" + slug + "\",\"name\":\"Atlantis\",\"cosm\":\"atlantis\"}"), 400);
         assertThat(unknown.getContentAsString()).contains("violation.unknown-cosm");
-        // a cosm of the operatives that the Torg Codex does not know is no cosm of a faction
-        call(bearer(post(BASE), orga, "orga").contentType(MEDIA_TYPE)
-                .content("{\"slug\":\"" + slug + "\",\"name\":\"Universal\",\"cosm\":\"universal\"}"), 400);
         call(get(BASE + "/" + slug), 404);
     }
 
@@ -327,5 +324,27 @@ class FactionsApiContractIT extends BearerTokenApiTestSupport {
         assertThat(listedSlugs()).doesNotContain("denied-" + run);
         assertThat((String) JsonPath.read(call(get(seed), 200).getContentAsString(), "$.name"))
                 .isEqualTo("Delphi Council");
+    }
+
+    @Test
+    void theWritingOperationsAreDeprecatedAlsoInTheirErrorsAndReadingIsNot() throws Exception {
+        String slug = "syn-deprecated-" + run;
+        created.add(slug);
+
+        for (RequestBuilder write : List.of(
+                bearer(post(BASE), orga, "orga").contentType(MediaType.APPLICATION_JSON).content(body(slug, "SYN")),
+                bearer(put(BASE + "/" + slug), orga, "orga").contentType(MediaType.APPLICATION_JSON)
+                        .content(body(slug, " ")),
+                bearer(delete(BASE + "/" + slug + "/images/logo"), orga, "orga"),
+                bearer(delete(BASE + "/" + slug), orga, "orga"))) {
+            MockHttpServletResponse response = mvc.perform(write).andReturn().getResponse();
+            assertThat(response.getHeader("Deprecation")).isEqualTo("@1798502400");
+            assertThat(response.getHeader("Sunset")).isEqualTo("Sat, 31 Jul 2027 00:00:00 GMT");
+        }
+        for (RequestBuilder other : List.of(get(BASE), get(BASE + "/delphi-council"), get(BASE + "/delphi-council/xp"),
+                bearer(put(BASE + "/no-such-faction/xp"), orga, "orga").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"balance\":1}"))) {
+            assertThat(mvc.perform(other).andReturn().getResponse().getHeader("Deprecation")).isNull();
+        }
     }
 }

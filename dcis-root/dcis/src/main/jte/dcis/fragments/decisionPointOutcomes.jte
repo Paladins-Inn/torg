@@ -69,7 +69,7 @@
                             <td>${member.faction()}</td>
                             <td>${member.success()}</td>
                             <td><a href="${member.rowUrl()}">${member.row()}</a></td>
-                            <td>${member.date()}</td>
+                            <td>@template.dcis.fragments.ced(t = t, ced = member.ced(), label = t.text("ced.real-date"), date = member.date())</td>
                         </tr>
                     @endfor
                 </tbody>
@@ -92,7 +92,7 @@
                             <td>${row.source()}</td>
                             <td><a href="${row.url()}">${row.name()}</a></td>
                             <td>${row.faction()}</td>
-                            <td>${row.date()}</td>
+                            <td>@template.dcis.fragments.ced(t = t, ced = row.ced(), label = t.text("ced.real-date"), date = row.date())</td>
                             <td>${row.outcome()}</td>
                         </tr>
                     @endfor

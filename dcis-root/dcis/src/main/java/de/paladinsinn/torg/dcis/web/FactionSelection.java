@@ -56,4 +56,13 @@ public class FactionSelection {
         request.getSession().setAttribute(ATTRIBUTE, faction);
         return faction;
     }
+
+    /**
+     * @param slug the faction that a form names; {@code null} for none.
+     * @return the named faction, otherwise the default faction, whatever faction the session shows.
+     * @throws de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException if nobody knows the faction.
+     */
+    public String chosen(final String slug) {
+        return factions.resolve(slug);
+    }
 }

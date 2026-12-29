@@ -43,6 +43,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,6 +51,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * Use cases for reading, changing, and rating the decision points of the campaign (ADR-062,
@@ -84,6 +86,9 @@ public class DecisionPointService implements DecisionPointQuery, DecisionPointCo
     private final DcisEventPort events;
     @NonNull
     private final Clock clock;
+    /** The current CED of the campaign, the preset of a new object (ADR-062). */
+    @NonNull
+    private final Supplier<LocalDate> campaignCed;
 
     @Override
     public Optional<DecisionPoint> findById(final UUID id, final boolean includeDeleted,
@@ -128,7 +133,8 @@ public class DecisionPointService implements DecisionPointQuery, DecisionPointCo
         OffsetDateTime now = OffsetDateTime.now(clock);
         DecisionPoint.DecisionPointBuilder draft = DecisionPoint.builder()
                 .earliestStart(now)
-                .target(now.plusMonths(DEFAULT_WINDOW_MONTHS));
+                .target(now.plusMonths(DEFAULT_WINDOW_MONTHS))
+                .ced(campaignCed.get());
         if (faction != null) {
             draft.faction(faction);
         }
@@ -139,7 +145,7 @@ public class DecisionPointService implements DecisionPointQuery, DecisionPointCo
     public DecisionPoint create(final DecisionPoint point, final String historyEntry, final OperativeCaller caller) {
         log.debug("Creating decision point. caller={}", caller.logId());
         authorizeManager(point.getId(), caller);
-        DecisionPoint toSave = point.asNew(clock);
+        DecisionPoint toSave = point.asNew(clock).withCedOr(campaignCed.get());
         List<Violation> violations = new ArrayList<>(policy.violationsOfNew(toSave, clock));
         unknownFactions(violations, toSave, null);
         validate(toSave.getId(), violations, historyEntry);

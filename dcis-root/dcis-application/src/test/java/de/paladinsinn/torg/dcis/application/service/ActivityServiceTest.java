@@ -96,13 +96,13 @@ class ActivityServiceTest {
     void activitiesOfAnOperativeMergeBriefingsAndReportsLatestFirstUndatedLast() {
         UUID operative = UUID.randomUUID();
         OperativeBriefing confirmed = new OperativeBriefing(UUID.randomUUID(), UUID.randomUUID(), "SYN Mission",
-                ALPHA, NOW, "SYN location", ParticipationStatus.CONFIRMED, false, OutcomeLevel.GOOD, null, null, null);
+                ALPHA, NOW, "SYN location", ParticipationStatus.CONFIRMED, false, OutcomeLevel.GOOD, null, null, null, null);
         OperativeBriefing tentative = new OperativeBriefing(UUID.randomUUID(), UUID.randomUUID(), null, BETA,
-                EARLIER, "SYN elsewhere", ParticipationStatus.TENTATIVE, true, null, null, null, EARLIER);
+                EARLIER, "SYN elsewhere", ParticipationStatus.TENTATIVE, true, null, null, null, EARLIER, null);
         OperativeReport debriefed = new OperativeReport(UUID.randomUUID(), "SYN Report", ALPHA, LATER,
-                OutcomeLevel.OUTSTANDING, ParticipationStatus.CONFIRMED, false, OutcomeLevel.FAILED, null, false, null);
+                OutcomeLevel.OUTSTANDING, ParticipationStatus.CONFIRMED, false, OutcomeLevel.FAILED, null, false, null, null);
         OperativeReport undated = new OperativeReport(UUID.randomUUID(), "SYN Undated", ALPHA, null, null,
-                ParticipationStatus.TENTATIVE, false, null, null, false, null);
+                ParticipationStatus.TENTATIVE, false, null, null, false, null, null);
         when(briefings.briefingsOfOperative(operative, ALPHA, false, FIRST_CHUNK, PLAYER_A))
                 .thenReturn(new Page<>(List.of(tentative, confirmed), 0, CHUNK, 2));
         when(reports.reportsOfOperative(operative, ALPHA, false, FIRST_CHUNK, PLAYER_A))
@@ -136,7 +136,7 @@ class ActivityServiceTest {
                 .thenReturn(new Page<>(List.of(briefing(high, NOW)), 0, CHUNK, 1));
         when(reports.reportsOfOperative(operative, null, true, FIRST_CHUNK, PLAYER_A))
                 .thenReturn(new Page<>(List.of(new OperativeReport(low, "SYN Report", ALPHA, NOW, OutcomeLevel.GOOD,
-                        null, false, null, null, false, null)), 0, CHUNK, 1));
+                        null, false, null, null, false, null, null)), 0, CHUNK, 1));
 
         assertThat(service.activitiesOfOperative(operative, null, true, new PageRequest(0, 10), PLAYER_A).content())
                 .extracting(Activity::id).containsExactly(low, high);
@@ -285,7 +285,7 @@ class ActivityServiceTest {
 
     private static OperativeBriefing briefing(final UUID id, final OffsetDateTime date) {
         return new OperativeBriefing(id, UUID.randomUUID(), "SYN Mission", ALPHA, date, "SYN location",
-                ParticipationStatus.CONFIRMED, false, null, null, null, null);
+                ParticipationStatus.CONFIRMED, false, null, null, null, null, null);
     }
 
     @Test
@@ -363,7 +363,7 @@ class ActivityServiceTest {
     void theBriefingsOfAnOperativeInARangeKeepTheSuccessOfTheDebrief() {
         UUID operative = UUID.randomUUID();
         OperativeBriefing debriefed = new OperativeBriefing(UUID.randomUUID(), UUID.randomUUID(), "SYN Mission",
-                ALPHA, NOW, "SYN location", ParticipationStatus.CONFIRMED, false, OutcomeLevel.GOOD, null, null, null);
+                ALPHA, NOW, "SYN location", ParticipationStatus.CONFIRMED, false, OutcomeLevel.GOOD, null, null, null, null);
         when(briefings.briefingsOfOperative(operative, null, false, FIRST_CHUNK, PLAYER_A))
                 .thenReturn(new Page<>(List.of(debriefed), 0, CHUNK, 1));
 
@@ -377,11 +377,11 @@ class ActivityServiceTest {
         UUID debrief = UUID.randomUUID();
         OperativeBriefing debriefed = new OperativeBriefing(UUID.randomUUID(), UUID.randomUUID(), "SYN Mission",
                 ALPHA, NOW, null, ParticipationStatus.CONFIRMED, false, OutcomeLevel.FAILED, "SYN rating", debrief,
-                null);
+                null, null);
         OperativeBriefing open = new OperativeBriefing(UUID.randomUUID(), UUID.randomUUID(), "SYN Open", ALPHA,
-                EARLIER, null, ParticipationStatus.CONFIRMED, false, null, null, null, null);
+                EARLIER, null, ParticipationStatus.CONFIRMED, false, null, null, null, null, null);
         OperativeReport report = new OperativeReport(UUID.randomUUID(), "SYN Report", ALPHA, LATER, OutcomeLevel.GOOD,
-                ParticipationStatus.CONFIRMED, false, OutcomeLevel.GOOD, "SYN report rating", true, null);
+                ParticipationStatus.CONFIRMED, false, OutcomeLevel.GOOD, "SYN report rating", true, null, null);
         when(briefings.briefingsOfOperative(operative, ALPHA, false, FIRST_CHUNK, PLAYER_A))
                 .thenReturn(new Page<>(List.of(debriefed, open), 0, CHUNK, 2));
         when(reports.reportsOfOperative(operative, ALPHA, false, FIRST_CHUNK, PLAYER_A))

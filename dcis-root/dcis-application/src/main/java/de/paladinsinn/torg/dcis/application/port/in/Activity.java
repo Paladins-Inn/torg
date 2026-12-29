@@ -8,6 +8,7 @@ package de.paladinsinn.torg.dcis.application.port.in;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationSubject;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -31,12 +32,13 @@ import java.util.UUID;
  * @param subject      what an arbitration started from the tile challenges: the debrief of a briefing or the report;
  *                     {@code null} for a briefing without a readable debrief, and always on the page of a commander.
  * @param deleted      the deletion time of the activity; {@code null} for an active one.
+ * @param ced          the Core Earth Date (CED), or {@code null} (ADR-062).
  * @author klenkes74
  * @since 2.0.1
  */
 public record Activity(ActivityType type, UUID id, String name, String faction, OffsetDateTime date, String location,
                        ParticipationStatus status, boolean crossFaction, String success, String successText,
-                       ArbitrationSubject subject, OffsetDateTime deleted) {
+                       ArbitrationSubject subject, OffsetDateTime deleted, LocalDate ced) {
 
     /**
      * An activity without the text of a personal rating and without an arbitration subject, as the page of a commander
@@ -52,10 +54,11 @@ public record Activity(ActivityType type, UUID id, String name, String faction, 
      * @param crossFaction {@code true} if the operative belongs to another faction than the activity.
      * @param success      the name of the success level.
      * @param deleted      the deletion time of the activity; {@code null} for an active one.
+     * @param ced the Core Earth Date (CED), or {@code null}.
      */
     public Activity(final ActivityType type, final UUID id, final String name, final String faction,
                     final OffsetDateTime date, final String location, final ParticipationStatus status,
-                    final boolean crossFaction, final String success, final OffsetDateTime deleted) {
-        this(type, id, name, faction, date, location, status, crossFaction, success, null, null, deleted);
+                    final boolean crossFaction, final String success, final OffsetDateTime deleted, final LocalDate ced) {
+        this(type, id, name, faction, date, location, status, crossFaction, success, null, null, deleted, ced);
     }
 }

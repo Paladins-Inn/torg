@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.application.service;
 
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
+import de.paladinsinn.torg.dcis.domain.model.Campaign;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPoint;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPointPolicy;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
@@ -33,7 +34,7 @@ class DecisionPointServiceBlankEntryTest {
         DecisionPointFixtures.Points points = new DecisionPointFixtures.Points();
         DecisionPointFixtures.Accounts accounts = new DecisionPointFixtures.Accounts();
         DecisionPointService service = new DecisionPointService(points, DecisionPointFixtures.factions(),
-                accounts, CATALOG, new DecisionPointPolicy(), DecisionPointFixtures.events(points, accounts), CLOCK);
+                accounts, CATALOG, new DecisionPointPolicy(), DecisionPointFixtures.events(points, accounts), CLOCK, () -> Campaign.START);
         DecisionPoint due = points.put(stored(NOW));
 
         service.rate(due.getId(), Map.of(ALPHA, 1, BETA, 1), null, "   ", ORGA);

@@ -8,6 +8,7 @@ package de.paladinsinn.torg.dcis.api.dto;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -24,6 +25,7 @@ import java.util.UUID;
  * @param state            the state: {@code open}, {@code due}, or {@code rated}.
  * @param rated            the time of the latest rating; {@code null} while unrated.
  * @param deleted          whether the decision point is deleted.
+ * @param ced              the Core Earth Date (CED), a day without a time zone, or {@code null}.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record DecisionPointSummaryDto(
@@ -36,6 +38,7 @@ public record DecisionPointSummaryDto(
         List<String> factions,
         String state,
         Instant rated,
-        boolean deleted
+        boolean deleted,
+        LocalDate ced
 ) {
 }

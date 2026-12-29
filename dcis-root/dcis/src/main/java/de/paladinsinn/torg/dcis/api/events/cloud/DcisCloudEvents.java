@@ -11,6 +11,7 @@ import de.paladinsinn.torg.core.security.domain.event.UserProfileEvent;
 import de.paladinsinn.torg.core.security.domain.event.UserProfileRenamed;
 import de.paladinsinn.torg.dcis.api.events.cloud.EventData.ArbitrationData;
 import de.paladinsinn.torg.dcis.api.events.cloud.EventData.BriefingData;
+import de.paladinsinn.torg.dcis.api.events.cloud.EventData.CampaignData;
 import de.paladinsinn.torg.dcis.api.events.cloud.EventData.DebriefData;
 import de.paladinsinn.torg.dcis.api.events.cloud.EventData.DecisionPointData;
 import de.paladinsinn.torg.dcis.api.events.cloud.EventData.MissionData;
@@ -20,6 +21,7 @@ import de.paladinsinn.torg.dcis.api.events.cloud.EventData.ReportData;
 import de.paladinsinn.torg.dcis.api.events.cloud.EventData.UserProfileData;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationEvent;
 import de.paladinsinn.torg.dcis.domain.event.BriefingEvent;
+import de.paladinsinn.torg.dcis.domain.event.CampaignEvent;
 import de.paladinsinn.torg.dcis.domain.event.DcisChange;
 import de.paladinsinn.torg.dcis.domain.event.DebriefEvent;
 import de.paladinsinn.torg.dcis.domain.event.DecisionPointEvent;
@@ -33,7 +35,7 @@ import java.util.Optional;
 
 /**
  * Maps the domain events of the DCIS to the published events of the event catalogue (ADR-003). Only the areas of the
- * catalogue are published: notes to operatives, operatives, missions, decision points, briefings, debriefs, reports,
+ * catalogue are published: notes to operatives, operatives, missions, the campaign, decision points, briefings, debriefs, reports,
  * arbitrations, and user profiles. The history of a domain event (actor, text of the user, entries) is never published.
  * A change that the catalogue does not list for an area, such as {@link DcisChange#NOTED}, publishes nothing. The events
  * of the user profiles come from the shared user profiles of {@code torg-security}; a change of the DCIS data of a
@@ -56,6 +58,7 @@ public final class DcisCloudEvents {
             case OperativeEvent operative -> operative(operative.change(), OperativeData.of(operative.operative()));
             case MissionEvent mission -> mission(mission.change(), MissionData.of(mission.mission()));
             case DecisionPointEvent point -> decisionPoint(point.change(), DecisionPointData.of(point.point()));
+            case CampaignEvent campaign -> campaign(campaign.change(), CampaignData.of(campaign.campaign()));
             case BriefingEvent briefing -> briefing(briefing.change(), BriefingData.of(briefing.briefing()));
             case DebriefEvent debrief -> debrief(debrief.change(), DebriefData.of(debrief.debrief()));
             case ReportEvent report -> report(report.change(), ReportData.of(report.report()));
@@ -120,6 +123,15 @@ public final class DcisCloudEvents {
             case UPDATED -> new DecisionPointUpdatedV1(data);
             case DELETED -> new DecisionPointDeletedV1(data);
             case RATED -> new DecisionPointRatedV1(data);
+            default -> null;
+        };
+    }
+
+    private static Object campaign(final DcisChange change, final CampaignData data) {
+        return switch (change) {
+            case CREATED -> new CampaignCreatedV1(data);
+            case UPDATED -> new CampaignUpdatedV1(data);
+            case DELETED -> new CampaignDeletedV1(data);
             default -> null;
         };
     }

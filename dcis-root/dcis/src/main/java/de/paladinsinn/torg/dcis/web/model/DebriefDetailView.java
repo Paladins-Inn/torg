@@ -20,6 +20,7 @@ import java.util.List;
  * @param entries     the debriefs of the operatives.
  * @param canEdit     whether the reader may change the debrief.
  * @param errors      the localised errors of the last action.
+ * @param ced         the Core Earth Date (CED) in the language of the reader, or {@code null} (ADR-062).
  */
 public record DebriefDetailView(
         Frame frame,
@@ -31,7 +32,8 @@ public record DebriefDetailView(
         boolean deleted,
         List<Entry> entries,
         boolean canEdit,
-        List<String> errors
+        List<String> errors,
+        String ced
 ) {
     /**
      * @return the base URL of the debrief, the target of its actions.

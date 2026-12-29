@@ -14,6 +14,7 @@ import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -29,6 +30,12 @@ public interface HistoryPersistencePort {
      * @return the stored entry.
      */
     HistoryEntry append(HistoryEntry entry);
+
+    /**
+     * @param id the id of an entry.
+     * @return the entry, deleted or not.
+     */
+    Optional<HistoryEntry> findById(UUID id);
 
     /**
      * @param ownerType the kind of the data object.

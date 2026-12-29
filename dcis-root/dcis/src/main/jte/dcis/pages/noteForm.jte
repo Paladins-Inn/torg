@@ -64,6 +64,7 @@
             @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-internal")
             <div class="form-text" id="f-internal-help">${t.text("nto.internal-note.hint")}</div>
         </div>
+        @template.dcis.fragments.ced(t = t, ced = view.ced(), mode = "field", fieldErrors = fieldErrors)
         <div class="row g-3 mb-3">
             <div class="col-12 col-md-4">
                 <label class="form-label" for="f-publish">${t.text("nto.publish-date")} @template.dcis.fragments.required(t = t)</label>

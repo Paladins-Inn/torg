@@ -49,7 +49,7 @@ class HomeDecisionPointsTest {
             null, null, "/", List.of());
     private final DecisionPoint point = DecisionPoint.builder().id(UUID.randomUUID()).name("SYN").build();
     private final DecisionPointTileView tile = new DecisionPointTileView("/history/x", "SYN", null, null,
-            "date", "Delphi Council", "rated", "Rated", false);
+            "date", "Delphi Council", "rated", "Rated", false, null);
 
     @Test
     @SuppressWarnings("unchecked")

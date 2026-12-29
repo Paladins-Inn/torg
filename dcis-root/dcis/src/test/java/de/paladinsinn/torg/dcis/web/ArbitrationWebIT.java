@@ -347,4 +347,27 @@ class ArbitrationWebIT {
                 .andExpect(status().isUnprocessableContent()).andReturn().getResponse().getContentAsString();
         assertThat(RefusedForms.fields(conclude)).containsExactly("arb-judgment-input");
     }
+
+    /** The comparison names the present participants like the page, although every profile is hidden (ADR-053, ADR-060). */
+    @Test
+    void theChangesOfAnArbitrationNameItsPresentParticipants() throws Exception {
+        mvc.perform(post(detail() + "/judge").with(as(admin)).with(csrf()).param("judge", otherJudge.getId().toString())
+                .param("version", String.valueOf(version()))).andExpect(status().isSeeOther());
+        UUID entry = jdbc.queryForObject("SELECT id FROM history_entry WHERE owner_id = ? AND revision IS NOT NULL",
+                UUID.class, id);
+        String changes = detail() + "/history/" + entry + "/changes";
+
+        for (UserProfile reader : List.of(claimant, orga)) {
+            String html = mvc.perform(get(changes).with(as(reader))).andExpect(status().isOk()).andReturn().getResponse()
+                    .getContentAsString();
+            assertThat(html).contains("SYN Arb other-judge");
+        }
+        assertThat(mvc.perform(get(changes).with(as(claimant))).andReturn().getResponse().getContentAsString())
+                .as("the former judge stays an id for a party").contains(judge.getId().toString())
+                .doesNotContain("SYN Arb judge", otherJudge.getId().toString());
+        assertThat(mvc.perform(get(changes).with(as(respondent))).andReturn().getResponse().getContentAsString())
+                .as("a judge sees every name").contains("SYN Arb judge", "SYN Arb other-judge");
+        assertThat(mvc.perform(get(changes).with(as(stranger))).andReturn().getResponse().getContentAsString())
+                .doesNotContain("SYN Arb other-judge");
+    }
 }

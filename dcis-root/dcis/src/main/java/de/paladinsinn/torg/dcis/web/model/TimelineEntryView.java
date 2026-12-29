@@ -23,10 +23,11 @@ import java.util.List;
  * @param cssClass   the CSS classes of the colour: the cosm of the leading faction, or empty for the brand colour.
  * @param badges     the logo and text badges of the factions.
  * @param stateLabel the localised state of an open or due decision point; {@code null} for a rated one.
+ * @param ced        the Core Earth Date (CED) in the language of the reader, or {@code null} (ADR-062).
  */
 public record TimelineEntryView(String id, String url, String name, String date, String isoDate, String label,
                                 String factions, String position, boolean above, int level, String cssClass,
-                                List<TimelineBadgeView> badges, String stateLabel) {
+                                List<TimelineBadgeView> badges, String stateLabel, String ced) {
     /**
      * Copies the badges.
      *

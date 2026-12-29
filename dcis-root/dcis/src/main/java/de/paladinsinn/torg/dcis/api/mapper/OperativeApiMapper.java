@@ -81,7 +81,7 @@ public interface OperativeApiMapper {
      * @return the cosm with its display name in the language of the request.
      */
     default CosmDto toCosm(final String slug, @Context final ApiContext ctx) {
-        return new CosmDto(slug, ctx.t().label("cosm", slug));
+        return new CosmDto(slug, ctx.cosmLabel().apply(slug));
     }
 
     /**

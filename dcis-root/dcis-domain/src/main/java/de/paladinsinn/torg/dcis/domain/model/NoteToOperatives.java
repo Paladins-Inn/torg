@@ -14,6 +14,7 @@ import lombok.Singular;
 import lombok.ToString;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.Period;
 import java.time.temporal.ChronoUnit;
@@ -57,6 +58,8 @@ public class NoteToOperatives {
     private final String description;
     /** The internal note for {@code ORGA}, {@code JUDGE}, and {@code ADMIN}. */
     private final String internalNote;
+    /** The Core Earth Date (CED), a day of the game world without a time zone; {@code null} if none is stored (ADR-062). */
+    private final LocalDate ced;
     /** The time the rumour is published to the handlers. */
     private final OffsetDateTime publishDate;
     /** The start of the validity of the note. */
@@ -83,6 +86,14 @@ public class NoteToOperatives {
     }
 
     /**
+     * @param preset the CED of an object without one, usually that of the campaign (ADR-062).
+     * @return this note with its own CED, or with the preset.
+     */
+    public NoteToOperatives withCedOr(final LocalDate preset) {
+        return ced == null ? toBuilder().ced(preset).build() : this;
+    }
+
+    /**
      * Takes the editable data of the changes: name, description, internal note, publish date, start, period, and the
      * title image. Id, version, factions, and the lifecycle timestamps stay.
      *
@@ -92,6 +103,7 @@ public class NoteToOperatives {
      */
     public NoteToOperatives withDetailsOf(final NoteToOperatives changes, final Clock clock) {
         return toBuilder()
+                .ced(changes.getCed() == null ? ced : changes.getCed())
                 .name(changes.getName())
                 .description(changes.getDescription())
                 .internalNote(changes.getInternalNote())

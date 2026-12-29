@@ -14,7 +14,11 @@ import lombok.ToString;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Faction -- the tenant of the DCIS (ADR-043), for example the Delphi Council.
@@ -68,6 +72,23 @@ public class Faction {
     private final FactionImage favicon;
     /** The large symbol image, shown in articles through {@code ![Alt](faction:symbol)}. */
     private final FactionImage symbol;
+
+    /** The revision of the last event of the Torg Codex, which leads the factions; {@code null} if there was none. */
+    private final Long codexRevision;
+    /**
+     * Set when the Torg Codex deleted the faction while it still had active operatives (ADR-043): the faction stays
+     * readable, and nobody can choose it any more.
+     */
+    private final OffsetDateTime withdrawn;
+    /** Where the cosm comes from; decides whether the DCIS hides it together with the Torg Codex. */
+    @Builder.Default
+    private final FactionFieldSource cosmSource = FactionFieldSource.DCIS;
+    /** Where the system name comes from. */
+    @Builder.Default
+    private final FactionFieldSource systemNameSource = FactionFieldSource.DCIS;
+    /** Where the description comes from. */
+    @Builder.Default
+    private final FactionFieldSource descriptionSource = FactionFieldSource.DCIS;
 
     /**
      * Creates a new, not yet persisted faction.
@@ -156,6 +177,74 @@ public class Faction {
             builder.symbol(image);
         }
         return builder.build();
+    }
+
+    /**
+     * Takes over the state of the Torg Codex. The Torg Codex hides the cosm, the system name, and the description of a
+     * restricted faction, and a description that it censors in part. A hidden field loses the value that came from the Torg
+     * Codex and keeps a value of the DCIS ({@link FactionFieldSource}). The deletion is no part of it.
+     *
+     * @param source  the state of the Torg Codex.
+     * @param cosm    the cosm of the event; {@code null} to keep the stored one.
+     * @param unknown the cosm that stands for a hidden one.
+     * @return the changed copy; equal in every field if the event changes nothing.
+     */
+    public Faction withCodexState(final CodexFaction source, final Cosm cosm, final Cosm unknown) {
+        FactionBuilder builder = toBuilder()
+                .name(source.name())
+                .codexRevision(source.revision());
+        if (source.description() != null) {
+            builder.description(source.description()).descriptionSource(FactionFieldSource.CODEX);
+        } else if (descriptionSource != FactionFieldSource.DCIS) {
+            builder.description(null).descriptionSource(FactionFieldSource.WITHHELD);
+        }
+        if (!source.restricted()) {
+            builder.systemName(blankToNull(source.systemName())).systemNameSource(FactionFieldSource.CODEX);
+        } else if (systemNameSource != FactionFieldSource.DCIS) {
+            builder.systemName(null).systemNameSource(FactionFieldSource.WITHHELD);
+        }
+        if (cosm != null) {
+            builder.cosm(cosm.slug()).cosmId(cosm.id()).cosmSource(FactionFieldSource.CODEX);
+        } else if (source.restricted() && cosmSource != FactionFieldSource.DCIS) {
+            builder.cosm(unknown.slug()).cosmId(unknown.id()).cosmSource(FactionFieldSource.WITHHELD);
+        }
+        return builder.build();
+    }
+
+    /**
+     * @return the names of the fields whose former values the Torg Codex hides now; the history must not show them.
+     */
+    public Set<String> withheldFields() {
+        return Stream.of(withheld("cosm", cosmSource), withheld("systemName", systemNameSource),
+                withheld("description", descriptionSource)).flatMap(Optional::stream).collect(Collectors.toUnmodifiableSet());
+    }
+
+    private static Optional<String> withheld(final String field, final FactionFieldSource source) {
+        return source == FactionFieldSource.WITHHELD ? Optional.of(field) : Optional.empty();
+    }
+
+    /**
+     * Marks the faction as deleted by the Torg Codex although it still has active operatives.
+     *
+     * @param clock the clock to read the time from.
+     * @return the withdrawn copy; a faction that is withdrawn already keeps its time.
+     */
+    public Faction withdraw(final Clock clock) {
+        return withdrawn != null ? this : toBuilder().withdrawn(OffsetDateTime.now(clock)).build();
+    }
+
+    /**
+     * @return the copy that is neither deleted nor withdrawn.
+     */
+    public Faction reinstate() {
+        return toBuilder().deleted(null).withdrawn(null).build();
+    }
+
+    /**
+     * @return {@code true} if nobody can choose the faction any more, although it is not deleted.
+     */
+    public boolean isWithdrawn() {
+        return withdrawn != null;
     }
 
     private static String blankToNull(final String value) {

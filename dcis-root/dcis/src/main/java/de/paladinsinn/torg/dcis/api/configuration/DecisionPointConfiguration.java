@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.api.configuration;
 
+import de.paladinsinn.torg.dcis.application.port.in.CampaignQuery;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.DecisionPointAssignmentPort;
@@ -97,6 +98,7 @@ public class DecisionPointConfiguration {
      * @param catalog     the known factions.
      * @param events     the publisher of the domain events; its listeners write the history.
      * @param dcisClock   the clock.
+     * @param campaigns   the campaign; its current CED is the preset of a new object (ADR-062).
      * @return the use cases of the decision points ({@code DecisionPointQuery}, {@code DecisionPointCommand}).
      */
     @Bean
@@ -106,9 +108,10 @@ public class DecisionPointConfiguration {
             final FactionXpPersistencePort accounts,
             final CatalogReferencePort catalog,
             final DcisEventPort events,
-            final Clock dcisClock) {
+            final Clock dcisClock,
+            final CampaignQuery campaigns) {
         return new DecisionPointService(persistence, factions, accounts, catalog, new DecisionPointPolicy(), events,
-                dcisClock);
+                dcisClock, campaigns::currentCed);
     }
 
     /**

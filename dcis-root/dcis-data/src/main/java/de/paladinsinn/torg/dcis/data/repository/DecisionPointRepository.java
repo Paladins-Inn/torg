@@ -9,6 +9,7 @@ import de.paladinsinn.torg.dcis.data.model.DecisionPoint;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -21,4 +22,7 @@ public interface DecisionPointRepository extends JpaRepository<DecisionPoint, UU
      * @return {@code true} if a decision point, deleted ones included, uses the image.
      */
     boolean existsByImage(UUID image);
+
+    /** @return the decision points that are not deleted, in the order of their ids. */
+    List<DecisionPoint> findAllByDeletedIsNullOrderById();
 }

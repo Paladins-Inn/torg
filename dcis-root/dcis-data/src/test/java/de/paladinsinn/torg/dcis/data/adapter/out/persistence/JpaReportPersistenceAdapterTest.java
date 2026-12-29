@@ -51,7 +51,7 @@ import static org.mockito.Mockito.when;
 
 class JpaReportPersistenceAdapterTest {
     private static final Pageable LATEST_FIRST = org.springframework.data.domain.PageRequest.of(0, 10,
-            Sort.by(Sort.Direction.DESC, "date").and(Sort.by("id")));
+            Sort.by(Sort.Order.desc("ced").nullsLast(), Sort.Order.desc("date")).and(Sort.by("id")));
 
     private ReportRepository repository;
     private HistoryPersistencePort history;

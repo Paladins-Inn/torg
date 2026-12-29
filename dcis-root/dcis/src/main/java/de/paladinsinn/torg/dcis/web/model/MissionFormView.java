@@ -34,6 +34,7 @@ import java.util.Map;
  * @param errors             the localised errors.
  * @param imageUrl           the URL of the title image for the URL input; {@code null} for none.
  * @param imageSrc           the preview of the stored title image as the browser loads it; {@code null} for none.
+ * @param ced                the Core Earth Date (CED) as {@code yyyy-MM-dd} (ADR-062).
  */
 public record MissionFormView(
         Frame frame,
@@ -57,7 +58,8 @@ public record MissionFormView(
         String historyUrl,
         List<String> errors,
         String imageUrl,
-        String imageSrc
+        String imageSrc,
+        String ced
 ) {
     /**
      * The period picker of the mission form: months, weeks, and days, and the end of the mission (ADR-044).

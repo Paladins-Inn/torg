@@ -54,6 +54,7 @@
                     <span class="form-label d-block">${t.text("reports.faction")}</span>
                     <span>${view.faction()}</span>
                 </div>
+                @template.dcis.fragments.ced(t = t, ced = view.ced(), mode = "field", fieldErrors = fieldErrors)
                 <div class="mb-3">
                     <label class="form-label" for="f-date">${t.text("reports.date")} @template.dcis.fragments.required(t = t)</label>
                     <%-- The notes follow the date: only notes that are active on the day are offered (HTMX). --%>

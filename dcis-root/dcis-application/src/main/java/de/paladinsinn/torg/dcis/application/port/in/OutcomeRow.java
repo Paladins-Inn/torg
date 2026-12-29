@@ -7,6 +7,7 @@ package de.paladinsinn.torg.dcis.application.port.in;
 
 import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -21,9 +22,10 @@ import java.util.UUID;
  * @param faction  the slug of the faction of the briefing or of the report.
  * @param date     the date of the briefing or of the report.
  * @param outcome  the result of the debrief or of the report.
+ * @param ced      the Core Earth Date (CED), or {@code null} (ADR-062).
  * @author klenkes74
  * @since 2.1.1
  */
 public record OutcomeRow(OutcomeSource source, UUID id, UUID target, UUID briefing, String name, String faction,
-                         OffsetDateTime date, OutcomeLevel outcome) {
+                         OffsetDateTime date, OutcomeLevel outcome, LocalDate ced) {
 }

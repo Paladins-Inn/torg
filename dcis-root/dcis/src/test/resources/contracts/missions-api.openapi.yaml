@@ -5,7 +5,7 @@
 openapi: 3.0.3
 info:
   title: DCIS Missions API
-  version: 1.0.0
+  version: 1.1.0
   description: >-
     The missions of the Delphi Council Information System. A mission is an official operation of the Torganized Play
     that commanders offer to the factions in briefings. A mission is assigned to one or more factions (tenants,
@@ -250,6 +250,7 @@ components:
       additionalProperties: false
       required: [id, name, factions, published, deleted]
       properties:
+        ced: {type: string, format: date, description: "The Core Earth Date, a day of the game world without a time zone. Absent if none is stored."}
         id: {type: string, format: uuid}
         name: {type: string}
         factions:
@@ -268,6 +269,7 @@ components:
       additionalProperties: false
       required: [id, version, name, factions, published, created, modified, deleted]
       properties:
+        ced: {type: string, format: date, description: "The Core Earth Date, a day of the game world without a time zone. Absent if none is stored."}
         id: {type: string, format: uuid}
         version:
           type: integer
@@ -308,6 +310,7 @@ components:
       additionalProperties: false
       required: [name]
       properties:
+        ced: {type: string, format: date, description: "The Core Earth Date, a day of the game world. Absent in a new object for the current date of the campaign, and in a change to keep the stored one."}
         version:
           type: integer
           description: >-

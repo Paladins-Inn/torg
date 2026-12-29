@@ -197,6 +197,15 @@ torg:
     system: dcis
     packages:
       - de.paladinsinn.torg.dcis.api.events.cloud
+      - de.paladinsinn.torg.dcis.api.events.codex  # the received events of the Torg Codex
+    subscriptions:
+      # The factions and the cosms of the Torg Codex, which leads them (ADR-043): the queue dcis.codex-events.
+      codex-events:
+        delivery: group
+        exchange: ${DCIS_CODEX_EVENTS_EXCHANGE:torg-codex.events}
+        routing-keys:
+          - torg-codex.faction.#
+          - torg-codex.cosm.#
   # Each method that a driving port declares runs in one transaction (torg-persistence, ADR-049): a method of a *Query
   # port read-only, a method of a *Command or *Login port read-write. A command reads on the primary database, a query on
   # the read-only database. The use-case classes stay free of framework annotations.
@@ -254,16 +263,20 @@ torg:
       cron: ${dcis.profile-purge.cron}
     roles:
       # The role groups below kp.sso.role-group-parent (ADR-056): /<parent>/handler, /<parent>/commander, /<parent>/orga,
-      # /<parent>/judge, and /<parent>/admin; no scoped role groups.
+      # /<parent>/judge, and /<parent>/admin. The groups /<parent>/orga/<campaign-slug> and
+      # /<parent>/judge/<campaign-slug> exist and grant nothing yet; dcis.campaign.slugs closes the list of the slugs.
       fixed: [handler, commander, orga, judge, admin]
+      scoped:
+        orga: ROLE_ORGA_
+        judge: ROLE_JUDGE_
       admin: admin
       # The first login of the web UI adds handler and asks Keycloak for the group, best effort (ADR-056).
       base-role: handler
     role-policy:
       # admin grants and revokes every role; orga grants and revokes judge, but never on the own profile.
       grants:
-        admin: [handler, commander, orga, judge, admin]
-        orga: [judge]
+        admin: [handler, commander, orga, judge, admin, "orga/*", "judge/*"]
+        orga: [judge, "judge/*"]
       not-on-own: [orga]
       # Nobody removes the own admin role.
       protected-own: [admin]
@@ -372,26 +385,10 @@ dcis:
     base-url: ""
   catalog:
     default-faction: delphi-council
-    cosms:
-      - core-earth
-      - aysle
-      - cyberpapacy
-      - living-land
-      - nile-empire
-      - orrorsh
-      - pan-pacifica
-      - tharkold
-      - universal
-      - unknown
-      - akasha
-      - mechopotamia
-      - ukhaan
-      - the-dead-world
-      - tombspace
-      - waldeck
-      - elfame
-      - fairy-tale-aysle
-      - aysle-tharkold
+  # The campaigns (ADR-062): the closed list of the scopes of the role groups orga/<campaign-slug> and
+  # judge/<campaign-slug> (ADR-056). The first one is the campaign that the DCIS shows and changes.
+  campaign:
+    slugs: [delphi-council]
 
 ---
 # Profile matrix of the optional infrastructure (ADR-003, ADR-027, ADR-039), the same as in the Torg Codex. The default

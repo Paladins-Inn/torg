@@ -14,6 +14,7 @@ import lombok.Singular;
 import lombok.ToString;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -56,6 +57,8 @@ public class DecisionPoint {
     private final String longText;
     /** The ID of an image of the shared image function (ADR-042); {@code null} if there is none. */
     private final UUID image;
+    /** The Core Earth Date (CED), a day of the game world without a time zone; {@code null} if none is stored (ADR-062). */
+    private final LocalDate ced;
     /** The earliest start of the time window of the decision point, included. */
     private final OffsetDateTime earliestStart;
     /** The target time: the end of the time window, included; at this time the decision point is due. */
@@ -90,6 +93,14 @@ public class DecisionPoint {
     }
 
     /**
+     * @param preset the CED of an object without one, usually that of the campaign (ADR-062).
+     * @return this decision point with its own CED, or with the preset.
+     */
+    public DecisionPoint withCedOr(final LocalDate preset) {
+        return ced == null ? toBuilder().ced(preset).build() : this;
+    }
+
+    /**
      * Takes the editable data of the changes: name, short description, long text, image, earliest start, target time,
      * and factions. Id, version, rating, and the lifecycle timestamps stay. Whether the factions may change is a rule
      * of the {@link DecisionPointPolicy}.
@@ -100,6 +111,7 @@ public class DecisionPoint {
      */
     public DecisionPoint withDetailsOf(final DecisionPoint changes, final Clock clock) {
         return toBuilder()
+                .ced(changes.getCed() == null ? ced : changes.getCed())
                 .name(changes.getName())
                 .shortDescription(changes.getShortDescription())
                 .longText(changes.getLongText())

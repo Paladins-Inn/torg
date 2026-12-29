@@ -8,6 +8,7 @@ package de.paladinsinn.torg.dcis.api.dto;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -32,6 +33,7 @@ import java.util.UUID;
  * @param modified                   when the mission was changed last.
  * @param deleted                    whether the mission is deleted.
  * @param deletedAt                  when the mission was deleted; only for deleted missions.
+ * @param ced                        the Core Earth Date (CED), a day without a time zone, or {@code null}.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record MissionDetailDto(
@@ -52,6 +54,7 @@ public record MissionDetailDto(
         Instant created,
         Instant modified,
         boolean deleted,
-        Instant deletedAt
+        Instant deletedAt,
+        LocalDate ced
 ) {
 }

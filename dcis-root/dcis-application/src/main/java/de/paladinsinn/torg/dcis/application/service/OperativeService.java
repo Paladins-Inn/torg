@@ -192,6 +192,12 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
             throw new OperativeNotFoundException(faction, operative.getId());
         }
 
+        if (stored.isEmpty() && catalog.isWithdrawnFaction(faction)) {
+            // The Torg Codex deleted the faction; only its present operatives stay in it (ADR-043).
+            log.info("Operative not saved: withdrawn faction. faction={}", faction);
+            throw new UnknownFactionException(faction);
+        }
+
         return store(faction, true, operative, stored, historyEntry, caller);
     }
 
@@ -227,7 +233,9 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
         namingPolicy.reservedNameViolation(toSave.getName(), stored.map(Operative::getName).orElse(null))
                 .ifPresent(violations::add);
         violations.addAll(profilePolicy.violationsOf(toSave));
-        if (tenantScoped && toSave.getCosm() != null && !catalog.isKnownCosm(toSave.getCosm())) {
+        // A deleted cosm cannot be chosen, but an operative that has it keeps it (ADR-043).
+        if (tenantScoped && toSave.getCosm() != null && !catalog.isKnownCosm(toSave.getCosm())
+                && stored.map(Operative::getCosm).filter(toSave.getCosm()::equals).isEmpty()) {
             violations.add(Violation.of("cosm", Violation.UNKNOWN_COSM, toSave.getCosm()));
         }
         if (violations.stream().noneMatch(violation -> "name".equals(violation.field()))

@@ -21,6 +21,7 @@ import java.util.List;
  * @param validity  the formatted start and end of the validity.
  * @param deleted   whether the note is deleted.
  * @param image     the title image as the browser loads it; {@code null} if the note has none.
+ * @param ced       the Core Earth Date (CED) in the language of the reader, or {@code null} (ADR-062).
  */
 public record NoteTile(
         String url,
@@ -29,7 +30,8 @@ public record NoteTile(
         String published,
         String validity,
         boolean deleted,
-        FramedImage image
+        FramedImage image,
+        String ced
 ) {
     /** @return the address of the image as the browser loads it; {@code null} without an image. */
     public String imageSrc() {

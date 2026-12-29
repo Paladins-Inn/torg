@@ -363,7 +363,7 @@ class BriefingPagesControllerTest {
         OffsetDateTime date = OffsetDateTime.parse("2026-03-01T18:00:00Z");
         when(command.create(any(), any(), any())).thenReturn(briefing);
         BriefingFormInput input = new BriefingFormInput(missionId.toString(), "other-faction", "2026-03-01",
-                "Berlin", "7", "2", "created", null, "18", "00", "UTC");
+                "Berlin", "7", "2", "created", null, "18", "00", "UTC", null);
 
         String name = controller.create(input, authentication, request, response, model);
 
@@ -398,7 +398,7 @@ class BriefingPagesControllerTest {
         BriefingFormView view = mock(BriefingFormView.class);
         when(missions.search(any(), any(), any(), any())).thenReturn(page(List.of()));
         when(mapper.briefingForm(any(), any(), any(), any(), any(), any())).thenReturn(view);
-        BriefingFormInput input = new BriefingFormInput("no-uuid", null, "garbage", null, "5", "0", null, null, "18", "00", "UTC");
+        BriefingFormInput input = new BriefingFormInput("no-uuid", null, "garbage", null, "5", "0", null, null, "18", "00", "UTC", null);
 
         String name = controller.create(input, authentication, request, response, model);
 
@@ -486,7 +486,7 @@ class BriefingPagesControllerTest {
     void editUpdatesTheBriefingAndRedirects() {
         OffsetDateTime date = OffsetDateTime.parse("2026-03-01T18:00:00Z");
         BriefingFormInput input = new BriefingFormInput("ignored", "other-faction", "2026-03-01",
-                "Hamburg", " 9 ", "4", "changed", 3, "18", "00", "UTC");
+                "Hamburg", " 9 ", "4", "changed", 3, "18", "00", "UTC", null);
 
         String name = controller.edit(briefingId, input, authentication, request, response, model);
 
@@ -538,7 +538,7 @@ class BriefingPagesControllerTest {
         BriefingFormView view = mock(BriefingFormView.class);
         mission("Mission One");
         when(mapper.briefingForm(any(), any(), any(), any(), any(), any())).thenReturn(view);
-        BriefingFormInput input = new BriefingFormInput(null, null, "garbage", null, "5", "0", null, 1, "18", "00", "UTC");
+        BriefingFormInput input = new BriefingFormInput(null, null, "garbage", null, "5", "0", null, 1, "18", "00", "UTC", null);
 
         String name = controller.edit(briefingId, input, authentication, request, response, model);
 
@@ -750,7 +750,7 @@ class BriefingPagesControllerTest {
     @Test
     void theMissionTileFollowsTheChoiceOfTheFormAndStaysEmptyForAnUnknownMission() {
         Mission mission = Mission.builder().id(missionId).name("One").build();
-        MissionTileView tile = new MissionTileView("/m", "One", null, "start", true, "", false);
+        MissionTileView tile = new MissionTileView("/m", "One", null, "start", true, "", false, null);
         when(missions.findByIdForRequest(eq(missionId), isNull(), anyBoolean(), eq(commander)))
                 .thenReturn(Optional.of(mission));
         when(mapper.missionTile(frame, mission)).thenReturn(tile);
@@ -770,7 +770,7 @@ class BriefingPagesControllerTest {
     @Test
     void theDetailPageShowsTheMissionTileBesideTheFacts() {
         Mission mission = Mission.builder().id(missionId).name("One").build();
-        MissionTileView tile = new MissionTileView("/m", "One", null, "start", true, "", false);
+        MissionTileView tile = new MissionTileView("/m", "One", null, "start", true, "", false, null);
         when(missions.findByIdForRequest(eq(missionId), any(), anyBoolean(), any())).thenReturn(Optional.of(mission));
         when(mapper.missionTile(frame, mission)).thenReturn(tile);
         when(mapper.briefingDetail(any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))

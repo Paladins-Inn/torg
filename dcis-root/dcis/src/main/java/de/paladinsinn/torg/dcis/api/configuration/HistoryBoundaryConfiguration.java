@@ -5,8 +5,8 @@
 
 package de.paladinsinn.torg.dcis.api.configuration;
 
-import de.paladinsinn.torg.core.security.history.HistoryBoundary;
-import de.paladinsinn.torg.core.security.history.HistoryWriter;
+import de.paladinsinn.torg.core.persistence.history.HistoryBoundary;
+import de.paladinsinn.torg.core.persistence.history.HistoryWriter;
 import org.springframework.aop.Advisor;
 import org.springframework.aop.support.DefaultPointcutAdvisor;
 import org.springframework.beans.factory.BeanFactory;

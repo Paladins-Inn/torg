@@ -18,9 +18,10 @@ import de.paladinsinn.torg.core.content.image.web.FramedImage;
  * @param published whether the mission is published.
  * @param factions  the localised names of the factions, joined.
  * @param deleted   whether the mission is deleted.
+ * @param ced       the Core Earth Date (CED) in the language of the reader, or {@code null} (ADR-062).
  */
 public record MissionTileView(String url, String name, FramedImage image, String start, boolean published,
-                              String factions, boolean deleted) {
+                              String factions, boolean deleted, String ced) {
     /** @return the address of the image as the browser loads it; {@code null} without an image. */
     public String imageSrc() {
         return image == null ? null : image.src();

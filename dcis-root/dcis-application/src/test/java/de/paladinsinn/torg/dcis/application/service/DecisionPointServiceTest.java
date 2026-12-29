@@ -16,6 +16,7 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
+import de.paladinsinn.torg.dcis.domain.model.Campaign;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPoint;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPointPolicy;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPointState;
@@ -85,7 +86,7 @@ class DecisionPointServiceTest {
         factions = DecisionPointFixtures.factions();
         events = DecisionPointFixtures.events(points, accounts);
         service = new DecisionPointService(points, factions, accounts, CATALOG, new DecisionPointPolicy(),
-                events, CLOCK);
+                events, CLOCK, () -> Campaign.START);
     }
 
     private DecisionPoint due() {
@@ -474,19 +475,19 @@ class DecisionPointServiceTest {
         DecisionPointPolicy policy = new DecisionPointPolicy();
 
         assertThatNullPointerException().isThrownBy(() -> new DecisionPointService(null, factions, accounts, CATALOG,
-                policy, events, CLOCK));
+                policy, events, CLOCK, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new DecisionPointService(points, null, accounts, CATALOG,
-                policy, events, CLOCK));
+                policy, events, CLOCK, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new DecisionPointService(points, factions, null, CATALOG,
-                policy, events, CLOCK));
+                policy, events, CLOCK, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new DecisionPointService(points, factions, accounts, null,
-                policy, events, CLOCK));
+                policy, events, CLOCK, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new DecisionPointService(points, factions, accounts, CATALOG,
-                null, events, CLOCK));
+                null, events, CLOCK, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new DecisionPointService(points, factions, accounts, CATALOG,
-                policy, null, CLOCK));
+                policy, null, CLOCK, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new DecisionPointService(points, factions, accounts, CATALOG,
-                policy, events, null));
+                policy, events, null, () -> Campaign.START));
     }
 
     // ---- domain events (ADR-053): no use case skips its event ----

@@ -23,7 +23,10 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.Formula;
 import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -34,6 +37,7 @@ import java.util.UUID;
  * JPA entity of a briefing with its team; mapped to the domain model by the persistence adapter. Equality uses the id
  * only ({@link DcisEntity}).
  */
+@Audited(withModifiedFlag = true)
 @Entity
 @Table(name = "dcis_briefing")
 @Access(AccessType.FIELD)
@@ -53,6 +57,7 @@ public class Briefing extends DcisEntity {
     private String faction;
 
     /** The id of the user profile of the commander; {@code null} for the organisation (ADR-056). */
+    @NotAudited
     @Column(name = "commander_profile_id", updatable = false)
     private UUID commander;
 
@@ -60,6 +65,7 @@ public class Briefing extends DcisEntity {
      * The name of the user profile of the commander, if it is active; read-only and never stored. The profile is
      * the shared profile of torg-security (ADR-056, ADR-064).
      */
+    @NotAudited
     @Formula("(SELECT p.name FROM torg_user_profile p WHERE p.id = commander_profile_id AND p.closed_at IS NULL)")
     @Setter(AccessLevel.NONE)
     private String commanderName;
@@ -87,10 +93,15 @@ public class Briefing extends DcisEntity {
     @CollectionTable(name = "dcis_briefing_participant", joinColumns = @JoinColumn(name = "briefing_id"))
     private Set<BriefingParticipant> team = new LinkedHashSet<>();
 
+    /** The Core Earth Date (CED), a day of the game world without a time zone (ADR-062). */
+    @Column(name = "ced")
+    private LocalDate ced;
+
     /**
      * The history (audit log) of the briefing (ADR-053). Read-only and never loaded with the briefing: pages read the history in a
      * query of their own, and the history service writes the entries.
      */
+    @NotAudited
     @OneToMany(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id", referencedColumnName = "id", insertable = false, updatable = false)
     @SQLRestriction("owner_type = 'BRIEFING'")

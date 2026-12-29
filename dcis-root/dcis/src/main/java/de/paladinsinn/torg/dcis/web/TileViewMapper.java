@@ -14,6 +14,7 @@ import de.paladinsinn.torg.dcis.application.port.in.ActivityType;
 import de.paladinsinn.torg.dcis.application.port.in.ParticipantTile;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
+import de.paladinsinn.torg.dcis.support.Factions;
 import de.paladinsinn.torg.dcis.web.model.ActivityView;
 import de.paladinsinn.torg.dcis.web.model.BriefingTileView;
 import de.paladinsinn.torg.dcis.web.model.CosmBadge;
@@ -34,6 +35,8 @@ public class TileViewMapper {
     private final MessageLocalizer t;
     /** The time functions in the zone of the user; reports show their date without time and zone. */
     private final UserTime time;
+    /** The names of the cosms without a translation; {@code null} for the translations only. */
+    private Factions factions;
 
     /**
      * @param t    the localizer.
@@ -51,6 +54,18 @@ public class TileViewMapper {
     }
 
     /**
+     * @param catalog the factions and cosms with the names of the Torg Codex (ADR-043).
+     */
+    @Autowired(required = false)
+    void setFactions(final Factions catalog) {
+        this.factions = catalog;
+    }
+
+    private String cosmLabel(final String slug) {
+        return factions == null ? t.label("cosm", slug) : factions.cosmLabel(t, slug);
+    }
+
+    /**
      * @param frame the layout data.
      * @param tile  the participant.
      * @return the participant tile.
@@ -61,7 +76,7 @@ public class TileViewMapper {
                 tile.name(),
                 frame.image(tile.portraitUrl()),
                 clearance(tile.clearance()),
-                CosmBadge.of(tile.cosm(), t.label("cosm", tile.cosm())),
+                CosmBadge.of(tile.cosm(), cosmLabel(tile.cosm())),
                 tile.occupation(),
                 statusLabel(tile.status()),
                 statusCss(tile.status()),
@@ -108,7 +123,7 @@ public class TileViewMapper {
                 mayStartArbitration && activity.subject() != null
                         ? frame.ctx() + ArbitrationPagesController.NEW + "?type=" + activity.subject().type().name()
                         + "&id=" + activity.subject().id()
-                        : null);
+                        : null, Ceds.label(time, activity.ced()));
     }
 
     /**
@@ -128,7 +143,7 @@ public class TileViewMapper {
                 commander == null ? null : frame.commanderUrl(commander),
                 t.label("faction", briefing.getFaction()),
                 briefing.isDeleted(),
-                briefing.openPlaces());
+                briefing.openPlaces(), Ceds.label(time, briefing.getCed()));
     }
 
     /**

@@ -13,10 +13,10 @@
             @for(var row : view.rows())
                 <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <a href="${row.url()}">${row.name()}</a>
-                    <span class="d-flex gap-2 align-items-center">
+                    <div class="d-flex gap-2 align-items-center">
                         @if(row.badge() != null)<span class="badge text-bg-secondary">${row.badge()}</span>@endif
-                        <span class="small text-muted">${row.date()}</span>
-                    </span>
+                        <div class="text-end">@template.dcis.fragments.ced(t = t, ced = row.ced(), label = t.text("ced.real-date"), date = row.date())</div>
+                    </div>
                 </li>
             @endfor
         </ul>

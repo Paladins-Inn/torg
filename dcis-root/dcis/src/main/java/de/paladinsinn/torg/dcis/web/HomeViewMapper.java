@@ -66,7 +66,7 @@ public class HomeViewMapper {
         return teasers.stream()
                 .map(note -> new NoteTile(frame.url(Frame.NOTES_TO_OPERATIVES) + "/" + note.id(), note.name(),
                         List.of(), null, time.date(note.start()) + " – " + time.date(note.end()), false,
-                        frame.image(note.imageUrl())))
+                        frame.image(note.imageUrl()), Ceds.label(time, note.ced())))
                 .toList();
     }
 
@@ -101,7 +101,7 @@ public class HomeViewMapper {
 
     private BriefingTileView tile(final Frame frame, final BriefingTeaser teaser) {
         return new BriefingTileView(frame.briefingUrl(teaser.id()), missionName(teaser), t.date(teaser.date()),
-                teaser.location(), null, null, t.label("faction", frame.faction()), false, teaser.openPlaces());
+                teaser.location(), null, null, t.label("faction", frame.faction()), false, teaser.openPlaces(), Ceds.label(time, teaser.ced()));
     }
 
     private String missionName(final BriefingTeaser teaser) {

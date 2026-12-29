@@ -54,6 +54,23 @@ class JpaFactionPersistenceAdapterTest {
         adapter = new JpaFactionPersistenceAdapter(repository, new FactionEntityMapperImpl(), operatives);
     }
 
+    /** The Torg Codex publishes the cosm of a faction later (ADR-043). */
+    @Test
+    void onlyTheCosmUnknownIsReplaced() {
+        UUID id = UUID.randomUUID();
+        de.paladinsinn.torg.dcis.data.model.Faction stored = entity(id, "syn-faction");
+        stored.setCosm("unknown");
+        when(repository.findById(id)).thenReturn(Optional.of(stored));
+        when(repository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Faction saved = adapter.save(domain(id, "syn-faction").toBuilder().codexRevision(4L).withdrawn(NOW).build());
+
+        assertThat(saved.getCosm()).isEqualTo("tharkold");
+        assertThat(saved.getCosmId()).isEqualTo(TH);
+        assertThat(saved.getCodexRevision()).isEqualTo(4);
+        assertThat(saved.getWithdrawn()).isEqualTo(NOW);
+    }
+
     @Test
     void requiresAllCollaborators() {
         FactionEntityMapperImpl mapper = new FactionEntityMapperImpl();

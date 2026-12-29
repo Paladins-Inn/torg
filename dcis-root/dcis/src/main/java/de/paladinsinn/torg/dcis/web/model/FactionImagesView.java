@@ -13,11 +13,9 @@ import java.util.List;
  * The images of a faction on its detail page (ADR-042, ADR-043). The source URL of an imported image is shown as text
  * only, never as a link or an image source, so the browser never contacts the other website.
  *
- * @param images  the images the faction has.
- * @param canEdit whether the viewer changes the images ({@code ORGA}, {@code ADMIN}).
- * @param editUrl the image form.
+ * @param images the images the faction has.
  */
-public record FactionImagesView(List<Shown> images, boolean canEdit, String editUrl) {
+public record FactionImagesView(List<Shown> images) {
     /**
      * One image.
      *

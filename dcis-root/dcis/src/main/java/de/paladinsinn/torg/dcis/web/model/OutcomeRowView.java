@@ -15,7 +15,8 @@ package de.paladinsinn.torg.dcis.web.model;
  * @param date    the localised date.
  * @param outcome the localised result.
  * @param key     the slug of the result, for example {@code good}.
+ * @param ced     the Core Earth Date (CED) in the language of the reader, or {@code null} (ADR-062).
  */
 public record OutcomeRowView(String source, String name, String url, String faction, String date, String outcome,
-                             String key) {
+                             String key, String ced) {
 }

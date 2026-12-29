@@ -5,8 +5,8 @@
 
 package de.paladinsinn.torg.dcis.api.events;
 
-import de.paladinsinn.torg.core.security.history.HistoryTask;
-import de.paladinsinn.torg.core.security.history.HistoryWriter;
+import de.paladinsinn.torg.core.persistence.history.HistoryTask;
+import de.paladinsinn.torg.core.persistence.history.HistoryWriter;
 import de.paladinsinn.torg.core.security.history.ProfileHistoryListener;
 import de.paladinsinn.torg.dcis.application.service.HistoryRecorder;
 import de.paladinsinn.torg.dcis.application.service.PendingHistory;
@@ -21,6 +21,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * Hands every domain event with history to the central {@link HistoryRecorder} (ADR-053). The listener is synchronous, so
@@ -34,14 +35,27 @@ import java.util.UUID;
 public class HistoryEventListener {
     private final HistoryRecorder recorder;
     private final HistoryWriter writer;
+    private final Supplier<Long> revisions;
 
     /**
      * @param recorder turns the events into entries.
      * @param writer   stores the entries after the commit.
      */
     public HistoryEventListener(final HistoryRecorder recorder, final HistoryWriter writer) {
+        this(recorder, writer, () -> null);
+    }
+
+    /**
+     * @param recorder  turns the events into entries.
+     * @param writer    stores the entries after the commit.
+     * @param revisions reserves the number of the revision of the running transaction in the change log, for the legal
+     *                  entries (ADR-066); the writer knows the revision of the others.
+     */
+    public HistoryEventListener(final HistoryRecorder recorder, final HistoryWriter writer,
+                                final Supplier<Long> revisions) {
         this.recorder = Objects.requireNonNull(recorder, "recorder");
         this.writer = Objects.requireNonNull(writer, "writer");
+        this.revisions = Objects.requireNonNull(revisions, "revisions");
         Arrays.stream(HistoryOwnerType.values()).map(HistoryEventListener::kind).forEach(writer::register);
     }
 
@@ -54,7 +68,7 @@ public class HistoryEventListener {
                 && !TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("A legal history entry needs the transaction of its change.");
         }
-        PendingHistory pending = recorder.record(event);
+        PendingHistory pending = recorder.record(event, revisions);
         if (!pending.requested().isEmpty()) {
             writer.write(new Task(pending));
         }
@@ -92,8 +106,8 @@ public class HistoryEventListener {
         }
 
         @Override
-        public void store(final Instant time) {
-            pending.store(time);
+        public void store(final Instant time, final Long revision) {
+            pending.store(time, revision);
         }
     }
 }

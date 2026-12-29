@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.api.dto;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 
@@ -30,6 +31,7 @@ import java.util.List;
  *                                   URL.
  * @param historyEntry               the text of the history entry of the change; absent or blank for the default text
  *                                   (ADR-053).
+ * @param ced                        the Core Earth Date (CED), a day without a time zone, or {@code null}.
  */
 public record MissionWriteDto(
         Integer version,
@@ -44,6 +46,7 @@ public record MissionWriteDto(
         String goodSuccessCriteria,
         String outstandingSuccessCriteria,
         String imageUrl,
-        String historyEntry
+        String historyEntry,
+        LocalDate ced
 ) {
 }

@@ -7,7 +7,10 @@ package de.paladinsinn.torg.dcis.application.port.in;
 
 import de.paladinsinn.torg.dcis.domain.model.Arbitration;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Who may see and change arbitrations (ADR-060; roles of the DCIS, RBAC and ABAC concepts).
@@ -63,6 +66,31 @@ public final class ArbitrationVisibility {
         }
         return readsAll(caller) || arbitration.isParty(caller.profileId())
                 || arbitration.isStartedBy(caller.profileId());
+    }
+
+    /**
+     * The names of the participants that the page of the arbitration shows: the parties, the user who started the
+     * arbitration, and the preceding judge. Every reader of the arbitration sees them, whatever the visibility of the user
+     * profiles. A former participant is not among them.
+     *
+     * @param arbitration the arbitration.
+     * @param caller      the reader.
+     * @return the known names by the ids of the user profiles; empty if the caller does not read the arbitration.
+     */
+    public static Map<UUID, String> participantNames(final Arbitration arbitration, final OperativeCaller caller) {
+        Map<UUID, String> names = new HashMap<>();
+        if (canRead(arbitration, caller)) {
+            arbitration.getParties().forEach(party -> put(names, party.getProfile(), party.getName()));
+            put(names, arbitration.getStartedBy(), arbitration.getStartedByName());
+            put(names, arbitration.getJudge(), arbitration.getJudgeName());
+        }
+        return names;
+    }
+
+    private static void put(final Map<UUID, String> names, final UUID profile, final String name) {
+        if (name != null && !name.isBlank()) {
+            names.put(profile, name);
+        }
     }
 
     /**

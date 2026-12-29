@@ -267,9 +267,9 @@ class DecisionPointViewMapperTest {
         UUID mission = UUID.fromString("00000000-0000-4000-8000-00000000a003");
         UUID report = UUID.fromString("00000000-0000-4000-8000-00000000b003");
         OutcomeRow debrief = new OutcomeRow(OutcomeSource.MISSION, UUID.fromString("00000000-0000-4000-8000-00000000f001"),
-                mission, UUID.randomUUID(), "SYN M", ALPHA, NOW, OutcomeLevel.GOOD);
+                mission, UUID.randomUUID(), "SYN M", ALPHA, NOW, OutcomeLevel.GOOD, null);
         OutcomeRow reportRow = new OutcomeRow(OutcomeSource.REPORT, report, report, null, "SYN R", BETA, NOW,
-                OutcomeLevel.FAILED);
+                OutcomeLevel.FAILED, null);
         DecisionPointViewMapper.Targets targets = new DecisionPointViewMapper.Targets(Map.of(mission, "SYN M"),
                 Map.of(report, "SYN R"));
         OutcomeFilter filter = new OutcomeFilter(OutcomeLevel.GOOD, OutcomeSource.MISSION, mission);
@@ -322,7 +322,7 @@ class DecisionPointViewMapperTest {
         assertThat(create.historyEntry()).isEqualTo("Created world history");
 
         DecisionPointFormInput input = new DecisionPointFormInput(4, "Typed", "Short", "Long", "typed-image", null,
-                null, "2027-01-01", "2027-02-01", null, "SYN entry");
+                null, "2027-01-01", "2027-02-01", null, "SYN entry", null);
         DecisionPointFormView again = mapper.form(frame, stored, true, input, List.of("error"));
         assertThat(again.name()).isEqualTo("Typed");
         assertThat(again.image()).isEqualTo("typed-image");
@@ -332,7 +332,7 @@ class DecisionPointViewMapperTest {
         assertThat(again.historyEntry()).isEqualTo("SYN entry");
         assertThat(again.version()).isEqualTo(4);
         assertThat(new DecisionPointFormInput(null, null, null, null, null, null, true, null, null,
-                List.of(ALPHA), null).removesImage()).isTrue();
+                List.of(ALPHA), null, null).removesImage()).isTrue();
     }
 
     @Test

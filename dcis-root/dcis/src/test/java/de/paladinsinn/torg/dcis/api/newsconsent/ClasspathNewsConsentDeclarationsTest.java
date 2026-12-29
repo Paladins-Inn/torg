@@ -32,7 +32,11 @@ class ClasspathNewsConsentDeclarationsTest {
     @CsvSource({"2026-12-28, en, bc8eb7e84c9b5af6cc37833cb67025295834629e8e59958a00cecf9b0267583c",
             "2026-12-28, de, 21dd58cda28b04edbd6f13118f0fa953b0e96762ae3752be98737a2e07beb68e",
             "2026-12-28, fr, 1e1f6d07762eea71b4ec3a89d7b3e74d6c803c02fd009fc08ea261962de09fe7",
-            "2026-12-28, es, ddf97714cdd1b560376ea56f1782e9577c2ed1550e03c578bbcdc12e2f77789b"})
+            "2026-12-28, es, ddf97714cdd1b560376ea56f1782e9577c2ed1550e03c578bbcdc12e2f77789b",
+            "2026-12-29, de, a3938e283f0a6f66b00d3c042e5b8ba56be04d19973bdcff4c1b36cf13acbc4b",
+            "2026-12-29, en, 06045d7e571ae709453d8df572c4d80f970b68a09fa251da2ea64fe4a56f6ea6",
+            "2026-12-29, fr, 6f95229cac1a9ade505e95a7ca6b2d0df48685286a121cb050ec5e41f32f2092",
+            "2026-12-29, es, f6f4d2de7576c534dc773d905db9f2512878dc8392d31552a065df534ae82cc7"})
     void aVersionNeverChanges(final String version, final String language, final String sha256) throws Exception {
         try (InputStream file = getClass().getResourceAsStream("/dcis/news-consent/" + version + "." + language
                 + ".txt")) {
@@ -67,6 +71,20 @@ class ClasspathNewsConsentDeclarationsTest {
                         .as(article + " " + language).allSatisfy(paragraph -> assertThat(policy).contains(paragraph));
             }
         }
+    }
+
+    @Test
+    void theParagraphsAreSeparatedByEmptyLinesAndJoinedToOneLine() {
+        String text = "# a comment\n\n First line \r\n  second\n \t\n\n\nNext\n# hidden\n one \n\n";
+
+        assertThat(paragraphs(text)).containsExactly("First line second", "Next one");
+        assertThat(paragraphs("")).containsExactly("");
+        assertThat(paragraphs("a" + " ".repeat(200_000) + "b")).hasSize(1);
+    }
+
+    private static List<String> paragraphs(final String text) {
+        return ClasspathNewsConsentDeclarations.paragraphs(new java.io.ByteArrayInputStream(
+                text.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
     }
 
     @Test

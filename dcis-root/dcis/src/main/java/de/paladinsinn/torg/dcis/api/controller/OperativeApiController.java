@@ -238,6 +238,7 @@ public class OperativeApiController {
     }
 
     private ApiContext context(final Authentication authentication, final HttpServletRequest request) {
-        return new ApiContext(t, callers.from(authentication), request.getContextPath());
+        return new ApiContext(t, callers.from(authentication), request.getContextPath(),
+                factions.cosmLabels(t));
     }
 }

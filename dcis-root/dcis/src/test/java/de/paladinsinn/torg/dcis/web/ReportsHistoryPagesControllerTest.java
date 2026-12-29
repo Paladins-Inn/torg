@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryForm;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryCommand;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
@@ -77,7 +78,7 @@ class ReportsHistoryPagesControllerTest {
     @Test
     void theReportHistoryIsLoadedForTheOwnerOfTheReport() {
         assertThat(controller.reportHistory(REPORT_ID, null, "public", false, 1, authentication, request, model))
-                .isEqualTo("dcis/fragments/history");
+                .isEqualTo("torg/history/history");
 
         verify(query).history(eq(new HistoryOwner(HistoryOwnerType.REPORT, REPORT_ID, COMMANDER_ID)),
                 eq(HistoryType.PUBLIC), eq(false), any(), eq(ORGA));
@@ -118,7 +119,7 @@ class ReportsHistoryPagesControllerTest {
         controller.addToNote(NOTE_ID, null, "public", "", "true", authentication, request, htmx, model);
         assertThat(htmx.getStatus()).isEqualTo(200);
         verify(views, org.mockito.Mockito.times(2)).history(eq(request), any(String.class), any(), any(), anyBoolean(), any(), any(), eq(""),
-                eq(List.of("Data is required.")));
+                eq(List.of(new HistoryForm.Error(HistoryForm.DATA, "Data is required."))));
     }
 
     @Test

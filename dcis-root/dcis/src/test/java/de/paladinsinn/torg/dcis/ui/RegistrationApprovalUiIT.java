@@ -41,7 +41,7 @@ class RegistrationApprovalUiIT extends DcisUiTestSupport {
     private static final String TEAM_TAB = "#dcis-tab-team";
     private static final String HISTORY_TAB = "#dcis-tab-history";
     private static final String HISTORY = "#dcis-history";
-    private static final String ENTRY_TEXT = HISTORY + " td.dcis-text";
+    private static final String ENTRY_TEXT = HISTORY + " td.torg-history-text";
     private static final String CREATED = "2026-01-01T00:00:00Z";
 
     /** The briefing with a registration of A1 by its owner and a registration of A2 by the commander. */

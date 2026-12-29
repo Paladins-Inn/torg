@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.api.configuration;
 
+import de.paladinsinn.torg.dcis.application.port.out.CosmPersistencePort;
+import de.paladinsinn.torg.dcis.domain.model.Cosm;
 import de.paladinsinn.torg.core.application.image.ImageAccessDeniedException;
 import de.paladinsinn.torg.core.application.image.ImageCaller;
 import de.paladinsinn.torg.core.application.image.ImageCommand;
@@ -60,47 +62,6 @@ class AdaptersTest {
     private static final UUID ALICE = UUID.fromString("90000000-0000-4000-8000-000000000001");
     /** The image queries of the tests that only delete images. */
     private static final ImageQuery QUERY = mock(ImageQuery.class);
-    @Test
-    void catalogDefaultsToTheDelphiCouncilAndCoreEarth() {
-        FactionPersistencePort factions = mock(FactionPersistencePort.class);
-        Faction seed = Faction.builder().id(UUID.randomUUID()).slug("delphi-council").name("Delphi Council").build();
-        when(factions.findAllActive()).thenReturn(List.of(seed));
-        when(factions.findBySlug("delphi-council")).thenReturn(Optional.of(seed));
-        CatalogProperties properties = new CatalogProperties();
-        PersistedCatalogReferenceAdapter catalog = new PersistedCatalogReferenceAdapter(factions, properties);
-
-        assertThat(properties.getDefaultFaction()).isEqualTo("delphi-council");
-        assertThat(catalog.factions()).containsExactly("delphi-council");
-        assertThat(catalog.cosms()).containsExactly("core-earth");
-        assertThat(catalog.isKnownFaction("delphi-council")).isTrue();
-        assertThat(catalog.isKnownCosm("tharkold")).isFalse();
-        // the cosms of the Torg Codex, in the order of the selection, with their Codex IDs
-        assertThat(catalog.cosmIds()).containsExactly(
-                java.util.Map.entry("core-earth", java.util.UUID.fromString("f56ffdc1-8637-4ebb-835f-4a39e24f21da")),
-                java.util.Map.entry("aysle", java.util.UUID.fromString("6cf031c3-ab0a-4d12-9173-91d74f7c809f")),
-                java.util.Map.entry("cyberpapacy", java.util.UUID.fromString("68e5839e-7687-4b9e-881f-efeb0a8aeed8")),
-                java.util.Map.entry("living-land", java.util.UUID.fromString("07efcfee-4fb5-4b74-bb30-bf71c927e691")),
-                java.util.Map.entry("nile-empire", java.util.UUID.fromString("db0a4833-3c91-46e3-b952-dca689018840")),
-                java.util.Map.entry("orrorsh", java.util.UUID.fromString("af5b89f6-755a-4c5d-bc4b-f0d72251cdd1")),
-                java.util.Map.entry("pan-pacifica", java.util.UUID.fromString("ac0f5890-cfe3-4a06-8b92-3b46d630544d")),
-                java.util.Map.entry("tharkold", java.util.UUID.fromString("59e13c3d-c815-4c40-af50-8b788ecb43ff")));
-        assertThat(catalog.cosmId("tharkold")).contains(java.util.UUID.fromString("59e13c3d-c815-4c40-af50-8b788ecb43ff"));
-        assertThat(catalog.cosmId("universal")).isEmpty();
-    }
-
-    @Test
-    void catalogIsConfigurable() {
-        FactionPersistencePort factions = mock(FactionPersistencePort.class);
-        when(factions.findAllActive()).thenReturn(List.of(
-                Faction.builder().id(UUID.randomUUID()).slug("a").build(),
-                Faction.builder().id(UUID.randomUUID()).slug("b").build()));
-        CatalogProperties properties = new CatalogProperties();
-        properties.setCosms(List.of("x"));
-        PersistedCatalogReferenceAdapter catalog = new PersistedCatalogReferenceAdapter(factions, properties);
-
-        assertThat(catalog.factions()).containsExactly("a", "b");
-        assertThat(catalog.isKnownCosm("x")).isTrue();
-    }
 
     @Test
     void catalogNamesTheFactionsByTheirStoredName() {
@@ -109,7 +70,7 @@ class AdaptersTest {
                 Faction.builder().id(UUID.randomUUID()).slug("a").name("Alpha Faction").build(),
                 Faction.builder().id(UUID.randomUUID()).slug("b").name("Beta Faction").build()));
         PersistedCatalogReferenceAdapter catalog =
-                new PersistedCatalogReferenceAdapter(factions, new CatalogProperties());
+                new PersistedCatalogReferenceAdapter(factions, mock(CosmPersistencePort.class));
 
         assertThat(catalog.factionNames()).containsExactly(
                 java.util.Map.entry("a", "Alpha Faction"), java.util.Map.entry("b", "Beta Faction"));
@@ -122,20 +83,22 @@ class AdaptersTest {
                 .slug("syn-deleted").deleted(java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC)).build()));
         when(factions.findBySlug("syn-unknown")).thenReturn(Optional.empty());
         PersistedCatalogReferenceAdapter catalog =
-                new PersistedCatalogReferenceAdapter(factions, new CatalogProperties());
+                new PersistedCatalogReferenceAdapter(factions, mock(CosmPersistencePort.class));
 
         assertThat(catalog.isKnownFaction("syn-deleted")).isFalse();
         assertThat(catalog.isKnownFaction("syn-unknown")).isFalse();
         assertThat(catalog.isKnownFaction(null)).isFalse();
+        assertThat(catalog.isWithdrawnFaction("syn-deleted")).isFalse();
+        assertThat(catalog.isWithdrawnFaction(null)).isFalse();
     }
 
     @Test
     void catalogRequiresItsCollaborators() {
         FactionPersistencePort factions = mock(FactionPersistencePort.class);
-        CatalogProperties properties = new CatalogProperties();
+        CosmPersistencePort cosms = mock(CosmPersistencePort.class);
 
         org.assertj.core.api.Assertions.assertThatNullPointerException()
-                .isThrownBy(() -> new PersistedCatalogReferenceAdapter(null, properties));
+                .isThrownBy(() -> new PersistedCatalogReferenceAdapter(null, cosms));
         org.assertj.core.api.Assertions.assertThatNullPointerException()
                 .isThrownBy(() -> new PersistedCatalogReferenceAdapter(factions, null));
     }
@@ -432,5 +395,38 @@ class AdaptersTest {
 
     private static Image imageOf(final UUID id, final String owner) {
         return Image.builder().id(id).owner(owner).build();
+    }
+
+    @Test
+    void nobodyCanChooseAWithdrawnFactionOrADeletedCosmButBothStayReadable() {
+        FactionPersistencePort factions = mock(FactionPersistencePort.class);
+        CosmPersistencePort cosms = mock(CosmPersistencePort.class);
+        java.time.OffsetDateTime now = java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC);
+        Faction council = Faction.builder().id(UUID.randomUUID()).slug("delphi-council").name("Delphi Council").build();
+        Faction withdrawn = Faction.builder().id(UUID.randomUUID()).slug("syn-gone").name("SYN").withdrawn(now).build();
+        Cosm tharkold = new Cosm(new UUID(1, 1), "tharkold", "Tharkold", null, null);
+        Cosm coreEarth = new Cosm(new UUID(1, 3), "core-earth", "Core Earth", null, null);
+        Cosm akasha = new Cosm(new UUID(1, 4), "akasha", "Akasha", null, null);
+        Cosm deleted = new Cosm(new UUID(1, 2), "syn-cosm", "SYN Cosm", now, 3L);
+        when(factions.findAllActive()).thenReturn(List.of(council, withdrawn));
+        when(factions.findBySlug("delphi-council")).thenReturn(Optional.of(council));
+        when(factions.findBySlug("syn-gone")).thenReturn(Optional.of(withdrawn));
+        when(cosms.findAll()).thenReturn(List.of(akasha, coreEarth, deleted, tharkold));
+        when(cosms.findBySlug("tharkold")).thenReturn(Optional.of(tharkold));
+        when(cosms.findBySlug("syn-cosm")).thenReturn(Optional.of(deleted));
+        PersistedCatalogReferenceAdapter catalog = new PersistedCatalogReferenceAdapter(factions, cosms);
+
+        assertThat(catalog.factions()).containsExactly("delphi-council", "syn-gone");
+        assertThat(catalog.withdrawnFactions()).containsExactly("syn-gone");
+        assertThat(catalog.isKnownFaction("syn-gone")).isTrue();
+        assertThat(catalog.isWithdrawnFaction("syn-gone")).isTrue();
+        assertThat(catalog.isWithdrawnFaction("delphi-council")).isFalse();
+        assertThat(catalog.cosms()).as("the default first").containsExactly("core-earth", "akasha", "tharkold");
+        assertThat(catalog.cosmIds()).containsEntry("tharkold", tharkold.id()).hasSize(3);
+        assertThat(catalog.cosmNames()).containsEntry("syn-cosm", "SYN Cosm").containsEntry("tharkold", "Tharkold");
+        assertThat(catalog.isKnownCosm("tharkold")).isTrue();
+        assertThat(catalog.isKnownCosm("syn-cosm")).isFalse();
+        assertThat(catalog.isKnownCosm("nowhere")).isFalse();
+        assertThat(catalog.isKnownCosm(null)).isFalse();
     }
 }

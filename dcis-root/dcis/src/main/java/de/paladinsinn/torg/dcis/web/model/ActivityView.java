@@ -27,6 +27,7 @@ import de.paladinsinn.torg.core.content.image.web.FramedImage;
  * @param successText  the text of the personal rating of the shown operative; {@code null} if none or not visible.
  * @param arbitrationUrl the start form of an arbitration about the debrief or the report; {@code null} if the
  *                       reader may not start one.
+ * @param ced            the Core Earth Date (CED) in the language of the reader, or {@code null} (ADR-062).
  */
 public record ActivityView(
         String type,
@@ -43,7 +44,8 @@ public record ActivityView(
         boolean deleted,
         FramedImage image,
         String successText,
-        String arbitrationUrl
+        String arbitrationUrl,
+        String ced
 ) {
     /**
      * A tile without the text of a personal rating and without the button of an arbitration.
@@ -68,7 +70,7 @@ public record ActivityView(
                         final String successLabel, final String factionLabel, final boolean crossFaction,
                         final boolean deleted, final FramedImage image) {
         this(type, typeLabel, url, name, date, location, statusLabel, statusCss, successLabel, factionLabel,
-                crossFaction, deleted, image, null, null);
+                crossFaction, deleted, image, null, null, null);
     }
 
     /** @return the address of the image as the browser loads it; {@code null} without an image. */

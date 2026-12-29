@@ -157,7 +157,7 @@ class BriefingModelPortTest {
         UUID other = UUID.randomUUID();
 
         OperativeBriefing briefing = new OperativeBriefing(id, other, "SYN Mission", "syn-alpha", DATE, "SYN location",
-                ParticipationStatus.CONFIRMED, true, OutcomeLevel.GOOD, "SYN rating", other, DATE);
+                ParticipationStatus.CONFIRMED, true, OutcomeLevel.GOOD, "SYN rating", other, DATE, null);
         assertThat(List.of(briefing.briefing(), briefing.mission(), briefing.missionName(), briefing.faction(),
                 briefing.date(), briefing.location(), briefing.status(), briefing.crossFaction(), briefing.success(),
                 briefing.successText(), briefing.debrief(), briefing.deleted())).containsExactly(id, other,
@@ -165,7 +165,7 @@ class BriefingModelPortTest {
                 "SYN rating", other, DATE);
 
         OperativeReport report = new OperativeReport(id, "SYN Report", "syn-beta", DATE, OutcomeLevel.OUTSTANDING,
-                ParticipationStatus.TENTATIVE, false, OutcomeLevel.FAILED, "SYN rating", false, DATE);
+                ParticipationStatus.TENTATIVE, false, OutcomeLevel.FAILED, "SYN rating", false, DATE, null);
         assertThat(List.of(report.report(), report.name(), report.faction(), report.date(), report.reportSuccess(),
                 report.status(), report.crossFaction(), report.success(), report.successText(), report.ratingVisible(),
                 report.deleted())).containsExactly(id, "SYN Report", "syn-beta", DATE, OutcomeLevel.OUTSTANDING,
@@ -180,7 +180,7 @@ class BriefingModelPortTest {
                         true);
 
         Activity activity = new Activity(ActivityType.REPORT, id, "SYN Report", "syn-alpha", DATE, "SYN location",
-                ParticipationStatus.CONFIRMED, true, "GOOD", DATE);
+                ParticipationStatus.CONFIRMED, true, "GOOD", DATE, null);
         assertThat(List.of(activity.type(), activity.id(), activity.name(), activity.faction(), activity.date(),
                 activity.location(), activity.status(), activity.crossFaction(), activity.success(),
                 activity.deleted())).containsExactly(ActivityType.REPORT, id, "SYN Report", "syn-alpha", DATE,

@@ -5,7 +5,7 @@
 openapi: 3.0.3
 info:
   title: DCIS Decision Points API
-  version: 1.0.0
+  version: 1.1.0
   description: >-
     The decision points of the campaign of the Delphi Council Information System (ADR-062). At a decision point, the
     organisers decide how the world changes, and they give experience points (XP) to the factions of the point. A
@@ -402,6 +402,7 @@ components:
       additionalProperties: false
       required: [id, name, factions, state, deleted]
       properties:
+        ced: {type: string, format: date, description: "The Core Earth Date, a day of the game world without a time zone. Absent if none is stored."}
         id: {type: string, format: uuid}
         name: {type: string}
         shortDescription: {type: string}
@@ -420,6 +421,7 @@ components:
       additionalProperties: false
       required: [id, version, name, factions, state, awards, created, modified, deleted]
       properties:
+        ced: {type: string, format: date, description: "The Core Earth Date, a day of the game world without a time zone. Absent if none is stored."}
         id: {type: string, format: uuid}
         version:
           type: integer
@@ -462,6 +464,7 @@ components:
       additionalProperties: false
       required: [name]
       properties:
+        ced: {type: string, format: date, description: "The Core Earth Date, a day of the game world. Absent in a new object for the current date of the campaign, and in a change to keep the stored one."}
         version:
           type: integer
           description: >-
@@ -541,6 +544,7 @@ components:
       additionalProperties: false
       required: [source, id, target, name, faction, date, outcome]
       properties:
+        ced: {type: string, format: date, description: "The Core Earth Date, a day of the game world without a time zone. Absent if none is stored."}
         source: {type: string, enum: [mission, report]}
         id: {type: string, format: uuid, description: The id of the debrief or of the report.}
         target: {type: string, format: uuid, description: The id of the mission of the debrief, or of the report.}
@@ -591,6 +595,7 @@ components:
       additionalProperties: false
       required: [id, name, factions, published, deleted]
       properties:
+        ced: {type: string, format: date, description: "The Core Earth Date, a day of the game world without a time zone. Absent if none is stored."}
         id: {type: string, format: uuid}
         name: {type: string}
         factions:

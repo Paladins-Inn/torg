@@ -15,6 +15,7 @@ import de.paladinsinn.torg.dcis.application.port.in.DebriefNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.DebriefQuery;
 import de.paladinsinn.torg.dcis.application.port.in.DeletedEntries;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidDataException;
+import de.paladinsinn.torg.dcis.application.port.in.InvalidDebriefException;
 import de.paladinsinn.torg.dcis.application.port.in.MissionQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
@@ -45,6 +46,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.time.DateTimeException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -69,7 +72,7 @@ public class DebriefPagesController {
     private static final String BRIEFING = Frame.BRIEFINGS + "/{briefing:" + PageSupport.UUID_PATTERN + "}";
     private static final String VIEW_FORM = "dcis/pages/debriefForm";
     /** The inputs of the form by the names of the fields (A11Y-16). */
-    private static final Map<String, String> FIELD_IDS = Map.of("success", "f-success",
+    private static final Map<String, String> FIELD_IDS = Map.of("ced", "f-ced", "success", "f-success",
             "description", "f-description", "historyEntry", "f-history-entry");
     /** A field of the debrief of one operative: {@code team[<id>].<field>}. */
     private static final Pattern MEMBER_FIELD = Pattern.compile("team\\[([^\\]]*)\\]\\.(\\w+)");
@@ -381,6 +384,7 @@ public class DebriefPagesController {
 
     private static Debrief build(final DebriefFormInput input, final List<ParticipantTile> team) {
         Debrief.DebriefBuilder builder = Debrief.builder()
+                .ced(ced(input.ced()))
                 .success(success(input.success()))
                 .description(PageSupport.blankToNull(input.description()));
         for (ParticipantTile tile : team) {
@@ -392,6 +396,15 @@ public class DebriefPagesController {
                     .build());
         }
         return builder.build();
+    }
+
+    /** The CED; {@code null} for a blank one, so that the use case takes that of the briefing or keeps the stored one. */
+    private static LocalDate ced(final String value) {
+        try {
+            return PageSupport.blankToNull(value) == null ? null : LocalDate.parse(value.strip());
+        } catch (DateTimeException noDay) {
+            throw new InvalidDebriefException(List.of(Violation.of("ced", Violation.REQUIRED)));
+        }
     }
 
     private static OutcomeLevel success(final String slug) {
@@ -420,6 +433,6 @@ public class DebriefPagesController {
             version = null;
         }
         return new DebriefFormInput(params.get("success"), params.get("description"), params.get("historyEntry"),
-                version, successes, descriptions);
+                version, successes, descriptions, params.get("ced"));
     }
 }

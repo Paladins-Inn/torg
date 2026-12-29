@@ -227,7 +227,7 @@ class FrameTemplateTest {
     @Test
     void theTileOfALockedBriefingSendsAnHtmxRequestInsteadOfLoadingThePage() {
         BriefingTileView tile = new BriefingTileView("/ctx/briefings/b1", "SYN Mission", "2026-03-01", "Table", null,
-                null, "Invented Order", true, null);
+                null, "Invented Order", true, null, null);
 
         String locked = render("dcis/fragments/briefingTile.jte", Map.of("tile", tile, "t", t, "locked", true));
         String open = render("dcis/fragments/briefingTile.jte", Map.of("tile", tile, "t", t));
@@ -240,7 +240,7 @@ class FrameTemplateTest {
     @Test
     void theTilesOfLockedDebriefsAndReportsSendAnHtmxRequestToo() {
         DebriefListView.Row debrief = new DebriefListView.Row("/ctx/debriefs/d1", "SYN Mission", "2026-03-01", null,
-                true, true);
+                true, true, null);
         ActivityView report = new ActivityView("report", "Report", "/ctx/reports/r1", "SYN Report", "2026-03-01",
                 null, null, null, null, "Invented Order", false, true, null);
 
@@ -256,10 +256,10 @@ class FrameTemplateTest {
     void theTilesOfThePersonnelFileShowTheRatingAndTheArbitrationButtonOnlyWhenSet() {
         ActivityView briefing = new ActivityView("briefing", "Briefing", "/ctx/briefings/b1", "SYN Mission",
                 "2026-03-01", null, null, null, "Failed", "Invented Order", false, false, null, "SYN rating <b>x</b>",
-                "/ctx/arbitrations/new?type=DEBRIEF&id=d1");
+                "/ctx/arbitrations/new?type=DEBRIEF&id=d1", null);
         ActivityView report = new ActivityView("report", "Report", "/ctx/reports/r1", "SYN Report", "2026-03-01",
                 null, null, null, "Good success", "Invented Order", false, false, null, "SYN report rating",
-                "/ctx/arbitrations/new?type=REPORT&id=r1");
+                "/ctx/arbitrations/new?type=REPORT&id=r1", null);
         ActivityView plain = new ActivityView("briefing", "Briefing", "/ctx/briefings/b2", "SYN Plain",
                 "2026-03-01", null, null, null, null, "Invented Order", false, false, null);
 
@@ -298,7 +298,7 @@ class FrameTemplateTest {
     @Test
     void theSwappedBriefingListsAnnounceTheNumberOfTheirEntries() {
         BriefingTileView tile = new BriefingTileView("/ctx/briefings/b1", "SYN Mission", "2026-03-01", "Table", null,
-                null, "Invented Order", false, 2);
+                null, "Invented Order", false, 2, null);
 
         assertThat(render("dcis/fragments/homeBriefings.jte", Map.of("view", new HomeBriefingsView("dcis-home",
                 t, "/ctx/", "/ctx/?view=calendar", List.of(tile),

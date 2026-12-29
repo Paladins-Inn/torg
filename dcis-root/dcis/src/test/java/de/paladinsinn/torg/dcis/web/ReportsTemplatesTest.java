@@ -178,12 +178,12 @@ class ReportsTemplatesTest {
     @Test
     void theRegistrationPageOffersTheOwnOperatives() {
         var found = new RegistrationView(ActivityType.REPORT, REPORT_ID, "Raid <b>", HOME, NOW, null,
-                new ProfileName(COMMANDER_ID, "commander"));
+                new ProfileName(COMMANDER_ID, "commander"), null);
         var open = List.of(operative(OWN_ID, "Own <i>", false));
         String withCommander = render("dcis/pages/reportRegistration.jte", reports.registration(frame(true), found,
                 open, Set.of(OWN_ID), Set.of(), List.of("Oops")));
         String bare = render("dcis/pages/reportRegistration.jte", reports.registration(frame(false),
-                new RegistrationView(ActivityType.REPORT, REPORT_ID, "Raid", HOME, NOW, null, null),
+                new RegistrationView(ActivityType.REPORT, REPORT_ID, "Raid", HOME, NOW, null, null, null),
                 List.of(operative(FOREIGN_ID, "Taken", false)), Set.of(), Set.of(), List.of()));
 
         assertThat(withCommander).contains("Raid &lt;b&gt;").contains("Own &lt;i&gt;").contains("Oops")
@@ -195,7 +195,7 @@ class ReportsTemplatesTest {
 
     @Test
     void theRegistrationPageOffersTheConsentOfTheOwner() {
-        var found = new RegistrationView(ActivityType.REPORT, REPORT_ID, "Raid", HOME, NOW, null, null);
+        var found = new RegistrationView(ActivityType.REPORT, REPORT_ID, "Raid", HOME, NOW, null, null, null);
         var foreign = operative(FOREIGN_ID, "Foreign", false).toBuilder().faction("tpi").build();
         String withCsrf = render("dcis/pages/reportRegistration.jte", reports.registration(frame(true), found,
                 List.of(operative(OWN_ID, "Own", false), foreign), Set.of(), Set.of(OWN_ID, FOREIGN_ID), List.of()));
@@ -285,7 +285,7 @@ class ReportsTemplatesTest {
     @Test
     void theRelatedTileFragmentShowsTheMissionTheNoteOrNothing() {
         MissionTileView mission = new MissionTileView("/ctx/missions/m", "SYN Mission", frame(true).image("/images/x"), "start",
-                true, "Delphi Council", false);
+                true, "Delphi Council", false, null);
 
         assertThat(renderRelated(new RelatedTileView(t, mission, null))).contains("dcis-mission-tile")
                 .contains("href=\"/ctx/missions/m\"").contains("src=\"/ctx/images/x\"");

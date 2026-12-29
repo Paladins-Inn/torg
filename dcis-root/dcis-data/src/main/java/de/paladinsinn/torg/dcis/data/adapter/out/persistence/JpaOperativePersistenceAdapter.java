@@ -129,7 +129,13 @@ public class JpaOperativePersistenceAdapter implements OperativePersistencePort 
         }
 
         try {
-            return mapper.toDomain(repository.saveAndFlush(entity));
+            Operative saved = mapper.toDomain(repository.saveAndFlush(entity));
+            if (saved.isFrozen()) {
+                // The deletion erases the personal data (ADR-041), so the change log forgets it as well (ADR-066).
+                int cleaned = repository.eraseFormerValues(saved.getId(), saved.getName());
+                log.debug("Erased the former values of an operative. id={}, rows={}", saved.getId(), cleaned);
+            }
+            return saved;
         } catch (ObjectOptimisticLockingFailureException changed) {
             // Another transaction committed a change after the entity was read in this one (@Version of DcisEntity).
             log.info("Operative not saved: changed by another user while saving. id={}", entity.getId());

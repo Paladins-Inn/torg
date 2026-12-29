@@ -39,6 +39,7 @@ import java.util.List;
  * @param canManage        whether the reader may change, delete, restore, and rate (ORGA, ADMIN).
  * @param canRate          whether the rating form is offered: a manager, not deleted, due or rated.
  * @param errors           the localised errors of the last action.
+ * @param ced              the Core Earth Date (CED) in the language of the reader, or {@code null} (ADR-062).
  */
 public record DecisionPointDetailView(Frame frame, String id, String url, String name, String shortDescription,
                                       String longTextHtml, FramedImage image, String earliestStart, String target,
@@ -46,7 +47,7 @@ public record DecisionPointDetailView(Frame frame, String id, String url, String
                                       List<AwardRow> awards, EvaluationView evaluation, String activeTab,
                                       LinkListView missions, LinkListView reports, LinkListView notes,
                                       OutcomeListView rows, OutcomeListView operatives, boolean canManage,
-                                      boolean canRate, List<String> errors) {
+                                      boolean canRate, List<String> errors, String ced) {
     /**
      * @return {@code true} if the reader sees the reports, the notes, the rows, and the operatives.
      */

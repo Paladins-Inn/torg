@@ -131,7 +131,7 @@ class HomePagesControllerTest {
         when(callers.from(auth)).thenReturn(PLAYER);
         when(articles.viewBySlug("home", Locale.ENGLISH)).thenReturn(Optional.empty());
         List<BriefingTeaser> teasers = List.of(new BriefingTeaser(UUID.randomUUID(), "SYN Mission",
-                OffsetDateTime.parse("2027-01-05T18:00:00Z"), "SYN table", 3));
+                OffsetDateTime.parse("2027-01-05T18:00:00Z"), "SYN table", 3, null));
         when(board.openBriefings("f", OffsetDateTime.parse("2027-01-01T00:00:00Z"), new PageRequest(0, 200), PLAYER))
                 .thenReturn(new Page<>(teasers, 0, 200, 1));
         when(mapper.briefingCalendar(frame, YearMonth.of(2027, 1), LocalDate.of(2026, 12, 21), teasers))

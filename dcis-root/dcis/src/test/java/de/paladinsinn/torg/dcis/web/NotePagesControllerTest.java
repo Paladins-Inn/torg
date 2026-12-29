@@ -93,7 +93,7 @@ class NotePagesControllerTest {
 
     private static NoteFormInput input(final String period, final String publish, final List<String> factions) {
         return new NoteFormInput("Rumour", factions, "Heard", "Secret", publish, "2026-12-01", period,
-                "entry", "3");
+                "entry", "3", null);
     }
 
     @Test
@@ -188,7 +188,7 @@ class NotePagesControllerTest {
     void noFactionsAndABlankVersionAreHandedOnForTheUseCaseToJudge() {
         when(command.create(any(), any(), any())).thenReturn(note());
         NoteFormInput noFactions = new NoteFormInput("N", null, " ", " ", "2026-12-01", "2026-12-01",
-                "P1M", null, " ");
+                "P1M", null, " ", null);
 
         controller.create(noFactions, authentication, request, response, model);
 
@@ -203,7 +203,7 @@ class NotePagesControllerTest {
     void aMalformedVersionIsIgnored() {
         when(command.create(any(), any(), any())).thenReturn(note());
         NoteFormInput malformed = new NoteFormInput("N", List.of(HOME), "d", null, "2026-12-01",
-                "2026-12-01", "P1M", null, "x");
+                "2026-12-01", "P1M", null, "x", null);
 
         controller.create(malformed, authentication, request, response, model);
 
@@ -220,7 +220,7 @@ class NotePagesControllerTest {
         assertThat(view).isEqualTo("dcis/pages/noteForm");
         assertThat(response.getStatus()).isEqualTo(422);
         assertThat(((NoteFormView) model.get("view")).errors()).hasSize(2);
-        NoteFormInput missing = new NoteFormInput("N", List.of(HOME), "d", null, null, null, null, null, null);
+        NoteFormInput missing = new NoteFormInput("N", List.of(HOME), "d", null, null, null, null, null, null, null);
         controller.create(missing, authentication, request, response, model);
         assertThat(((NoteFormView) model.get("view")).errors()).hasSize(3);
         verify(command, never()).create(any(), any(), any());

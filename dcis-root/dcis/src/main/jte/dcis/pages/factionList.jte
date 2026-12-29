@@ -6,12 +6,10 @@
 @template.dcis.layout.page(frame = view.frame(), title = t.text("factions.list.heading"), content = @`
     <div class="dcis-page-header d-flex flex-wrap align-items-center gap-3 mb-4">
         <h1 class="h4 mb-0"><i class="bi bi-flag me-2" aria-hidden="true"></i>${t.text("factions.list.heading")}</h1>
-        <div class="dcis-page-actions ms-auto d-flex flex-wrap gap-2">
-            @if(view.canCreate())
-                <a class="btn btn-primary" href="${view.frame().newFactionUrl()}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>${t.text("factions.action.new")}</a>
-            @endif
-        </div>
     </div>
+    @if(view.frame().privileged())
+        <p class="text-muted" id="dcis-factions-codex">${t.text("factions.codex")}</p>
+    @endif
 
     @template.dcis.fragments.factionResults(view = view)
 `)

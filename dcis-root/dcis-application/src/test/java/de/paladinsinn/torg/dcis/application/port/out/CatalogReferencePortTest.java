@@ -72,4 +72,31 @@ class CatalogReferencePortTest {
         assertThat(withIds.cosmId("universal")).isEmpty();
         assertThat(withIds.cosmId(null)).isEmpty();
     }
+
+    @Test
+    void everyKnownFactionCanBeChosenUnlessThePortSaysOtherwise() {
+        CatalogReferencePort withWithdrawn = new CatalogReferencePort() {
+            @Override
+            public List<String> factions() {
+                return List.of("delphi-council", "syn-withdrawn");
+            }
+
+            @Override
+            public List<String> withdrawnFactions() {
+                return List.of("syn-withdrawn");
+            }
+
+            @Override
+            public List<String> cosms() {
+                return List.of();
+            }
+        };
+
+        assertThat(catalog.withdrawnFactions()).isEmpty();
+        assertThat(catalog.isWithdrawnFaction("delphi-council")).isFalse();
+        assertThat(catalog.cosmNames()).isEmpty();
+        assertThat(withWithdrawn.isWithdrawnFaction("syn-withdrawn")).isTrue();
+        assertThat(withWithdrawn.isWithdrawnFaction("delphi-council")).isFalse();
+        assertThat(withWithdrawn.isWithdrawnFaction("nobody")).isFalse();
+    }
 }

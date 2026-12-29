@@ -266,7 +266,7 @@ class ReportViewMapperTest {
                 null, List.of()).commander()).isEqualTo(t.text("operative.none"));
 
         var again = mapper.form(frame, stored.toBuilder().version(null).note(null).build(),
-                new ReportFormInput("Typed", OTHER, " ", "2026-12-02T10:00", "FAILED", "My entry", null),
+                new ReportFormInput("Typed", OTHER, " ", "2026-12-02T10:00", "FAILED", "My entry", null, null),
                 List.of(note), ORGA, null, List.of("Oops"));
         assertThat(again.version()).isNull();
         assertThat(again.name()).isEqualTo("Typed");
@@ -278,7 +278,7 @@ class ReportViewMapperTest {
 
         var noNote = mapper.form(frame, stored.toBuilder().note(null).build(), null, List.of(), ORGA, null, List.of());
         assertThat(noNote.notes()).hasSize(1);
-        assertThat(mapper.form(frame, null, new ReportFormInput("x", HOME, null, "", "SUCCESS", null, null),
+        assertThat(mapper.form(frame, null, new ReportFormInput("x", HOME, null, "", "SUCCESS", null, null, null),
                 List.of(), ORGA, "Orga", List.of()).notes().get(0).selected()).isTrue();
     }
 
@@ -306,7 +306,7 @@ class ReportViewMapperTest {
     void theRegistrationPageSplitsTheOwnOperativesByWhetherTheyCanBeRegistered() {
         var found = new de.paladinsinn.torg.dcis.application.port.in.RegistrationView(
                 de.paladinsinn.torg.dcis.application.port.in.ActivityType.REPORT, REPORT_ID, "Raid", HOME, NOW, null,
-                null);
+                null, null);
 
         var view = mapper.registration(frame, found, List.of(operative(OWN_ID, "Own", false),
                 operative(FOREIGN_ID, "Taken", false)), java.util.Set.of(OWN_ID), java.util.Set.of(), List.of("Oops"));
@@ -325,7 +325,7 @@ class ReportViewMapperTest {
     void theRegistrationPageOffersTheConsentForTheRegistrationsThatWaitForTheOwner() {
         var found = new de.paladinsinn.torg.dcis.application.port.in.RegistrationView(
                 de.paladinsinn.torg.dcis.application.port.in.ActivityType.REPORT, REPORT_ID, "Raid", HOME, NOW, null,
-                null);
+                null, null);
         Operative home = operative(OWN_ID, "Own", false);
         Operative other = operative(FOREIGN_ID, "Foreign", false).toBuilder().faction(OTHER).build();
 
@@ -341,10 +341,10 @@ class ReportViewMapperTest {
     void theRegistrationPageNamesAVisibleCommanderByTheProfile() {
         var named = new de.paladinsinn.torg.dcis.application.port.in.RegistrationView(
                 de.paladinsinn.torg.dcis.application.port.in.ActivityType.REPORT, REPORT_ID, "Raid", HOME, NOW, null,
-                new ProfileName(COMMANDER_ID, "Test Commander"));
+                new ProfileName(COMMANDER_ID, "Test Commander"), null);
         var unnamed = new de.paladinsinn.torg.dcis.application.port.in.RegistrationView(
                 de.paladinsinn.torg.dcis.application.port.in.ActivityType.REPORT, REPORT_ID, "Raid", HOME, NOW, null,
-                new ProfileName(COMMANDER_ID, null));
+                new ProfileName(COMMANDER_ID, null), null);
 
         var view = mapper.registration(frame, named, List.of(), java.util.Set.of(), java.util.Set.of(), List.of());
         var dash = mapper.registration(frame, unnamed, List.of(), java.util.Set.of(), java.util.Set.of(), List.of());

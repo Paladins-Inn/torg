@@ -153,9 +153,9 @@ class BriefingTimeViewMapperTest {
     @Test
     void aRefusedFormKeepsTheSubmittedFieldsAndABlankZoneFallsBackToTheUser() {
         BriefingFormInput input = new BriefingFormInput(MISSION_ID.toString(), "delphi-council", "2027-01-05",
-                "Elsewhere", "5", "0", "entry", null, "20", "15", "America/New_York");
+                "Elsewhere", "5", "0", "entry", null, "20", "15", "America/New_York", null);
         BriefingFormInput blankZone = new BriefingFormInput(MISSION_ID.toString(), "delphi-council", "2027-01-05",
-                "Elsewhere", "5", "0", "entry", null, "20", "15", " ");
+                "Elsewhere", "5", "0", "entry", null, "20", "15", " ", null);
 
         BriefingFormView view = mapper.briefingForm(frame, null, input, List.of(), null, List.of("error"));
 
@@ -281,13 +281,13 @@ class BriefingTimeViewMapperTest {
     private static MissionFormInput picked(final String start, final String months, final String weeks,
                                            final String days) {
         return new MissionFormInput("Changed", null, start, null, false, null, null, null, null, null, null, 3, null,
-                null, null, months, weeks, days);
+                null, null, months, weeks, days, null);
     }
 
     @Test
     void aBlankHourOrMinuteOfAFormLeavesTheChoiceFirst() {
         BriefingFormInput input = new BriefingFormInput(MISSION_ID.toString(), "delphi-council", "2027-01-05",
-                "Elsewhere", "5", "0", "entry", null, " ", "", "UTC");
+                "Elsewhere", "5", "0", "entry", null, " ", "", "UTC", null);
 
         BriefingFormView view = mapper.briefingForm(frame, null, input, List.of(), null, List.of());
 
@@ -299,7 +299,7 @@ class BriefingTimeViewMapperTest {
     void theIsoPeriodOfAnOlderFormIsReadOrIgnored() {
         for (String period : new String[]{null, " ", "not a period", "P1M"}) {
             MissionFormInput input = new MissionFormInput("SYN", null, null, period, false, null, null, null, null,
-                    List.of(), null, 1, null, null, null, null, null, null);
+                    List.of(), null, 1, null, null, null, null, null, null, null);
 
             MissionFormView view = mapper.missionForm(frame, mission().build(), false, input, ORGA, List.of());
 

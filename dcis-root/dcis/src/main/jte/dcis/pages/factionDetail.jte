@@ -11,6 +11,13 @@
         <span class="dcis-id"><span class="text-muted">${t.text("factions.id")}</span> <code>${view.id()}</code></span>
     </div>
 
+    @if(view.withdrawn())
+        <p class="alert alert-warning" id="dcis-faction-withdrawn"><i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i>${t.text("factions.withdrawn")}</p>
+    @endif
+    @if(view.frame().privileged())
+        <p class="text-muted" id="dcis-factions-codex">${t.text("factions.codex")}</p>
+    @endif
+
     <ul class="nav nav-tabs mb-4" id="dcis-detail-tabs" role="tablist">
         <li class="nav-item" role="presentation">
             <button class="nav-link active" id="dcis-tab-details" data-bs-toggle="tab" data-bs-target="#dcis-pane-details"
@@ -67,22 +74,10 @@
                 </form>
             </section>
         @endif
-        @if(view.canEdit())
-            <div class="d-flex flex-wrap gap-2 mb-4">
-                <a class="btn btn-primary" href="${view.editUrl()}"><i class="bi bi-pencil me-1" aria-hidden="true"></i>${t.text("action.edit")}</a>
-                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#dcis-delete-modal">
-                    <i class="bi bi-trash me-1" aria-hidden="true"></i>${t.text("factions.action.delete")}
-                </button>
-            </div>
-        @endif
-
-        @if(images != null && (!images.images().isEmpty() || images.canEdit()))
+        @if(images != null && !images.images().isEmpty())
             <%-- The images of the faction (ADR-042): copies in the image function; a source URL is text, never a link. --%>
             <section class="mb-4" aria-labelledby="detail-images">
                 <h2 class="h5" id="detail-images">${t.text("factions.images.heading")}</h2>
-                @if(images.images().isEmpty())
-                    <p class="text-muted">${t.text("factions.images.none")}</p>
-                @else
                     <div class="row g-3 dcis-faction-images">
                         @for(var image : images.images())
                             <figure class="col-12 col-sm-6 col-lg-4 mb-0">
@@ -105,10 +100,6 @@
                             </figure>
                         @endfor
                     </div>
-                @endif
-                @if(images.canEdit())
-                    <a class="btn btn-outline-primary mt-3" href="${images.editUrl()}"><i class="bi bi-image me-1" aria-hidden="true"></i>${t.text("factions.images.action")}</a>
-                @endif
             </section>
         @endif
 
@@ -121,10 +112,4 @@
         <div id="dcis-history-slot" aria-live="polite"></div>
     </div>
     </div>
-
-    @if(view.canEdit())
-        @template.dcis.fragments.confirmModal(modalId = "dcis-delete-modal", action = view.deleteUrl(), csrf = view.frame().csrf(),
-            title = t.text("factions.confirm.delete.title"), text = t.text("factions.confirm.delete.text"),
-            confirm = t.text("factions.action.delete"), cancel = t.text("action.cancel"), danger = true)
-    @endif
 `)

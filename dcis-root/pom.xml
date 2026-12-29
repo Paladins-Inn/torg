@@ -36,10 +36,10 @@
     <maven.deploy.skip>${torg.deploy.skip.dcis}</maven.deploy.skip>
     <!-- Version of core-root that this component uses; release-please updates it with each release of core-root. DCIS
          uses no module of the Torg Codex (ADR-033). -->
-    <core.version>3.2.0</core.version>
+    <core.version>3.2.1-SNAPSHOT</core.version>
     <!-- Version of dcis-data-schema that the tests of dcis-data use (ADR-047); release-please updates it with each
          release of dcis-data-schema. -->
-    <dcis-data-schema.version>4.1.0</dcis-data-schema.version>
+    <dcis-data-schema.version>4.1.1-SNAPSHOT</dcis-data-schema.version>
   </properties>
 
   <!-- The versions of the modules of this component and of core-root come from their BOMs (ADR-048). -->

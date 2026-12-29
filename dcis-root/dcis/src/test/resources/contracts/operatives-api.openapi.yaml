@@ -2,7 +2,7 @@
 openapi: 3.0.3
 info:
   title: DCIS Operatives API
-  version: 1.3.0
+  version: 1.5.0
   description: >-
     REST API of the Delphi Council Information System. The faction (tenant) is never part of the path. Lists,
     searches, and creation take the optional query parameter faction; without it, the configured default faction
@@ -36,7 +36,7 @@ paths:
     get:
       operationId: listCosms
       tags: [catalog]
-      summary: Lists the configured cosms. Public.
+      summary: Lists the cosms that an operative can have, taken over from the Torg Codex. Public.
       parameters:
         - $ref: '#/components/parameters/AcceptLanguage'
       responses:
@@ -481,6 +481,28 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Frozen'}
         '422': {$ref: '#/components/responses/Unprocessable'}
+  /api/operative/{id}/history/{entry}/changes:
+    get:
+      operationId: getOperativeHistoryChanges
+      tags: [history]
+      summary: >-
+        Compares the values of the operative before and after the action of a history entry. The caller needs the right
+        to read the entry and gets only the fields that the caller may see on the operative: the notes for ORGA and
+        ADMIN, the owner and the consent to the naming for the present owner, ORGA, JUDGE, and ADMIN. An owner does not
+        see a former owner. An entry without recorded changes answers 404.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - {name: entry, in: path, required: true, description: The id of the history entry., schema: {type: string, format: uuid}}
+        - $ref: '#/components/parameters/ObjectFaction'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: The changed fields.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/HistoryChanges'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
 components:
   headers:
     ContentLanguage:
@@ -806,6 +828,30 @@ components:
           format: date-time
           description: Equal to created, unless the deletion of the operative or of the user profile of its creator changed the text.
         deleted: {type: string, format: date-time, description: Only present for deleted entries.}
+        hasChanges:
+          type: boolean
+          description: Whether the change log knows what the action changed; the sub-resource changes of the entry then answers.
+    HistoryChanges:
+      type: object
+      additionalProperties: false
+      required: [entry, created, previousKnown, changes]
+      properties:
+        entry: {type: string, format: uuid, description: The id of the history entry.}
+        created: {type: boolean, description: 'Whether the action created the operative, so there is no value before.'}
+        previousKnown: {type: boolean, description: Whether the values before the change are known.}
+        changes:
+          type: array
+          description: The changed fields that the caller may see; may be empty.
+          items: {$ref: '#/components/schemas/FieldChange'}
+    FieldChange:
+      type: object
+      additionalProperties: false
+      required: [field]
+      properties:
+        field: {type: string, description: The name of the field.}
+        before: {description: 'The value before: a text, a number, a boolean, a timestamp, or an id; absent if the field was empty or the value is not known.'}
+        after: {description: 'The value after, like before; absent if the field is empty.'}
+        beforeHidden: {type: boolean, description: 'True if there may be a value before that the caller may not see; otherwise absent.'}
     HistoryPage:
       type: object
       additionalProperties: false

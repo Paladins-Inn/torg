@@ -31,7 +31,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class JpaReportPersistenceAdapter implements ReportPersistencePort {
-    private static final Sort LATEST_FIRST = Sort.by(Sort.Direction.DESC, "date").and(Sort.by("id"));
+    private static final Sort LATEST_FIRST = CampaignPersistenceSupport.latestCed().and(Sort.by(Sort.Direction.DESC, "date")).and(Sort.by("id"));
 
     @NonNull
     private final ReportRepository repository;

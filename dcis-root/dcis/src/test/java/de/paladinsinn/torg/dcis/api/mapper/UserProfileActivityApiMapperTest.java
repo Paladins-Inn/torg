@@ -33,31 +33,31 @@ class UserProfileActivityApiMapperTest {
     void aBriefingKeepsMissionLocationAndDeletionTime() {
         UUID id = UUID.randomUUID();
         Activity activity = new Activity(ActivityType.BRIEFING, id, "SYN Mission", "delphi-council", NOW,
-                "SYN location", null, false, null, NOW);
+                "SYN location", null, false, null, NOW, null);
 
         BriefingSummaryDto dto = mapper.toBriefing(activity);
 
         assertThat(dto).isEqualTo(new BriefingSummaryDto(id, "SYN Mission", "delphi-council", NOW, "SYN location",
-                NOW));
+                NOW, null));
     }
 
     @Test
     void aReportKeepsNameAndSuccess() {
         UUID id = UUID.randomUUID();
         Activity activity = new Activity(ActivityType.REPORT, id, "SYN Report", "delphi-council", NOW, null, null,
-                false, "GOOD", null);
+                false, "GOOD", null, null);
 
         ReportSummaryDto dto = mapper.toReport(activity);
 
-        assertThat(dto).isEqualTo(new ReportSummaryDto(id, "SYN Report", "delphi-council", NOW, "GOOD", null));
+        assertThat(dto).isEqualTo(new ReportSummaryDto(id, "SYN Report", "delphi-council", NOW, "GOOD", null, null));
     }
 
     @Test
     void thePagesCarryTheirPaging() {
         Activity briefing = new Activity(ActivityType.BRIEFING, UUID.randomUUID(), "SYN Mission", "f", NOW, null,
-                null, false, null, null);
+                null, false, null, null, null);
         Activity report = new Activity(ActivityType.REPORT, UUID.randomUUID(), "SYN Report", "f", NOW, null, null,
-                false, null, null);
+                false, null, null, null);
 
         BriefingPageDto briefings = mapper.toBriefingPage(new Page<>(List.of(briefing), 1, 1, 3));
         ReportPageDto reports = mapper.toReportPage(new Page<>(List.of(report), 0, 5, 1));

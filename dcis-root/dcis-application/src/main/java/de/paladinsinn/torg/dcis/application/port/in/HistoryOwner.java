@@ -7,6 +7,7 @@ package de.paladinsinn.torg.dcis.application.port.in;
 
 import de.paladinsinn.torg.dcis.domain.model.Arbitration;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
+import de.paladinsinn.torg.dcis.domain.model.Campaign;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
@@ -17,6 +18,7 @@ import de.paladinsinn.torg.dcis.domain.model.Report;
 
 import java.time.OffsetDateTime;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -31,9 +33,11 @@ import java.util.UUID;
  *                   null} without such a limit.
  * @param sinceUnknown whether the limit exists but its time is unknown, so the user controls the history only if the
  *                   history shows that nobody controlled the data object before (ADR-053).
+ * @param withheld   the names of the fields that no reader sees in the history, because the data object does not show them any
+ *                   more (ADR-043).
  */
 public record HistoryOwner(HistoryOwnerType type, UUID id, UUID controller, OffsetDateTime controllerSince,
-                           boolean sinceUnknown) {
+                           boolean sinceUnknown, Set<String> withheld) {
     /**
      * Validates the owner.
      *
@@ -42,10 +46,27 @@ public record HistoryOwner(HistoryOwnerType type, UUID id, UUID controller, Offs
      * @param controller the user who controls the data object.
      * @param controllerSince the time since which the user controls it.
      * @param sinceUnknown    whether this time is unknown.
+     * @param withheld        the fields that no reader sees.
      */
     public HistoryOwner {
         Objects.requireNonNull(type, "type");
         Objects.requireNonNull(id, "id");
+        withheld = Set.copyOf(withheld);
+    }
+
+    /**
+     * A data object whose history withholds no field.
+     *
+     * @param type            the kind of the data object.
+     * @param id              the id of the data object.
+     * @param controller      the user who controls the data object.
+     * @param controllerSince the time since which the user controls it.
+     * @param sinceUnknown    whether this time is unknown.
+     */
+    // Explicit constructor: it is a record overload that fills the omitted component.
+    public HistoryOwner(final HistoryOwnerType type, final UUID id, final UUID controller,
+                        final OffsetDateTime controllerSince, final boolean sinceUnknown) {
+        this(type, id, controller, controllerSince, sinceUnknown, Set.of());
     }
 
     /**
@@ -78,7 +99,7 @@ public record HistoryOwner(HistoryOwnerType type, UUID id, UUID controller, Offs
      * @return the faction as owner of its history; nobody controls it.
      */
     public static HistoryOwner of(final Faction faction) {
-        return new HistoryOwner(HistoryOwnerType.FACTION, faction.getId(), null);
+        return new HistoryOwner(HistoryOwnerType.FACTION, faction.getId(), null, null, false, faction.withheldFields());
     }
 
     /**
@@ -137,5 +158,13 @@ public record HistoryOwner(HistoryOwnerType type, UUID id, UUID controller, Offs
      */
     public static HistoryOwner of(final Arbitration arbitration) {
         return new HistoryOwner(HistoryOwnerType.ARBITRATION, arbitration.getId(), null);
+    }
+
+    /**
+     * @param campaign the campaign.
+     * @return the owner of the entries of the campaign; nobody controls it (ADR-062).
+     */
+    public static HistoryOwner of(final Campaign campaign) {
+        return new HistoryOwner(HistoryOwnerType.CAMPAIGN, campaign.getId(), null);
     }
 }

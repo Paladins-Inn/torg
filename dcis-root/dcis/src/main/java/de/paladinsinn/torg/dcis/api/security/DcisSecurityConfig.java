@@ -78,11 +78,13 @@ public class DcisSecurityConfig {
     /** Read access of the REST API that does not need a token. */
     static final String[] PUBLIC_API_READS = {
         "/api/factions", "/api/faction", "/api/faction/*", "/api/operative", "/api/operative/*",
-        "/api/operative/*/history", "/api/cosms",
+        "/api/operative/*/history", "/api/operative/*/history/*/changes", "/api/cosms",
+        // The campaign with its current Core Earth Date (ADR-062); ORGA and ADMIN change it.
+        "/api/campaign",
         // User profiles (ADR-056): list, detail, and history; the use cases decide which profiles a caller sees.
         // The own profile /api/user-profile/me is no UUID, so it needs a token.
         "/api/user-profile", "/api/user-profile/{id:[0-9a-fA-F-]{36}}",
-        "/api/user-profile/{id:[0-9a-fA-F-]{36}}/history",
+        "/api/user-profile/{id:[0-9a-fA-F-]{36}}/history", "/api/user-profile/{id:[0-9a-fA-F-]{36}}/history/*/changes",
         // The operatives and the commander factions of a profile are public like the profile (ADR-056); the use case
         // answers 404 for a hidden profile.
         "/api/user-profile/{id:[0-9a-fA-F-]{36}}/operatives",
@@ -122,21 +124,24 @@ public class DcisSecurityConfig {
         "/", "/operative", "/operative/", "/operative/{id:[0-9a-fA-F-]{36}}",
         "/operative/{id:[0-9a-fA-F-]{36}}/history", "/factions", "/factions/", "/factions/*", "/factions/*/history",
         "/missions", "/missions/", "/missions/{id:[0-9a-fA-F-]{36}}", "/missions/{id:[0-9a-fA-F-]{36}}/history",
+        // The changed values of a history entry (ADR-066), public like the history itself.
+        "/operative/{id:[0-9a-fA-F-]{36}}/history/*/changes", "/factions/*/history/*/changes",
+        "/missions/{id:[0-9a-fA-F-]{36}}/history/*/changes",
         "/articles/*",
         // User profiles (ADR-056): list, details, and history are public; the use cases decide what a viewer sees.
         "/user-profile", "/user-profile/", "/user-profile/{id:[0-9a-fA-F-]{36}}",
-        "/user-profile/{id:[0-9a-fA-F-]{36}}/history",
+        "/user-profile/{id:[0-9a-fA-F-]{36}}/history", "/user-profile/{id:[0-9a-fA-F-]{36}}/history/*/changes",
         // The Operatives tab of a profile (ADR-056, ADR-064): public like the operatives; the loader of the shared page
         // and the tiles of the DCIS.
         "/user-profile/{id:[0-9a-fA-F-]{36}}/tabs/operatives", "/user-profile/{id:[0-9a-fA-F-]{36}}/operatives",
+        // The Commander factions tab, public like the profile; only the form needs a login.
+        "/user-profile/{id:[0-9a-fA-F-]{36}}/tabs/commander-factions",
+        "/user-profile/{id:[0-9a-fA-F-]{36}}/commander-factions",
         // Decision points (ADR-062): the list, the timeline, rated ones with their missions; an unrated one answers
         // like a missing one.
         "/history", "/history/", "/history/timeline", "/history/{id:[0-9a-fA-F-]{36}}",
         "/history/{id:[0-9a-fA-F-]{36}}/missions"
     };
-
-    /** The form to create a faction: below {@code /factions/*}, but not public. */
-    static final String FACTION_FORM = "/factions/new";
 
     /** The profile of the single sign-on (ADR-027, ADR-064). */
     static final String SSO_PROFILE = "sso";
@@ -250,7 +255,6 @@ public class DcisSecurityConfig {
                         .requestMatchers(PUBLIC_PATHS).permitAll()
                         .requestMatchers(factionSelection).permitAll()
                         .requestMatchers(HttpMethod.GET, PUBLIC_RESOURCES).permitAll()
-                        .requestMatchers(HttpMethod.GET, FACTION_FORM).authenticated()
                         .requestMatchers(HttpMethod.GET, PUBLIC_PAGES).permitAll()
                         // A locked or closed profile writes nothing (ADR-064).
                         .anyRequest().access(new InactiveProfileWrites()));

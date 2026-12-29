@@ -30,6 +30,12 @@ public interface UserProfileExtensionPersistencePort {
     Map<UUID, Set<String>> commanderFactions(Collection<UUID> profiles);
 
     /**
+     * @param everyProfile whether the hidden profiles count too, not only the public ones.
+     * @return the factions that an active commander has.
+     */
+    Set<String> usedCommanderFactions(boolean everyProfile);
+
+    /**
      * Replaces the blacklist of a profile; joins the transaction of the use case.
      *
      * @param profile the id of the profile.

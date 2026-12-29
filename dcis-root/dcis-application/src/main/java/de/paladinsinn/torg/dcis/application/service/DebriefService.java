@@ -46,12 +46,14 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -82,6 +84,9 @@ public class DebriefService implements DebriefQuery, DebriefCommand {
     private final Clock clock;
 
     // ---- reading ----
+    /** The current CED of the campaign, the preset of a new object (ADR-062). */
+    @NonNull
+    private final Supplier<LocalDate> campaignCed;
 
     @Override
     public Optional<Debrief> findByIdForRequest(
@@ -149,7 +154,7 @@ public class DebriefService implements DebriefQuery, DebriefCommand {
             throw new DebriefExistsException(briefing);
         }
 
-        Debrief toSave = debrief.asNewFor(briefing, clock);
+        Debrief toSave = debrief.asNewFor(briefing, clock).withCedOr(stored.getCed()).withCedOr(campaignCed.get());
         validate(toSave, stored, historyEntry);
         Debrief result = persistence.save(toSave);
         publish(DcisChange.CREATED, result, HistoryOwner.of(toSave, stored), HistoryAction.CREATED, historyEntry, caller);

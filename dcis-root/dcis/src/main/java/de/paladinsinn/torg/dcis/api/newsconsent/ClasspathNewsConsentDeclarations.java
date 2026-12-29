@@ -17,6 +17,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * The texts of the declaration of the consent to the naming of an operative (ADR-041), one file per version and
@@ -29,11 +31,13 @@ import java.util.Optional;
  */
 public class ClasspathNewsConsentDeclarations implements NewsConsentDeclarationPort {
     /** The versions, each the date of its text, the present one last. */
-    public static final List<String> VERSIONS = List.of("2026-12-28");
+    public static final List<String> VERSIONS = List.of("2026-12-28", "2026-12-29");
     /** The languages of every version, the languages of the UI (ADR-044). */
     public static final List<String> LANGUAGES = List.of("en", "de", "fr", "es");
     /** The directory of the texts on the class path. */
     static final String DIRECTORY = "/dcis/news-consent/";
+    /** One or more lines without text; possessive, so the search needs no backtracking. */
+    private static final Pattern EMPTY_LINES = Pattern.compile("\\n(?:[^\\S\\n]*+\\n)++");
 
     private final Map<String, NewsConsentDeclaration> texts = new LinkedHashMap<>();
     private final String present;
@@ -84,8 +88,8 @@ public class ClasspathNewsConsentDeclarations implements NewsConsentDeclarationP
     static List<String> paragraphs(final InputStream input) {
         try (input) {
             String text = new String(input.readAllBytes(), StandardCharsets.UTF_8).replaceAll("(?m)^#.*\\R", "");
-            return Arrays.stream(text.strip().split("\\n\\s*\\n"))
-                    .map(paragraph -> paragraph.strip().replaceAll("\\s*\\n\\s*", " ")).toList();
+            return Arrays.stream(EMPTY_LINES.split(text.strip()))
+                    .map(paragraph -> paragraph.lines().map(String::strip).collect(Collectors.joining(" "))).toList();
         } catch (IOException failure) {
             throw new UncheckedIOException(failure);
         }

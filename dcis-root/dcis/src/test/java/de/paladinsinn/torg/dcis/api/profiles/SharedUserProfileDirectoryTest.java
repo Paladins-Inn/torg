@@ -191,10 +191,10 @@ class SharedUserProfileDirectoryTest {
         directory.find(new UserProfileSearch(null, false, null, "sub-syn-own", false), new PageRequest(0, 10));
 
         assertThat(filter.getAllValues()).containsExactly(
-                new UserProfileFilter(null, null, false, false, true, own.getId()),
-                new UserProfileFilter(null, null, false, false, true, null),
-                new UserProfileFilter(null, null, false, false, true, null),
-                new UserProfileFilter(null, null, false, false, true, null));
+                new UserProfileFilter(null, null, false, false, true, own.getId(), null),
+                new UserProfileFilter(null, null, false, false, true, null, null),
+                new UserProfileFilter(null, null, false, false, true, null, null),
+                new UserProfileFilter(null, null, false, false, true, null, null));
     }
 
     @Test

@@ -17,7 +17,7 @@
         @if(tile.shortDescription() != null)
             <p class="small mb-1">${tile.shortDescription()}</p>
         @endif
-        <div class="small text-muted">${t.text("decision-point.target")}: ${tile.target()}</div>
+        @template.dcis.fragments.ced(t = t, ced = tile.ced(), label = t.text("decision-point.target"), date = tile.target())
         <div class="small text-muted">${tile.factions()}</div>
     </div>
 </div>

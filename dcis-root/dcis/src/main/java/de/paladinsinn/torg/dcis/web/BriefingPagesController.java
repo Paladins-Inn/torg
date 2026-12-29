@@ -80,9 +80,11 @@ public class BriefingPagesController {
     private static final String VIEW_RELATED = "dcis/fragments/relatedTile";
     private static final int CALENDAR_LIMIT = 200;
     /** The inputs of the form by the names of the fields (A11Y-16). */
-    private static final Map<String, String> FIELD_IDS = Map.of("mission", "f-mission", "faction", "f-faction",
-            "date", "f-date", "hour", "f-hour", "minute", "f-minute", "timeZone", "f-time-zone",
-            "location", "f-location", "maxOperatives", "f-max-operatives", "reservedPlaces", "f-reserved-places", "historyEntry", "f-history-entry");
+    private static final Map<String, String> FIELD_IDS = Map.ofEntries(Map.entry("mission", "f-mission"),
+            Map.entry("faction", "f-faction"), Map.entry("ced", "f-ced"), Map.entry("date", "f-date"),
+            Map.entry("hour", "f-hour"), Map.entry("minute", "f-minute"), Map.entry("timeZone", "f-time-zone"),
+            Map.entry("location", "f-location"), Map.entry("maxOperatives", "f-max-operatives"),
+            Map.entry("reservedPlaces", "f-reserved-places"), Map.entry("historyEntry", "f-history-entry"));
 
     private final BriefingQuery briefings;
     private final BriefingCommand command;
@@ -614,7 +616,8 @@ public class BriefingPagesController {
     private Briefing.BriefingBuilder details(final BriefingFormInput input, final FormErrors errors) {
         Briefing.BriefingBuilder builder = Briefing.builder()
                 .faction(PageSupport.blankToNull(input.faction()))
-                .location(PageSupport.blankToNull(input.location()));
+                .location(PageSupport.blankToNull(input.location()))
+                .ced(Ceds.parse(input.ced(), errors, t));
         date(input, errors).ifPresent(date -> builder.date(TimeForms.utc(date)).timeZone(date.getZone().getId()));
         number("maxOperatives", input.maxOperatives(), errors).ifPresent(builder::maxOperatives);
         number("reservedPlaces", input.reservedPlaces(), errors).ifPresent(builder::reservedPlaces);

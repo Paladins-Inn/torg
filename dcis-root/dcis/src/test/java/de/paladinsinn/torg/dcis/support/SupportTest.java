@@ -61,31 +61,9 @@ class SupportTest {
         assertThat(factions.require("other")).isEqualTo("other");
         assertThat(factions.all()).containsExactly("delphi-council", "other");
         assertThat(factions.cosms()).containsExactly("core-earth");
-        assertThat(factions.codexCosms()).isEmpty();
+        assertThat(factions.choices(List.of())).containsExactly("delphi-council", "other");
         assertThat(factions.defaultFaction()).isEqualTo("delphi-council");
         assertThatThrownBy(() -> factions.require("nobody")).isInstanceOf(UnknownFactionException.class);
-    }
-
-    @Test
-    void theCosmsOfTheTorgCodexAreTheOnesWithACodexId() {
-        CatalogReferencePort catalog = new CatalogReferencePort() {
-            @Override
-            public List<String> factions() {
-                return List.of();
-            }
-
-            @Override
-            public List<String> cosms() {
-                return List.of("core-earth", "universal");
-            }
-
-            @Override
-            public java.util.Map<String, java.util.UUID> cosmIds() {
-                return java.util.Map.of("core-earth", java.util.UUID.randomUUID());
-            }
-        };
-
-        assertThat(new Factions(catalog, "delphi-council").codexCosms()).containsExactly("core-earth");
     }
 
     @Test
@@ -155,5 +133,44 @@ class SupportTest {
                 .isEqualTo("Name ist erforderlich.");
         assertThat(ViolationMessages.message(Violation.of("unknownField", Violation.SLUG), t))
                 .startsWith("UnknownField ");
+    }
+
+    @Test
+    void formsOfferTheSelectableFactionsAndCosmsAndThoseOfTheObject() {
+        LocaleContextHolder.setLocale(Locale.UK);
+        MessageLocalizer t = TestLocalizer.create();
+        CatalogReferencePort catalog = new CatalogReferencePort() {
+            @Override
+            public List<String> factions() {
+                return List.of("alpha", "withdrawn");
+            }
+
+            @Override
+            public List<String> withdrawnFactions() {
+                return List.of("withdrawn");
+            }
+
+            @Override
+            public List<String> cosms() {
+                return List.of("core-earth", "syn-cosm");
+            }
+
+            @Override
+            public java.util.Map<String, String> cosmNames() {
+                return java.util.Map.of("core-earth", "Stored name", "syn-cosm", "SYN Cosm of the Codex", "syn-gone", "SYN");
+            }
+        };
+        Factions factions = new Factions(catalog, "alpha");
+
+        assertThat(factions.choices(List.of())).containsExactly("alpha");
+        assertThat(factions.choices(List.of("alpha", "withdrawn", "nobody"))).containsExactly("alpha", "withdrawn");
+        assertThat(factions.cosmChoices(null)).containsExactly("core-earth", "syn-cosm");
+        assertThat(factions.cosmChoices("core-earth")).containsExactly("core-earth", "syn-cosm");
+        assertThat(factions.cosmChoices("nowhere")).containsExactly("core-earth", "syn-cosm");
+        assertThat(factions.cosmChoices("syn-gone")).containsExactly("core-earth", "syn-cosm", "syn-gone");
+        // the translation, then the name of the Torg Codex, then the humanised slug
+        assertThat(factions.cosmLabel(t, "core-earth")).isEqualTo("Core Earth");
+        assertThat(factions.cosmLabel(t, "syn-cosm")).isEqualTo("SYN Cosm of the Codex");
+        assertThat(factions.cosmLabels(t).apply("nowhere")).isEqualTo("Nowhere");
     }
 }

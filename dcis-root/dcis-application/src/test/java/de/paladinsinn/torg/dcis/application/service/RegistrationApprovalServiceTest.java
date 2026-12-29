@@ -21,6 +21,7 @@ import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.application.port.out.ReportPersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.BriefingPolicy;
+import de.paladinsinn.torg.dcis.domain.model.Campaign;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
@@ -125,9 +126,9 @@ class RegistrationApprovalServiceTest {
     void setUp() {
         ArbitrationFixtures.RecordingEvents events = ServiceFixtures.events(historyPersistence);
         briefingService = new BriefingService(briefings, missions, operatives, debriefs, CATALOG, new BriefingPolicy(),
-                events, CLOCK);
+                events, CLOCK, () -> Campaign.START);
         reportService = new ReportService(reports, notes, operatives, CATALOG, new ReportPolicy(), events, CLOCK,
-                new TitleImages(images, references));
+                new TitleImages(images, references), () -> Campaign.START);
         when(briefings.findById(any())).thenAnswer(call -> Optional.ofNullable(briefingStore.get(call.getArgument(0))));
         when(briefings.save(any())).thenAnswer(call -> call.getArgument(0));
         when(reports.findById(any())).thenAnswer(call -> Optional.ofNullable(reportStore.get(call.getArgument(0))));

@@ -86,7 +86,7 @@ class NavigationWebIT {
         String html = page("/operative", login("nav-orga", "ORGA"));
 
         assertThat(hrefs(sidebar(html))).containsExactly("/notes-to-operatives", "/missions", "/history",
-                "/briefings", "/operative", "/factions", "/user-profile", "/arbitrations");
+                "/briefings", "/operative", "/factions", "/campaign", "/user-profile", "/arbitrations");
         // The own profile is a button below the lists, not an entry of the navigation (ADR-024).
         assertThat(sidebar(html)).contains("id=\"dcis-own-profile\" href=\"/user-profile/me\"");
     }
@@ -131,7 +131,7 @@ class NavigationWebIT {
 
         for (String[] list : new String[][] {
                 {"/operative", "/operative/new"}, {"/missions", "/missions/new"}, {"/briefings", "/briefings/new"},
-                {"/factions", "/factions/new"}, {"/notes-to-operatives", "/notes-to-operatives/new"},
+                {"/notes-to-operatives", "/notes-to-operatives/new"},
                 {"/reports", "/reports/new"}}) {
             assertThat(titleActions(page(list[0], orga))).as(list[0]).contains("href=\"" + list[1] + "\"");
         }
@@ -150,7 +150,7 @@ class NavigationWebIT {
         RequestPostProcessor orga = login("nav-orga", "ORGA");
 
         for (String path : List.of("/missions/" + MISSION + "/edit", "/briefings/" + BRIEFING + "/edit",
-                "/factions/delphi-council/edit", "/notes-to-operatives/" + NOTE + "/edit")) {
+                "/notes-to-operatives/" + NOTE + "/edit")) {
             assertThat(titleActions(page(path, orga))).as(path).contains("hx-get=\"" + path.replace("/edit", "")
                     + "/history\"");
         }

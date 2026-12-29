@@ -27,6 +27,7 @@ import de.paladinsinn.torg.dcis.application.port.out.MissionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.BriefingPolicy;
+import de.paladinsinn.torg.dcis.domain.model.Campaign;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
 import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
@@ -139,7 +140,7 @@ class BriefingServiceTest {
     void setUp() {
         events = ServiceFixtures.events(historyPersistence);
         service = new BriefingService(persistence, missions, operatives, debriefs, CATALOG, new BriefingPolicy(),
-                events, CLOCK);
+                events, CLOCK, () -> Campaign.START);
         when(persistence.findById(any())).thenAnswer(call -> Optional.ofNullable(briefingStore.get(call.getArgument(0))));
         when(persistence.save(any())).thenAnswer(call -> call.getArgument(0));
         when(missions.findById(any())).thenAnswer(call -> Optional.ofNullable(missionStore.get(call.getArgument(0))));
@@ -164,21 +165,21 @@ class BriefingServiceTest {
         BriefingPolicy policy = new BriefingPolicy();
 
         assertThatNullPointerException().isThrownBy(() -> new BriefingService(
-                null, missions, operatives, debriefs, CATALOG, policy, events, CLOCK));
+                null, missions, operatives, debriefs, CATALOG, policy, events, CLOCK, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new BriefingService(
-                persistence, null, operatives, debriefs, CATALOG, policy, events, CLOCK));
+                persistence, null, operatives, debriefs, CATALOG, policy, events, CLOCK, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new BriefingService(
-                persistence, missions, null, debriefs, CATALOG, policy, events, CLOCK));
+                persistence, missions, null, debriefs, CATALOG, policy, events, CLOCK, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new BriefingService(
-                persistence, missions, operatives, null, CATALOG, policy, events, CLOCK));
+                persistence, missions, operatives, null, CATALOG, policy, events, CLOCK, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new BriefingService(
-                persistence, missions, operatives, debriefs, null, policy, events, CLOCK));
+                persistence, missions, operatives, debriefs, null, policy, events, CLOCK, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new BriefingService(
-                persistence, missions, operatives, debriefs, CATALOG, null, events, CLOCK));
+                persistence, missions, operatives, debriefs, CATALOG, null, events, CLOCK, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new BriefingService(
-                persistence, missions, operatives, debriefs, CATALOG, policy, null, CLOCK));
+                persistence, missions, operatives, debriefs, CATALOG, policy, null, CLOCK, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new BriefingService(
-                persistence, missions, operatives, debriefs, CATALOG, policy, events, null));
+                persistence, missions, operatives, debriefs, CATALOG, policy, events, null, () -> Campaign.START));
     }
 
     // ---- domain events (ADR-053): no use case skips its event ----

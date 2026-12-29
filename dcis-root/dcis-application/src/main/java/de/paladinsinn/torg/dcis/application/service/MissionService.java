@@ -36,6 +36,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -43,6 +44,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * Use cases for reading and changing missions ({@link MissionVisibility}). A mission is assigned to a set of factions
@@ -69,6 +71,9 @@ public class MissionService implements MissionQuery, MissionCommand {
     /** The rules of the title image (ADR-042). */
     @NonNull
     private final TitleImages titleImages;
+    /** The current CED of the campaign, the preset of a new object (ADR-062). */
+    @NonNull
+    private final Supplier<LocalDate> campaignCed;
 
     @Override
     public Optional<Mission> findByIdForRequest(
@@ -107,7 +112,7 @@ public class MissionService implements MissionQuery, MissionCommand {
 
     @Override
     public Mission newMission(final String faction) {
-        Mission.MissionBuilder draft = Mission.builder().start(OffsetDateTime.now(clock));
+        Mission.MissionBuilder draft = Mission.builder().start(OffsetDateTime.now(clock)).ced(campaignCed.get());
         if (faction != null) {
             draft.faction(faction);
         }
@@ -122,7 +127,7 @@ public class MissionService implements MissionQuery, MissionCommand {
             throw new OperativeAccessDeniedException(caller.logId(), mission.getId());
         }
 
-        Mission toSave = mission.asNew(clock);
+        Mission toSave = mission.asNew(clock).withCedOr(campaignCed.get());
         validate(toSave, historyEntry, titleImages.violationsOfAttached(null, toSave.getImageUrl(),
                 caller.profileId()));
         Mission result = persistence.save(toSave);

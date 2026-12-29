@@ -66,7 +66,7 @@ class TileViewMapperTest {
     private static Activity activity(final ActivityType type, final ParticipationStatus status, final String success,
                                      final boolean crossFaction, final OffsetDateTime deleted) {
         return new Activity(type, ID, "Invented Mission", "delphi-council", DATE, "Invented Place", status,
-                crossFaction, success, deleted);
+                crossFaction, success, deleted, null);
     }
 
     private static Briefing briefing(final UUID commander, final String commanderName, final boolean deleted) {
@@ -149,11 +149,11 @@ class TileViewMapperTest {
     void theActivityTileCarriesTheRatingAndTheStartFormOfAnArbitrationIfAllowed() {
         UUID debrief = UUID.fromString("a3f10000-0000-4000-8000-000000000003");
         Activity rated = new Activity(ActivityType.BRIEFING, ID, "Invented Mission", "delphi-council", DATE, null,
-                ParticipationStatus.CONFIRMED, false, "FAILED", "SYN rating", ArbitrationSubject.debrief(debrief), null);
+                ParticipationStatus.CONFIRMED, false, "FAILED", "SYN rating", ArbitrationSubject.debrief(debrief), null, null);
         Activity report = new Activity(ActivityType.REPORT, ID, "Invented Report", "delphi-council", DATE, null,
-                ParticipationStatus.CONFIRMED, false, null, null, ArbitrationSubject.report(ID), null);
+                ParticipationStatus.CONFIRMED, false, null, null, ArbitrationSubject.report(ID), null, null);
         Activity open = new Activity(ActivityType.BRIEFING, ID, "Invented Mission", "delphi-council", DATE, null,
-                ParticipationStatus.CONFIRMED, false, null, null, null, null);
+                ParticipationStatus.CONFIRMED, false, null, null, null, null, null);
 
         ActivityView allowed = mapper.activity(frame, rated, true);
         assertThat(allowed.successLabel()).isEqualTo(t.label("success", "failed"));

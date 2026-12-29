@@ -192,7 +192,7 @@ class ReportPagesControllerTest {
         when(callers.from(authentication)).thenReturn(HANDLER);
         when(query.findByIdForRequest(eq(REPORT_ID), any(), anyBoolean(), any())).thenReturn(Optional.empty());
         when(query.findForRegistration(REPORT_ID, null, HANDLER)).thenReturn(Optional.of(new RegistrationView(
-                ActivityType.REPORT, REPORT_ID, "Raid", HOME, ReportsWebFixtures.NOW, null, null)));
+                ActivityType.REPORT, REPORT_ID, "Raid", HOME, ReportsWebFixtures.NOW, null, null, null)));
         when(operatives.findByOwner(ReportsWebFixtures.HANDLER_ID)).thenReturn(List.of(operative(OWN_ID, "Own", false),
                 operative(FOREIGN_ID, "Invited", false)));
         when(query.awaitingOwnerConsent(REPORT_ID, null, HANDLER)).thenReturn(java.util.Set.of(FOREIGN_ID));
@@ -217,7 +217,7 @@ class ReportPagesControllerTest {
         when(callers.from(authentication)).thenReturn(HANDLER);
         when(query.findByIdForRequest(eq(REPORT_ID), any(), anyBoolean(), any())).thenReturn(Optional.empty());
         when(query.findForRegistration(REPORT_ID, null, HANDLER)).thenReturn(Optional.of(new RegistrationView(
-                ActivityType.REPORT, REPORT_ID, "Raid", HOME, ReportsWebFixtures.NOW, null, null)));
+                ActivityType.REPORT, REPORT_ID, "Raid", HOME, ReportsWebFixtures.NOW, null, null, null)));
         when(operatives.findByOwner(ReportsWebFixtures.HANDLER_ID)).thenReturn(List.of(operative(OWN_ID, "Own", false),
                 operative(FOREIGN_ID, "Taken", false), operative(UUID.randomUUID(), "Gone", true)));
         when(query.mayRegister(null, REPORT_ID, OWN_ID, HANDLER)).thenReturn(true);
@@ -295,7 +295,7 @@ class ReportPagesControllerTest {
     void handingInAReportRedirectsToTheNewReport() {
         when(command.create(any(), any(), eq(COMMANDER))).thenReturn(report());
         ReportFormInput input = new ReportFormInput("Raid", "tpi", NOTE_ID.toString(), "2026-12-01", "GOOD",
-                "entry", null);
+                "entry", null, null);
 
         String view = controller.create(HOME, input, authentication, request, response, model);
 
@@ -313,7 +313,7 @@ class ReportPagesControllerTest {
 
     @Test
     void aFormShownForAnotherFactionIsRejected() {
-        ReportFormInput input = new ReportFormInput("Raid", HOME, null, "2026-12-01", "GOOD", null, null);
+        ReportFormInput input = new ReportFormInput("Raid", HOME, null, "2026-12-01", "GOOD", null, null, null);
 
         assertThatThrownBy(() -> controller.create("tpi", input, authentication, request, response, model))
                 .isInstanceOf(RejectedFormException.class);
@@ -324,7 +324,7 @@ class ReportPagesControllerTest {
 
     @Test
     void invalidInputShowsTheFormAgainWithTheErrors() {
-        ReportFormInput input = new ReportFormInput(" ", HOME, "not-a-uuid", "someday", "GOOD", null, " 7 ");
+        ReportFormInput input = new ReportFormInput(" ", HOME, "not-a-uuid", "someday", "GOOD", null, " 7 ", null);
 
         String view = controller.create(HOME, input, authentication, request, response, model);
 
@@ -338,7 +338,7 @@ class ReportPagesControllerTest {
     void theViolationsOfTheUseCaseAreTranslated() {
         when(command.create(any(), any(), any())).thenThrow(new InvalidReportException(
                 List.of(Violation.of("name", Violation.REQUIRED))));
-        ReportFormInput input = new ReportFormInput("", HOME, null, "2026-12-01", "GOOD", null, "x");
+        ReportFormInput input = new ReportFormInput("", HOME, null, "2026-12-01", "GOOD", null, "x", null);
 
         controller.create(HOME, input, authentication, request, response, model);
 
@@ -350,7 +350,7 @@ class ReportPagesControllerTest {
     void aConcurrentChangeAnswersWithConflict() {
         when(command.update(any(), any(), any(), any(), any())).thenThrow(new ConcurrentChangeException(
                 de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType.REPORT, REPORT_ID, 1, 2));
-        ReportFormInput input = new ReportFormInput("Raid", HOME, null, "2026-12-01", "GOOD", null, "1");
+        ReportFormInput input = new ReportFormInput("Raid", HOME, null, "2026-12-01", "GOOD", null, "1", null);
 
         controller.edit(REPORT_ID, null, input, authentication, request, response, model);
 
@@ -361,7 +361,7 @@ class ReportPagesControllerTest {
     @Test
     void editingUsesTheFactionOfTheStoredReportAndTheVersionOfTheForm() {
         when(command.update(any(), any(), any(), any(), any())).thenReturn(report());
-        ReportFormInput input = new ReportFormInput("Raid", HOME, "", "2026-12-01", "FAILED", null, "2");
+        ReportFormInput input = new ReportFormInput("Raid", HOME, "", "2026-12-01", "FAILED", null, "2", null);
 
         String view = controller.edit(REPORT_ID, null, input, authentication, request, response, model);
 
@@ -456,7 +456,7 @@ class ReportPagesControllerTest {
         when(query.findByIdForRequest(eq(REPORT_ID), any(), anyBoolean(), any())).thenReturn(Optional.empty());
         when(query.findForRegistration(any(), any(), any())).thenReturn(Optional.of(new RegistrationView(
                 ActivityType.REPORT, REPORT_ID, "Raid", HOME, ReportsWebFixtures.NOW, null,
-                new ProfileName(ReportsWebFixtures.COMMANDER_ID, "commander"))));
+                new ProfileName(ReportsWebFixtures.COMMANDER_ID, "commander"), null)));
         when(operatives.findByOwner(ReportsWebFixtures.HANDLER_ID)).thenReturn(List.of());
 
         String view = controller.register(REPORT_ID, null, OWN_ID, authentication, request, response, model);
@@ -496,7 +496,7 @@ class ReportPagesControllerTest {
 
     @Test
     void aMissingDateAndABlankVersionAreHandledLikeInvalidInput() {
-        ReportFormInput input = new ReportFormInput("Raid", HOME, null, null, "GOOD", null, "");
+        ReportFormInput input = new ReportFormInput("Raid", HOME, null, null, "GOOD", null, "", null);
 
         controller.edit(REPORT_ID, null, input, authentication, request, response, model);
 

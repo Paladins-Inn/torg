@@ -692,38 +692,6 @@ body.dcis-theme.dcis-cosm-tharkold,
 }
 
 /*
- * History table: fixed layout with explicit widths from the medium breakpoint upwards. The date column is wide enough
- * for the timestamp in one line, the creator column is about half as wide (long names are shortened, the full name is
- * in the title attribute), and the data column takes the rest. Narrow screens stack the cells (.dcis-stack).
- */
-@media (min-width: 768px) {
-    .dcis-history table {
-        table-layout: fixed;
-    }
-
-    .dcis-history .dcis-col-date {
-        width: 11.5rem;
-        white-space: nowrap;
-        padding-right: 0.75rem;
-    }
-
-    .dcis-history .dcis-col-type {
-        width: 5.5rem;
-        padding-left: 0.75rem;
-    }
-
-    .dcis-history .dcis-col-creator {
-        width: 6rem;
-    }
-
-    .dcis-history td.dcis-col-creator {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-}
-
-/*
  * Stacked tables on narrow screens: every row becomes a block, every cell shows its column title from data-label. The
  * header row stays available to assistive technology.
  */
@@ -760,18 +728,6 @@ body.dcis-theme.dcis-cosm-tharkold,
         content: attr(data-label) ": ";
         font-weight: 600;
         color: var(--dcis-ink-muted);
-    }
-}
-
-/* Filter and add form of the history in one row. */
-.dcis-history-toolbar > .dcis-history-add {
-    flex: 1 1 24rem;
-}
-
-@media (min-width: 992px) {
-    .dcis-history-toolbar > .dcis-history-add {
-        border-left: 1px solid var(--dcis-rule);
-        padding-left: 1rem;
     }
 }
 

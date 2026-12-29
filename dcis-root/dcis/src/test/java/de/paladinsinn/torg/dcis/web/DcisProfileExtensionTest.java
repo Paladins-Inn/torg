@@ -7,6 +7,7 @@ package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.security.application.port.out.ProfileExtension.FragmentViewer;
 import de.paladinsinn.torg.core.security.application.port.out.ProfileExtension.ProfilePageFragment;
+import de.paladinsinn.torg.core.security.application.port.out.ProfileListKey;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -30,16 +31,17 @@ class DcisProfileExtensionTest {
                 new ProfilePageFragment("reports", "dcis/profile/reportsTab", "detail.tab.reports", false),
                 new ProfilePageFragment("blacklist", "dcis/profile/blacklistTab", "userProfiles.blacklist", false),
                 new ProfilePageFragment("commander-factions", "dcis/profile/commanderFactionsTab",
-                        "userProfiles.commanderFactions.tab", false));
+                        "userProfiles.commanderFactions.tab", true));
     }
 
     @Test
     void theTabsOfACommanderShowOnlyOnACommanderProfileAndTheOrgaReadsItsMissionsAndReports() {
         Set<String> commander = Set.of("commander");
 
-        assertThat(tabs(new FragmentViewer(false, false, Set.of(), commander))).containsExactly("operatives");
+        assertThat(tabs(new FragmentViewer(false, false, Set.of(), commander)))
+                .as("public like the profile").containsExactly("operatives", "commander-factions");
         assertThat(tabs(new FragmentViewer(false, false, Set.of("orga"), commander)))
-                .containsExactly("operatives", "briefings", "reports");
+                .containsExactly("operatives", "briefings", "reports", "commander-factions");
         assertThat(tabs(new FragmentViewer(false, true, Set.of("judge"), commander)))
                 .containsExactly("operatives", "briefings", "reports", "blacklist", "commander-factions");
         assertThat(tabs(new FragmentViewer(true, true, Set.of("handler"), Set.of("handler"))))
@@ -50,6 +52,15 @@ class DcisProfileExtensionTest {
 
     private List<String> tabs(final FragmentViewer viewer) {
         return extension.fragments(viewer).stream().map(ProfilePageFragment::tab).toList();
+    }
+
+    @Test
+    void theListOfTheProfilesHasTheKeyOfTheCommanderFactions() {
+        ProfileListKey key = org.mockito.Mockito.mock(ProfileListKey.class);
+
+        assertThat(extension.listKey()).isEmpty();
+        extension.setListKey(key);
+        assertThat(extension.listKey()).contains(key);
     }
 
     @Test

@@ -131,6 +131,7 @@ public class ArbitrationViewMapper {
         boolean blocks = !deleted && ArbitrationVisibility.canManageBlocklist(caller)
                 && (admin || !arbitration.isParty(caller.profileId()));
         boolean assigns = admin && !deleted && !arbitration.isConcluded();
+        Map<UUID, String> participants = ArbitrationVisibility.participantNames(arbitration, caller);
         Map<UUID, String> names = partyNames(arbitration);
         List<ArbitrationBlockView> blocklist = arbitration.getBlocklist().stream()
                 .sorted(Comparator.comparing(ArbitrationBlock::first).thenComparing(ArbitrationBlock::second))
@@ -166,8 +167,9 @@ public class ArbitrationViewMapper {
                 subjectUrl(frame, arbitration.getSubject()), profileName(arbitration.getStartedByName()),
                 time.dateTime(arbitration.getCreated()), time.dateTime(arbitration.getModified()),
                 deleted ? time.dateTime(arbitration.getDeleted()) : null, arbitration.getClaim(),
-                arbitration.isConcluded() ? arbitration.getJudgment() : null, judge(arbitration),
-                parties(arbitration), blocklist, actions, judgeOptions, partyOptions,
+                arbitration.isConcluded() ? arbitration.getJudgment() : null,
+                judge(arbitration),
+                parties(arbitration, participants), blocklist, actions, judgeOptions, partyOptions,
                 judgmentInput != null ? judgmentInput : blank(arbitration.getJudgment()),
                 judgmentInput != null && errors != null && !errors.isEmpty(), errors);
     }
@@ -375,9 +377,9 @@ public class ArbitrationViewMapper {
         return builder.toUriString();
     }
 
-    private List<ArbitrationPartyView> parties(final Arbitration arbitration) {
+    private List<ArbitrationPartyView> parties(final Arbitration arbitration, final Map<UUID, String> names) {
         return sortedParties(arbitration).stream()
-                .map(party -> new ArbitrationPartyView(party.getProfile().toString(), profileName(party.getName()),
+                .map(party -> new ArbitrationPartyView(party.getProfile().toString(), nameOf(names, party.getProfile()),
                         role(party.getRole()), List.of()))
                 .toList();
     }

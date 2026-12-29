@@ -143,7 +143,7 @@ class UserProfileDcisTabsWebIT {
                 .andExpect(content().string(containsString("id=\"torg-up-tab-briefings\"")))
                 .andExpect(content().string(containsString("id=\"torg-up-tab-reports\"")))
                 .andExpect(content().string(not(containsString("id=\"torg-up-tab-blacklist\""))))
-                .andExpect(content().string(not(containsString("id=\"torg-up-tab-commander-factions\""))));
+                .andExpect(content().string(containsString("id=\"torg-up-tab-commander-factions\"")));
         mvc.perform(get(page + "/tabs/briefings").with(orga.login("ORGA")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("hx-get=\"" + page + "/briefings\"")));

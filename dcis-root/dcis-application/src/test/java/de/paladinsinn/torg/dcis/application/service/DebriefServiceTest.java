@@ -21,6 +21,7 @@ import de.paladinsinn.torg.dcis.application.port.out.DebriefPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
+import de.paladinsinn.torg.dcis.domain.model.Campaign;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
 import de.paladinsinn.torg.dcis.domain.model.DebriefPolicy;
 import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
@@ -40,6 +41,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -120,7 +122,7 @@ class DebriefServiceTest {
     @SuppressWarnings("unchecked")
     void setUp() {
         events = ServiceFixtures.events(historyPersistence);
-        service = new DebriefService(persistence, briefings, operatives, CATALOG, new DebriefPolicy(), events, CLOCK);
+        service = new DebriefService(persistence, briefings, operatives, CATALOG, new DebriefPolicy(), events, CLOCK, () -> Campaign.START);
         when(persistence.findById(any())).thenAnswer(call -> Optional.ofNullable(debriefStore.get(call.getArgument(0))));
         when(persistence.findByBriefing(any())).thenAnswer(call -> debriefStore.values().stream()
                 .filter(debrief -> debrief.getBriefing().equals(call.getArgument(0))).findFirst());
@@ -142,19 +144,19 @@ class DebriefServiceTest {
         DebriefPolicy policy = new DebriefPolicy();
 
         assertThatNullPointerException().isThrownBy(() -> new DebriefService(
-                null, briefings, operatives, CATALOG, policy, events, CLOCK));
+                null, briefings, operatives, CATALOG, policy, events, CLOCK, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new DebriefService(
-                persistence, null, operatives, CATALOG, policy, events, CLOCK));
+                persistence, null, operatives, CATALOG, policy, events, CLOCK, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new DebriefService(
-                persistence, briefings, null, CATALOG, policy, events, CLOCK));
+                persistence, briefings, null, CATALOG, policy, events, CLOCK, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new DebriefService(
-                persistence, briefings, operatives, null, policy, events, CLOCK));
+                persistence, briefings, operatives, null, policy, events, CLOCK, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new DebriefService(
-                persistence, briefings, operatives, CATALOG, null, events, CLOCK));
+                persistence, briefings, operatives, CATALOG, null, events, CLOCK, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new DebriefService(
-                persistence, briefings, operatives, CATALOG, policy, null, CLOCK));
+                persistence, briefings, operatives, CATALOG, policy, null, CLOCK, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new DebriefService(
-                persistence, briefings, operatives, CATALOG, policy, events, null));
+                persistence, briefings, operatives, CATALOG, policy, events, null, () -> Campaign.START));
     }
 
     // ---- reading ----
@@ -610,5 +612,21 @@ class DebriefServiceTest {
         service.restore(ALPHA, active.getId(), COMMANDER);
 
         assertThat(events.all).isEmpty();
+    }
+
+    /** A debrief takes the CED of its briefing, then that of the campaign (ADR-062). */
+    @Test
+    void aNewDebriefTakesTheCedOfItsBriefing() {
+        LocalDate day = LocalDate.of(2018, 3, 10);
+        briefingStore.put(briefing.getId(), briefing.toBuilder().ced(day).build());
+        Debrief input = Debrief.builder().success(OutcomeLevel.GOOD).description("Made up.")
+                .operativeDebrief(OperativeDebrief.builder().operative(opA.getId()).success(OutcomeLevel.GOOD)
+                        .description("Made up.").build()).build();
+
+        assertThat(service.create(ALPHA, briefing.getId(), input, null, JUDGE).getCed()).isEqualTo(day);
+        briefingStore.put(briefing.getId(), briefing);
+        assertThat(service.create(ALPHA, briefing.getId(), input, null, JUDGE).getCed()).isEqualTo(Campaign.START);
+        assertThat(service.create(ALPHA, briefing.getId(), input.withCedOr(day.plusDays(1)), null, JUDGE).getCed())
+                .isEqualTo(day.plusDays(1));
     }
 }

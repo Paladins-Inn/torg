@@ -21,7 +21,10 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -31,6 +34,7 @@ import java.util.Set;
  * JPA entity of a mission; mapped to the domain model by the persistence adapter. Equality uses the id only
  * ({@link DcisEntity}).
  */
+@Audited(withModifiedFlag = true)
 @Entity
 @Table(name = "dcis_mission")
 @Access(AccessType.FIELD)
@@ -79,10 +83,15 @@ public class Mission extends DcisEntity {
     @Column(name = "image_url", length = 500)
     private String imageUrl;
 
+    /** The Core Earth Date (CED), a day of the game world without a time zone (ADR-062). */
+    @Column(name = "ced")
+    private LocalDate ced;
+
     /**
      * The history (audit log) of the mission (ADR-053). Read-only and never loaded with the mission: pages read the history in a
      * query of their own, and the history service writes the entries.
      */
+    @NotAudited
     @OneToMany(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id", referencedColumnName = "id", insertable = false, updatable = false)
     @SQLRestriction("owner_type = 'MISSION'")

@@ -28,6 +28,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.i18n.LocaleContextHolder;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Locale;
@@ -176,5 +177,17 @@ class DecisionPointTimelineViewMapperTest {
 
         assertThat(view.entries()).isEmpty();
         assertThat(view.ticks()).isEmpty();
+    }
+
+    @Test
+    void anEntryNamesTheCoreEarthDateBeforeTheTarget() {
+        DecisionPoint point = point(FIRST, "SYN dated", "2026-03-01T10:00:00Z", "alpha")
+                .withCedOr(LocalDate.of(2018, 3, 31));
+
+        TimelineEntryView entry = mapper.timeline(frame, List.of(point), known, it -> DecisionPointState.OPEN)
+                .entries().getFirst();
+
+        assertThat(entry.ced()).contains("2018");
+        assertThat(entry.label()).contains("CED " + entry.ced() + ", " + entry.date());
     }
 }

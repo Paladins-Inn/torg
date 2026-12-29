@@ -30,6 +30,7 @@
     <div class="tab-content">
     <div class="tab-pane fade show active" id="dcis-pane-details" role="tabpanel" aria-labelledby="dcis-tab-details" tabindex="0">
         <dl class="row dcis-facts">
+            @template.dcis.fragments.ced(t = t, ced = view.ced(), mode = "facts")
             <dt class="col-sm-3">${t.text("debrief.briefing")}</dt><dd class="col-sm-9"><a href="${view.briefingUrl()}">${view.briefing()}</a></dd>
             <dt class="col-sm-3">${t.text("debrief.success")}</dt><dd class="col-sm-9">${view.success()}</dd>
         </dl>

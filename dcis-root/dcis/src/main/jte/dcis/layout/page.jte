@@ -31,6 +31,7 @@
     <link rel="stylesheet" href="${frame.ctx()}/webjars/bootstrap-icons/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="${frame.ctx()}/webjars/tom-select/dist/css/tom-select.bootstrap5.min.css">
     <link rel="stylesheet" href="${frame.ctx()}/torg/css/messages.css">
+    <link rel="stylesheet" href="${frame.ctx()}/torg/css/history.css">
     <link rel="stylesheet" href="${frame.ctx()}/themes/dcis/dcis.css">
     @if(head != null)${head}@endif
 </head>

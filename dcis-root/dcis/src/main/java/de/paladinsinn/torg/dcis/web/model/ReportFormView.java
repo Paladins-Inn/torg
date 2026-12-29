@@ -28,6 +28,7 @@ import java.util.List;
  * @param errors       the translated errors.
  * @param imageUrl     the URL of the title image for the URL input; {@code null} for none.
  * @param imageSrc     the preview of the title image as the browser loads it; {@code null} for none.
+ * @param ced          the Core Earth Date (CED) as {@code yyyy-MM-dd} (ADR-062).
  */
 public record ReportFormView(
         Frame frame,
@@ -47,6 +48,7 @@ public record ReportFormView(
         String historyUrl,
         List<String> errors,
         String imageUrl,
-        String imageSrc
+        String imageSrc,
+        String ced
 ) {
 }

@@ -70,7 +70,7 @@ class ArbitrationHistoryPagesControllerTest {
         request.setContextPath("/ctx");
 
         assertThat(controller.history(ID, "public", true, 2, judge, request, new ExtendedModelMap()))
-                .isEqualTo("dcis/fragments/history");
+                .isEqualTo("torg/history/history");
         verify(query).history(eq(new HistoryOwner(de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType.ARBITRATION,
                 ID, null)), eq(HistoryType.PUBLIC), eq(true), eq(PageSupport.pageRequest(2, 10)), any());
         verify(views).history(any(), eq("/ctx/arbitrations/" + ID + "/history"), any(), eq(HistoryType.PUBLIC),
@@ -92,7 +92,7 @@ class ArbitrationHistoryPagesControllerTest {
         MockHttpServletResponse htmx = new MockHttpServletResponse();
 
         assertThat(controller.add(ID, "public", "Note", "true", judge, new MockHttpServletRequest(),
-                new MockHttpServletResponse(), new ExtendedModelMap())).isEqualTo("dcis/fragments/history");
+                new MockHttpServletResponse(), new ExtendedModelMap())).isEqualTo("torg/history/history");
         verify(command).add(any(), eq(HistoryType.PUBLIC), eq("Note"), any());
         doThrow(InvalidOperativeException.of(
                 List.of(Violation.of("data", Violation.REQUIRED)))).when(command).add(any(), any(), any(), any());

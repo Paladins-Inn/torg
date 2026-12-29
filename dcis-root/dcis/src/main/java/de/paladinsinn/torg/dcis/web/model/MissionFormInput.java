@@ -32,6 +32,7 @@ import java.util.List;
  * @param periodMonths       the months of the period picker; blank counts as zero.
  * @param periodWeeks        the weeks of the period picker, seven days each; blank counts as zero.
  * @param periodDays         the days of the period picker; blank counts as zero.
+ * @param ced                the Core Earth Date (CED) as {@code yyyy-MM-dd} (ADR-062).
  */
 public record MissionFormInput(
         String name,
@@ -51,7 +52,8 @@ public record MissionFormInput(
         Boolean imageRemove,
         String periodMonths,
         String periodWeeks,
-        String periodDays
+        String periodDays,
+        String ced
 ) {
     // Explicit constructor: it keeps the form without image fields (tests, older callers) and leaves them empty.
     public MissionFormInput(final String name, final String description, final String start, final String period,
@@ -72,7 +74,7 @@ public record MissionFormInput(
                             final String imageUrl, final MultipartFile imageFile, final Boolean imageRemove) {
         this(name, description, start, period, published, driveThruUrl, successCriteria, goodSuccessCriteria,
                 outstandingSuccessCriteria, factions, historyEntry, version, imageUrl, imageFile, imageRemove, null,
-                null, null);
+                null, null, null);
     }
 
     /**

@@ -30,6 +30,7 @@
                    aria-invalid="${fieldErrors.invalid("f-short-description")}" aria-describedby="${fieldErrors.describedBy("f-short-description", null)}">
             @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-short-description")
         </div>
+        @template.dcis.fragments.ced(t = t, ced = view.ced(), mode = "field", fieldErrors = fieldErrors)
         <div class="row g-3 mb-3">
             <div class="col-12 col-md-6">
                 <label class="form-label" for="f-earliest-start">${t.text("decision-point.earliest-start")} @template.dcis.fragments.required(t = t)</label>

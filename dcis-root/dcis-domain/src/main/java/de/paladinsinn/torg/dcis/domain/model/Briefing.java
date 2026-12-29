@@ -14,6 +14,7 @@ import lombok.Singular;
 import lombok.ToString;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.LinkedHashSet;
 import java.util.Optional;
@@ -70,6 +71,8 @@ public class Briefing {
      * stored with the briefing. {@code null} if the briefing has no commander or the name is unknown.
      */
     private final String commanderName;
+    /** The Core Earth Date (CED), a day of the game world without a time zone; {@code null} if none is stored (ADR-062). */
+    private final LocalDate ced;
     /** The date and time of the gaming table, stored in UTC. */
     private final OffsetDateTime date;
     /**
@@ -121,6 +124,14 @@ public class Briefing {
     }
 
     /**
+     * @param preset the CED of an object without one, usually that of the campaign (ADR-062).
+     * @return this briefing with its own CED, or with the preset.
+     */
+    public Briefing withCedOr(final LocalDate preset) {
+        return ced == null ? toBuilder().ced(preset).build() : this;
+    }
+
+    /**
      * Takes the editable data of the changes: faction, date, time zone, location, the number of operatives sought, and
      * the number of reserved places. Changes without time zone keep the stored one, for example a change by the REST
      * API, which knows no zone. Id, version, mission, commander, team, and the lifecycle timestamps stay.
@@ -131,6 +142,7 @@ public class Briefing {
      */
     public Briefing withDetailsOf(final Briefing changes, final Clock clock) {
         return toBuilder()
+                .ced(changes.getCed() == null ? ced : changes.getCed())
                 .faction(changes.getFaction())
                 .date(changes.getDate())
                 .timeZone(changes.timeZone == null ? timeZone : changes.timeZone)

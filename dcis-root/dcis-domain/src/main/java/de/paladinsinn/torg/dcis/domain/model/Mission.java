@@ -14,6 +14,7 @@ import lombok.Singular;
 import lombok.ToString;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.Period;
 import java.util.Set;
@@ -53,6 +54,8 @@ public class Mission {
     /** The slugs of the factions (tenants) the mission is assigned to. */
     @Singular("faction")
     private final Set<String> factions;
+    /** The Core Earth Date (CED), a day of the game world without a time zone; {@code null} if none is stored (ADR-062). */
+    private final LocalDate ced;
     /** The first date the mission is available for play. */
     private final OffsetDateTime start;
     /** The period the mission is available for play, starting at {@link #start}. */
@@ -93,6 +96,14 @@ public class Mission {
     }
 
     /**
+     * @param preset the CED of an object without one, usually that of the campaign (ADR-062).
+     * @return this mission with its own CED, or with the preset.
+     */
+    public Mission withCedOr(final LocalDate preset) {
+        return ced == null ? toBuilder().ced(preset).build() : this;
+    }
+
+    /**
      * Takes the editable data of the changes: name, description, start, period, publication, DriveThruRPG URL, the
      * success criteria, and the title image. Id, version, factions, and the lifecycle timestamps stay.
      *
@@ -102,6 +113,7 @@ public class Mission {
      */
     public Mission withDetailsOf(final Mission changes, final Clock clock) {
         return toBuilder()
+                .ced(changes.getCed() == null ? ced : changes.getCed())
                 .name(changes.getName())
                 .description(changes.getDescription())
                 .start(changes.getStart())

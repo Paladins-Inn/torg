@@ -9,6 +9,7 @@ import de.paladinsinn.torg.dcis.data.model.Report;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -21,4 +22,7 @@ public interface ReportRepository extends JpaRepository<Report, UUID>, JpaSpecif
      *         so that an older spelling of an uploaded image counts as well (ADR-042).
      */
     boolean existsByImageUrlIgnoreCase(String url);
+
+    /** @return the reports that are not deleted, in the order of their ids. */
+    List<Report> findAllByDeletedIsNullOrderById();
 }

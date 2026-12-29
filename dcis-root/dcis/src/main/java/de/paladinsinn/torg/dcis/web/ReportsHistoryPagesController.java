@@ -6,6 +6,8 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryForm;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryView;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.DeletedEntries;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryCommand;
@@ -19,7 +21,6 @@ import de.paladinsinn.torg.dcis.application.port.in.ReportNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.ReportQuery;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
-import de.paladinsinn.torg.dcis.support.ViolationMessages;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -47,7 +48,7 @@ import java.util.UUID;
 public class ReportsHistoryPagesController {
     private static final String REPORT = ReportPagesController.LIST_PATH + "/{id:[0-9a-fA-F-]{36}}/history";
     private static final String NOTE = NotePagesController.LIST_PATH + "/{id:[0-9a-fA-F-]{36}}/history";
-    private static final String VIEW = "dcis/fragments/history";
+    private static final String VIEW = HistoryView.VIEW;
 
     private final ReportQuery reports;
     private final NoteToOperativesQuery notes;
@@ -192,8 +193,7 @@ public class ReportsHistoryPagesController {
             if (htmx == null) {
                 response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
             }
-            render(request, model, owner, base, id, caller, null, false, 1, data, invalid.violationCodes().stream()
-                    .map(violation -> ViolationMessages.message(violation, t)).toList());
+            render(request, model, owner, base, id, caller, null, false, 1, data, HistoryErrors.of(invalid.violationCodes(), t));
         }
     }
 
@@ -209,7 +209,7 @@ public class ReportsHistoryPagesController {
             final boolean includeDeleted,
             final int page,
             final String data,
-            final List<String> errors) {
+            final List<HistoryForm.Error> errors) {
         var entries = query.history(owner, filter, includeDeleted,
                 new PageRequest(Math.max(page, 1) - 1, OperativeHistoryPagesController.PAGE_SIZE), caller);
         model.addAttribute("view", views.history(request, request.getContextPath() + base + "/" + id + "/history",

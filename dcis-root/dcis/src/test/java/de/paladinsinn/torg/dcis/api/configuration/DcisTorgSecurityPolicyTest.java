@@ -53,13 +53,14 @@ class DcisTorgSecurityPolicyTest {
 
         assertThat(properties.isEnabled()).isTrue();
         assertThat(properties.getRoles().getFixed()).containsExactlyElementsOf(ROLES);
-        assertThat(properties.getRoles().getScoped()).isEmpty();
+        assertThat(properties.getRoles().getScoped()).as("the campaigns, ADR-062").containsOnly(
+                Map.entry("orga", "ROLE_ORGA_"), Map.entry("judge", "ROLE_JUDGE_"));
         assertThat(properties.getRoles().getAdmin()).isEqualTo("admin");
         assertThat(properties.getRoles().getBaseRole()).as("the first web login adds handler").isEqualTo("handler");
         TorgSecurityProperties.RolePolicy policy = properties.getRolePolicy();
         assertThat(policy.getGrants()).containsOnlyKeys("admin", "orga");
-        assertThat(policy.getGrants().get("admin")).containsExactlyInAnyOrderElementsOf(ROLES);
-        assertThat(policy.getGrants().get("orga")).containsExactly("judge");
+        assertThat(policy.getGrants().get("admin")).containsAll(ROLES).contains("orga/*", "judge/*").hasSize(7);
+        assertThat(policy.getGrants().get("orga")).containsExactly("judge", "judge/*");
         assertThat(policy.getNotOnOwn()).containsExactly("orga");
         assertThat(policy.getProtectedOwn()).containsExactly("admin");
         assertThat(policy.getSelfService()).containsExactlyInAnyOrder("handler", "commander");

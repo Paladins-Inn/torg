@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.api.dto;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 
@@ -20,6 +21,7 @@ import java.util.List;
  * @param target           the target time, with an offset; stored in UTC.
  * @param factions         the slugs of the factions.
  * @param historyEntry     the text of the history entry; {@code null} or blank for the default text.
+ * @param ced              the Core Earth Date (CED), a day without a time zone, or {@code null}.
  */
 public record DecisionPointWriteDto(
         Integer version,
@@ -30,6 +32,7 @@ public record DecisionPointWriteDto(
         OffsetDateTime earliestStart,
         OffsetDateTime target,
         List<String> factions,
-        String historyEntry
+        String historyEntry,
+        LocalDate ced
 ) {
 }

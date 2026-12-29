@@ -23,6 +23,8 @@ import java.util.UUID;
  * @param created     when the entry was written.
  * @param modified    equal to {@code created}, unless the pseudonymization of the operative rewrote the entry.
  * @param deleted     when the entry was deleted; only present for deleted entries.
+ * @param hasChanges  whether the change log knows what the action changed (ADR-066): the sub-resource {@code changes} of the
+ *                    entry then answers.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record HistoryEntryDto(
@@ -33,6 +35,7 @@ public record HistoryEntryDto(
         String data,
         OffsetDateTime created,
         OffsetDateTime modified,
-        OffsetDateTime deleted
+        OffsetDateTime deleted,
+        boolean hasChanges
 ) {
 }

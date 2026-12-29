@@ -8,8 +8,6 @@ package de.paladinsinn.torg.dcis.web;
 import de.paladinsinn.torg.core.content.image.web.ImageFieldTexts;
 import de.paladinsinn.torg.core.content.image.web.ImageFieldView;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
-import de.paladinsinn.torg.dcis.domain.model.FactionImageKind;
-import de.paladinsinn.torg.dcis.web.model.FactionImageField;
 import de.paladinsinn.torg.dcis.web.model.FormErrors;
 
 import java.util.List;
@@ -18,7 +16,7 @@ import java.util.function.Function;
 /**
  * The views of the shared image field {@code torg/images/imageField.jte} of {@code torg-content} in the forms of the
  * DCIS (ADR-042, ADR-054): the portrait of an operative, the title image of a mission, a report, and a note to
- * operatives, the image of a decision point, and the images of a faction. The input names stay those that
+ * operatives, and the image of a decision point. The input names stay those that
  * {@link ImageFields} and the controllers read. The templates call these factories.
  */
 public final class ImageFieldViews {
@@ -145,31 +143,6 @@ public final class ImageFieldViews {
                 .framingName("imageFraming").aspectRatios(TITLE_ASPECTS)
                 .previewClass(TITLE_PREVIEW).error(invalidImage(t, errors)).urlError(fieldErrors.errorText("f-image-url"))
                 .build();
-    }
-
-    /**
-     * @param t         the texts of the user.
-     * @param field     one image of the image form of a faction.
-     * @param urlImport whether the shared image import is enabled; without it the field has no URL input.
-     * @return the field of the image: upload, URL of another website that the server downloads once, removal, and
-     *         alternative text (ADR-042, ADR-043). Only the symbol image has a framing, because the pages show a logo
-     *         and a favicon whole.
-     */
-    public static ImageFieldView faction(final MessageLocalizer t, final FactionImageField field,
-                                         final boolean urlImport) {
-        String kind = field.kind();
-        boolean symbol = FactionImageKind.SYMBOL.getSlug().equals(kind);
-        return ImageFieldView.builder().id("f-" + kind).fileName(kind + "File")
-                .urlName(urlImport ? kind + "Url" : null)
-                .removeName(kind + "Remove").altName(kind + "Alt").url(field.url()).src(field.src())
-                .alt(field.alt() == null ? t.text("factions.images.preview", field.legend()) : field.alt())
-                .altValue(field.alt()).uploadLabel(t.text("factions.images.upload")).uploadHint(field.hint())
-                .urlLabel(t.text("factions.images.url")).urlHint(t.text("factions.images.url.hint")).urlDrop(true)
-                .removeLabel(t.text("factions.images.remove")).altLabel(t.text("factions.images.alt"))
-                .altHint(t.text("factions.images.alt.hint")).accept(field.accept())
-                .previewClass("dcis-image-preview dcis-faction-image-preview").error(field.error())
-                .framingName(symbol ? "symbolFraming" : null).aspectRatios(symbol ? TITLE_ASPECTS : null)
-                .altError(field.altError()).build();
     }
 
     private static String invalidImage(final MessageLocalizer t, final List<String> errors) {

@@ -61,9 +61,10 @@
         @template.dcis.fragments.titleImage(image = view.image())
         @if(view.shortDescription() != null)<p class="lead">${view.shortDescription()}</p>@endif
         <dl class="row dcis-facts">
+            @template.dcis.fragments.ced(t = t, ced = view.ced(), mode = "facts")
             <dt class="col-sm-3">${t.text("decision-point.state")}</dt><dd class="col-sm-9" data-state="${view.state()}">${view.stateLabel()}</dd>
-            <dt class="col-sm-3">${t.text("decision-point.earliest-start")}</dt><dd class="col-sm-9">${view.earliestStart()}</dd>
-            <dt class="col-sm-3">${t.text("decision-point.target")}</dt><dd class="col-sm-9">${view.target()}</dd>
+            <dt class="col-sm-3">${t.text("decision-point.earliest-start")}</dt><dd class="col-sm-9 small text-muted">${view.earliestStart()}</dd>
+            <dt class="col-sm-3">${t.text("decision-point.target")}</dt><dd class="col-sm-9 small text-muted">${view.target()}</dd>
             @if(view.rated() != null)
                 <dt class="col-sm-3">${t.text("decision-point.rated")}</dt><dd class="col-sm-9">${view.rated()}</dd>
             @endif

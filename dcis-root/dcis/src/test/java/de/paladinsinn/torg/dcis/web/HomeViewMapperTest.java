@@ -87,7 +87,7 @@ class HomeViewMapperTest {
     void theNotesBecomeTilesThatLinkTheirDetailPages() {
         List<NoteTeaser> teasers = new ArrayList<>();
         IntStream.range(0, 7).forEach(index -> teasers.add(new NoteTeaser(UUID.randomUUID(), "SYN Note " + index,
-                START, START.plusMonths(1), index % 2 == 0 ? "/images/n" + index : null)));
+                START, START.plusMonths(1), index % 2 == 0 ? "/images/n" + index : null, null)));
 
         List<NoteTile> tiles = mapper.notes(frame, teasers);
 
@@ -107,7 +107,7 @@ class HomeViewMapperTest {
         List<BriefingTeaser> teasers = new ArrayList<>();
         IntStream.range(0, 12).forEach(index -> teasers.add(new BriefingTeaser(UUID.randomUUID(),
                 index % 3 == 0 ? null : "SYN Mission", START.plusDays(index), index % 2 == 0 ? null : "SYN table",
-                1 + index % 4)));
+                1 + index % 4, null)));
 
         HomeBriefingsView view = mapper.briefingList(frame, new Page<>(teasers, 1, 12, 30));
 
@@ -136,7 +136,7 @@ class HomeViewMapperTest {
     void theCalendarShowsTheBriefingsOfTheMonthOnly() {
         List<BriefingTeaser> teasers = new ArrayList<>();
         IntStream.range(0, 40).forEach(index -> teasers.add(new BriefingTeaser(UUID.randomUUID(),
-                index % 5 == 0 ? null : "SYN Mission", START.plusDays(index), null, 2)));
+                index % 5 == 0 ? null : "SYN Mission", START.plusDays(index), null, 2, null)));
 
         CalendarSectionView section = mapper.briefingCalendar(frame, YearMonth.of(2027, 1), LocalDate.of(2026, 12, 21),
                 teasers);

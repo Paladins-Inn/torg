@@ -6,6 +6,8 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryForm;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryView;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.FactionNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.FactionQuery;
@@ -17,7 +19,6 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
-import de.paladinsinn.torg.dcis.support.ViolationMessages;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -44,7 +45,7 @@ import java.util.UUID;
 public class FactionHistoryPagesController {
     private static final String BY_ID = FactionPagesController.BY_ID + "/history";
     private static final String BY_SLUG = FactionPagesController.BY_SLUG + "/history";
-    private static final String VIEW = "dcis/fragments/history";
+    private static final String VIEW = HistoryView.VIEW;
 
     private final FactionQuery factions;
     private final HistoryQuery query;
@@ -172,8 +173,7 @@ public class FactionHistoryPagesController {
             if (htmx == null) {
                 response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
             }
-            render(request, model, faction, caller, null, false, 1, data, invalid.violationCodes().stream()
-                    .map(violation -> ViolationMessages.message(violation, t)).toList());
+            render(request, model, faction, caller, null, false, 1, data, HistoryErrors.of(invalid.violationCodes(), t));
         }
     }
 
@@ -186,7 +186,7 @@ public class FactionHistoryPagesController {
             final boolean includeDeleted,
             final int page,
             final String data,
-            final List<String> errors) {
+            final List<HistoryForm.Error> errors) {
         var entries = query.history(HistoryOwner.of(faction), filter, includeDeleted,
                 new PageRequest(Math.max(page, 1) - 1, OperativeHistoryPagesController.PAGE_SIZE), caller);
         String url = request.getContextPath() + FactionPagesController.LIST_PATH + "/" + faction.getSlug() + "/history";

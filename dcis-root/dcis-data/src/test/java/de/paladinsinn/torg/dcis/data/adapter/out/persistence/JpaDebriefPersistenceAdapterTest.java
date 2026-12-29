@@ -91,7 +91,7 @@ class JpaDebriefPersistenceAdapterTest {
     @SuppressWarnings("unchecked")
     void searchesTheNewestFirst() {
         Pageable pageable = org.springframework.data.domain.PageRequest.of(1, 1,
-                Sort.by(Sort.Direction.DESC, "created").and(Sort.by("id")));
+                Sort.by(Sort.Order.desc("ced").nullsLast(), Sort.Order.desc("created")).and(Sort.by("id")));
         when(repository.findAll(any(Specification.class), eq(pageable)))
                 .thenReturn(new PageImpl<>(List.of(entity(UUID.randomUUID(), UUID.randomUUID())), pageable, 2));
 

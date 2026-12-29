@@ -3,7 +3,8 @@
 # Operator; host, port, vhost, and credentials come from the mounted configuration of the chart
 # (application-messaging.yaml outside of the jar), so no connection data is set here.
 # The DCIS sends its domain events through torg-events (ADR-003): the module derives the output binding to the exchange
-# dcis.events from torg.events in application.yaml. The DCIS has no subscriptions, so there are no input bindings.
+# dcis.events from torg.events in application.yaml. The subscription
+# codex-events reads the events of the Torg Codex about the factions and the cosms from the queue dcis.codex-events.
 spring:
   rabbitmq:
     # The application user has no configure permission: not even an accidental Queue bean may lead to a declaration.

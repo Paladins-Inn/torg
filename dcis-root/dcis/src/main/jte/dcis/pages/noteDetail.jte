@@ -33,6 +33,7 @@
     <div class="tab-pane fade show active" id="dcis-pane-details" role="tabpanel" aria-labelledby="dcis-tab-details" tabindex="0">
         @template.dcis.fragments.titleImage(image = view.image())
         <dl class="row dcis-facts">
+            @template.dcis.fragments.ced(t = t, ced = view.ced(), mode = "facts")
             <dt class="col-sm-3">${t.text("nto.name")}</dt><dd class="col-sm-9">${view.name()}</dd>
             <dt class="col-sm-3">${t.text("nto.factions")}</dt>
             <dd class="col-sm-9">
@@ -40,9 +41,9 @@
                     <span class="badge text-bg-light border">${faction}</span>
                 @endfor
             </dd>
-            <dt class="col-sm-3">${t.text("nto.publish-date")}</dt><dd class="col-sm-9">${view.published()}</dd>
-            <dt class="col-sm-3">${t.text("nto.start")}</dt><dd class="col-sm-9">${view.start()}</dd>
-            <dt class="col-sm-3">${t.text("nto.end")}</dt><dd class="col-sm-9">${view.end()}</dd>
+            <dt class="col-sm-3">${t.text("nto.publish-date")}</dt><dd class="col-sm-9 small text-muted">${view.published()}</dd>
+            <dt class="col-sm-3">${t.text("nto.start")}</dt><dd class="col-sm-9 small text-muted">${view.start()}</dd>
+            <dt class="col-sm-3">${t.text("nto.end")}</dt><dd class="col-sm-9 small text-muted">${view.end()}</dd>
             <dt class="col-sm-3">${t.text("nto.period")}</dt><dd class="col-sm-9"><code>${view.period()}</code></dd>
             <dt class="col-sm-3">${t.text("nto.created")}</dt><dd class="col-sm-9">${view.created() == null || view.created().isEmpty() ? t.text("operative.none") : view.created()}</dd>
             <dt class="col-sm-3">${t.text("nto.modified")}</dt><dd class="col-sm-9">${view.modified() == null || view.modified().isEmpty() ? t.text("operative.none") : view.modified()}</dd>

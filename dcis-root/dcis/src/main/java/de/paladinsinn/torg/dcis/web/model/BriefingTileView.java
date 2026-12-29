@@ -19,6 +19,7 @@ package de.paladinsinn.torg.dcis.web.model;
  * @param deleted      whether the briefing is deleted.
  * @param openPlaces   the open places of the briefing; {@code null} if the tile does not know them, like the tile of
  *                     an activity of an operative.
+ * @param ced          the Core Earth Date (CED) in the language of the reader, or {@code null} (ADR-062).
  */
 public record BriefingTileView(
         String url,
@@ -29,7 +30,8 @@ public record BriefingTileView(
         String commanderUrl,
         String factionLabel,
         boolean deleted,
-        Integer openPlaces
+        Integer openPlaces,
+        String ced
 ) {
     /**
      * @param activity a briefing as activity of an operative or a commander.
@@ -37,6 +39,6 @@ public record BriefingTileView(
      */
     public static BriefingTileView of(final ActivityView activity) {
         return new BriefingTileView(activity.url(), activity.name(), activity.date(), activity.location(), null, null,
-                activity.factionLabel(), activity.deleted(), null);
+                activity.factionLabel(), activity.deleted(), null, activity.ced());
     }
 }

@@ -14,10 +14,11 @@
             @if(tile.deleted())<span class="badge text-bg-secondary ms-1">${t.text("activity.deleted")}</span>@endif
         </div>
         <h3 class="h6 card-title mb-1"><a class="stretched-link text-decoration-none" href="${tile.url()}">${tile.name()}</a></h3>
+        @template.dcis.fragments.ced(t = t, ced = tile.ced())
         @if(tile.published() != null)
-            <div class="small">${t.text("nto.tile.published", tile.published())}</div>
+            <div class="small text-muted">${t.text("nto.tile.published", tile.published())}</div>
         @endif
-        <div class="small text-muted">${tile.validity()}</div>
+        <div class="small text-muted">${t.text("nto.tile.validity", tile.validity())}</div>
         <div class="small mt-1">
             @for(var faction : tile.factions())
                 <span class="badge text-bg-light border">${faction}</span>

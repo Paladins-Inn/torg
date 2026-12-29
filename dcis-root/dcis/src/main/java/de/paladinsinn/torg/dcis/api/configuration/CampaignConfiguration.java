@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.api.configuration;
 
 import de.paladinsinn.torg.dcis.application.port.in.BriefingQuery;
+import de.paladinsinn.torg.dcis.application.port.in.CampaignQuery;
 import de.paladinsinn.torg.dcis.application.port.in.ReportQuery;
 import de.paladinsinn.torg.dcis.application.port.out.BriefingPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
@@ -153,6 +154,7 @@ public class CampaignConfiguration {
      * @param events     the publisher of the domain events; its listeners write the history.
      * @param dcisClock   the clock.
      * @param titleImages the rules of the title images (ADR-042).
+     * @param campaigns   the campaign; its current CED is the preset of a new object (ADR-062).
      * @return the mission use cases ({@code MissionQuery}, {@code MissionCommand}).
      */
     @Bean
@@ -161,8 +163,9 @@ public class CampaignConfiguration {
             final CatalogReferencePort catalog,
             final DcisEventPort events,
             final Clock dcisClock,
-            final TitleImages titleImages) {
-        return new MissionService(persistence, catalog, new MissionPolicy(), events, dcisClock, titleImages);
+            final TitleImages titleImages,
+            final CampaignQuery campaigns) {
+        return new MissionService(persistence, catalog, new MissionPolicy(), events, dcisClock, titleImages, campaigns::currentCed);
     }
 
     /**
@@ -173,6 +176,7 @@ public class CampaignConfiguration {
      * @param catalog     the known factions.
      * @param events     the publisher of the domain events; its listeners write the history.
      * @param dcisClock   the clock.
+     * @param campaigns   the campaign; its current CED is the preset of a new object (ADR-062).
      * @return the briefing use cases ({@code BriefingQuery}, {@code BriefingCommand}).
      */
     @Bean
@@ -183,9 +187,10 @@ public class CampaignConfiguration {
             final DebriefPersistencePort debriefs,
             final CatalogReferencePort catalog,
             final DcisEventPort events,
-            final Clock dcisClock) {
+            final Clock dcisClock,
+            final CampaignQuery campaigns) {
         return new BriefingService(persistence, missions, operatives, debriefs, catalog, new BriefingPolicy(), events,
-                dcisClock);
+                dcisClock, campaigns::currentCed);
     }
 
     /**
@@ -195,6 +200,7 @@ public class CampaignConfiguration {
      * @param catalog     the known factions.
      * @param events     the publisher of the domain events; its listeners write the history.
      * @param dcisClock   the clock.
+     * @param campaigns   the campaign; its current CED is the preset of a new object (ADR-062).
      * @return the debrief use cases ({@code DebriefQuery}, {@code DebriefCommand}).
      */
     @Bean
@@ -204,9 +210,10 @@ public class CampaignConfiguration {
             final OperativePersistencePort operatives,
             final CatalogReferencePort catalog,
             final DcisEventPort events,
-            final Clock dcisClock) {
+            final Clock dcisClock,
+            final CampaignQuery campaigns) {
         return new DebriefService(persistence, briefings, operatives, catalog, new DebriefPolicy(), events,
-                dcisClock);
+                dcisClock, campaigns::currentCed);
     }
 
     /**
@@ -217,6 +224,7 @@ public class CampaignConfiguration {
      * @param events     the publisher of the domain events; its listeners write the history.
      * @param dcisClock   the clock.
      * @param titleImages the rules of the title images (ADR-042).
+     * @param campaigns   the campaign; its current CED is the preset of a new object (ADR-062).
      * @return the report use cases ({@code ReportQuery}, {@code ReportCommand}).
      */
     @Bean
@@ -227,9 +235,10 @@ public class CampaignConfiguration {
             final CatalogReferencePort catalog,
             final DcisEventPort events,
             final Clock dcisClock,
-            final TitleImages titleImages) {
+            final TitleImages titleImages,
+            final CampaignQuery campaigns) {
         return new ReportService(persistence, notes, operatives, catalog, new ReportPolicy(), events, dcisClock,
-                titleImages);
+                titleImages, campaigns::currentCed);
     }
 
     /**
@@ -240,6 +249,7 @@ public class CampaignConfiguration {
      * @param events     the publisher of the domain events; its listeners write the history.
      * @param dcisClock   the clock.
      * @param titleImages the rules of the title images (ADR-042).
+     * @param campaigns   the campaign; its current CED is the preset of a new object (ADR-062).
      * @return the use cases of the notes to operatives ({@code NoteToOperativesQuery},
      *         {@code NoteToOperativesCommand}).
      */
@@ -251,9 +261,10 @@ public class CampaignConfiguration {
             final CatalogReferencePort catalog,
             final DcisEventPort events,
             final Clock dcisClock,
-            final TitleImages titleImages) {
+            final TitleImages titleImages,
+            final CampaignQuery campaigns) {
         return new NoteToOperativesService(persistence, reports, operatives, catalog, new NoteToOperativesPolicy(),
-                events, dcisClock, titleImages);
+                events, dcisClock, titleImages, campaigns::currentCed);
     }
 
     /**

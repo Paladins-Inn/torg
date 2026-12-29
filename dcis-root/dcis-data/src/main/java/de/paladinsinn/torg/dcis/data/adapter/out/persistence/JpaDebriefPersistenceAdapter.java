@@ -33,7 +33,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class JpaDebriefPersistenceAdapter implements DebriefPersistencePort {
-    private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "created").and(Sort.by("id"));
+    private static final Sort NEWEST_FIRST = CampaignPersistenceSupport.latestCed().and(Sort.by(Sort.Direction.DESC, "created")).and(Sort.by("id"));
 
     @NonNull
     private final DebriefRepository repository;

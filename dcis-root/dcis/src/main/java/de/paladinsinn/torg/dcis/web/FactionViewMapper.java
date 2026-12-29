@@ -8,29 +8,19 @@ package de.paladinsinn.torg.dcis.web;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.in.DecisionPointVisibility;
-import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
-import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
-import de.paladinsinn.torg.dcis.application.port.in.InvalidFactionException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
-import de.paladinsinn.torg.dcis.domain.model.FactionSlug;
 import de.paladinsinn.torg.dcis.domain.model.FactionXp;
-import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
-import de.paladinsinn.torg.dcis.domain.model.Violation;
-import de.paladinsinn.torg.dcis.support.ViolationMessages;
 import de.paladinsinn.torg.dcis.support.Factions;
 import de.paladinsinn.torg.dcis.web.model.CommanderFactionsView;
 import de.paladinsinn.torg.dcis.web.model.CosmBadge;
 import de.paladinsinn.torg.dcis.web.model.FactionChoice;
 import de.paladinsinn.torg.dcis.web.model.ErrorView;
 import de.paladinsinn.torg.dcis.web.model.FactionDetailView;
-import de.paladinsinn.torg.dcis.web.model.FactionFormInput;
-import de.paladinsinn.torg.dcis.web.model.FactionFormView;
 import de.paladinsinn.torg.dcis.web.model.FactionListView;
 import de.paladinsinn.torg.dcis.web.model.FactionRow;
 import de.paladinsinn.torg.dcis.web.model.FactionXpView;
 import de.paladinsinn.torg.dcis.web.model.Frame;
-import de.paladinsinn.torg.dcis.web.model.Option;
 import de.paladinsinn.torg.dcis.web.model.Paging;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -52,7 +42,6 @@ public class FactionViewMapper {
     public static final int PAGE_SIZE = 20;
 
     private final MessageLocalizer t;
-    private final HistoryQuery history;
     private final Factions factions;
 
     /**
@@ -76,6 +65,8 @@ public class FactionViewMapper {
     public CommanderFactionsView commanderFactions(final List<Faction> all, final Set<String> chosen,
                                                    final boolean editable, final String url, final Integer version) {
         return new CommanderFactionsView(editable, url, version, all.stream()
+                // A withdrawn faction can only stay chosen (ADR-043).
+                .filter(faction -> !faction.isWithdrawn() || chosen.contains(faction.getSlug()))
                 .map(faction -> new FactionChoice(faction.getSlug(), name(faction), cosm(faction),
                         chosen.contains(faction.getSlug())))
                 .filter(choice -> editable || choice.checked())
@@ -83,7 +74,7 @@ public class FactionViewMapper {
     }
 
     private CosmBadge cosm(final Faction faction) {
-        return CosmBadge.of(faction.getCosm(), t.label("cosm", faction.getCosm()));
+        return CosmBadge.of(faction.getCosm(), factions.cosmLabel(t, faction.getCosm()));
     }
 
     /**
@@ -108,8 +99,7 @@ public class FactionViewMapper {
                         : number(balances.containsKey(faction.getSlug())
                         ? balances.get(faction.getSlug()).getBalance() : 0)))
                 .toList();
-        // Only ORGA and ADMIN create factions (ADR-043).
-        return new FactionListView(frame, rows, frame.privileged(), Paging.of(page, number -> pageUrl(frame, number)));
+        return new FactionListView(frame, rows, Paging.of(page, number -> pageUrl(frame, number)));
     }
 
     private static String pageUrl(final Frame frame, final int page) {
@@ -143,66 +133,11 @@ public class FactionViewMapper {
                 DecisionPointVisibility.canChangeXp(caller), base + "/xp", errors);
         return new FactionDetailView(frame, faction.getId().toString(), faction.getSlug(), name(faction),
                 faction.getDescription(), cosm(faction), faction.getCosmId().toString(), faction.getSystemName(), t.date(faction.getCreated()),
-                t.date(faction.getModified()), caller.isPrivileged(), base + "/edit", base + "/delete", base + "/history",
-                xp);
+                t.date(faction.getModified()), base + "/history", faction.isWithdrawn(), xp);
     }
 
     private String number(final int value) {
         return NumberFormat.getIntegerInstance(t.locale()).format(value);
-    }
-
-    /**
-     * @param frame   the layout data.
-     * @param faction the faction to edit; {@code null} when creating one.
-     * @param input   the submitted values to show again; {@code null} to show the stored ones.
-     * @param errors  the localized errors.
-     * @return the create or edit form.
-     */
-    public FactionFormView form(final Frame frame, final Faction faction, final FactionFormInput input,
-                                final List<String> errors) {
-        boolean create = faction == null;
-        FactionFormInput values = input != null ? input : (create ? new FactionFormInput(null, null, null, Faction.DEFAULT_COSM, null, null)
-                : new FactionFormInput(faction.getSlug(), faction.getName(), faction.getDescription(),
-                faction.getCosm(), faction.getSystemName(), null,
-                faction.getVersion() == null ? null : faction.getVersion().toString()));
-        // The History entry input starts with the default text of the change (ADR-053).
-        String historyEntry = input != null ? input.historyEntry() : history.defaultText(HistoryOwnerType.FACTION,
-                create ? HistoryAction.CREATED : HistoryAction.MODIFIED);
-        if (create) {
-            return new FactionFormView(frame, true, frame.newFactionUrl(), frame.factionListUrl(), null,
-                    values.slug(), FactionSlug.MAX_LENGTH, null, null, values.name(), values.description(),
-                    values.cosm(), cosmOptions(values.cosm()), null, null, values.systemName(), historyEntry, null, null,
-                    errors, null);
-        }
-        String base = frame.factionPageUrl(faction.getSlug());
-        // The slug never changes, so the form shows the stored one even after a submission.
-        return new FactionFormView(frame, false, base + "/edit", base, faction.getId().toString(), faction.getSlug(),
-                FactionSlug.MAX_LENGTH, t.date(faction.getCreated()), t.date(faction.getModified()), values.name(),
-                values.description(), faction.getCosm(), List.of(), cosm(faction), faction.getCosmId().toString(),
-                values.systemName(), historyEntry,
-                base + "/history", base + "/delete", errors,
-                // The version the form was opened with goes back hidden; a submitted form keeps its own (to-do 37).
-                values.version());
-    }
-
-    private List<Option> cosmOptions(final String selected) {
-        return factions.codexCosms().stream()
-                .map(slug -> new Option(slug, t.label("cosm", slug), slug.equals(selected)))
-                .toList();
-    }
-
-    /**
-     * Translates the violations. The slug rule is a regular expression; the form explains it in words instead.
-     *
-     * @param invalid the rejected faction.
-     * @return the localized errors.
-     */
-    public List<String> errors(final InvalidFactionException invalid) {
-        return invalid.violationCodes().stream()
-                .map(violation -> Violation.PATTERN.equals(violation.code())
-                        ? t.text("factions.violation.slug", t.label("field", violation.field()))
-                        : ViolationMessages.message(violation, t))
-                .toList();
     }
 
     /**

@@ -111,12 +111,14 @@ public class DecisionPointTimelineViewMapper {
         String cosm = leading == null ? null : leading.cosm();
         Instant target = point.getTarget().toInstant();
         String date = time.date(point.getTarget());
+        String ced = Ceds.label(time, point.getCed());
         return new TimelineEntryView(point.getId().toString(), frame.decisionPointUrl(point.getId()), point.getName(),
                 date, LocalDate.ofInstant(target, time.zone()).toString(),
-                t.text("decision-point.timeline.entry", point.getName(), date),
+                t.text("decision-point.timeline.entry", point.getName(),
+                        ced == null ? date : t.text("ced.short") + " " + ced + ", " + date),
                 t.text("decision-point.timeline.factions", String.join(SEPARATOR, names)), percent(place.percent()),
                 place.above(), place.level(), cosm == null ? "" : COLOURED + cosm, badges,
-                state == DecisionPointState.RATED ? null : t.text("decision-point.state." + state.getSlug()));
+                state == DecisionPointState.RATED ? null : t.text("decision-point.state." + state.getSlug()), ced);
     }
 
     private static Brand brand(final Faction faction, final Frame frame) {

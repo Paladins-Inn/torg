@@ -6,6 +6,8 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryForm;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryView;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingQuery;
 import de.paladinsinn.torg.dcis.application.port.in.DebriefNotFoundException;
@@ -23,7 +25,6 @@ import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
-import de.paladinsinn.torg.dcis.support.ViolationMessages;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -54,7 +55,7 @@ public class DataObjectHistoryPagesController {
     private static final String MISSION = Frame.MISSIONS + "/" + ID + "/history";
     private static final String BRIEFING = Frame.BRIEFINGS + "/" + ID + "/history";
     private static final String DEBRIEF = Frame.DEBRIEFS + "/" + ID + "/history";
-    private static final String VIEW = "dcis/fragments/history";
+    private static final String VIEW = HistoryView.VIEW;
 
     private final MissionQuery missions;
     private final BriefingQuery briefings;
@@ -254,11 +255,10 @@ public class DataObjectHistoryPagesController {
             command.add(owner, OperativeHistoryPagesController.type(type), data, caller);
             render(request, model, caller, owner, path, id, null, false, 1, null, List.of());
         } catch (InvalidDataException invalid) {
-            rejected(request, response, model, caller, owner, path, id, data, htmx, PageSupport.messages(invalid, t));
+            rejected(request, response, model, caller, owner, path, id, data, htmx, HistoryErrors.of(invalid.violationCodes(), t));
         } catch (InvalidOperativeException invalid) {
             // The history rejects an entry with the exception of the operatives (HistoryService, ADR-053).
-            rejected(request, response, model, caller, owner, path, id, data, htmx, invalid.violationCodes().stream()
-                    .map(violation -> ViolationMessages.message(violation, t)).toList());
+            rejected(request, response, model, caller, owner, path, id, data, htmx, HistoryErrors.of(invalid.violationCodes(), t));
         }
         return VIEW;
     }
@@ -273,7 +273,7 @@ public class DataObjectHistoryPagesController {
             final UUID id,
             final String data,
             final String htmx,
-            final List<String> errors) {
+            final List<HistoryForm.Error> errors) {
         if (htmx == null) {
             response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
         }
@@ -291,7 +291,7 @@ public class DataObjectHistoryPagesController {
             final boolean includeDeleted,
             final int page,
             final String data,
-            final List<String> errors) {
+            final List<HistoryForm.Error> errors) {
         var entries = query.history(owner, filter, includeDeleted,
                 PageSupport.pageRequest(page, OperativeHistoryPagesController.PAGE_SIZE), caller);
         model.addAttribute("view", views.history(request, request.getContextPath() + path + "/" + id + "/history",

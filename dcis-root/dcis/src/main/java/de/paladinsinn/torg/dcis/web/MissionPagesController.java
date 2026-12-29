@@ -73,7 +73,7 @@ public class MissionPagesController {
     private static final String VIEW_FORM = "dcis/pages/missionForm";
     /** The inputs of the form by the names of the fields (A11Y-16). */
     private static final Map<String, String> FIELD_IDS = Map.ofEntries(Map.entry("name", "f-name"),
-            Map.entry("start", "f-start"), Map.entry("description", "f-description"),
+            Map.entry("ced", "f-ced"), Map.entry("start", "f-start"), Map.entry("description", "f-description"),
             Map.entry("successCriteria", "f-success"), Map.entry("goodSuccessCriteria", "f-good"),
             Map.entry("outstandingSuccessCriteria", "f-outstanding"), Map.entry("driveThruUrl", "f-drivethru"),
             Map.entry("factions", "f-factions"), Map.entry("imageUrl", "f-image-url"),
@@ -350,6 +350,7 @@ public class MissionPagesController {
                 .version(input.version())
                 .name(PageSupport.blankToNull(input.name()))
                 .description(PageSupport.blankToNull(input.description()))
+                .ced(Ceds.parse(input.ced(), fieldErrors, t))
                 .published(Boolean.TRUE.equals(input.published()))
                 .driveThruUrl(PageSupport.blankToNull(input.driveThruUrl()))
                 .successCriteria(PageSupport.blankToNull(input.successCriteria()))

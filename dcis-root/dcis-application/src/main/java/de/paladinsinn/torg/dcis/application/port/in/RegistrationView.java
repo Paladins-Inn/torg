@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.application.port.in;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -22,9 +23,10 @@ import java.util.UUID;
  * @param location  the location of the gaming table of a briefing; {@code null} for a report.
  * @param commander the user profile of the commander, only if the caller may see it and the entry has one (BriefingVisibility,
  *                  ReportVisibility); {@code null} otherwise.
+ * @param ced       the Core Earth Date (CED), or {@code null} (ADR-062).
  * @author klenkes74
  * @since 2.0.1
  */
 public record RegistrationView(ActivityType type, UUID id, String name, String faction, OffsetDateTime date,
-                               String location, ProfileName commander) {
+                               String location, ProfileName commander, LocalDate ced) {
 }

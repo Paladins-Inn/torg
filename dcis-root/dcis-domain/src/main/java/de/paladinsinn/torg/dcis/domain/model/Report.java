@@ -14,6 +14,7 @@ import lombok.Singular;
 import lombok.ToString;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.LinkedHashSet;
 import java.util.Optional;
@@ -61,6 +62,8 @@ public class Report {
     private final String faction;
     /** The id of the note to operatives the report answers; {@code null} if it answers none. */
     private final UUID note;
+    /** The Core Earth Date (CED), a day of the game world without a time zone; {@code null} if none is stored (ADR-062). */
+    private final LocalDate ced;
     /** The date and time of the reported mission. */
     private final OffsetDateTime date;
     /** The success level of the reported mission. */
@@ -98,6 +101,14 @@ public class Report {
     }
 
     /**
+     * @param preset the CED of an object without one, usually that of the campaign (ADR-062).
+     * @return this report with its own CED, or with the preset.
+     */
+    public Report withCedOr(final LocalDate preset) {
+        return ced == null ? toBuilder().ced(preset).build() : this;
+    }
+
+    /**
      * Takes the editable data of the changes: name, faction, note, date, success, and the title image. Id, version,
      * commander, team, and the lifecycle timestamps stay.
      *
@@ -107,6 +118,7 @@ public class Report {
      */
     public Report withDetailsOf(final Report changes, final Clock clock) {
         return toBuilder()
+                .ced(changes.getCed() == null ? ced : changes.getCed())
                 .name(changes.getName())
                 .faction(changes.getFaction())
                 .note(changes.getNote())

@@ -5,15 +5,17 @@
 openapi: 3.0.3
 info:
   title: DCIS Factions API
-  version: 1.2.0
+  version: 1.3.0
   description: >-
     The factions (tenants) of the Delphi Council Information System as a resource. One faction is addressed by its
     UUID or by its slug on the same path /api/faction/{id}. A UUID has the shape 8-4-4-4-12 of lower-case hexadecimal
     digits. A slug starts with a lower-case letter, has 2 to 63 characters of a-z, 0-9, and the hyphen, and never has
     the shape of a UUID, so the server tells the two apart by the pattern alone. A slug is never a reserved slug. The
-    only reserved slug is new, because the UI uses it as the path of the create form. The slug is set at creation,
-    never changes, and is never reused, not even the one of a deleted faction. Reading is public. Creating, changing,
-    and deleting needs a bearer token of the realm with the role ORGA or ADMIN. Bodies use the versioned media type
+    only reserved slug is new, because the UI reserves it for an action path. The slug is set at creation,
+    never changes, and is never reused, not even the one of a deleted faction. Reading is public. The Torg Codex leads
+    the factions and sends each change to the DCIS. The operations that create, change, and delete a faction or its
+    images are therefore deprecated and end on 2027-07-31; the next event of the Torg Codex overwrites their changes. Until
+    then they need a bearer token of the realm with the role ORGA or ADMIN. Bodies use the versioned media type
     application/vnd.1.3.6.1.4.1.33132.1.v1+json (IANA PEN 33132), errors are RFC 9457 problem details
     (application/problem+json). Display names are the translations of the catalog in the language of the
     Accept-Language header; a faction without a translation shows its stored name. A faction has up to three images,
@@ -46,6 +48,7 @@ paths:
         '400': {$ref: '#/components/responses/BadRequest'}
     post:
       operationId: createFaction
+      deprecated: true
       tags: [factions]
       summary: >-
         Creates a faction with slug, name, and description. The id is assigned by the server. Needs the role ORGA or
@@ -61,6 +64,8 @@ paths:
         '201':
           description: The faction is created.
           headers:
+            Deprecation: {$ref: '#/components/headers/Deprecation'}
+            Sunset: {$ref: '#/components/headers/Sunset'}
             Location:
               description: The faction addressed by its slug, /api/faction/<slug>.
               required: true
@@ -91,6 +96,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
     put:
       operationId: updateFaction
+      deprecated: true
       tags: [factions]
       summary: >-
         Changes name, description, and system name of a faction addressed by its UUID or its slug. A slug or cosm in the
@@ -106,6 +112,9 @@ paths:
       responses:
         '200':
           description: The changed faction.
+          headers:
+            Deprecation: {$ref: '#/components/headers/Deprecation'}
+            Sunset: {$ref: '#/components/headers/Sunset'}
           content:
             application/vnd.1.3.6.1.4.1.33132.1.v1+json:
               schema: {$ref: '#/components/schemas/FactionDetail'}
@@ -115,6 +124,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
     delete:
       operationId: deleteFaction
+      deprecated: true
       tags: [factions]
       summary: >-
         Deletes a faction addressed by its UUID or its slug (soft delete). The slug stays taken. Needs the role ORGA or
@@ -125,6 +135,9 @@ paths:
       responses:
         '204':
           description: The faction is deleted.
+          headers:
+            Deprecation: {$ref: '#/components/headers/Deprecation'}
+            Sunset: {$ref: '#/components/headers/Sunset'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
@@ -132,6 +145,7 @@ paths:
   /api/faction/{id}/images/{kind}:
     put:
       operationId: putFactionImage
+      deprecated: true
       tags: [factions]
       summary: >-
         Sets an image of a faction addressed by its UUID or its slug. The body names an image that the caller uploaded
@@ -152,6 +166,9 @@ paths:
       responses:
         '200':
           description: The changed faction.
+          headers:
+            Deprecation: {$ref: '#/components/headers/Deprecation'}
+            Sunset: {$ref: '#/components/headers/Sunset'}
           content:
             application/vnd.1.3.6.1.4.1.33132.1.v1+json:
               schema: {$ref: '#/components/schemas/FactionDetail'}
@@ -161,6 +178,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
     delete:
       operationId: deleteFactionImage
+      deprecated: true
       tags: [factions]
       summary: >-
         Removes an image of a faction addressed by its UUID or its slug; the brand then shows the logo of the cosm.
@@ -173,6 +191,9 @@ paths:
       responses:
         '204':
           description: The image is removed.
+          headers:
+            Deprecation: {$ref: '#/components/headers/Deprecation'}
+            Sunset: {$ref: '#/components/headers/Sunset'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
@@ -234,6 +255,16 @@ paths:
               schema: {$ref: '#/components/schemas/Problem'}
 components:
   headers:
+    Deprecation:
+      description: >-
+        The date since when the operation is deprecated (RFC 9745): the Torg Codex leads the factions, and its next event
+        overwrites the change.
+      required: true
+      schema: {type: string, pattern: '^@[0-9]+$'}
+    Sunset:
+      description: The date after which the operation may be removed (RFC 8594).
+      required: true
+      schema: {type: string}
     ContentLanguage:
       description: The language of the display names and texts.
       required: true

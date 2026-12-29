@@ -60,7 +60,7 @@ class DateOnlyDisplayTest {
         TileViewMapper mapper = new TileViewMapper(t, berlin);
 
         var report = mapper.activity(frame, new Activity(ActivityType.REPORT, ID, "Invented", "delphi-council",
-                EVENING, null, null, false, null, null));
+                EVENING, null, null, false, null, null, null));
 
         // 23:30 UTC is already the next day in Berlin.
         assertThat(report.date()).isEqualTo("15 Mar 2026");
@@ -71,7 +71,7 @@ class DateOnlyDisplayTest {
         TileViewMapper mapper = new TileViewMapper(t, berlin);
 
         var briefing = mapper.activity(frame, new Activity(ActivityType.BRIEFING, ID, "Invented", "delphi-council",
-                EVENING, null, null, false, null, null));
+                EVENING, null, null, false, null, null, null));
 
         assertThat(briefing.date()).isEqualTo(t.date(EVENING));
     }
@@ -80,7 +80,7 @@ class DateOnlyDisplayTest {
     void theTeaserOfANoteShowsTheDatesOnly() {
         HomeViewMapper mapper = new HomeViewMapper(t, mock(BriefingViewMapper.class), berlin);
 
-        var tiles = mapper.notes(frame, List.of(new NoteTeaser(ID, "SYN Note", EVENING, EVENING.plusDays(30), null)));
+        var tiles = mapper.notes(frame, List.of(new NoteTeaser(ID, "SYN Note", EVENING, EVENING.plusDays(30), null, null)));
 
         assertThat(tiles.get(0).validity()).isEqualTo("15 Mar 2026 – 14 Apr 2026");
     }

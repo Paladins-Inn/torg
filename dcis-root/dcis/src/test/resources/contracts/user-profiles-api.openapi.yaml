@@ -6,7 +6,7 @@
 openapi: 3.0.3
 info:
   title: DCIS User Profile Sub-Resources API
-  version: 3.0.0
+  version: 3.1.0
   description: >-
     The data that only the Delphi Council Information System keeps for a user profile (ADR-056): the operatives, the
     briefings, and the reports of a profile, its blacklist, and its commander factions. The user profile itself, its
@@ -297,6 +297,7 @@ components:
       additionalProperties: false
       required: [id, faction]
       properties:
+        ced: {type: string, format: date, description: "The Core Earth Date, a day of the game world without a time zone. Absent if none is stored."}
         id: {type: string, format: uuid}
         missionName: {type: string, description: The name of the mission of the briefing.}
         faction: {type: string, description: The faction (tenant) slug.}
@@ -320,6 +321,7 @@ components:
       additionalProperties: false
       required: [id, faction]
       properties:
+        ced: {type: string, format: date, description: "The Core Earth Date, a day of the game world without a time zone. Absent if none is stored."}
         id: {type: string, format: uuid}
         name: {type: string}
         faction: {type: string, description: The faction (tenant) slug.}

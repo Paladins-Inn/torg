@@ -12,13 +12,29 @@ import java.util.UUID;
 
 /**
  * Driven port: the reference lists (slugs only; display names are a presentation concern). The factions come from
- * the table of the factions (ADR-043), the cosms from the configuration.
+ * the table of the factions, and the cosms from the table of the cosms (ADR-043).
  */
 public interface CatalogReferencePort {
     /** @return the slugs of the known factions. */
     List<String> factions();
 
-    /** @return the slugs of the known cosms. */
+    /**
+     * @return the slugs of the known factions that nobody can choose any more, because the Torg Codex deleted them while
+     *         they still had active operatives (ADR-043).
+     */
+    default List<String> withdrawnFactions() {
+        return List.of();
+    }
+
+    /**
+     * @param slug the faction slug.
+     * @return {@code true} if the faction is known, but nobody can choose it any more.
+     */
+    default boolean isWithdrawnFaction(final String slug) {
+        return withdrawnFactions().contains(slug);
+    }
+
+    /** @return the slugs of the cosms that somebody can choose: without the deleted ones. */
     List<String> cosms();
 
     /**
@@ -28,6 +44,16 @@ public interface CatalogReferencePort {
      * @return the stored name by faction slug; empty if the port does not know names.
      */
     default Map<String, String> factionNames() {
+        return Map.of();
+    }
+
+    /**
+     * The names of the cosms as the Torg Codex sent them, also of the deleted ones; the user interface shows them where
+     * no translation of a cosm exists.
+     *
+     * @return the stored name by cosm slug; empty if the port does not know names.
+     */
+    default Map<String, String> cosmNames() {
         return Map.of();
     }
 
@@ -59,7 +85,7 @@ public interface CatalogReferencePort {
 
     /**
      * @param slug the cosm slug.
-     * @return {@code true} if the cosm is known.
+     * @return {@code true} if somebody can choose the cosm.
      */
     default boolean isKnownCosm(final String slug) {
         return slug != null && cosms().contains(slug);

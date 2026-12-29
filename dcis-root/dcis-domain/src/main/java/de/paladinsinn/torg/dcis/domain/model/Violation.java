@@ -103,6 +103,8 @@ public record Violation(String field, String code, List<Object> args) {
     public static final String DECISION_POINT_NOT_DUE = "violation.decision-point-not-due";
     /** The faction is not one of the factions of the decision point (args the faction, ADR-062). */
     public static final String FACTION_NOT_IN_DECISION_POINT = "violation.faction-not-in-decision-point";
+    /** A faction stands on both sides of the campaign (ADR-062). */
+    public static final String FACTION_ON_BOTH_SIDES = "violation.faction-on-both-sides";
     /** The decision point has been rated, so its factions no longer change (ADR-062). */
     public static final String DECISION_POINT_RATED = "violation.decision-point-rated";
     /** The booking of a rating would make the XP balance of the faction negative (args the faction, decision F45). */

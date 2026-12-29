@@ -85,7 +85,7 @@ class JpaNoteToOperativesPersistenceAdapterTest {
     @SuppressWarnings("unchecked")
     void searchesTheLatestPublishDateFirstThenByNameAndId() {
         Pageable pageable = org.springframework.data.domain.PageRequest.of(0, 3,
-                Sort.by(Sort.Direction.DESC, "publishDate").and(Sort.by("name")).and(Sort.by("id")));
+                Sort.by(Sort.Order.desc("ced").nullsLast(), Sort.Order.desc("publishDate")).and(Sort.by("name")).and(Sort.by("id")));
         when(repository.findAll(any(Specification.class), eq(pageable)))
                 .thenReturn(new PageImpl<>(List.of(entity(UUID.randomUUID())), pageable, 1));
 

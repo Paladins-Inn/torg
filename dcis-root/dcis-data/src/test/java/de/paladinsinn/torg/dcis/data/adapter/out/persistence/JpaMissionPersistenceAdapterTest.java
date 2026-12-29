@@ -85,7 +85,7 @@ class JpaMissionPersistenceAdapterTest {
     @SuppressWarnings("unchecked")
     void searchesTheLatestStartFirstThenByNameAndId() {
         Pageable pageable = org.springframework.data.domain.PageRequest.of(1, 2,
-                Sort.by(Sort.Direction.DESC, "start").and(Sort.by("name")).and(Sort.by("id")));
+                Sort.by(Sort.Order.desc("ced").nullsLast(), Sort.Order.desc("start")).and(Sort.by("name")).and(Sort.by("id")));
         when(repository.findAll(any(Specification.class), eq(pageable)))
                 .thenReturn(new PageImpl<>(List.of(entity(UUID.randomUUID())), pageable, 3));
 

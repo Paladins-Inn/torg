@@ -15,7 +15,7 @@ import static org.mockito.Mockito.mock;
  */
 class RelatedTileViewTest {
     private final MissionTileView mission = new MissionTileView("/missions/1", "SYN Mission", null, "2026-12-22",
-            true, "SYN Faction", false);
+            true, "SYN Faction", false, null);
     private final NoteTile note = mock(NoteTile.class);
 
     @Test

@@ -35,8 +35,9 @@
     <div class="tab-pane fade show active" id="dcis-pane-details" role="tabpanel" aria-labelledby="dcis-tab-details" tabindex="0">
         @template.dcis.fragments.titleImage(image = view.image())
         <dl class="row dcis-facts">
-            <dt class="col-sm-3">${t.text("mission.start")}</dt><dd class="col-sm-9">${view.start()}</dd>
-            <dt class="col-sm-3">${t.text("mission.end")}</dt><dd class="col-sm-9">${view.end()} (${view.period()})</dd>
+            @template.dcis.fragments.ced(t = t, ced = view.ced(), mode = "facts")
+            <dt class="col-sm-3">${t.text("mission.start")}</dt><dd class="col-sm-9 small text-muted">${view.start()}</dd>
+            <dt class="col-sm-3">${t.text("mission.end")}</dt><dd class="col-sm-9 small text-muted">${view.end()} (${view.period()})</dd>
             <dt class="col-sm-3">${t.text("mission.state")}</dt>
             <dd class="col-sm-9">@if(view.published())${t.text("mission.published")}@else${t.text("mission.draft")}@endif</dd>
             <dt class="col-sm-3">${t.text("mission.factions")}</dt>

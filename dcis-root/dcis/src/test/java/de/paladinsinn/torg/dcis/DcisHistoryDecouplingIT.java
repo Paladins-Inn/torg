@@ -8,7 +8,7 @@ package de.paladinsinn.torg.dcis;
 import de.paladinsinn.torg.core.application.message.UserToastRequested;
 import de.paladinsinn.torg.core.security.application.port.in.AccountLifecycle;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileLogin;
-import de.paladinsinn.torg.core.security.history.HistoryWriter;
+import de.paladinsinn.torg.core.persistence.history.HistoryWriter;
 import de.paladinsinn.torg.core.security.security.UserProfileAuthority;
 import de.paladinsinn.torg.dcis.application.port.in.FactionCommand;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidFactionException;
@@ -332,7 +332,7 @@ class DcisHistoryDecouplingIT {
                 handler.profileId()).toBuilder().name("Syn Consent").build(), owner);
         UUID id = operative.getId();
         factionIds.add(id);
-        NewsConsentGrant grant = new NewsConsentGrant("2026-12-28", "en", true);
+        NewsConsentGrant grant = new NewsConsentGrant("2026-12-29", "en", true);
 
         failLegalEntries();
         assertNotWritten(() -> consents.grant("delphi-council", id, grant, owner));
@@ -359,7 +359,7 @@ class DcisHistoryDecouplingIT {
         assertThat(consentOf(id)).isFalse();
         assertThat(jdbc.queryForList("SELECT data FROM history_entry WHERE owner_id = ? AND legal ORDER BY created",
                 String.class, id)).containsExactly(
-                        "Granted the consent to be named in Core Earth News, declaration 2026-12-28",
+                        "Granted the consent to be named in Core Earth News, declaration 2026-12-29",
                         "Ended the consent to be named in Core Earth News: account of the handler closed");
         jdbc.update("UPDATE torg_user_profile SET purge_after = now() - interval '1 day' WHERE id = ?",
                 handler.profileId());

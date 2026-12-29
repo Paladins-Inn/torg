@@ -131,7 +131,7 @@ class ActivityPagesControllerTest {
 
     private static Activity activity(final ArbitrationSubject subject) {
         return new Activity(ActivityType.BRIEFING, UUID.randomUUID(), "SYN Mission", "f", null, null, null, false,
-                null, null, subject, null);
+                null, null, subject, null, null);
     }
 
     @Test

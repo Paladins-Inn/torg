@@ -9,7 +9,6 @@ import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.core.test.i18n.ResourceBundleCompleteness;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
 import org.springframework.boot.env.YamlPropertySourceLoader;
@@ -63,7 +62,10 @@ class I18nBundlesTest {
         List<PropertySource<?>> sources = new YamlPropertySourceLoader()
                 .load("application", new ClassPathResource("application.yaml"));
         Binder binder = new Binder(ConfigurationPropertySources.from(sources));
-        List<String> cosms = binder.bind("dcis.catalog.cosms", Bindable.listOf(String.class)).get();
+        // The cosms live in the table dcis_cosm (ADR-043); these are the ones of the open data and of the test data.
+        List<String> cosms = List.of("core-earth", "aysle", "cyberpapacy", "living-land", "nile-empire", "orrorsh",
+                "pan-pacifica", "tharkold", "universal", "unknown", "akasha", "mechopotamia", "ukhaan", "the-dead-world",
+                "tombspace", "waldeck", "elfame", "fairy-tale-aysle", "aysle-tharkold");
         // The factions live in the table dcis_faction (ADR-043); the configured default faction is the seed faction.
         List<String> factions = List.of(binder.bind("dcis.catalog.default-faction", String.class).get());
 
@@ -76,7 +78,6 @@ class I18nBundlesTest {
         keys.add("status.active");
         keys.add("status.retired");
 
-        assertThat(cosms).hasSize(19);
         for (String name : List.of("catalog", "catalog_de")) {
             assertThat(load(name).stringPropertyNames()).as(name).containsAll(keys);
         }

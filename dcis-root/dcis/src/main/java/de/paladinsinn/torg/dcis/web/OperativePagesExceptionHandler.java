@@ -123,7 +123,7 @@ public class OperativePagesExceptionHandler {
      * @param request the request.
      * @param response the response.
      * @param model the model.
-     * @return the 403 page for requests of other sites, the 400 page for a form of another faction.
+     * @return the 403 page: the operative pages reject only requests of other sites.
      */
     @ExceptionHandler(RejectedFormException.class)
     public String rejected(
@@ -133,12 +133,8 @@ public class OperativePagesExceptionHandler {
             final HttpServletResponse response,
             final Model model) {
         log.info("Form rejected. reason={}, path={}", exception.reason(), request.getRequestURI());
-        if (exception.reason() == RejectedFormException.Reason.CROSS_SITE) {
-            return render(HttpStatus.FORBIDDEN, "error.cross-site.title", "error.cross-site.text", authentication,
-                    request, response, model);
-        }
-        return render(HttpStatus.BAD_REQUEST, "error.faction-changed.title", "error.faction-changed.text",
-                authentication, request, response, model);
+        return render(HttpStatus.FORBIDDEN, "error.cross-site.title", "error.cross-site.text", authentication, request,
+                response, model);
     }
 
     private String render(

@@ -74,7 +74,8 @@ public class UserProfileActivitiesApiController {
         OperativeCaller caller = callers.from(authentication);
         profiles.get(id, caller);
         var result = operatives.findByOwner(factions.resolve(faction), id, pageRequest(page, size));
-        return operativeMapper.toPage(result, new ApiContext(t, caller, request.getContextPath()));
+        return operativeMapper.toPage(result, new ApiContext(t, caller, request.getContextPath(),
+                factions.cosmLabels(t)));
     }
 
     /**

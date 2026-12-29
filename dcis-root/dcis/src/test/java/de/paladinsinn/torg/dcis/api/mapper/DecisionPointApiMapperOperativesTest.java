@@ -27,7 +27,7 @@ class DecisionPointApiMapperOperativesTest {
     @Test
     void theSuccessOfAnOperativeIsItsSlugOrMissing() {
         OutcomeRow row = new OutcomeRow(OutcomeSource.REPORT, UUID.randomUUID(), UUID.randomUUID(), null, "SYN R",
-                "syn-faction", OffsetDateTime.of(2099, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC), OutcomeLevel.GOOD);
+                "syn-faction", OffsetDateTime.of(2099, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC), OutcomeLevel.GOOD, null);
         OutcomeOperative written = new OutcomeOperative(UUID.randomUUID(), "SYN A", "syn-faction",
                 OutcomeLevel.GOOD, row);
         OutcomeOperative missing = new OutcomeOperative(UUID.randomUUID(), "SYN B", "syn-faction", null, row);

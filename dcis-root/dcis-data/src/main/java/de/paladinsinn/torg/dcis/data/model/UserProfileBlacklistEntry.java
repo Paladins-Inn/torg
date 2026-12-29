@@ -17,6 +17,7 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
+import org.hibernate.envers.Audited;
 
 import java.io.Serializable;
 import java.util.UUID;
@@ -26,6 +27,7 @@ import java.util.UUID;
  * session with the blocked profile. Both reference the shared user profiles of torg-security (ADR-064). The pair is the
  * id, so equality uses both.
  */
+@Audited(withModifiedFlag = true)
 @Entity
 @Table(name = "dcis_user_profile_blacklist")
 @IdClass(UserProfileBlacklistEntry.Key.class)

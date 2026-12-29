@@ -12,6 +12,13 @@ import de.paladinsinn.torg.core.content.systeminformation.SystemInformationBarVi
 import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.security.web.OwnProfiles;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryFilter;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryForm;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryOption;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryPaging;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryRow;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryTexts;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryView;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.in.DeletedEntries;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
@@ -36,8 +43,6 @@ import de.paladinsinn.torg.dcis.web.model.ErrorView;
 import de.paladinsinn.torg.dcis.web.model.FormView;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.Notice;
-import de.paladinsinn.torg.dcis.web.model.HistoryRow;
-import de.paladinsinn.torg.dcis.web.model.HistoryView;
 import de.paladinsinn.torg.dcis.web.model.ListView;
 import de.paladinsinn.torg.dcis.web.model.Option;
 import de.paladinsinn.torg.dcis.web.model.OperativeTilesView;
@@ -67,8 +72,8 @@ public class DcisViewMapper {
     /** Operatives per list page. */
     public static final int PAGE_SIZE = 12;
 
-    /** What the history shows instead of a creator the reader may not see (ADR-053). */
-    static final String NO_CREATOR = "—";
+    /** The id of the history fragment on every page of the DCIS. */
+    private static final String HISTORY_ID = "dcis-history";
 
     /** The role of the administrators, without prefix; it shows the admin menu (ADR-059). */
     static final String ADMIN_ROLE = "ADMIN";
@@ -130,7 +135,7 @@ public class DcisViewMapper {
      */
     public Frame frame(final HttpServletRequest request, final OperativeCaller caller, final String faction) {
         UnaryOperator<String> label = factions.labels(t);
-        List<Option> factionOptions = factions.all().stream()
+        List<Option> factionOptions = factions.choices(List.of(faction)).stream()
                 .map(slug -> new Option(slug, label.apply(slug), slug.equals(faction)))
                 .toList();
         List<Option> languages = t.supportedLocales().stream()
@@ -176,7 +181,7 @@ public class DcisViewMapper {
     public ListView list(final Frame frame, final OperativeFilter filter,
                          final Page<Operative> page) {
         List<Option> cosms = factions.cosms().stream()
-                .map(slug -> new Option(slug, t.label("cosm", slug), slug.equals(filter.cosm())))
+                .map(slug -> new Option(slug, factions.cosmLabel(t, slug), slug.equals(filter.cosm())))
                 .toList();
         List<Option> clearances = Arrays.stream(ClearanceLevel.values())
                 .map(level -> new Option(level.getFullName(), clearanceLabel(level), level == filter.clearance()))
@@ -204,7 +209,7 @@ public class DcisViewMapper {
                 operative.getName(),
                 frame.image(operative.getPortraitUrl()),
                 clearanceLabel(operative.getClearance()),
-                CosmBadge.of(operative.getCosm(), t.label("cosm", operative.getCosm())),
+                CosmBadge.of(operative.getCosm(), factions.cosmLabel(t, operative.getCosm())),
                 operative.getOccupation(),
                 operative.isRetired());
     }
@@ -251,7 +256,7 @@ public class DcisViewMapper {
     public DetailView detail(final Frame frame, final Operative operative, final OperativeCaller caller) {
         String base = frame.operativeUrl(operative.getId());
         return new DetailView(frame, operative.getId().toString(), operative.getName(),
-                CosmBadge.of(operative.getCosm(), t.label("cosm", operative.getCosm())), operative.getOccupation(),
+                CosmBadge.of(operative.getCosm(), factions.cosmLabel(t, operative.getCosm())), operative.getOccupation(),
                 xp(operative),
                 status(operative), t.date(operative.getCreated()), t.date(operative.getModified()),
                 operative.isRetired() ? t.date(operative.getDeleted()) : t.text("operative.none"),
@@ -297,8 +302,8 @@ public class DcisViewMapper {
         // The History entry input starts with the default text of the change (ADR-053).
         String historyEntry = input != null ? input.historyEntry() : history.defaultText(HistoryOwnerType.OPERATIVE,
                 create ? HistoryAction.CREATED : HistoryAction.MODIFIED);
-        List<Option> cosms = factions.cosms().stream()
-                .map(slug -> new Option(slug, t.label("cosm", slug), slug.equals(values.cosm())))
+        List<Option> cosms = factions.cosmChoices(create ? null : operative.getCosm()).stream()
+                .map(slug -> new Option(slug, factions.cosmLabel(t, slug), slug.equals(values.cosm())))
                 .toList();
         return new FormView(frame, create,
                 create ? frame.newUrl() : frame.operativeUrl(operative.getId()) + "/edit",
@@ -316,6 +321,19 @@ public class DcisViewMapper {
                 create ? null : frame.operativeUrl(operative.getId()) + "/history", errors, nameError,
                 // The version the form was opened with goes back hidden; a submitted form keeps its own (to-do 37).
                 create ? null : values.version());
+    }
+
+    /**
+     * The factions that a new operative can join (ADR-043); the faction cannot be changed later.
+     *
+     * @param selected the submitted faction; {@code null} selects the default faction, whatever faction is shown.
+     * @return the select box.
+     */
+    public List<Option> factionChoices(final String selected) {
+        String preset = selected == null ? factions.defaultFaction() : selected;
+        UnaryOperator<String> label = factions.labels(t);
+        return factions.choices(List.of()).stream()
+                .map(slug -> new Option(slug, label.apply(slug), slug.equals(preset))).toList();
     }
 
     /**
@@ -355,13 +373,13 @@ public class DcisViewMapper {
      * @param entries        the entries the caller may read (zero based page).
      * @param addTypes       the types the caller may add.
      * @param data           the text to show again in the add form; {@code null} for none.
-     * @param errors         the localized errors of the add form.
+     * @param errors         the localized errors of the add form with their inputs.
      * @return the history fragment.
      */
     public HistoryView history(final HttpServletRequest request, final Operative operative,
                                final OperativeCaller caller, final HistoryType filter, final boolean includeDeleted,
                                final Page<HistoryEntry> entries, final Set<HistoryType> addTypes, final String data,
-                               final List<String> errors) {
+                               final List<HistoryForm.Error> errors) {
         // A frozen operative takes manual entries of ADMIN, JUDGE, and ORGA only, so nobody else gets the form (ADR-041).
         Set<HistoryType> types = OperativeVisibility.canAddHistory(operative, caller) ? addTypes : Set.of();
         return history(request, request.getContextPath() + Frame.OPERATIVES + "/" + operative.getId() + "/history",
@@ -379,30 +397,38 @@ public class DcisViewMapper {
      * @param entries        the entries the caller may read (zero based page).
      * @param addTypes       the types the caller may add.
      * @param data           the text to show again in the add form; {@code null} for none.
-     * @param errors         the localized errors of the add form.
+     * @param errors         the localized errors of the add form with their inputs.
      * @return the history fragment.
      */
     public HistoryView history(final HttpServletRequest request, final String url, final OperativeCaller caller,
                                final HistoryType filter, final boolean includeDeleted,
                                final Page<HistoryEntry> entries, final Set<HistoryType> addTypes, final String data,
-                               final List<String> errors) {
-        List<Option> types = new ArrayList<>();
-        types.add(new Option("", t.text("history.filter.all"), filter == null));
+                               final List<HistoryForm.Error> errors) {
+        List<HistoryOption> types = new ArrayList<>();
+        types.add(new HistoryOption("", t.text("history.filter.all"), filter == null));
         Arrays.stream(HistoryType.values())
-                .forEach(type -> types.add(new Option(type.getSlug(), typeLabel(type), type == filter)));
+                .forEach(type -> types.add(new HistoryOption(type.getSlug(), typeLabel(type), type == filter)));
         // ORGA, JUDGE, and ADMIN find a user profile by its UUID in the profile list (ADR-064).
         String profileSearch = OperativeVisibility.canAssignOwner(null, caller)
                 ? request.getContextPath() + Frame.USER_PROFILES + "?text=" : null;
-        List<HistoryRow> rows = entries.content().stream()
-                .map(entry -> new HistoryRow(t.date(entry.getCreated()), typeLabel(entry.getType()),
-                        entry.getCreatorName() == null ? NO_CREATOR : entry.getCreatorName(), entry.getData(),
-                        entry.getDeleted() != null, OwnerChangeText.partsOf(entry, profileSearch)))
-                .toList();
-        return new HistoryView(t, url, caller.isAnonymous() ? null : CsrfViewModel.fromRequest(request), types,
-                includeDeleted, DeletedEntries.mayInclude(caller), rows,
-                Paging.of(entries, number -> historyUrl(url, filter, includeDeleted, number)),
-                addTypes.stream().map(type -> new Option(type.getSlug(), typeLabel(type), false)).toList(),
-                data, errors);
+        List<HistoryRow> rows = entries.content().stream().map(entry -> HistoryRow.builder()
+                .date(t.date(entry.getCreated())).type(typeLabel(entry.getType())).author(entry.getCreatorName())
+                .parts(OwnerChangeText.partsOf(entry, profileSearch)).deleted(entry.getDeleted() != null)
+                .changesUrl(entry.getRevision() == null ? null : url + "/" + entry.getId() + "/changes").build()).toList();
+        return HistoryView.builder().id(HISTORY_ID).t(HistoryTexts.forLocale(t.locale())).url(url)
+                .filter(new HistoryFilter(types, DeletedEntries.mayInclude(caller), includeDeleted))
+                .form(addTypes.isEmpty() ? null : historyForm(request, addTypes, data, errors)).rows(rows)
+                .paging(HistoryPaging.of(entries.page() + 1, entries.totalPages(),
+                        number -> historyUrl(url, filter, includeDeleted, number))).build();
+    }
+
+    private HistoryForm historyForm(final HttpServletRequest request, final Set<HistoryType> types, final String data,
+                                    final List<HistoryForm.Error> errors) {
+        CsrfViewModel csrf = CsrfViewModel.fromRequest(request);
+        return HistoryForm.builder().typeName("type")
+                .types(types.stream().map(type -> new HistoryOption(type.getSlug(), typeLabel(type), false)).toList())
+                .maxLength(HistoryEntry.MAX_DATA_LENGTH).csrfName(csrf == null ? null : csrf.parameterName())
+                .csrfToken(csrf == null ? null : csrf.token()).data(data).errors(errors).build();
     }
 
     private static String versionOf(final Operative operative) {

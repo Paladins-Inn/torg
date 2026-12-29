@@ -226,9 +226,9 @@ class BriefingViewMapperTest {
         assertThat(view.canCreate()).isTrue();
         assertThat(view.rows()).containsExactly(
                 new MissionTileView("/ctx/missions/" + MISSION_ID, "Invented Mission", null, day(START), true,
-                        t.label("faction", "delphi-council"), false),
+                        t.label("faction", "delphi-council"), false, null),
                 new MissionTileView("/ctx/missions/" + deleted.getId(), "Invented Mission", null, day(START), false,
-                        t.label("faction", "delphi-council"), true));
+                        t.label("faction", "delphi-council"), true, null));
         assertThat(view.paging().nextUrl()).isEqualTo("/ctx/missions?q=inv&includeDeleted=true&page=2");
         assertThat(view.paging().previousUrl()).isNull();
     }
@@ -365,7 +365,7 @@ class BriefingViewMapperTest {
     @Test
     void theMissionFormShowsSubmittedValuesAgain() {
         MissionFormInput input = new MissionFormInput("Changed", "Text", "2026-04-01", null, false, null, "s",
-                "g", "o", List.of("invented-order"), "My entry", 7, null, null, null, "1", "0", "0");
+                "g", "o", List.of("invented-order"), "My entry", 7, null, null, null, "1", "0", "0", null);
 
         MissionFormView view = mapper.missionForm(frame, mission().build(), false, input, ORGA, List.of());
 
@@ -740,7 +740,7 @@ class BriefingViewMapperTest {
     @Test
     void theBriefingFormShowsSubmittedValuesAgain() {
         BriefingFormInput input = new BriefingFormInput(MISSION_ID.toString(), null, "2026-05-01", "Elsewhere",
-                "5", "0", "My entry", 9, "20", "00", "UTC");
+                "5", "0", "My entry", 9, "20", "00", "UTC", null);
 
         BriefingFormView view = mapper.briefingForm(frame, briefing().build(), input, List.of(), "M", List.of());
 
@@ -843,9 +843,9 @@ class BriefingViewMapperTest {
     @Test
     void theCalendarOfActivitiesLinksTheBriefingsAndMarksDeletedOnes() {
         Activity active = new Activity(ActivityType.BRIEFING, BRIEFING_ID, "Invented Mission", "delphi-council",
-                START, null, null, false, null, null);
+                START, null, null, false, null, null, null);
         Activity deleted = new Activity(ActivityType.BRIEFING, ALPHA, null, "delphi-council",
-                START.plusDays(1), null, null, false, null, START);
+                START.plusDays(1), null, null, false, null, START, null);
 
         CalendarView view = mapper.activityCalendar(frame, YearMonth.of(2026, 3), LocalDate.of(2026, 3, 1),
                 List.of(deleted, active), "/ctx/operative/o/briefings?view=calendar");
@@ -900,9 +900,9 @@ class BriefingViewMapperTest {
         assertThat(view.mayIncludeDeleted()).isTrue();
         assertThat(view.rows()).containsExactly(
                 new DebriefListView.Row("/ctx/debriefs/" + DEBRIEF_ID, "Invented Mission", t.date(START),
-                        t.label("success", "outstanding"), false, false),
-                new DebriefListView.Row("/ctx/debriefs/" + hidden.getId(), unknown, t.date(START), null, true, true),
-                new DebriefListView.Row("/ctx/debriefs/" + lost.getId(), unknown, "", null, false, false));
+                        t.label("success", "outstanding"), false, false, null),
+                new DebriefListView.Row("/ctx/debriefs/" + hidden.getId(), unknown, t.date(START), null, true, true, null),
+                new DebriefListView.Row("/ctx/debriefs/" + lost.getId(), unknown, "", null, false, false, null));
         assertThat(view.paging().nextUrl()).isEqualTo("/ctx/debriefs?includeDeleted=true&page=2");
 
         assertThat(mapper.debriefList(frame, false, PLAYER, page(List.of(), 0, 0), Map.of(), Map.of())
@@ -1048,7 +1048,7 @@ class BriefingViewMapperTest {
         Debrief debrief = Debrief.builder().id(DEBRIEF_ID).briefing(BRIEFING_ID).success(OutcomeLevel.SUCCESS)
                 .build();
         DebriefFormInput input = new DebriefFormInput("good", "My text", "My entry", 5,
-                Map.of(ALPHA.toString(), "outstanding"), Map.of(ALPHA.toString(), "Alpha says"));
+                Map.of(ALPHA.toString(), "outstanding"), Map.of(ALPHA.toString(), "Alpha says"), null);
 
         DebriefFormView view = mapper.debriefForm(frame, briefing().build(), "M", debrief, input, team, List.of());
 
@@ -1060,7 +1060,7 @@ class BriefingViewMapperTest {
                 .containsExactly(false, false, false, false, true);
         assertThat(view.historyEntry()).isEqualTo("My entry");
 
-        DebriefFormInput empty = new DebriefFormInput("", null, null, null, Map.of(), Map.of());
+        DebriefFormInput empty = new DebriefFormInput("", null, null, null, Map.of(), Map.of(), null);
         DebriefFormView blank = mapper.debriefForm(frame, briefing().build(), "M", null, empty, team, List.of());
         assertThat(blank.successes()).extracting(Option::selected).containsExactly(true, false, false, false, false);
         assertThat(blank.members().get(0).successes()).extracting(Option::selected)
@@ -1074,11 +1074,11 @@ class BriefingViewMapperTest {
     void thePersonnelFileOffersTheArbitrationOnlyForTheStartableSubjects() {
         ArbitrationSubject startable = ArbitrationSubject.debrief(DEBRIEF_ID);
         Activity allowed = new Activity(ActivityType.BRIEFING, BRIEFING_ID, "Invented Mission", "delphi-council", START,
-                null, ParticipationStatus.CONFIRMED, false, "FAILED", "SYN rating", startable, null);
+                null, ParticipationStatus.CONFIRMED, false, "FAILED", "SYN rating", startable, null, null);
         Activity other = new Activity(ActivityType.REPORT, DEBRIEF_ID, "Invented Report", "delphi-council", START,
-                null, ParticipationStatus.CONFIRMED, false, null, null, ArbitrationSubject.report(DEBRIEF_ID), null);
+                null, ParticipationStatus.CONFIRMED, false, null, null, ArbitrationSubject.report(DEBRIEF_ID), null, null);
         Activity without = new Activity(ActivityType.BRIEFING, BRIEFING_ID, "Invented Mission", "delphi-council",
-                START, null, ParticipationStatus.CONFIRMED, false, null, null, null, null);
+                START, null, ParticipationStatus.CONFIRMED, false, null, null, null, null, null);
 
         ActivityListView view = mapper.activities(frame, "/ctx/operative/x/briefings",
                 page(List.of(allowed, other, without), 0, 3), false, false, Set.of(startable));
@@ -1092,9 +1092,9 @@ class BriefingViewMapperTest {
     @Test
     void theActivitiesListBriefingsAndReportsWithPaging() {
         Activity briefingEntry = new Activity(ActivityType.BRIEFING, BRIEFING_ID, "Invented Mission",
-                "delphi-council", START, "Invented Place", ParticipationStatus.CONFIRMED, false, null, null);
+                "delphi-council", START, "Invented Place", ParticipationStatus.CONFIRMED, false, null, null, null);
         Activity reportEntry = new Activity(ActivityType.REPORT, DEBRIEF_ID, "Invented Mission", "delphi-council",
-                START, "Invented Place", null, false, "GOOD", null);
+                START, "Invented Place", null, false, "GOOD", null, null);
 
         ActivityListView view = mapper.activities(frame, "/ctx/operative/x/activities",
                 page(List.of(briefingEntry, reportEntry), 0, 30), true, true);

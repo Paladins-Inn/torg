@@ -94,7 +94,7 @@ class MissionApiMapperTest {
     void aFullBodyReplacesEveryFieldAndStoresTheStartInUtc() {
         MissionWriteDto body = new MissionWriteDto(7, "New", "New text.", List.of("beta-faction"),
                 OffsetDateTime.parse("2027-03-01T10:00:00-05:00"), " P6W ", false, null, "A", "B", "C",
-                "/ctx/images/" + ID, "entry");
+                "/ctx/images/" + ID, "entry", null);
 
         Mission applied = mapper.apply(body, mission(), "/ctx");
 
@@ -117,7 +117,7 @@ class MissionApiMapperTest {
     @Test
     void absentOptionalFieldsKeepTheirValueAndABadPeriodIsAViolation() {
         MissionWriteDto minimal = new MissionWriteDto(null, "Only a name", null, null, null, null, null, null, null,
-                null, null, null, null);
+                null, null, null, null, null);
 
         Mission applied = mapper.apply(minimal, mission(), "");
         assertThat(applied.getVersion()).isNull();
@@ -128,7 +128,7 @@ class MissionApiMapperTest {
         assertThat(applied.getDescription()).isNull();
 
         MissionWriteDto bad = new MissionWriteDto(null, "X", null, null, null, "soon", null, null, null, null, null,
-                null, null);
+                null, null, null);
         assertThatThrownBy(() -> mapper.apply(bad, mission(), ""))
                 .isInstanceOfSatisfying(InvalidMissionException.class, exception ->
                         assertThat(exception.violationCodes()).containsExactly(

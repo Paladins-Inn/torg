@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.application.port.in;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -17,8 +18,9 @@ import java.util.UUID;
  * @param date        the date and time of the gaming table.
  * @param location    the location of the gaming table; {@code null} for an anonymous caller.
  * @param openPlaces  the open places of the briefing ({@code Briefing#openPlaces()}).
+ * @param ced         the Core Earth Date (CED), or {@code null} (ADR-062).
  * @author klenkes74
  * @since 2.1.1
  */
-public record BriefingTeaser(UUID id, String missionName, OffsetDateTime date, String location, int openPlaces) {
+public record BriefingTeaser(UUID id, String missionName, OffsetDateTime date, String location, int openPlaces, LocalDate ced) {
 }

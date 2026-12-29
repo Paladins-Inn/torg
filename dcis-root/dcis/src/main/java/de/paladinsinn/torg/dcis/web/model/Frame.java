@@ -87,6 +87,8 @@ public record Frame(
     public static final String FACTIONS_PATH = "/factions";
     /** The path of the mission pages. */
     public static final String MISSIONS = "/missions";
+    /** The page of the campaign (ADR-062); it is for the roles ORGA and ADMIN only. */
+    public static final String CAMPAIGN = "/campaign";
     /** The decision points of the campaign (ADR-062). */
     public static final String DECISION_POINTS = "/history";
     /** The path of the briefing pages. */
@@ -314,13 +316,6 @@ public record Frame(
      */
     public String factionListUrl() {
         return ctx + FACTIONS_PATH;
-    }
-
-    /**
-     * @return the page to create a faction (ORGA, ADMIN).
-     */
-    public String newFactionUrl() {
-        return ctx + FACTIONS_PATH + "/new";
     }
 
     /**

@@ -60,6 +60,8 @@ public class OperativePagesController {
     private static final String NEW = LIST + "/new";
     private static final String EDIT = DETAIL + "/edit";
     private static final String VIEW_FORM = "dcis/pages/form";
+    /** The model attribute of the factions that a new operative can join. */
+    private static final String FACTIONS = "factions";
     /** The inputs of the form by the names of the fields (A11Y-16); the view itself carries the error of the name. */
     private static final Map<String, String> FIELD_IDS = Map.of("cosm", "f-cosm", "occupation", "f-occupation",
             "xp", "f-xp", "description", "f-description", "notes", "f-notes", "portraitUrl", "f-portrait-url",
@@ -163,7 +165,7 @@ public class OperativePagesController {
      * @param authentication the signed in user.
      * @param request        the request.
      * @param model          the model.
-     * @return the form to register a new operative in the faction selected in the session.
+     * @return the form to register a new operative; it presets the default faction, not the one selected in the session.
      */
     @GetMapping(NEW)
     public String newForm(
@@ -173,14 +175,14 @@ public class OperativePagesController {
         OperativeCaller caller = callers.from(authentication);
         model.addAttribute("view", views.form(views.frame(request, caller, selection.current(request)), null, null,
                 caller, List.of()));
+        model.addAttribute(FACTIONS, views.factionChoices(null));
         return VIEW_FORM;
     }
 
     /**
-     * Registers a new operative in the faction selected in the session; the faction can not be changed later. The
-     * form names the faction it was shown for, so a faction switch in the meantime can not redirect the registration.
+     * Registers a new operative in the chosen faction; the faction can not be changed later (ADR-043).
      *
-     * @param faction        the faction the form was shown for.
+     * @param faction        the chosen faction; {@code null} or blank for the default faction.
      * @param input          the submitted fields.
      * @param file           the uploaded portrait, if any.
      * @param remove         whether the user removes the portrait.
@@ -189,7 +191,6 @@ public class OperativePagesController {
      * @param response       the response.
      * @param model          the model.
      * @return a redirect to the new operative, or the form with the errors.
-     * @throws RejectedFormException if the form names no faction or another one than the session.
      */
     @PostMapping(NEW)
     public String create(
@@ -201,10 +202,7 @@ public class OperativePagesController {
             final HttpServletRequest request,
             final HttpServletResponse response,
             final Model model) {
-        String tenant = selection.current(request);
-        if (!tenant.equals(faction)) {
-            throw new RejectedFormException(RejectedFormException.Reason.FACTION_CHANGED);
-        }
+        String tenant = selection.chosen(blankToNull(faction));
         OperativeCaller caller = callers.from(authentication);
         return submit(tenant, query.newOperative(tenant, caller.profileId()), true, input, file, remove, caller,
                 request, response, model);
@@ -374,8 +372,12 @@ public class OperativePagesController {
 
         imageFields.discard(portrait, caller);
         response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
-        model.addAttribute("view", views.form(views.frame(request, caller, faction), create ? null : base, input,
-                caller, errors, nameErrors.isEmpty() ? null : String.join(" ", nameErrors)));
+        model.addAttribute("view", views.form(views.frame(request, caller, create ? selection.current(request) : faction),
+                create ? null : base, input, caller, errors,
+                nameErrors.isEmpty() ? null : String.join(" ", nameErrors)));
+        if (create) {
+            model.addAttribute(FACTIONS, views.factionChoices(faction));
+        }
         model.addAttribute(FormErrors.ATTRIBUTE, fieldErrors);
         return VIEW_FORM;
     }

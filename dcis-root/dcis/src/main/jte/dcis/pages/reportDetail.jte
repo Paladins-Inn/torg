@@ -37,6 +37,7 @@
         <div class="row g-4 mb-4">
             <div class="col-12 col-lg-8">
                 <dl class="row dcis-facts">
+                    @template.dcis.fragments.ced(t = t, ced = view.ced(), mode = "facts", term = "col-sm-4", description = "col-sm-8")
                     <dt class="col-sm-4">${t.text("reports.name")}</dt><dd class="col-sm-8">${view.name()}</dd>
                     <dt class="col-sm-4">${t.text("reports.commander")}</dt><dd class="col-sm-8">
                         @if(view.commanderUrl() != null)
@@ -46,7 +47,7 @@
                         @endif
                     </dd>
                     <dt class="col-sm-4">${t.text("reports.faction")}</dt><dd class="col-sm-8">${view.faction()}</dd>
-                    <dt class="col-sm-4">${t.text("reports.date")}</dt><dd class="col-sm-8">${view.date()}</dd>
+                    <dt class="col-sm-4">${t.text("reports.date")}</dt><dd class="col-sm-8 small text-muted">${view.date()}</dd>
                     <dt class="col-sm-4">${t.text("reports.success")}</dt><dd class="col-sm-8"><span class="badge ${view.successClass()}">${view.success()}</span></dd>
                     <dt class="col-sm-4">${t.text("reports.created")}</dt><dd class="col-sm-8">${view.created() == null || view.created().isEmpty() ? t.text("operative.none") : view.created()}</dd>
                     <dt class="col-sm-4">${t.text("reports.modified")}</dt><dd class="col-sm-8">${view.modified() == null || view.modified().isEmpty() ? t.text("operative.none") : view.modified()}</dd>

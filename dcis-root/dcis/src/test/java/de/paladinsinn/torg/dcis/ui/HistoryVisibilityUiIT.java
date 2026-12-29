@@ -45,7 +45,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class HistoryVisibilityUiIT extends DcisUiTestSupport {
     private static final String HISTORY_TAB = "#dcis-tab-history";
     private static final String HISTORY = "#dcis-history";
-    private static final String ENTRY_TEXT = HISTORY + " td.dcis-text";
+    private static final String ENTRY_TEXT = HISTORY + " td.torg-history-text";
     private static final String PUBLIC = "public";
     private static final String PRIVATE = "private";
     private static final String SECRET = "secret";

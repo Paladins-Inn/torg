@@ -8,6 +8,7 @@ package de.paladinsinn.torg.dcis.web;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
 import de.paladinsinn.torg.core.i18n.time.UserTime;
+import de.paladinsinn.torg.dcis.application.port.in.CampaignQuery;
 import org.springframework.beans.factory.annotation.Autowired;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingVisibility;
@@ -42,6 +43,7 @@ import de.paladinsinn.torg.dcis.web.model.Paging;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -49,6 +51,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import de.paladinsinn.torg.dcis.support.PortraitUrls;
 
@@ -68,6 +71,17 @@ public class ReportViewMapper {
     private final TileViewMapper tileMapper;
     /** The time functions in the zone of the user (ADR-044). */
     private final UserTime time;
+
+    /** The current CED of the campaign, the preset of a new object (ADR-062); none without the campaign. */
+    private Supplier<LocalDate> campaignCed = () -> null;
+
+    /**
+     * @param campaigns the campaign.
+     */
+    @Autowired(required = false)
+    void setCampaigns(final CampaignQuery campaigns) {
+        this.campaignCed = campaigns::currentCed;
+    }
 
     /**
      * @param t          the localizer.
@@ -120,7 +134,7 @@ public class ReportViewMapper {
         return new ActivityView("report", t.text("activity.type.report"),
                 frame.url(Frame.REPORTS + "/" + report.getId()), report.getName(), time.date(report.getDate()), null,
                 null, null, successLabel(report.getSuccess()), factionLabel(report.getFaction()), false,
-                report.isDeleted(), frame.image(report.getImageUrl()));
+                report.isDeleted(), frame.image(report.getImageUrl()), null, null, Ceds.label(time, report.getCed()));
     }
 
     /**
@@ -213,7 +227,7 @@ public class ReportViewMapper {
                 note.map(found -> notes.tile(frame, found)).orElse(null), team, registerable, edit,
                 activeTab, errors, base + "/edit", base + "/delete", base + "/restore", base + "/team",
                 base + "/history", frame.ctx() + ReportPagesController.LIST_PATH,
-                frame.image(report.getImageUrl()));
+                frame.image(report.getImageUrl()), Ceds.label(time, report.getCed()));
     }
 
     @SuppressWarnings("java:S107") // the data of one tile; a parameter object would only hide it
@@ -273,7 +287,7 @@ public class ReportViewMapper {
                                 !found.faction().equals(op.getFaction())))
                         .toList(),
                 base + "/team", errors,
-                frame.ctx() + ReportPagesController.LIST_PATH);
+                frame.ctx() + ReportPagesController.LIST_PATH, Ceds.label(time, found.ced()));
     }
 
     /**
@@ -313,7 +327,7 @@ public class ReportViewMapper {
                 commander, commanderUrl(frame, commanderId), values.name(), faction, noteOptions,
                 values.date(), successOptions(successOf(values.success())), historyEntry,
                 create ? null : list + "/" + stored.getId() + "/history", errors,
-                imageUrl, create ? null : PortraitUrls.resolve(stored.getImageUrl(), frame.ctx()));
+                imageUrl, create ? null : PortraitUrls.resolve(stored.getImageUrl(), frame.ctx()), values.ced());
     }
 
     /** The value of a date field of the filter; {@code null} for no bound. */
@@ -327,13 +341,13 @@ public class ReportViewMapper {
      */
     public ReportFormInput defaults(final String faction) {
         return new ReportFormInput(null, faction, null, time.today().toString(), OutcomeLevel.SUCCESS.name(), null,
-                null);
+                null, Ceds.field(campaignCed.get()));
     }
 
     private ReportFormInput inputOf(final Report report) {
         return new ReportFormInput(report.getName(), report.getFaction(),
                 report.getNote() == null ? null : report.getNote().toString(),
-                time.dateField(report.getDate()), report.getSuccess().name(), null, null);
+                time.dateField(report.getDate()), report.getSuccess().name(), null, null, Ceds.field(report.getCed()));
     }
 
     /**

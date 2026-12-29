@@ -5,9 +5,11 @@
 
 package de.paladinsinn.torg.dcis.api.mapper;
 
+import de.paladinsinn.torg.dcis.api.dto.HistoryChangesDto;
 import de.paladinsinn.torg.dcis.api.dto.HistoryEntryDto;
 import de.paladinsinn.torg.dcis.api.dto.HistoryPageDto;
 import de.paladinsinn.torg.dcis.application.port.Page;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryChanges;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import org.mapstruct.Mapper;
@@ -25,7 +27,21 @@ public interface HistoryApiMapper {
      * @param entry the entry.
      * @return its representation.
      */
+    @Mapping(target = "hasChanges", expression = "java(entry.getRevision() != null)")
     HistoryEntryDto toDto(HistoryEntry entry);
+
+    /**
+     * @param changes the changes of an entry that the caller may see.
+     * @return their representation.
+     */
+    HistoryChangesDto toChangesDto(HistoryChanges changes);
+
+    /**
+     * @param change the change of one field.
+     * @return its representation.
+     */
+    @Mapping(target = "beforeHidden", expression = "java(change.beforeHidden() ? Boolean.TRUE : null)")
+    HistoryChangesDto.Change toChangeDto(HistoryChanges.Change change);
 
     /**
      * @param page the page of entries.

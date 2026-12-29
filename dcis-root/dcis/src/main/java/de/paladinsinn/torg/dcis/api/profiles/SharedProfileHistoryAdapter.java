@@ -43,7 +43,8 @@ public class SharedProfileHistoryAdapter implements ProfileHistoryPort {
 
     private HistoryEntry store(final HistoryEntry entry, final ProfileHistoryType type) {
         history.append(new ProfileHistoryEvent(entry.getId(), entry.getOwnerId(), entry.getCreator(), type,
-                entry.getData(), entry.getCreated().toInstant(), HistoryVisibility.valueOf(entry.getType().name())));
+                entry.getData(), entry.getCreated().toInstant(), HistoryVisibility.valueOf(entry.getType().name()),
+                entry.getRevision()));
         log.debug("Stored history entry of a user profile. profile={}, entry={}, type={}", entry.getOwnerId(),
                 entry.getId(), type);
         return entry;

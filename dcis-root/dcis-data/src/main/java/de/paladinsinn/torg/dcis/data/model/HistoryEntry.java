@@ -91,4 +91,8 @@ public class HistoryEntry {
     /** Legal evidence, which no erasure of personal data replaces (ADR-053). */
     @Column(name = "legal", nullable = false, updatable = false)
     private boolean legal;
+
+    /** The revision of the change in the change log (ADR-066); {@code null} if there is none. */
+    @Column(name = "revision", updatable = false)
+    private Long revision;
 }

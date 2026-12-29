@@ -132,9 +132,9 @@ class NoteViewMapperTest {
     @Test
     void submittedValuesWinAfterAnError() {
         var view = mapper.form(frame, note(), new NoteFormInput("Typed", List.of(OTHER), "d", "i", "p", "s", "P2W",
-                "My entry", "3"), null, List.of("Oops"));
+                "My entry", "3", null), null, List.of("Oops"));
         var noFactions = mapper.form(frame, note(), new NoteFormInput("Typed", null, "d", "i", "p", "s", "P2W",
-                "My entry", "3"), null, List.of());
+                "My entry", "3", null), null, List.of());
 
         assertThat(view.name()).isEqualTo("Typed");
         assertThat(view.historyEntry()).isEqualTo("My entry");

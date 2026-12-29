@@ -217,7 +217,7 @@ class DecisionPointPagesControllerTest {
     private DecisionPointFormInput input(final Boolean removeImage, final String image, final String start,
                                          final String target, final List<String> factionSlugs) {
         return new DecisionPointFormInput(1, "SYN new", null, null, image, null, removeImage, start, target,
-                factionSlugs, "entry");
+                factionSlugs, "entry", null);
     }
 
     @Test

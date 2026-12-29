@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.application.port.in;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -17,8 +18,9 @@ import java.util.UUID;
  * @param start    the start of the validity of the note.
  * @param end      the end of the validity of the note (exclusive).
  * @param imageUrl the title image of the note; {@code null} if there is none.
+ * @param ced      the Core Earth Date (CED), or {@code null} (ADR-062).
  * @author klenkes74
  * @since 2.1.1
  */
-public record NoteTeaser(UUID id, String name, OffsetDateTime start, OffsetDateTime end, String imageUrl) {
+public record NoteTeaser(UUID id, String name, OffsetDateTime start, OffsetDateTime end, String imageUrl, LocalDate ced) {
 }

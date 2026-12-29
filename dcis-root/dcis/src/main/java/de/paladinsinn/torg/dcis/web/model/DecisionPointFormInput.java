@@ -23,11 +23,12 @@ import java.util.List;
  * @param target           the target as date ({@code yyyy-MM-dd}) in the zone of the user.
  * @param factions         the slugs of the factions.
  * @param historyEntry     the text of the history entry.
+ * @param ced              the Core Earth Date (CED) as {@code yyyy-MM-dd} (ADR-062).
  */
 public record DecisionPointFormInput(Integer version, String name, String shortDescription, String longText,
                                      String image, MultipartFile imageFile,
                                      Boolean removeImage, String earliestStart, String target, List<String> factions,
-                                     String historyEntry) {
+                                     String historyEntry, String ced) {
     /**
      * @return {@code true} if the user removes the image.
      */

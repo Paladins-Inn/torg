@@ -290,6 +290,7 @@ public class DecisionPointApiController {
                 .name(body.name())
                 .shortDescription(body.shortDescription())
                 .longText(body.longText())
+                .ced(body.ced())
                 .image(images.choose(body.image(), violations).orElse(null));
         if (!violations.isEmpty()) {
             throw new InvalidDecisionPointException(violations);

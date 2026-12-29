@@ -180,9 +180,9 @@ class UserProfileSubResourcesApiContractTest {
     @Test
     void theActivitiesFollowTheContract() throws Exception {
         Activity briefing = new Activity(ActivityType.BRIEFING, BOB, "Synthetic mission", "delphi-council", NOW,
-                "Table", null, false, null, null);
+                "Table", null, false, null, null, null);
         Activity report = new Activity(ActivityType.REPORT, HIDDEN, "Synthetic report", "delphi-council", NOW, null,
-                null, false, "success", NOW);
+                null, false, "success", NOW, null);
         when(activities.briefingsOfCommander(anyString(), any(), anyBoolean(), any(), any()))
                 .thenReturn(new Page<>(List.of(briefing), 0, 20, 1));
         when(activities.reportsOfCommander(anyString(), any(), anyBoolean(), any(), any()))

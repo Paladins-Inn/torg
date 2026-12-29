@@ -20,6 +20,7 @@ import de.paladinsinn.torg.dcis.application.port.out.NoteToOperativesPersistence
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.application.port.out.ReportPersistencePort;
+import de.paladinsinn.torg.dcis.domain.model.Campaign;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
@@ -120,7 +121,7 @@ class NoteToOperativesServiceTest {
         events = ServiceFixtures.events(historyPersistence);
         titleImages = new TitleImages(images, references);
         service = new NoteToOperativesService(persistence, reports, operatives, CATALOG, new NoteToOperativesPolicy(),
-                events, CLOCK, titleImages);
+                events, CLOCK, titleImages, () -> Campaign.START);
         when(persistence.findById(any())).thenAnswer(call -> Optional.ofNullable(noteStore.get(call.getArgument(0))));
         when(persistence.save(any())).thenAnswer(call -> call.getArgument(0));
         when(operatives.findByOwner(any(UUID.class))).thenAnswer(call -> operativeStore.values().stream()
@@ -136,21 +137,21 @@ class NoteToOperativesServiceTest {
         NoteToOperativesPolicy policy = new NoteToOperativesPolicy();
 
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                null, reports, operatives, CATALOG, policy, events, CLOCK, titleImages));
+                null, reports, operatives, CATALOG, policy, events, CLOCK, titleImages, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, null, operatives, CATALOG, policy, events, CLOCK, titleImages));
+                persistence, null, operatives, CATALOG, policy, events, CLOCK, titleImages, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, reports, null, CATALOG, policy, events, CLOCK, titleImages));
+                persistence, reports, null, CATALOG, policy, events, CLOCK, titleImages, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, reports, operatives, null, policy, events, CLOCK, titleImages));
+                persistence, reports, operatives, null, policy, events, CLOCK, titleImages, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, reports, operatives, CATALOG, null, events, CLOCK, titleImages));
+                persistence, reports, operatives, CATALOG, null, events, CLOCK, titleImages, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, reports, operatives, CATALOG, policy, null, CLOCK, titleImages));
+                persistence, reports, operatives, CATALOG, policy, null, CLOCK, titleImages, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, reports, operatives, CATALOG, policy, events, null, titleImages));
+                persistence, reports, operatives, CATALOG, policy, events, null, titleImages, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, reports, operatives, CATALOG, policy, events, CLOCK, null));
+                persistence, reports, operatives, CATALOG, policy, events, CLOCK, null, () -> Campaign.START));
     }
 
     // ---- reading ----

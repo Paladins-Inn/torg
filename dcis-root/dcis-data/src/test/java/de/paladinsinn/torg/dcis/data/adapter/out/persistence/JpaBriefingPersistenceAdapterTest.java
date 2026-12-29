@@ -50,7 +50,7 @@ import static org.mockito.Mockito.when;
 
 class JpaBriefingPersistenceAdapterTest {
     private static final Sort EARLIEST_FIRST = Sort.by("date").and(Sort.by("id"));
-    private static final Sort LATEST_FIRST = Sort.by(Sort.Direction.DESC, "date").and(Sort.by("id"));
+    private static final Sort LATEST_FIRST = Sort.by(Sort.Order.desc("ced").nullsLast(), Sort.Order.desc("date")).and(Sort.by("id"));
 
     private BriefingRepository repository;
     private HistoryPersistencePort history;

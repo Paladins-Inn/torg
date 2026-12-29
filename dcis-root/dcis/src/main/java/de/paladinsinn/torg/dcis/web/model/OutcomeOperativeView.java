@@ -15,7 +15,8 @@ package de.paladinsinn.torg.dcis.web.model;
  * @param row     the name of the mission or report of the row.
  * @param rowUrl  the detail page of the debrief or report of the row.
  * @param date    the localised date of the row.
+ * @param ced     the Core Earth Date (CED) in the language of the reader, or {@code null} (ADR-062).
  */
 public record OutcomeOperativeView(String name, String url, String faction, String success, String row, String rowUrl,
-                                   String date) {
+                                   String date, String ced) {
 }

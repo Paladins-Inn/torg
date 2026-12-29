@@ -18,6 +18,7 @@ import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.MissionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
+import de.paladinsinn.torg.dcis.domain.model.Campaign;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
@@ -33,6 +34,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -91,7 +93,7 @@ class MissionServiceTest {
     void setUp() {
         events = ServiceFixtures.events(historyPersistence);
         titleImages = new TitleImages(images, references);
-        service = new MissionService(persistence, CATALOG, new MissionPolicy(), events, CLOCK, titleImages);
+        service = new MissionService(persistence, CATALOG, new MissionPolicy(), events, CLOCK, titleImages, () -> Campaign.START);
         when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
@@ -100,17 +102,17 @@ class MissionServiceTest {
         MissionPolicy policy = new MissionPolicy();
 
         assertThatNullPointerException().isThrownBy(() -> new MissionService(
-                null, CATALOG, policy, events, CLOCK, titleImages));
+                null, CATALOG, policy, events, CLOCK, titleImages, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new MissionService(
-                persistence, null, policy, events, CLOCK, titleImages));
+                persistence, null, policy, events, CLOCK, titleImages, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new MissionService(
-                persistence, CATALOG, null, events, CLOCK, titleImages));
+                persistence, CATALOG, null, events, CLOCK, titleImages, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new MissionService(
-                persistence, CATALOG, policy, null, CLOCK, titleImages));
+                persistence, CATALOG, policy, null, CLOCK, titleImages, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new MissionService(
-                persistence, CATALOG, policy, events, null, titleImages));
+                persistence, CATALOG, policy, events, null, titleImages, () -> Campaign.START));
         assertThatNullPointerException().isThrownBy(() -> new MissionService(
-                persistence, CATALOG, policy, events, CLOCK, null));
+                persistence, CATALOG, policy, events, CLOCK, null, () -> Campaign.START));
     }
 
     // ---- reading ----
@@ -696,5 +698,20 @@ class MissionServiceTest {
                 .published(published)
                 .faction(faction)
                 .build();
+    }
+
+    /** The CED of the campaign is the preset; a change without a CED keeps the stored one (ADR-062). */
+    @Test
+    void aMissionWithoutACedGetsThatOfTheCampaign() {
+        LocalDate day = LocalDate.of(2018, 3, 10);
+
+        assertThat(service.newMission(ALPHA).getCed()).isEqualTo(Campaign.START);
+        assertThat(service.create(stored(true, ALPHA), null, ORGA).getCed()).isEqualTo(Campaign.START);
+        assertThat(service.create(stored(true, ALPHA).withCedOr(day), null, ORGA).getCed()).isEqualTo(day);
+
+        Mission known = stored(true, ALPHA).withCedOr(day);
+        known(known);
+        assertThat(service.update(ALPHA, known.getId(), known.toBuilder().ced(null).build(), null, ORGA).getCed())
+                .isEqualTo(day);
     }
 }

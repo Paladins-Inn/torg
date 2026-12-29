@@ -5,9 +5,16 @@
 
 package de.paladinsinn.torg.dcis.api.configuration;
 
+import de.paladinsinn.torg.dcis.application.port.out.ArbitrationPersistencePort;
+import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaChangeLogAdapter;
+import de.paladinsinn.torg.dcis.application.service.HistoryChangeService;
+import de.paladinsinn.torg.dcis.application.port.out.MissionPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.ChangeLogPort;
+import de.paladinsinn.torg.core.persistence.history.ChangeLog;
 import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.core.application.image.ImageQuery;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
+import de.paladinsinn.torg.dcis.application.port.out.CosmPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
@@ -32,7 +39,6 @@ import de.paladinsinn.torg.dcis.data.repository.OperativeRepository;
 import de.paladinsinn.torg.dcis.domain.model.FactionNamingPolicy;
 import de.paladinsinn.torg.dcis.domain.model.OperativeNamingPolicy;
 import de.paladinsinn.torg.dcis.domain.model.OperativeProfilePolicy;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -42,7 +48,6 @@ import java.time.Clock;
  * Wires the framework-free DCIS use cases with their driven adapters (hexagonal architecture, ADR-005, ADR-033).
  */
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties(CatalogProperties.class)
 public class OperativeConfiguration {
     /**
      * @return the clock used by the use cases.
@@ -103,6 +108,34 @@ public class OperativeConfiguration {
     public HistoryService historyService(final HistoryPersistencePort history, final Clock dcisClock,
             final DcisEventPort events) {
         return new HistoryService(history, new EnglishHistoryTextAdapter(), dcisClock, events);
+    }
+
+    /**
+     * @param changeLog the change log of torg-persistence (ADR-066).
+     * @return the adapter that reads the changes of the DCIS data objects.
+     */
+    @Bean
+    public ChangeLogPort changeLogPort(final ChangeLog changeLog) {
+        return new JpaChangeLogAdapter(changeLog);
+    }
+
+    /**
+     * @param history    the persistence of the history.
+     * @param changeLog  the change log of the data objects.
+     * @param operatives the persistence of the operatives, for the names and the own operatives of a reader.
+     * @param missions   the persistence of the missions, for the names.
+     * @param profiles   the persistence of the user profiles, for the names.
+     * @param dcisClock  the clock.
+     * @param arbitrations the persistence of the arbitrations, for the names of their participants.
+     * @return the use case that compares the values before and after a history entry (ADR-053, ADR-066).
+     */
+    @Bean
+    public HistoryChangeService historyChangeService(
+            final HistoryPersistencePort history, final ChangeLogPort changeLog,
+            final OperativePersistencePort operatives, final MissionPersistencePort missions,
+            final UserProfilePersistencePort profiles, final Clock dcisClock,
+            final ArbitrationPersistencePort arbitrations) {
+        return new HistoryChangeService(history, changeLog, operatives, missions, profiles, dcisClock, arbitrations);
     }
 
     /**
@@ -172,8 +205,8 @@ public class OperativeConfiguration {
      */
     @Bean
     public CatalogReferencePort catalogReferencePort(
-            final FactionPersistencePort factions, final CatalogProperties properties) {
-        return new PersistedCatalogReferenceAdapter(factions, properties);
+            final FactionPersistencePort factions, final CosmPersistencePort cosms) {
+        return new PersistedCatalogReferenceAdapter(factions, cosms);
     }
 
     /**

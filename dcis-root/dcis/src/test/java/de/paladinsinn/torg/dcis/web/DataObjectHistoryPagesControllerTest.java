@@ -28,7 +28,8 @@ import de.paladinsinn.torg.dcis.domain.model.Violation;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.support.TestLocalizer;
 import de.paladinsinn.torg.dcis.support.ViolationMessages;
-import de.paladinsinn.torg.dcis.web.model.HistoryView;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryForm;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryView;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -99,7 +100,7 @@ class DataObjectHistoryPagesControllerTest {
 
         String view = controller.missionHistory(ID, "f", "private", true, 2, auth, request, model);
 
-        assertThat(view).isEqualTo("dcis/fragments/history");
+        assertThat(view).isEqualTo("torg/history/history");
         assertThat(model.getAttribute("view")).isSameAs(history);
     }
 
@@ -134,7 +135,7 @@ class DataObjectHistoryPagesControllerTest {
 
         String view = controller.briefingHistory(BRIEFING_ID, "f", "secret", false, 1, auth, request, model);
 
-        assertThat(view).isEqualTo("dcis/fragments/history");
+        assertThat(view).isEqualTo("torg/history/history");
         assertThat(model.getAttribute("view")).isSameAs(history);
     }
 
@@ -155,7 +156,7 @@ class DataObjectHistoryPagesControllerTest {
 
         String view = controller.debriefHistory(ID, "f", "public", false, 1, auth, request, model);
 
-        assertThat(view).isEqualTo("dcis/fragments/history");
+        assertThat(view).isEqualTo("torg/history/history");
         assertThat(model.getAttribute("view")).isSameAs(history);
     }
 
@@ -182,7 +183,7 @@ class DataObjectHistoryPagesControllerTest {
 
         String view = controller.addToMission(ID, "f", "public", "text", null, auth, request, response, model);
 
-        assertThat(view).isEqualTo("dcis/fragments/history");
+        assertThat(view).isEqualTo("torg/history/history");
         assertThat(response.getStatus()).isEqualTo(200);
         assertThat(model.getAttribute("view")).isSameAs(history);
         verify(command).add(HistoryOwner.of(mission), HistoryType.PUBLIC, "text", caller);
@@ -206,11 +207,12 @@ class DataObjectHistoryPagesControllerTest {
                 .thenThrow(new InvalidMissionException(List.of(violation)));
         when(query.history(HistoryOwner.of(briefing), null, false, page(0), caller)).thenReturn(entries);
         when(views.history(request, "/briefings/" + BRIEFING_ID + "/history", caller, null, false, entries, allowed,
-                "", List.of(ViolationMessages.message(violation, t)))).thenReturn(history);
+                "", List.of(new HistoryForm.Error(HistoryForm.DATA,
+                        ViolationMessages.message(violation, t))))).thenReturn(history);
 
         String view = controller.addToBriefing(BRIEFING_ID, "f", "private", "", null, auth, request, response, model);
 
-        assertThat(view).isEqualTo("dcis/fragments/history");
+        assertThat(view).isEqualTo("torg/history/history");
         assertThat(response.getStatus()).isEqualTo(422);
         assertThat(model.getAttribute("view")).isSameAs(history);
     }
@@ -225,11 +227,12 @@ class DataObjectHistoryPagesControllerTest {
                 .thenThrow(new InvalidMissionException(List.of(violation)));
         when(query.history(owner, null, false, page(0), caller)).thenReturn(entries);
         when(views.history(request, "/debriefs/" + ID + "/history", caller, null, false, entries, allowed, null,
-                List.of(ViolationMessages.message(violation, t)))).thenReturn(history);
+                List.of(new HistoryForm.Error(HistoryForm.DATA,
+                        ViolationMessages.message(violation, t))))).thenReturn(history);
 
         String view = controller.addToDebrief(ID, "f", "secret", null, "true", auth, request, response, model);
 
-        assertThat(view).isEqualTo("dcis/fragments/history");
+        assertThat(view).isEqualTo("torg/history/history");
         assertThat(response.getStatus()).isEqualTo(200);
         assertThat(model.getAttribute("view")).isSameAs(history);
     }

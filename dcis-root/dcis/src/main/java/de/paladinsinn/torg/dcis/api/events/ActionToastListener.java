@@ -10,6 +10,8 @@ import de.paladinsinn.torg.core.security.security.CurrentProfile;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationEvent;
 import de.paladinsinn.torg.dcis.domain.event.BriefingEvent;
+import de.paladinsinn.torg.dcis.domain.event.CampaignEvent;
+import de.paladinsinn.torg.dcis.domain.event.CampaignObjectsRepeated;
 import de.paladinsinn.torg.dcis.domain.event.DcisChange;
 import de.paladinsinn.torg.dcis.domain.event.DebriefEvent;
 import de.paladinsinn.torg.dcis.domain.event.DecisionPointEvent;
@@ -115,6 +117,16 @@ public class ActionToastListener {
     }
 
     /**
+     * @param event the repetition of the events of the campaign and its data objects, started by an admin.
+     */
+    @EventListener
+    public void on(final CampaignObjectsRepeated event) {
+        if (CurrentProfile.is(event.actor())) {
+            ActionToasts.publish(publisher::publishEvent, () -> Optional.of("campaign-repeated"));
+        }
+    }
+
+    /**
      * @param event an event.
      * @return the code of its toast; empty if the change is only a consequence of another one.
      */
@@ -131,6 +143,7 @@ public class ActionToastListener {
             // The rating has a history text of its own, so it has no common action.
             case DecisionPointEvent point -> point.change() == DcisChange.RATED ? "decision-point-rated"
                     : action(action, Map.of(), "decision-point");
+            case CampaignEvent ignored -> action(action, Map.of(), "campaign");
             case FactionEvent ignored -> action(action, Map.of(), "faction");
             case FactionXpEvent ignored -> "faction-xp-saved";
             case ArbitrationEvent ignored -> action(action, ARBITRATION, "arbitration");

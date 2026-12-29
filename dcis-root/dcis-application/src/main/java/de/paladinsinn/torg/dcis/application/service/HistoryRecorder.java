@@ -30,6 +30,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -82,13 +83,28 @@ public class HistoryRecorder {
      * @throws LegalEntryNotWrittenException if a legal entry cannot be written; the use case MUST be rolled back.
      */
     public PendingHistory record(final HistoryEvent event) {
+        return record(event, () -> null);
+    }
+
+    /**
+     * Writes the legal entries of the event and prepares the others, like {@link #record(HistoryEvent)}.
+     *
+     * @param event    the domain event that a use case publishes now.
+     * @param revision the revision of the change log that the transaction of the use case writes (ADR-066). It is asked for
+     *                 only if the event has a legal entry.
+     * @return the entries to store after the commit of the use case; may have none.
+     * @throws LegalEntryNotWrittenException if a legal entry cannot be written; the use case MUST be rolled back.
+     */
+    public PendingHistory record(final HistoryEvent event, final Supplier<Long> revision) {
         Instant time = clock.instant();
         Map<Boolean, List<EventHistoryEntry>> requested = requestedBy(event).stream()
                 .collect(Collectors.partitioningBy(EventHistoryEntry::legal));
         List<EventHistoryEntry> legal = requested.get(true);
         if (!legal.isEmpty()) {
             try {
-                entriesOf(event, legal, time).forEach(entry -> store(event, entry));
+                Long number = revision.get();
+                entriesOf(event, legal, time).forEach(entry -> store(event,
+                        entry.toBuilder().revision(number).build()));
             } catch (RuntimeException failure) {
                 throw new LegalEntryNotWrittenException(legal.getFirst().ownerType(), legal.getFirst().ownerId(),
                         failure);

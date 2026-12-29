@@ -8,6 +8,7 @@ package de.paladinsinn.torg.dcis.application.port.in;
 import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -29,11 +30,12 @@ import java.util.UUID;
  * @param debrief      the id of the active debrief of the briefing if the caller may see the personal rating of the
  *                     operative; it offers the arbitration. {@code null} otherwise.
  * @param deleted      the deletion time of the briefing; {@code null} for an active briefing.
+ * @param ced          the Core Earth Date (CED), or {@code null} (ADR-062).
  * @author klenkes74
  * @since 2.0.1
  */
 public record OperativeBriefing(UUID briefing, UUID mission, String missionName, String faction, OffsetDateTime date,
                                 String location, ParticipationStatus status, boolean crossFaction,
                                 OutcomeLevel success, String successText, UUID debrief,
-                                OffsetDateTime deleted) {
+                                OffsetDateTime deleted, LocalDate ced) {
 }

@@ -8,6 +8,7 @@ package de.paladinsinn.torg.dcis.api.dto;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -31,6 +32,7 @@ import java.util.UUID;
  * @param modified         when the decision point was changed last.
  * @param deleted          whether the decision point is deleted.
  * @param deletedAt        when the decision point was deleted; only for deleted ones.
+ * @param ced              the Core Earth Date (CED), a day without a time zone, or {@code null}.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record DecisionPointDetailDto(
@@ -50,6 +52,7 @@ public record DecisionPointDetailDto(
         Instant created,
         Instant modified,
         boolean deleted,
-        Instant deletedAt
+        Instant deletedAt,
+        LocalDate ced
 ) {
 }

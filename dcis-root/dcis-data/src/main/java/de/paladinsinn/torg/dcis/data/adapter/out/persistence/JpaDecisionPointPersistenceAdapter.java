@@ -36,7 +36,7 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class JpaDecisionPointPersistenceAdapter implements DecisionPointPersistencePort {
     private static final Sort LATEST_TARGET =
-            Sort.by(Sort.Direction.DESC, "target").and(Sort.by("name")).and(Sort.by("id"));
+            CampaignPersistenceSupport.latestCed().and(Sort.by(Sort.Direction.DESC, "target")).and(Sort.by("name")).and(Sort.by("id"));
 
     @NonNull
     private final DecisionPointRepository repository;

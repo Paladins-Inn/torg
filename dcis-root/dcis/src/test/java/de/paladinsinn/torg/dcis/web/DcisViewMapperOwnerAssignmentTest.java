@@ -131,11 +131,11 @@ class DcisViewMapperOwnerAssignmentTest {
         Set<HistoryType> types = EnumSet.of(HistoryType.PUBLIC, HistoryType.PRIVATE);
         Page<de.paladinsinn.torg.dcis.domain.model.HistoryEntry> none = new Page<>(List.of(), 0, 10, 0);
 
-        assertThat(mapper.history(request, frozen, HANDLER, null, false, none, types, null, List.of()).addTypes())
-                .isEmpty();
-        assertThat(mapper.history(request, frozen, ORGA, null, false, none, types, null, List.of()).addTypes())
+        assertThat(mapper.history(request, frozen, HANDLER, null, false, none, types, null, List.of()).form())
+                .isNull();
+        assertThat(mapper.history(request, frozen, ORGA, null, false, none, types, null, List.of()).form().types())
                 .hasSize(2);
-        assertThat(mapper.history(request, owned, HANDLER, null, false, none, types, null, List.of()).addTypes())
+        assertThat(mapper.history(request, owned, HANDLER, null, false, none, types, null, List.of()).form().types())
                 .hasSize(2);
     }
 

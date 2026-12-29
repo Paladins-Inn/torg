@@ -7,6 +7,7 @@ package de.paladinsinn.torg.dcis.domain.event;
 
 import de.paladinsinn.torg.dcis.domain.model.Arbitration;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
+import de.paladinsinn.torg.dcis.domain.model.Campaign;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPoint;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
@@ -120,6 +121,7 @@ class HistoryEventTest {
         check(NoteToOperativesEvent::new, NoteToOperatives.builder().id(OWNER).build(), NoteToOperativesEvent::note);
         check(MissionEvent::new, Mission.builder().id(OWNER).build(), MissionEvent::mission);
         check(DecisionPointEvent::new, DecisionPoint.builder().id(OWNER).build(), DecisionPointEvent::point);
+        check(CampaignEvent::new, Campaign.builder().id(OWNER).build(), CampaignEvent::campaign);
         check(BriefingEvent::new, Briefing.builder().id(OWNER).build(), BriefingEvent::briefing);
         check(DebriefEvent::new, Debrief.builder().id(OWNER).build(), DebriefEvent::debrief);
         check(ReportEvent::new, Report.builder().id(OWNER).build(), ReportEvent::report);

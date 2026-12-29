@@ -34,7 +34,7 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class JpaMissionPersistenceAdapter implements MissionPersistencePort {
     private static final Sort LATEST_START =
-            Sort.by(Sort.Direction.DESC, "start").and(Sort.by("name")).and(Sort.by("id"));
+            CampaignPersistenceSupport.latestCed().and(Sort.by(Sort.Direction.DESC, "start")).and(Sort.by("name")).and(Sort.by("id"));
 
     @NonNull
     private final MissionRepository repository;

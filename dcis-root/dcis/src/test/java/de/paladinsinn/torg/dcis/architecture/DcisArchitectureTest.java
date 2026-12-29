@@ -91,9 +91,10 @@ class DcisArchitectureTest {
     @Test
     void transactionsAreOnlyDemarcatedInPersistence() {
         // The shared image function owns the transactions of its own persistence adapter (ADR-042), and so does the
-        // persistence of the shared user profiles of torg-security (ADR-064).
+        // persistence of the shared user profiles of torg-security (ADR-064) and the change log of torg-persistence
+        // (ADR-066).
         String[] persistence = {"de.paladinsinn.torg.dcis.data..", "de.paladinsinn.torg.core.content.image..",
-            "de.paladinsinn.torg.core.security.persistence.."};
+            "de.paladinsinn.torg.core.security.persistence..", "de.paladinsinn.torg.core.persistence.history.."};
         noMethods().that().areDeclaredInClassesThat().resideOutsideOfPackages(persistence)
                 .should().beAnnotatedWith(Transactional.class)
                 .check(CLASSES);
@@ -163,6 +164,8 @@ class DcisArchitectureTest {
         noClasses().that().resideInAPackage("de.paladinsinn.torg.dcis.application.service..")
                 .and().doNotHaveSimpleName("HistoryRecorder").and().doNotHaveSimpleName("HistoryService")
                 .and().doNotHaveSimpleName("PendingHistory")
+                // It only reads the entry whose changes it compares (ADR-066).
+                .and().doNotHaveSimpleName("HistoryChangeService")
                 .should().dependOnClassesThat().haveSimpleName("HistoryPersistencePort")
                 .orShould().dependOnClassesThat().haveSimpleName("ProfileHistoryPort")
                 .orShould().dependOnClassesThat().haveSimpleName("HistoryRecorder")

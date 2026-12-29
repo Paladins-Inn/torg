@@ -30,6 +30,7 @@ import java.util.List;
  * @param minutes      the options of the minute select (00, 05, ... 55), the minute of the date selected.
  * @param zones        the options of the time zone select, the zone of the date selected: the zone of the user for a
  *                     new briefing, the zone of the commander for a stored one.
+ * @param ced          the Core Earth Date (CED) as {@code yyyy-MM-dd} (ADR-062).
  */
 public record BriefingFormView(
         Frame frame,
@@ -50,6 +51,7 @@ public record BriefingFormView(
         List<String> errors,
         List<Option> hours,
         List<Option> minutes,
-        List<Option> zones
+        List<Option> zones,
+        String ced
 ) {
 }

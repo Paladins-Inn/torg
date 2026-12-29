@@ -43,7 +43,7 @@ import static org.assertj.core.data.Offset.offset;
 /**
  * The framing of the images in a real browser on all devices (ADR-042, ADR-058): the region of the focal point in the
  * tiles of a list and on a detail page, also at a width of 320 px, which is the width of 1280 px at 400 % zoom, and the
- * framing in the forms of a decision point and of a faction, operated with the keyboard. The data is synthetic and
+ * framing in the form of a decision point, operated with the keyboard. The data is synthetic and
  * restored after each test.
  */
 class FramedImagesUiIT extends DcisUiTestSupport {
@@ -169,34 +169,41 @@ class FramedImagesUiIT extends DcisUiTestSupport {
 
     @ParameterizedTest
     @EnumSource(UiDevice.class)
-    void theFormOfAFactionFramesTheUploadedSymbolImage(final UiDevice device) {
-        String path = "/factions/" + DcisUiData.FACTION_SLUG;
-        Page page = open(DcisPersonas.ORGA, device, path + "/images");
-        LayoutRules.assertAbsent(page.locator("#f-logo-framing"));
-        LayoutRules.assertAbsent(page.locator("#f-favicon-framing"));
-        page.locator("#f-symbol-file").setInputFiles(new FilePayload("symbol.png", "image/png", PNG));
-        page.locator("#f-symbol-alt").fill("SYN-UI symbol");
-        page.locator("#f-symbol-mode-focal").focus();
+    void theFormOfADecisionPointFramesTheUploadedImage(final UiDevice device) {
+        UUID point = points.insert("SYN-UI framed point", SEED_FROM, SEED_TO, false, DcisUiData.FACTION_SLUG);
+        Page page = open(DcisPersonas.ORGA, device, "/history/" + point + "/edit");
+        page.locator("#f-image-file").setInputFiles(new FilePayload("image.png", "image/png", PNG));
+        page.locator("#f-image-mode-focal").focus();
         page.keyboard().press("ArrowRight");
-        assertThat(page.locator("#f-symbol-mode-frame")).isChecked();
-        assertThat(page.locator("#f-symbol-stage cropper-canvas")).isAttached();
+        assertThat(page.locator("#f-image-mode-frame")).isChecked();
+        assertThat(page.locator("#f-image-stage cropper-canvas")).isAttached();
         // The script fills in the default frame a moment after the canvas; typing at that moment would mix both values.
-        assertThat(page.locator("#f-symbol-crop-height")).hasValue("80");
-        page.locator("#f-symbol-crop-x").fill("50");
-        page.locator("#f-symbol-crop-y").fill("25");
-        page.locator("#f-symbol-crop-width").fill("50");
-        page.locator("#f-symbol-crop-height").fill("37.5");
+        assertThat(page.locator("#f-image-crop-height")).hasValue("80");
+        page.locator("#f-image-crop-x").fill("50");
+        page.locator("#f-image-crop-y").fill("25");
+        page.locator("#f-image-crop-width").fill("50");
+        page.locator("#f-image-crop-height").fill("37.5");
         LayoutRules.assertNoHorizontalOverflow(page);
-        LayoutRules.assertInsideViewport(page.locator("#f-symbol-crop-height"));
+        LayoutRules.assertInsideViewport(page.locator("#f-image-crop-height"));
         assertTheFrameSurvivesAResize(page);
-        capture(page, "factions", "images-framing", device);
         page.locator("form[enctype='multipart/form-data'] button[type='submit']").click();
-        page.waitForURL("**" + path);
+        page.waitForURL("**/history/" + point);
 
-        UUID symbol = jdbc.queryForObject("select symbol_image_id from dcis_faction where slug = ?", UUID.class,
-                DcisUiData.FACTION_SLUG);
-        assertThat(framing(symbol)).containsEntry("framing_mode", "FRAME").containsEntry("crop_x", 0.5)
+        UUID uploaded = jdbc.queryForObject("select image_id from dcis_decision_point where id = ?", UUID.class, point);
+        assertThat(framing(uploaded)).containsEntry("framing_mode", "FRAME").containsEntry("crop_x", 0.5)
                 .containsEntry("crop_width", 0.5);
+        assertShowsTheRightEdge(page.locator(".torg-framed-image.dcis-title-image"), 16.0 / 9);
+        jdbc.update("update dcis_decision_point set image_id = null where id = ?", point);
+        jdbc.update("delete from torg_image where id = ?", uploaded);
+    }
+
+    @ParameterizedTest
+    @EnumSource(UiDevice.class)
+    void thePageOfAFactionShowsTheRegionOfItsSymbolImage(final UiDevice device) {
+        jdbc.update("update dcis_faction set symbol_image_id = ?, symbol_alt = 'SYN-UI symbol' where slug = ?", image,
+                DcisUiData.FACTION_SLUG);
+        Page page = open(DcisPersonas.ORGA, device, "/factions/" + DcisUiData.FACTION_SLUG);
+
         Locator box = page.locator(".torg-framed-image.dcis-faction-symbol");
         assertShowsTheRightEdge(box, 16.0 / 9);
         assertThat(box.locator("img")).hasAttribute("alt", "SYN-UI symbol");
@@ -210,42 +217,43 @@ class FramedImagesUiIT extends DcisUiTestSupport {
 
     /** A resize, for example a rotated phone, builds the selection again; the chosen frame stays. */
     private static void assertTheFrameSurvivesAResize(final Page page) {
-        page.evaluate("() => { document.querySelector('#f-symbol-stage cropper-selection').dataset.old = 'true';"
+        page.evaluate("() => { document.querySelector('#f-image-stage cropper-selection').dataset.old = 'true';"
                 + " window.dispatchEvent(new Event('resize')); }");
-        page.waitForFunction("() => { const s = document.querySelector('#f-symbol-stage cropper-selection');"
+        page.waitForFunction("() => { const s = document.querySelector('#f-image-stage cropper-selection');"
                 + " return s && !s.dataset.old && s.width > 0; }");
-        assertThat(page.locator("#f-symbol-crop-x")).hasValue("50");
-        assertThat(page.locator("#f-symbol-crop-width")).hasValue("50");
-        assertThat(page.locator("#f-symbol-crop-height")).hasValue("37.5");
+        assertThat(page.locator("#f-image-crop-x")).hasValue("50");
+        assertThat(page.locator("#f-image-crop-width")).hasValue("50");
+        assertThat(page.locator("#f-image-crop-height")).hasValue("37.5");
     }
 
     /** The observer types at the moment when the frame appears, before the script fills in the default frame. */
     @Test
     void aValueTypedWhileTheFrameIsBuiltStays() {
-        Page page = open(DcisPersonas.ORGA, UiDevice.DESKTOP, "/factions/" + DcisUiData.FACTION_SLUG + "/images");
-        page.locator("#f-symbol-file").setInputFiles(new FilePayload("symbol.png", "image/png", PNG));
-        page.evaluate("() => { const stage = document.querySelector('#f-symbol-stage');"
+        Page page = open(DcisPersonas.ORGA, UiDevice.DESKTOP, "/history/new");
+        page.locator("#f-image-file").setInputFiles(new FilePayload("symbol.png", "image/png", PNG));
+        page.evaluate("() => { const stage = document.querySelector('#f-image-stage');"
                 + " new MutationObserver((changes, observer) => {"
                 + " if (!stage.querySelector('cropper-canvas')) { return; } observer.disconnect();"
-                + " const input = document.querySelector('#f-symbol-crop-x'); input.value = '50';"
+                + " const input = document.querySelector('#f-image-crop-x'); input.value = '50';"
                 + " input.dispatchEvent(new Event('input', {bubbles: true})); }).observe(stage, {childList: true}); }");
-        page.locator("#f-symbol-mode-focal").focus();
+        page.locator("#f-image-mode-focal").focus();
         page.keyboard().press("ArrowRight");
 
-        assertThat(page.locator("#f-symbol-crop-width")).hasValue("50");
-        assertThat(page.locator("#f-symbol-crop-x")).hasValue("50");
-        assertThat(page.locator("#f-symbol-crop-y")).hasValue("10");
-        assertThat(page.locator("#f-symbol-crop-height")).hasValue("80");
+        assertThat(page.locator("#f-image-crop-width")).hasValue("50");
+        assertThat(page.locator("#f-image-crop-x")).hasValue("50");
+        assertThat(page.locator("#f-image-crop-y")).hasValue("10");
+        assertThat(page.locator("#f-image-crop-height")).hasValue("80");
     }
 
     @Test
-    void theFormOfTheFactionFitsAWidthOf320Pixels() {
-        jdbc.update("update dcis_faction set symbol_image_id = ? where slug = ?", image, DcisUiData.FACTION_SLUG);
-        Page page = open(DcisPersonas.ORGA, UiDevice.DESKTOP, "/factions/" + DcisUiData.FACTION_SLUG + "/images");
+    void theFormOfADecisionPointFitsAWidthOf320Pixels() {
+        UUID point = points.insert("SYN-UI framed point", SEED_FROM, SEED_TO, false, DcisUiData.FACTION_SLUG);
+        jdbc.update("update dcis_decision_point set image_id = ? where id = ?", image, point);
+        Page page = open(DcisPersonas.ORGA, UiDevice.DESKTOP, "/history/" + point + "/edit");
         page.setViewportSize(320, 640);
 
-        assertThat(page.locator("#f-symbol-stage [data-framing-marker]")).isVisible();
-        LayoutRules.assertInsideViewport(page.locator("#f-symbol-focal-x"));
+        assertThat(page.locator("#f-image-stage [data-framing-marker]")).isVisible();
+        LayoutRules.assertInsideViewport(page.locator("#f-image-focal-x"));
         LayoutRules.assertNoHorizontalOverflow(page);
     }
 

@@ -44,8 +44,7 @@ class ViewRecordsDefaultsTest {
 
     @Test
     void theFactionDetailWithoutBalanceHasNoXp() {
-        FactionDetailView view = new FactionDetailView(null, "id", "slug", "SYN", null, null, null, null, "c", "m",
-                true, "e", "d", "h");
+        FactionDetailView view = new FactionDetailView(null, "id", "slug", "SYN", null, null, null, null, "c", "m", "h");
 
         assertThat(view.xp()).isNull();
         assertThat(view.slug()).isEqualTo("slug");

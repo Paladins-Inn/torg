@@ -27,9 +27,10 @@ import java.util.List;
  * @param factionsLocked   whether the factions no longer change (a rated decision point).
  * @param historyEntry     the text of the history entry.
  * @param errors           the localised errors.
+ * @param ced              the Core Earth Date (CED) as {@code yyyy-MM-dd} (ADR-062).
  */
 public record DecisionPointFormView(Frame frame, boolean create, String action, String cancelUrl, Integer version,
                                     String name, String shortDescription, String longText, String image,
                                     String imageSrc, String earliestStart, String target, List<Option> factions,
-                                    boolean factionsLocked, String historyEntry, List<String> errors) {
+                                    boolean factionsLocked, String historyEntry, List<String> errors, String ced) {
 }

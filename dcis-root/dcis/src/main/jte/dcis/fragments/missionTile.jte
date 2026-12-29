@@ -14,7 +14,7 @@
             @if(tile.deleted())<span class="badge text-bg-secondary ms-1">${t.text("activity.deleted")}</span>@endif
         </div>
         <h3 class="h6 card-title mb-1"><a class="stretched-link text-decoration-none" href="${tile.url()}">${tile.name()}</a></h3>
-        <div class="small">${tile.start()}</div>
+        @template.dcis.fragments.ced(t = t, ced = tile.ced(), label = t.text("mission.start"), date = tile.start())
         @if(tile.factions() != null && !tile.factions().isEmpty())
             <div class="small text-muted">${tile.factions()}</div>
         @endif

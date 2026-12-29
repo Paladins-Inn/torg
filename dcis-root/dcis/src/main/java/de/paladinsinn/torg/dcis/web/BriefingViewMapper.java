@@ -15,6 +15,7 @@ import de.paladinsinn.torg.core.i18n.time.TimeZones;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.in.Activity;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingVisibility;
+import de.paladinsinn.torg.dcis.application.port.in.CampaignQuery;
 import de.paladinsinn.torg.dcis.application.port.in.DeletedEntries;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
@@ -56,6 +57,7 @@ import de.paladinsinn.torg.dcis.web.model.OptionGroup;
 import de.paladinsinn.torg.dcis.web.model.Paging;
 import de.paladinsinn.torg.dcis.web.model.ParticipantView;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -81,6 +83,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.IntFunction;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import de.paladinsinn.torg.dcis.web.model.MissionTileView;
@@ -116,6 +119,17 @@ public class BriefingViewMapper {
     private final TileViewMapper tiles;
 
     // ---- shared ----
+
+    /** The current CED of the campaign, the preset of a new object (ADR-062); none without the campaign. */
+    private Supplier<LocalDate> campaignCed = () -> null;
+
+    /**
+     * @param campaigns the campaign.
+     */
+    @Autowired(required = false)
+    void setCampaigns(final CampaignQuery campaigns) {
+        this.campaignCed = campaigns::currentCed;
+    }
 
     /**
      * @param page  the found page (zero based).
@@ -157,7 +171,7 @@ public class BriefingViewMapper {
 
     private List<Option> factionOptions(final Set<String> selected) {
         UnaryOperator<String> label = factions.labels(t);
-        return factions.all().stream()
+        return factions.choices(selected).stream()
                 .map(slug -> new Option(slug, label.apply(slug), selected.contains(slug)))
                 .toList();
     }
@@ -190,7 +204,7 @@ public class BriefingViewMapper {
     public MissionTileView missionTile(final Frame frame, final Mission mission) {
         return new MissionTileView(frame.missionUrl(mission.getId()), mission.getName(),
                 frame.image(mission.getImageUrl()), dates.time().date(mission.getStart()),
-                mission.isPublished(), factionNames(mission.getFactions()), mission.isDeleted());
+                mission.isPublished(), factionNames(mission.getFactions()), mission.isDeleted(), Ceds.label(dates.time(), mission.getCed()));
     }
 
     /**
@@ -228,7 +242,7 @@ public class BriefingViewMapper {
         boolean assign = MissionVisibility.canAssignFactions(caller) && !mission.isDeleted();
         UnaryOperator<String> label = factions.labels(t);
         List<Option> assignable = assign
-                ? factions.all().stream().filter(slug -> !mission.isAssignedTo(slug))
+                ? factions.choices(List.of()).stream().filter(slug -> !mission.isAssignedTo(slug))
                 .map(slug -> new Option(slug, label.apply(slug), false)).toList()
                 : List.of();
         String drive = mission.getDriveThruUrl();
@@ -241,7 +255,7 @@ public class BriefingViewMapper {
                 MissionVisibility.canManage(caller), MissionVisibility.canDelete(caller) && !mission.isDeleted(), assign,
                 BriefingVisibility.canCreate(caller) && !mission.isDeleted() && !mission.getFactions().isEmpty(),
                 !caller.isAnonymous(), missionBriefings(frame, mission.getId(), briefings), operatives, commanders,
-                assignable, errors, frame.image(mission.getImageUrl()));
+                assignable, errors, frame.image(mission.getImageUrl()), Ceds.label(dates.time(), mission.getCed()));
     }
 
     /**
@@ -301,7 +315,7 @@ public class BriefingViewMapper {
                 input != null ? input.historyEntry() : defaultHistory(HistoryOwnerType.MISSION, create),
                 create ? null : base + "/history", errors,
                 input != null ? input.imageUrl() : mission.getImageUrl(),
-                create ? null : PortraitUrls.resolve(mission.getImageUrl(), frame.ctx()));
+                create ? null : PortraitUrls.resolve(mission.getImageUrl(), frame.ctx()), values.ced());
     }
 
     private MissionFormInput stored(final Mission mission) {
@@ -313,7 +327,7 @@ public class BriefingViewMapper {
                 mission.getGoodSuccessCriteria(), mission.getOutstandingSuccessCriteria(),
                 List.copyOf(mission.getFactions()), null, mission.getVersion(), null, null, null,
                 parts == null ? "" : String.valueOf(parts.months()), parts == null ? "" : String.valueOf(parts.weeks()),
-                parts == null ? "" : String.valueOf(parts.days()));
+                parts == null ? "" : String.valueOf(parts.days()), Ceds.field(mission.getCed()));
     }
 
     /**
@@ -483,7 +497,7 @@ public class BriefingViewMapper {
                 !active ? List.<OptionGroup>of() : otherFactionGroups(briefing, addable),
                 debrief.map(found -> new BriefingDetailView.DebriefSummary(frame.debriefUrl(found.getId()),
                         successLabel(found.getSuccess()), found.isDeleted())).orElse(null),
-                active && editor && debrief.isEmpty(), errors);
+                active && editor && debrief.isEmpty(), errors, Ceds.label(dates.time(), briefing.getCed()));
     }
 
     /** {@code true} if the operative belongs to the faction of the briefing. */
@@ -531,7 +545,7 @@ public class BriefingViewMapper {
                 input != null ? input.historyEntry() : defaultHistory(HistoryOwnerType.BRIEFING, create),
                 create ? null : base + "/history", errors,
                 numberOptions(values.hour(), HOURS, 1), numberOptions(values.minute(), MINUTES, TimeForms.MINUTE_STEP),
-                zoneOptions(zone));
+                zoneOptions(zone), values.ced());
     }
 
     /**
@@ -542,13 +556,13 @@ public class BriefingViewMapper {
         if (briefing == null) {
             return new BriefingFormInput(null, defaultFaction, null, null,
                     String.valueOf(Briefing.DEFAULT_MAX_OPERATIVES), "0", null, null, null, null,
-                    dates.time().zoneId());
+                    dates.time().zoneId(), Ceds.field(campaignCed.get()));
         }
         DateTimeFields fields = dates.time().fields(briefing.getDate(), zoneOf(briefing));
         return new BriefingFormInput(briefing.getMission().toString(), briefing.getFaction(), fields.date(),
                 briefing.getLocation(), String.valueOf(briefing.getMaxOperatives()),
                 String.valueOf(briefing.getReservedPlaces()), null, briefing.getVersion(), fields.hour(),
-                fields.minute(), fields.zone());
+                fields.minute(), fields.zone(), Ceds.field(briefing.getCed()));
     }
 
     /**
@@ -713,7 +727,7 @@ public class BriefingViewMapper {
                     briefing == null ? "" : t.date(briefing.getDate()), successLabel(debrief.getSuccess()),
                     debrief.isDeleted(),
                     debrief.isDeleted() && (MissionVisibility.canManage(caller)
-                            || briefing != null && briefing.isCommandedBy(caller.profileId())));
+                            || briefing != null && briefing.isCommandedBy(caller.profileId())), Ceds.label(dates.time(), debrief.getCed()));
         }).toList();
         return new DebriefListView(frame, deleted, !caller.isAnonymous(), rows,
                 paging(page, number -> pageUrl(frame.url(Frame.DEBRIEFS), deleted, Map.of(), number)));
@@ -738,7 +752,7 @@ public class BriefingViewMapper {
                 .toList();
         return new DebriefDetailView(frame, debrief.getId().toString(), frame.briefingUrl(briefing.getId()),
                 briefingName(briefing, missionName), successLabel(debrief.getSuccess()), debrief.getDescription(),
-                debrief.isDeleted(), entries, BriefingVisibility.canEdit(briefing, caller), errors);
+                debrief.isDeleted(), entries, BriefingVisibility.canEdit(briefing, caller), errors, Ceds.label(dates.time(), debrief.getCed()));
     }
 
     private DebriefDetailView.Entry entry(final Frame frame, final OperativeDebrief entry, final Operative who) {
@@ -769,6 +783,8 @@ public class BriefingViewMapper {
         String success = input != null ? input.success()
                 : (create || debrief.getSuccess() == null ? null : debrief.getSuccess().name().toLowerCase(Locale.ROOT));
         String description = input != null ? input.description() : (create ? null : debrief.getDescription());
+        // A new debrief takes the CED of its briefing (ADR-062).
+        String ced = input != null ? input.ced() : Ceds.field(create ? briefing.getCed() : debrief.getCed());
         List<DebriefFormView.Member> members = team.stream()
                 .sorted(Comparator.comparing(ParticipantTile::name))
                 .map(tile -> {
@@ -787,7 +803,7 @@ public class BriefingViewMapper {
                 create ? frame.briefingUrl(briefing.getId()) : base, create ? null : debrief.getVersion(),
                 briefingName(briefing, missionName), success, successOptions(success), description, members,
                 input != null ? input.historyEntry() : defaultHistory(HistoryOwnerType.DEBRIEF, create),
-                create ? null : base + "/history", errors);
+                create ? null : base + "/history", errors, ced);
     }
 
     // ---- activities ----

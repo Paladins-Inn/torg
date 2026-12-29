@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class UiSetupUiIT extends DcisUiTestSupport {
     private static final String LOGIN_LINK = "a[href*='" + LOGIN_PATH + "']";
     private static final String FACTIONS = "/factions";
-    private static final String NEW_FACTION_LINK = "a[href$='" + FACTIONS + "/new']";
+    private static final String CODEX_NOTE = "#dcis-factions-codex";
     private static final String OTHER_FACTION = "delphi-council";
 
     @Autowired
@@ -42,17 +42,17 @@ class UiSetupUiIT extends DcisUiTestSupport {
 
     @Test
     void freshContextPerTestHasNoSession() {
-        // The title bar of the faction list offers a new faction to ORGA and ADMIN; the sidebar offers it to nobody.
+        // Only ORGA and ADMIN read that the Torg Codex leads the factions.
         Page admin = open(DcisPersonas.ADMIN, DESKTOP, FACTIONS);
 
-        assertThat(admin.locator(NEW_FACTION_LINK).count()).isEqualTo(1);
+        assertThat(admin.locator(CODEX_NOTE).count()).isEqualTo(1);
         assertThat(admin.locator(LOGIN_LINK).count()).isZero();
 
         Page anonymous = open(DcisPersonas.ANONYMOUS, DESKTOP, FACTIONS);
 
         assertThat(anonymous.locator(LOGIN_LINK).count()).isEqualTo(1);
         assertThat(anonymous.locator(LOGOUT_FORM).count()).isZero();
-        assertThat(anonymous.locator(NEW_FACTION_LINK).count()).isZero();
+        assertThat(anonymous.locator(CODEX_NOTE).count()).isZero();
     }
 
     @Test

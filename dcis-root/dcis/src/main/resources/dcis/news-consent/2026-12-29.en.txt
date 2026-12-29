@@ -1,0 +1,21 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The declaration of the consent to the naming of an operative in Core Earth News (ADR-041). Never change this text:
+# evidences name its version. A new text gets a file with a new version. The privacy policy holds the same text.
+I consent to Core Earth News naming my operative in its articles about the campaign: with name, description,
+faction, and experience points, and with a link to its page in the DCIS.
+This applies to all articles that are published while this consent exists, whatever they are about.
+Everybody can read these articles on the internet.
+Core Earth News may publish these articles in full on its website and on Discord.
+Torganized Play can change or withdraw articles on Discord only as long as it has access to the channels.
+Whether this access exists is outside the influence of Torganized Play.
+
+I warrant that I hold all necessary rights to the texts and images of the operative.
+I also warrant that I may use the data of other persons that it contains for this purpose.
+I am at least 16 years old.
+
+I can withdraw this consent in the DCIS at any time with effect for the future.
+Articles that are published by then remain.
+
+As evidence, the DCIS stores the times, the version and the language of this declaration, the IDs of my profile and
+of the operative, my name, and my email address.

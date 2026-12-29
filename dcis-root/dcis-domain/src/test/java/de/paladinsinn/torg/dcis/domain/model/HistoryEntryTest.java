@@ -63,7 +63,7 @@ class HistoryEntryTest {
 
     @Test
     void everyKindOfDataObjectOwnsAHistory() {
-        assertThat(HistoryOwnerType.values()).hasSize(14);
+        assertThat(HistoryOwnerType.values()).hasSize(15);
         assertThat(HistoryOwnerType.OPERATIVE.getSlug()).isEqualTo("operative");
         assertThat(HistoryOwnerType.NOTE_TO_OPERATIVE.getSlug()).isEqualTo("note-to-operative");
     }

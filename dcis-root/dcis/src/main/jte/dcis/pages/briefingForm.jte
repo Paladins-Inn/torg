@@ -60,6 +60,7 @@
                 <div class="form-text">${t.text("briefing.faction.hint")}</div>
             @endif
         </div>
+        @template.dcis.fragments.ced(t = t, ced = view.ced(), mode = "field", fieldErrors = fieldErrors)
         <%-- Date and time of the briefing (ADR-044): a date field, an hour and a minute select (5-minute steps), and a
              time zone select, which becomes searchable with JavaScript and works natively without it. A new briefing
              starts in the zone of the user, a stored one shows the zone in which the commander entered it. --%>

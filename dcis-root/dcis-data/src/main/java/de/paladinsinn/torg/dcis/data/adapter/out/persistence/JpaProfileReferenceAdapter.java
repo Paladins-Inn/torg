@@ -14,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -33,6 +34,19 @@ import java.util.UUID;
 public class JpaProfileReferenceAdapter implements ProfileReferencePort {
     /** The owner types of the history entries that belong to a user profile (ADR-053). */
     private static final String PROFILE_OWNER_TYPES = "('USER_PROFILE', 'HANDLER', 'COMMANDER', 'JUDGE', 'ORGA')";
+
+    /** The statements that remove a user profile from the audit tables of the change log. */
+    private static final List<String> FORMER_REFERENCES = List.of(
+            "UPDATE dcis_operative_aud SET owner_profile_id = NULL WHERE owner_profile_id = :profile",
+            "UPDATE dcis_arbitration_aud SET judge_profile_id = NULL WHERE judge_profile_id = :profile",
+            "UPDATE dcis_arbitration_aud SET started_by_profile_id = NULL WHERE started_by_profile_id = :profile",
+            "UPDATE dcis_arbitration_aud SET subject_first_profile_id = NULL WHERE subject_first_profile_id = :profile",
+            "UPDATE dcis_arbitration_aud SET subject_second_profile_id = NULL WHERE subject_second_profile_id = :profile",
+            "DELETE FROM dcis_arbitration_party_aud WHERE profile_id = :profile",
+            "DELETE FROM dcis_arbitration_block_aud WHERE first_profile_id = :profile OR second_profile_id = :profile",
+            "UPDATE dcis_arbitration_block_aud SET added_by_profile_id = NULL WHERE added_by_profile_id = :profile",
+            "DELETE FROM dcis_user_profile_blacklist_aud WHERE user_profile_id = :profile OR blocked_id = :profile",
+            "DELETE FROM dcis_user_profile_commander_faction_aud WHERE user_profile_id = :profile");
 
     @NonNull
     private final EntityManager entityManager;
@@ -64,11 +78,22 @@ public class JpaProfileReferenceAdapter implements ProfileReferencePort {
                 + " WHERE first_profile_id = :profile OR second_profile_id = :profile", profileId)
                 + update("UPDATE dcis_arbitration_block SET added_by_profile_id = NULL"
                 + " WHERE added_by_profile_id = :profile", profileId);
+        int former = forget(profileId);
         entityManager.clear();
         log.debug("Released the references to a user profile. profile={}, history={}, commanders={},"
                 + " arbitrations={}, parties={}, blocks={}", profileId, history, commanders, arbitrations, parties,
                 blocks);
+        log.debug("Removed a user profile from the change log. profile={}, rows={}", profileId, former);
         return new ReleasedReferences(history, commanders, arbitrations, parties, blocks);
+    }
+
+    /** Removes the profile from the former states of the data objects (ADR-066), as it is removed from the present ones. */
+    private int forget(final UUID profileId) {
+        int rows = 0;
+        for (String statement : FORMER_REFERENCES) {
+            rows += update(statement, profileId);
+        }
+        return rows;
     }
 
     private int update(final String sql, final UUID profileId) {

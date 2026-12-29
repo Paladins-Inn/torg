@@ -33,7 +33,7 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class JpaNoteToOperativesPersistenceAdapter implements NoteToOperativesPersistencePort {
     private static final Sort LATEST_PUBLISHED =
-            Sort.by(Sort.Direction.DESC, "publishDate").and(Sort.by("name")).and(Sort.by("id"));
+            CampaignPersistenceSupport.latestCed().and(Sort.by(Sort.Direction.DESC, "publishDate")).and(Sort.by("name")).and(Sort.by("id"));
 
     @NonNull
     private final NoteToOperativesRepository repository;

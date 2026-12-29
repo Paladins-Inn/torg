@@ -29,6 +29,7 @@
                    aria-invalid="${fieldErrors.invalid("f-name")}" aria-describedby="${fieldErrors.describedBy("f-name", null)}">
             @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-name")
         </div>
+        @template.dcis.fragments.ced(t = t, ced = view.ced(), mode = "field", fieldErrors = fieldErrors)
         <div class="mb-3">
             <label class="form-label" for="f-start">${t.text("mission.start")} @template.dcis.fragments.required(t = t)</label>
             <input class="form-control${fieldErrors.css("f-start")}" id="f-start" name="start" type="date" value="${view.start()}" required

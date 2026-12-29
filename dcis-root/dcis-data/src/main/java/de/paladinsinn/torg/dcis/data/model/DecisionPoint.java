@@ -21,7 +21,10 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -32,6 +35,7 @@ import java.util.UUID;
  * JPA entity of a decision point of the campaign (ADR-062); mapped to the domain model by the persistence adapter.
  * Equality uses the id only ({@link DcisEntity}).
  */
+@Audited(withModifiedFlag = true)
 @Entity
 @Table(name = "dcis_decision_point")
 @Access(AccessType.FIELD)
@@ -72,10 +76,15 @@ public class DecisionPoint extends DcisEntity {
     @CollectionTable(name = "dcis_decision_point_faction", joinColumns = @JoinColumn(name = "decision_point_id"))
     private Set<DecisionPointFaction> factions = new LinkedHashSet<>();
 
+    /** The Core Earth Date (CED), a day of the game world without a time zone (ADR-062). */
+    @Column(name = "ced")
+    private LocalDate ced;
+
     /**
      * The history (audit log) of the decision point (ADR-053). Read-only and never loaded with the decision point:
      * pages read the history in a query of their own, and the history service writes the entries.
      */
+    @NotAudited
     @OneToMany(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id", referencedColumnName = "id", insertable = false, updatable = false)
     @SQLRestriction("owner_type = 'DECISION_POINT'")

@@ -8,6 +8,7 @@ package de.paladinsinn.torg.dcis.api.dto;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -24,6 +25,7 @@ import java.util.UUID;
  * @param imageUrl  the title image as the browser loads it, if there is one.
  * @param deleted   whether the mission is deleted.
  * @param deletedAt when the mission was deleted; only for deleted missions.
+ * @param ced       the Core Earth Date (CED), a day without a time zone, or {@code null}.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record MissionSummaryDto(
@@ -36,6 +38,7 @@ public record MissionSummaryDto(
         boolean published,
         String imageUrl,
         boolean deleted,
-        Instant deletedAt
+        Instant deletedAt,
+        LocalDate ced
 ) {
 }

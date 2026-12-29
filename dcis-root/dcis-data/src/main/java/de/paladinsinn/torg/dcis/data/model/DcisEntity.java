@@ -7,6 +7,7 @@ package de.paladinsinn.torg.dcis.data.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.envers.Audited;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
@@ -43,6 +44,7 @@ public abstract class DcisEntity {
     @Column(name = "modified")
     private OffsetDateTime modified;
 
+    @Audited(withModifiedFlag = true)
     @Column(name = "deleted")
     private OffsetDateTime deleted;
 

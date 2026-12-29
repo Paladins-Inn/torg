@@ -40,7 +40,9 @@ public enum HistoryOwnerType {
     /** Debriefs. */
     DEBRIEF,
     /** Arbitrations. */
-    ARBITRATION;
+    ARBITRATION,
+    /** The campaign (ADR-062). */
+    CAMPAIGN;
 
     /**
      * @return the slug of the kind, for example {@code note-to-operative}; the key of its display name.

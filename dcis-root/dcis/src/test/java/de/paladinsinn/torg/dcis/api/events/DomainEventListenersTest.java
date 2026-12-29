@@ -16,7 +16,7 @@ import de.paladinsinn.torg.dcis.api.events.cloud.EventData;
 import de.paladinsinn.torg.dcis.api.events.cloud.MissionPublishedV1;
 import de.paladinsinn.torg.dcis.api.events.cloud.UserProfileCreatedV1;
 import de.paladinsinn.torg.dcis.api.events.cloud.UserProfileUpdatedV1;
-import de.paladinsinn.torg.core.security.history.HistoryWriter;
+import de.paladinsinn.torg.core.persistence.history.HistoryWriter;
 import de.paladinsinn.torg.dcis.application.port.in.LegalEntryNotWrittenException;
 import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;

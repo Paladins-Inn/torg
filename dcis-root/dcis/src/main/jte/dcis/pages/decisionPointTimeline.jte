@@ -37,6 +37,7 @@
                                     <a class="dcis-timeline-box" href="${entry.url()}" aria-label="${entry.label()}" aria-describedby="dcis-timeline-factions-${entry.id()}">
                                         <span class="dcis-timeline-name">${entry.name()}</span>
                                         <span class="dcis-timeline-meta">
+                                            @if(entry.ced() != null)<span class="dcis-ced fw-semibold">${t.text("ced.short")} ${entry.ced()}</span>@endif
                                             <time datetime="${entry.isoDate()}">${entry.date()}</time>
                                             @if(entry.stateLabel() != null)<span class="dcis-timeline-state">${entry.stateLabel()}</span>@endif
                                             <span class="dcis-timeline-badges">

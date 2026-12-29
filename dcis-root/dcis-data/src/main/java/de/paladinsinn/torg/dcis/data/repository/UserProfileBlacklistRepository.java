@@ -7,9 +7,6 @@ package de.paladinsinn.torg.dcis.data.repository;
 
 import de.paladinsinn.torg.dcis.data.model.UserProfileBlacklistEntry;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.List;
@@ -25,12 +22,4 @@ public interface UserProfileBlacklistRepository
      * @return their entries.
      */
     List<UserProfileBlacklistEntry> findByProfileIn(Collection<UUID> profiles);
-
-    /**
-     * @param profile the id of the blocking profile.
-     * @return the number of deleted entries.
-     */
-    @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("DELETE FROM UserProfileBlacklistEntry e WHERE e.profile = :profile")
-    int deleteByProfile(@Param("profile") UUID profile);
 }

@@ -33,8 +33,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.EnumMap;
@@ -77,16 +79,16 @@ public class JpaDecisionPointAssignmentAdapter implements DecisionPointAssignmen
     /** The assigned missions and their debriefs: active debriefs of active briefings of a faction of the scope. */
     private static final String DEBRIEFS = "WITH assigned AS (SELECT m.id, m.name" + MISSIONS_SQL + "),"
             + " debriefs AS (SELECT d.id, d.success, b.id AS briefing, b.mission_id, a.name, b.faction_slug,"
-            + " b.session_date FROM dcis_debrief d JOIN dcis_briefing b ON b.id = d.briefing_id"
+            + " b.session_date, d.ced FROM dcis_debrief d JOIN dcis_briefing b ON b.id = d.briefing_id"
             + " JOIN assigned a ON a.id = b.mission_id WHERE d.deleted IS NULL AND b.deleted IS NULL"
             + " AND b.faction_slug IN (:factions))";
     /** The rows of the debriefs and reports of the scope. */
     private static final String ROWS = DEBRIEFS + ", outcome_rows AS ("
             + "SELECT 'MISSION' AS source, d.id, d.mission_id AS target, d.briefing, d.name, d.faction_slug AS faction,"
-            + " d.session_date AS row_date, d.success AS outcome FROM debriefs d"
+            + " d.session_date AS row_date, d.success AS outcome, d.ced FROM debriefs d"
             + " UNION ALL SELECT 'REPORT', r.id, r.id, CAST(NULL AS uuid), r.name, r.faction_slug, r.report_date,"
-            + " r.success" + REPORTS_SQL + ")";
-    private static final String ROW_COLUMNS = "source, id, target, briefing, name, faction, row_date, outcome";
+            + " r.success, r.ced" + REPORTS_SQL + ")";
+    private static final String ROW_COLUMNS = "source, id, target, briefing, name, faction, row_date, outcome, ced";
     /** The number of the columns of the operative, its success level included, before the columns of its row. */
     private static final int OPERATIVE_COLUMNS = 4;
 
@@ -109,18 +111,18 @@ public class JpaDecisionPointAssignmentAdapter implements DecisionPointAssignmen
     public Page<Mission> missions(final DecisionPointScope scope, final boolean publishedOnly,
                                   final PageRequest request) {
         String where = MISSIONS_SQL + (publishedOnly ? " AND m.published" : "");
-        return byIds(scope, where, "m", "m.start_date DESC, m.name, m.id", request, missions, missionMapper::toDomain);
+        return byIds(scope, where, "m", "m.ced DESC NULLS LAST, m.start_date DESC, m.name, m.id", request, missions, missionMapper::toDomain);
     }
 
     @Override
     public Page<Report> reports(final DecisionPointScope scope, final PageRequest request) {
-        return byIds(scope, REPORTS_SQL, "r", "r.report_date DESC, r.name, r.id", request, reports,
+        return byIds(scope, REPORTS_SQL, "r", "r.ced DESC NULLS LAST, r.report_date DESC, r.name, r.id", request, reports,
                 reportMapper::toDomain);
     }
 
     @Override
     public Page<NoteToOperatives> notes(final DecisionPointScope scope, final PageRequest request) {
-        return byIds(scope, NOTES_SQL, "n", "n.start_date DESC, n.name, n.id", request, notes, noteMapper::toDomain);
+        return byIds(scope, NOTES_SQL, "n", "n.ced DESC NULLS LAST, n.start_date DESC, n.name, n.id", request, notes, noteMapper::toDomain);
     }
 
     @Override
@@ -147,7 +149,7 @@ public class JpaDecisionPointAssignmentAdapter implements DecisionPointAssignmen
         long total = number(filtered(filtered + " SELECT count(*) FROM filtered_rows", scope, filter)
                 .getSingleResult());
         Query page = filtered(filtered + " SELECT " + ROW_COLUMNS + " FROM filtered_rows"
-                + " ORDER BY row_date DESC, source, id", scope, filter);
+                + " ORDER BY ced DESC NULLS LAST, row_date DESC, source, id", scope, filter);
         List<OutcomeRow> content = rows(paged(page, request)).stream().map(row -> row(row, 0)).toList();
         return new Page<>(content, request.page(), request.size(), total);
     }
@@ -169,7 +171,7 @@ public class JpaDecisionPointAssignmentAdapter implements DecisionPointAssignmen
         Query page = filtered(members + " SELECT o.id AS operative_id, o.name AS operative_name, o.faction_slug,"
                 + " mb.member_success, mb." + ROW_COLUMNS.replace(", ", ", mb.")
                 + " FROM members mb JOIN dcis_operative o ON o.id = mb.operative" + memberWhere
-                + " ORDER BY mb.row_date DESC, o.name, o.id, mb.id", scope, filter);
+                + " ORDER BY mb.ced DESC NULLS LAST, mb.row_date DESC, o.name, o.id, mb.id", scope, filter);
         List<OutcomeOperative> content = rows(paged(page, request)).stream()
                 .map(row -> new OutcomeOperative((UUID) row[0], (String) row[1], (String) row[2],
                         outcome(row[OPERATIVE_COLUMNS - 1]),
@@ -252,7 +254,12 @@ public class JpaDecisionPointAssignmentAdapter implements DecisionPointAssignmen
         String faction = (String) row[column++];
         OffsetDateTime date = time(row[column++]);
         return new OutcomeRow(source, id, target, briefing, name, faction, date,
-                OutcomeLevel.valueOf((String) row[column]));
+                OutcomeLevel.valueOf((String) row[column]), day(row[column + 1]));
+    }
+
+    /** A date column; the driver gives a {@link Date}, Hibernate a {@link LocalDate}. */
+    static LocalDate day(final Object value) {
+        return value instanceof Date date ? date.toLocalDate() : (LocalDate) value;
     }
 
     /**

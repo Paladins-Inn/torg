@@ -37,6 +37,7 @@ import java.util.List;
  * @param assignableFactions the factions that are not assigned yet.
  * @param errors             the localised errors of the last action.
  * @param image              the title image as the browser loads it; {@code null} if there is none.
+ * @param ced                the Core Earth Date (CED) in the language of the reader, or {@code null} (ADR-062).
  */
 public record MissionDetailView(
         Frame frame,
@@ -63,7 +64,8 @@ public record MissionDetailView(
         List<Link> commanders,
         List<Option> assignableFactions,
         List<String> errors,
-        FramedImage image
+        FramedImage image,
+        String ced
 ) {
     /**
      * @return the base URL of the mission, the target of its actions.

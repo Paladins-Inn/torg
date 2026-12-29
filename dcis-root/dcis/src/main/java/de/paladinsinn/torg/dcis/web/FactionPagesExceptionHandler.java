@@ -6,7 +6,6 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
-import de.paladinsinn.torg.dcis.application.port.in.FactionInUseException;
 import de.paladinsinn.torg.dcis.application.port.in.FactionNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
@@ -22,12 +21,11 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 
 /**
  * Renders the error pages of the faction pages (ADR-043): an unknown or deleted faction leads back to the last page
- * with the notification {@code not-found}, a change by a user who is neither {@code ORGA} nor {@code ADMIN} answers 403,
- * and the delete of a faction with active operatives 409. The error pages lead back to the list of the factions.
+ * with the notification {@code not-found}, and a change of the XP balance answers 403 without the right and 409 after a
+ * change of another user. The error pages lead back to the list of the factions.
  */
 @Slf4j
-@ControllerAdvice(assignableTypes = {FactionPagesController.class, FactionHistoryPagesController.class,
-        FactionImagePagesController.class})
+@ControllerAdvice(assignableTypes = {FactionPagesController.class, FactionHistoryPagesController.class})
 @RequiredArgsConstructor
 public class FactionPagesExceptionHandler {
     private static final String VIEW = "dcis/pages/error";
@@ -72,27 +70,6 @@ public class FactionPagesExceptionHandler {
             final HttpServletResponse response,
             final Model model) {
         return render(HttpStatus.FORBIDDEN, "error.forbidden.title", "factions.error.forbidden", authentication,
-                request, response, model);
-    }
-
-    /**
-     * @param exception      the faction that still has active operatives.
-     * @param authentication the user, if any.
-     * @param request        the request.
-     * @param response       the response.
-     * @param model          the model.
-     * @return the 409 page.
-     */
-    @ExceptionHandler(FactionInUseException.class)
-    public String inUse(
-            final FactionInUseException exception,
-            final Authentication authentication,
-            final HttpServletRequest request,
-            final HttpServletResponse response,
-            final Model model) {
-        log.info("Faction not deleted: active operatives. faction={}, operatives={}", exception.getSlug(),
-                exception.getOperatives());
-        return render(HttpStatus.CONFLICT, "factions.error.in-use.title", "factions.error.in-use", authentication,
                 request, response, model);
     }
 

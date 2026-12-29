@@ -115,7 +115,8 @@ class DcisPersistenceIT extends DcisPersistenceTestSupport {
                 .doesNotContain("cosm_id", "cosm_name");
         assertThat(jdbc.queryForList(
                 "SELECT table_name FROM information_schema.tables WHERE table_schema = 'dcis' AND table_name LIKE 'dcis_operative%'",
-                String.class)).containsExactlyInAnyOrder("dcis_operative", "dcis_operative_debrief");
+                String.class)).containsExactlyInAnyOrder("dcis_operative", "dcis_operative_debrief",
+                "dcis_operative_aud", "dcis_operative_debrief_aud");
     }
 
     @Test
@@ -136,7 +137,8 @@ class DcisPersistenceIT extends DcisPersistenceTestSupport {
                 "SELECT labels FROM databasechangelog WHERE id <> 'dcis-data-version' ORDER BY orderexecuted",
                 String.class))
                 .isNotEmpty()
-                .allMatch(label -> label.matches("(dcis-data-schema|torg-images|torg-security)-\\d+\\.\\d+\\.\\d+"));
+                .allMatch(label -> label.matches(
+                        "(dcis-data-schema|torg-images|torg-security|torg-persistence)-\\d+\\.\\d+\\.\\d+"));
         assertThat(jdbc.queryForObject(
                 "SELECT labels FROM databasechangelog WHERE id = '2026-12-17-001-baseline'", String.class))
                 .isEqualTo("dcis-data-schema-2.0.0");

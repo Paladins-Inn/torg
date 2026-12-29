@@ -24,6 +24,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 
 import java.time.OffsetDateTime;
 import java.util.HashSet;
@@ -36,6 +38,7 @@ import java.util.UUID;
  * only ({@link DcisEntity}). The display names of the judge, the starter, and the parties are never stored: the
  * adapter reads them from the user profiles.
  */
+@Audited(withModifiedFlag = true)
 @Entity
 @Table(name = "dcis_arbitration")
 @Access(AccessType.FIELD)
@@ -73,6 +76,7 @@ public class Arbitration extends DcisEntity {
     @Column(name = "judge_profile_id")
     private UUID judge;
 
+    @NotAudited
     @Column(name = "judge_assigned_at")
     private OffsetDateTime judgeAssignedAt;
 
@@ -92,6 +96,7 @@ public class Arbitration extends DcisEntity {
      * The history (audit log) of the arbitration (ADR-053). Read-only and never loaded with the arbitration: the
      * history service writes the entries.
      */
+    @NotAudited
     @OneToMany(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id", referencedColumnName = "id", insertable = false, updatable = false)
     @SQLRestriction("owner_type = 'ARBITRATION'")

@@ -13,9 +13,10 @@
     </div>
 
     <dl class="row dcis-facts">
+        @template.dcis.fragments.ced(t = t, ced = view.ced(), mode = "facts")
         <dt class="col-sm-3">${t.text("reports.name")}</dt><dd class="col-sm-9">${view.name()}</dd>
         <dt class="col-sm-3">${t.text("reports.faction")}</dt><dd class="col-sm-9">${view.faction()}</dd>
-        <dt class="col-sm-3">${t.text("reports.date")}</dt><dd class="col-sm-9">${view.date()}</dd>
+        <dt class="col-sm-3">${t.text("reports.date")}</dt><dd class="col-sm-9 small text-muted">${view.date()}</dd>
         @if(view.commander() != null)
             <dt class="col-sm-3">${t.text("reports.commander")}</dt><dd class="col-sm-9"><a href="${view.commanderUrl()}">${view.commander()}</a></dd>
         @endif

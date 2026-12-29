@@ -116,7 +116,7 @@ public interface DecisionPointApiMapper {
      */
     default OutcomeRowDto toRow(final OutcomeRow row) {
         return new OutcomeRowDto(row.source().getSlug(), row.id(), row.target(), row.briefing(), row.name(),
-                row.faction(), utc(row.date()), row.outcome().getSlug());
+                row.faction(), utc(row.date()), row.outcome().getSlug(), row.ced());
     }
 
     /**

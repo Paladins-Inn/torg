@@ -5,9 +5,9 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.persistence.history.web.HistoryRow;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
-import de.paladinsinn.torg.dcis.web.model.HistoryRow;
 
 import java.util.ArrayList;
 import java.util.List;

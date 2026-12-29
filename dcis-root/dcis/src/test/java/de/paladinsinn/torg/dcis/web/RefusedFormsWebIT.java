@@ -89,11 +89,6 @@ class RefusedFormsWebIT {
                 arguments("/notes-to-operatives/new", Map.of("publishDate", "2026-02-01", "start", "2026-02-01",
                                 "period", "P1M", "factions", "NO FACTION", "internalNote", LONG, "imageUrl", "no-url"),
                         List.of("f-name", "f-description", "f-internal", "f-factions", "f-image-url")),
-                arguments("/factions/new", Map.of("slug", "", "name", "", "systemName", "x".repeat(300),
-                                "description", LONG),
-                        List.of("f-slug", "f-name", "f-system-name", "f-description")),
-                arguments("/factions/new", Map.of("slug", "syn-refused", "name", "SYN", "cosm", "no-cosm"),
-                        List.of("f-cosm")),
                 arguments("/history/new", Map.of("earliestStart", "x", "target", "y", "image", "no-image"),
                         List.of("f-earliest-start", "f-target", "f-image-url")),
                 arguments("/history/new", Map.of("earliestStart", "", "target", "", "factions", "NO FACTION",
@@ -102,9 +97,10 @@ class RefusedFormsWebIT {
                                 "f-factions")),
                 arguments("/debriefs/" + DEBRIEF_ID + "/edit", Map.of("success", "", "description", ""),
                         List.of("f-success", "f-description")),
-                arguments("/factions/" + HOME + "/xp", Map.of("balance", "many"), List.of("f-xp-balance")),
-                arguments("/factions/" + HOME + "/images", Map.of("logoAlt", "x".repeat(300), "symbolAlt",
-                        "x".repeat(300)), List.of("f-logo-alt", "f-symbol-alt")));
+                arguments("/campaign", Map.of("name", "", "ced", "x", "shortDescription", LONG, "heroFactions", HOME,
+                                "villainFactions", HOME, "historyEntry", LONG),
+                        List.of("f-name", "f-ced", "f-short-description", "f-villain-factions", "f-history-entry")),
+                arguments("/factions/" + HOME + "/xp", Map.of("balance", "many"), List.of("f-xp-balance")));
     }
 
     @ParameterizedTest(name = "{0} {2}")
@@ -126,8 +122,7 @@ class RefusedFormsWebIT {
                 arguments("/missions/new", "imageFile", "f-image-file"),
                 arguments("/reports/new", "imageFile", "f-image-file"),
                 arguments("/notes-to-operatives/new", "imageFile", "f-image-file"),
-                arguments("/history/new", "imageFile", "f-image-file"),
-                arguments("/factions/" + HOME + "/images", "logoFile", "f-logo-file"));
+                arguments("/history/new", "imageFile", "f-image-file"));
     }
 
     @ParameterizedTest(name = "{0}")

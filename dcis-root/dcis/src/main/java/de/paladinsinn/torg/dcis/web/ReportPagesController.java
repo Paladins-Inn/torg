@@ -84,7 +84,7 @@ public class ReportPagesController {
     private static final String VIEW_OPTIONS = "dcis/fragments/selectOptions";
     private static final String VIEW_FORM = "dcis/pages/reportForm";
     /** The inputs of the form by the names of the fields (A11Y-16). */
-    private static final Map<String, String> FIELD_IDS = Map.of("name", "f-name", "date", "f-date",
+    private static final Map<String, String> FIELD_IDS = Map.of("name", "f-name", "ced", "f-ced", "date", "f-date",
             "success", "f-success", "note", "f-note", "imageUrl", "f-image-url", "historyEntry", "f-history-entry");
     private static final String VIEW_REGISTRATION = "dcis/pages/reportRegistration";
     private static final String VIEW_RELATED = "dcis/fragments/relatedTile";
@@ -598,6 +598,7 @@ public class ReportPagesController {
         // A new report belongs to the faction selected in the sidebar, a stored one keeps its faction (ADR-043).
         Report draft = base.toBuilder().name(blankToNull(input.name())).faction(faction)
                 .note(noteOf(input.note(), fieldErrors)).date(date).success(success).imageUrl(image.url())
+                .ced(Ceds.parse(input.ced(), fieldErrors, t))
                 .version(versionOf(input.version())).build();
         if (errors.isEmpty()) {
             try {

@@ -12,6 +12,7 @@ import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
 import de.paladinsinn.torg.dcis.data.mapper.FactionEntityMapper;
 import de.paladinsinn.torg.dcis.data.repository.FactionRepository;
 import de.paladinsinn.torg.dcis.data.repository.OperativeRepository;
+import de.paladinsinn.torg.dcis.domain.model.Cosm;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import lombok.NonNull;
@@ -95,6 +96,11 @@ public class JpaFactionPersistenceAdapter implements FactionPersistencePort {
                         entity.getVersion());
             }
             mapper.update(faction, entity);
+            if (Cosm.UNKNOWN.equals(entity.getCosm())) {
+                // The cosm never changes; only the one that the Torg Codex has hidden so far is replaced (ADR-043).
+                entity.setCosm(faction.getCosm());
+                entity.setCosmId(faction.getCosmId());
+            }
             log.debug("Updating faction. id={}, slug={}", entity.getId(), entity.getSlug());
         } else {
             entity = mapper.toEntity(faction);

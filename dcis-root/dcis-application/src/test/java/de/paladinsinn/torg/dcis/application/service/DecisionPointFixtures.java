@@ -81,6 +81,11 @@ final class DecisionPointFixtures {
             }
 
             @Override
+            public Optional<HistoryEntry> findById(final UUID id) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
             public Set<UUID> lockProfiles(final Set<UUID> profiles) {
                 return Set.of();
             }

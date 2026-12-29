@@ -37,6 +37,7 @@ import java.util.List;
  * @param historyUrl   the history fragment.
  * @param listUrl      the list page.
  * @param image        the title image as the browser loads it; {@code null} if there is none.
+ * @param ced          the Core Earth Date (CED) in the language of the reader, or {@code null} (ADR-062).
  */
 public record ReportDetailView(
         Frame frame,
@@ -63,6 +64,7 @@ public record ReportDetailView(
         String teamUrl,
         String historyUrl,
         String listUrl,
-        FramedImage image
+        FramedImage image,
+        String ced
 ) {
 }

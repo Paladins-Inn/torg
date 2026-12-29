@@ -33,7 +33,8 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class JpaBriefingPersistenceAdapter implements BriefingPersistencePort {
     private static final Sort EARLIEST_FIRST = Sort.by("date").and(Sort.by("id"));
-    private static final Sort LATEST_FIRST = Sort.by(Sort.Direction.DESC, "date").and(Sort.by("id"));
+    private static final Sort LATEST_FIRST = CampaignPersistenceSupport.latestCed()
+            .and(Sort.by(Sort.Direction.DESC, "date")).and(Sort.by("id"));
 
     @NonNull
     private final BriefingRepository repository;

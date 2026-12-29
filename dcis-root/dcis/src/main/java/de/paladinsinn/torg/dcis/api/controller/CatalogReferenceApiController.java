@@ -17,8 +17,8 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * The factions of the table {@code dcis_faction} (ADR-043) and the configured cosms with their display names in the
- * language of the request. Both lists are public and outside the tenant.
+ * The factions of the table {@code dcis_faction} and the cosms of the table {@code dcis_cosm} (ADR-043) that somebody can
+ * choose, with their display names in the language of the request. Both lists are public and outside the tenant.
  */
 @RestController
 @RequestMapping(
@@ -34,7 +34,7 @@ public class CatalogReferenceApiController {
      */
     @GetMapping("/factions")
     public List<FactionDto> factions() {
-        return factions.all().stream().map(slug -> new FactionDto(slug, t.label("faction", slug))).toList();
+        return factions.choices(List.of()).stream().map(slug -> new FactionDto(slug, t.label("faction", slug))).toList();
     }
 
     /**
@@ -42,6 +42,6 @@ public class CatalogReferenceApiController {
      */
     @GetMapping("/cosms")
     public List<CosmDto> cosms() {
-        return factions.cosms().stream().map(slug -> new CosmDto(slug, t.label("cosm", slug))).toList();
+        return factions.cosms().stream().map(slug -> new CosmDto(slug, factions.cosmLabel(t, slug))).toList();
     }
 }

@@ -12,13 +12,11 @@ import java.util.List;
  *
  * @param frame       the layout data.
  * @param rows        the factions of the current page.
- * @param canCreate   whether the reader may create a faction (ORGA, ADMIN).
  * @param paging      the paging of the list.
  */
 public record FactionListView(
         Frame frame,
         List<FactionRow> rows,
-        boolean canCreate,
         Paging paging
 ) {
 }

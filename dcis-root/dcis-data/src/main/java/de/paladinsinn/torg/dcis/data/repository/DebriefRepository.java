@@ -29,4 +29,7 @@ public interface DebriefRepository extends JpaRepository<Debrief, UUID>, JpaSpec
      * @return the debriefs of the briefings, deleted ones included.
      */
     List<Debrief> findByBriefingIn(Collection<UUID> briefings);
+
+    /** @return the debriefs that are not deleted, in the order of their ids. */
+    List<Debrief> findAllByDeletedIsNullOrderById();
 }

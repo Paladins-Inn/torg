@@ -5,6 +5,11 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import java.util.Set;
+import de.paladinsinn.torg.dcis.domain.model.FactionImageKind;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.in.FactionImageCommand;
+import de.paladinsinn.torg.dcis.application.port.in.FactionImageChange;
 import de.paladinsinn.torg.core.application.image.ImageCaller;
 import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.core.application.image.ImageQuery;
@@ -81,6 +86,8 @@ class FramedImagesWebIT {
     private ImageCommand images;
     @Autowired
     private ImageQuery imageQuery;
+    @Autowired
+    private FactionImageCommand factionImages;
     @Autowired
     private EntityManagerFactory entityManagers;
 
@@ -322,24 +329,19 @@ class FramedImagesWebIT {
     @Test
     void onlyTheSymbolImageOfAFactionIsCut() throws Exception {
         String path = "/factions/" + DcisUiData.FACTION_SLUG;
-        assertThat(page(path + "/images")).contains("name=\"symbolFramingMode\"")
-                .doesNotContain("logoFraming", "faviconFraming");
-        MockMultipartHttpServletRequestBuilder form = multipart(path + "/images");
-        form.with(orga).with(csrf()).param("symbolAlt", "SYN symbol").param("logoAlt", "SYN logo")
-                .param("symbolFramingMode", "FOCAL_POINT").param("symbolFramingFocalX", "0")
-                .param("symbolFramingFocalY", "50");
-        for (String kind : List.of("logo", "symbol")) {
-            form.file(new MockMultipartFile(kind + "File", kind + ".png", "image/png",
-                    TestImages.png(WIDTH, HEIGHT)));
-        }
-        mvc.perform(form).andExpect(status().isSeeOther());
+        UUID faction = jdbc.queryForObject("select id from dcis_faction where slug = ?", UUID.class,
+                DcisUiData.FACTION_SLUG);
+        factionImages.changeImages(faction, List.of(
+                FactionImageChange.upload(FactionImageKind.LOGO, TestImages.png(WIDTH, HEIGHT), "SYN logo"),
+                FactionImageChange.upload(FactionImageKind.SYMBOL, TestImages.png(WIDTH, HEIGHT), "SYN symbol")), null,
+                new OperativeCaller("syn-orga", Set.of("ORGA")));
         UUID symbol = jdbc.queryForObject("select symbol_image_id from dcis_faction where slug = ?", UUID.class,
                 DcisUiData.FACTION_SLUG);
         UUID logo = jdbc.queryForObject("select logo_image_id from dcis_faction where slug = ?", UUID.class,
                 DcisUiData.FACTION_SLUG);
         uploads.addAll(List.of(symbol, logo));
+        images.frame(symbol, LEFT, new ImageCaller(null, true));
 
-        assertThat(framingOf(symbol)).isEqualTo(LEFT);
         assertThat(framingOf(logo)).isNull();
         assertThat(page(path)).contains(framed(symbol, "SYN symbol", LEFT, ImageUse.SYMBOL),
                 "<img class=\"img-fluid dcis-faction-image\" src=\"/images/" + logo + "\" alt=\"SYN logo\">",

@@ -7,7 +7,6 @@ package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.application.port.Page;
-import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
@@ -53,7 +52,7 @@ class FactionXpViewMapperTest {
     void setUp() {
         LocaleContextHolder.setLocale(Locale.UK);
         when(catalog.factions()).thenReturn(List.of("delphi-council"));
-        mapper = new FactionViewMapper(t, mock(HistoryQuery.class), new Factions(catalog, "delphi-council"));
+        mapper = new FactionViewMapper(t, new Factions(catalog, "delphi-council"));
         frame = new Frame(t, "/ctx", "delphi-council", new Brand("DCIS", null), List.of(), List.of(), true, true,
                 "judge", null, "/ctx/factions", List.of());
     }

@@ -5,12 +5,15 @@
 
 package de.paladinsinn.torg.dcis.data.model;
 
+import de.paladinsinn.torg.dcis.domain.model.FactionFieldSource;
 import jakarta.persistence.Access;
 import jakarta.persistence.AccessType;
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
@@ -22,7 +25,10 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 
+import java.time.OffsetDateTime;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -31,6 +37,7 @@ import java.util.UUID;
  * JPA entity of a faction (tenant, ADR-043); mapped to the domain model by the persistence adapter. Equality uses the
  * id only ({@link DcisEntity}).
  */
+@Audited(withModifiedFlag = true)
 @Entity
 @Table(
         name = "dcis_faction",
@@ -51,11 +58,12 @@ public class Faction extends DcisEntity {
     @ToString.Include
     private String name;
 
-    @Column(name = "cosm", length = 63, nullable = false, updatable = false)
+    @Column(name = "cosm", length = 63, nullable = false)
     @ToString.Include
     private String cosm;
 
-    @Column(name = "cosm_id", nullable = false, updatable = false)
+    @NotAudited
+    @Column(name = "cosm_id", nullable = false)
     private UUID cosmId;
 
     @Column(name = "system_name", length = 100)
@@ -63,6 +71,33 @@ public class Faction extends DcisEntity {
 
     @Column(name = "description", length = 5000)
     private String description;
+
+    /** The revision of the last event of the Torg Codex; {@code null} if there was none. */
+    @NotAudited
+    @Column(name = "codex_revision")
+    private Long codexRevision;
+
+    /** The Torg Codex deleted the faction while it had active operatives (ADR-043). */
+    @Column(name = "withdrawn")
+    private OffsetDateTime withdrawn;
+
+    /** Where the cosm comes from (ADR-043). */
+    @NotAudited
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cosm_source", length = 16, nullable = false)
+    private FactionFieldSource cosmSource = FactionFieldSource.DCIS;
+
+    /** Where the system name comes from (ADR-043). */
+    @NotAudited
+    @Enumerated(EnumType.STRING)
+    @Column(name = "system_name_source", length = 16, nullable = false)
+    private FactionFieldSource systemNameSource = FactionFieldSource.DCIS;
+
+    /** Where the description comes from (ADR-043). */
+    @NotAudited
+    @Enumerated(EnumType.STRING)
+    @Column(name = "description_source", length = 16, nullable = false)
+    private FactionFieldSource descriptionSource = FactionFieldSource.DCIS;
 
     // The images of the faction (ADR-042, ADR-043); an embedded value whose columns are all NULL is no image.
     /** The logo. */
@@ -90,6 +125,7 @@ public class Faction extends DcisEntity {
      * The history (audit log) of the faction (ADR-053). Read-only and never loaded with the faction: pages read the
      * history in a query of their own, and the history service writes the entries.
      */
+    @NotAudited
     @OneToMany(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id", referencedColumnName = "id", insertable = false, updatable = false)
     @SQLRestriction("owner_type = 'FACTION'")

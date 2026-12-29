@@ -6,7 +6,6 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
-import de.paladinsinn.torg.dcis.application.port.in.FactionCommand;
 import de.paladinsinn.torg.dcis.application.port.in.FactionQuery;
 import de.paladinsinn.torg.dcis.application.port.in.FactionXpCommand;
 import de.paladinsinn.torg.dcis.application.port.in.FactionXpQuery;
@@ -43,7 +42,7 @@ class FactionPagesControllerXpTest {
         when(query.findBySlug("syn-faction")).thenReturn(Optional.of(
                 Faction.builder().slug("syn-faction").name("SYN").cosm("core-earth").build()));
         MessageLocalizer t = TestLocalizer.create();
-        FactionPagesController controller = new FactionPagesController(query, mock(FactionCommand.class), callers,
+        FactionPagesController controller = new FactionPagesController(query, callers,
                 mock(FactionSelection.class), mock(DcisViewMapper.class), mock(FactionViewMapper.class), t,
                 mock(FactionImageViewMapper.class), mock(FactionXpQuery.class), xpCommand);
         MockHttpServletResponse response = new MockHttpServletResponse();

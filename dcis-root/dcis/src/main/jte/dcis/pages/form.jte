@@ -2,6 +2,7 @@
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 @param de.paladinsinn.torg.dcis.web.model.FormView view
 @param de.paladinsinn.torg.dcis.web.model.FormErrors fieldErrors = de.paladinsinn.torg.dcis.web.model.FormErrors.none()
+@param java.util.List<de.paladinsinn.torg.dcis.web.model.Option> factions = java.util.List.of()
 
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
@@ -35,10 +36,6 @@
                  (to-do 37). It is never shown. --%>
             <input type="hidden" name="version" value="${view.version()}">
         @endif
-        @if(view.create())
-            <%-- The faction the form was shown for; the server rejects the form if the session switched since. --%>
-            <input type="hidden" name="faction" value="${view.frame().faction()}">
-        @endif
         <div class="row g-4 mb-4">
             <div class="col-12 col-lg-7">
                 @if(!view.create())
@@ -59,6 +56,17 @@
                         <div class="invalid-feedback" id="f-name-error">${view.nameError()}</div>
                     @endif
                 </div>
+                @if(view.create())
+                    <div class="mb-3">
+                        <label class="form-label" for="f-faction">${t.text("operative.faction")} @template.dcis.fragments.required(t = t)</label>
+                        <select class="form-select" id="f-faction" name="faction" required aria-describedby="f-faction-hint">
+                            @for(var option : factions)
+                                <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
+                            @endfor
+                        </select>
+                        <div class="form-text" id="f-faction-hint">${t.text("operative.faction.hint")}</div>
+                    </div>
+                @endif
                 <div class="mb-3">
                     <label class="form-label" for="f-cosm">${t.text("operative.cosm")}</label>
                     <select class="form-select${fieldErrors.css("f-cosm")}" id="f-cosm" name="cosm"

@@ -23,7 +23,8 @@ import de.paladinsinn.torg.dcis.domain.model.Violation;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.support.TestLocalizer;
 import de.paladinsinn.torg.dcis.support.ViolationMessages;
-import de.paladinsinn.torg.dcis.web.model.HistoryView;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryForm;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryView;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -70,7 +71,8 @@ class DataObjectHistoryRejectedEntryTest {
                 new PageRequest(0, OperativeHistoryPagesController.PAGE_SIZE), caller)).thenReturn(entries);
         HistoryView history = mock(HistoryView.class);
         when(views.history(request, "/missions/" + ID + "/history", caller, null, false, entries,
-                Set.of(HistoryType.PUBLIC), "", List.of(ViolationMessages.message(violation, t)))).thenReturn(history);
+                Set.of(HistoryType.PUBLIC), "", List.of(new HistoryForm.Error(HistoryForm.DATA,
+                        ViolationMessages.message(violation, t))))).thenReturn(history);
         return history;
     }
 
@@ -83,7 +85,7 @@ class DataObjectHistoryRejectedEntryTest {
 
         String view = controller.addToMission(ID, "f", "public", "", null, auth, request, response, model);
 
-        assertThat(view).isEqualTo("dcis/fragments/history");
+        assertThat(view).isEqualTo("torg/history/history");
         assertThat(response.getStatus()).isEqualTo(422);
         assertThat(model.getAttribute("view")).isSameAs(history);
     }

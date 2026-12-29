@@ -6,6 +6,8 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryForm;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryView;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
@@ -17,7 +19,6 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
-import de.paladinsinn.torg.dcis.support.ViolationMessages;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -48,7 +49,7 @@ public class OperativeHistoryPagesController {
     /** History entries per page of the fragment. */
     public static final int PAGE_SIZE = 10;
     private static final String HISTORY = Frame.OPERATIVES + "/{id:[0-9a-fA-F-]{36}}/history";
-    private static final String VIEW = "dcis/fragments/history";
+    private static final String VIEW = HistoryView.VIEW;
 
     private final OperativeQuery operatives;
     private final HistoryQuery query;
@@ -119,8 +120,7 @@ public class OperativeHistoryPagesController {
             if (htmx == null) {
                 response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
             }
-            render(request, model, operative, caller, null, false, 1, data, invalid.violationCodes().stream()
-                    .map(violation -> ViolationMessages.message(violation, t)).toList());
+            render(request, model, operative, caller, null, false, 1, data, HistoryErrors.of(invalid.violationCodes(), t));
         }
         return VIEW;
     }
@@ -134,7 +134,7 @@ public class OperativeHistoryPagesController {
             final boolean includeDeleted,
             final int page,
             final String data,
-            final List<String> errors) {
+            final List<HistoryForm.Error> errors) {
         HistoryOwner owner = HistoryOwner.of(operative);
         var entries = query.history(owner, filter, includeDeleted, new PageRequest(Math.max(page, 1) - 1, PAGE_SIZE),
                 caller);

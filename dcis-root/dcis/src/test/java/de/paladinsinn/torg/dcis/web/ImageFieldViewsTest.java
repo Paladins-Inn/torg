@@ -8,7 +8,6 @@ package de.paladinsinn.torg.dcis.web;
 import de.paladinsinn.torg.core.content.image.web.ImageFieldView;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.support.TestLocalizer;
-import de.paladinsinn.torg.dcis.web.model.FactionImageField;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -85,36 +84,6 @@ class ImageFieldViewsTest {
         assertThat(view.removable()).isTrue();
         assertThat(view.framingName()).isEqualTo("imageFraming");
         assertThat(view.aspectRatios()).containsExactly("16:9", "4:3", "1:1");
-    }
-
-    @Test
-    void aFactionImageHasItsAlternativeTextAndItsErrors() {
-        FactionImageField logo = new FactionImageField("logo", "Logo", "PNG, JPEG, or WebP", "https://example.org/a.png",
-                "/ctx/images/3", "SYN logo", "image/png", "Image error", "Alt error");
-
-        ImageFieldView view = ImageFieldViews.faction(t, logo, true);
-
-        assertThat(view.id()).isEqualTo("f-logo");
-        assertThat(view.fileName()).isEqualTo("logoFile");
-        assertThat(view.urlName()).isEqualTo("logoUrl");
-        assertThat(view.removeName()).isEqualTo("logoRemove");
-        assertThat(view.altName()).isEqualTo("logoAlt");
-        assertThat(view.alt()).isEqualTo("SYN logo");
-        assertThat(view.altValue()).isEqualTo("SYN logo");
-        assertThat(view.uploadHint()).isEqualTo("PNG, JPEG, or WebP");
-        assertThat(view.accept()).isEqualTo("image/png");
-        assertThat(view.urlType()).isEqualTo("url");
-        assertThat(view.urlDrop()).isTrue();
-        assertThat(view.error()).isEqualTo("Image error");
-        assertThat(view.altError()).isEqualTo("Alt error");
-        assertThat(view.fileDescribedBy()).isEqualTo("f-logo-help f-logo-error");
-
-        ImageFieldView empty = ImageFieldViews.faction(t, new FactionImageField("favicon", "Favicon", "PNG", null,
-                null, null, "image/png", null, null), false);
-        assertThat(empty.hasUrl()).as("no URL input without the shared import").isFalse();
-        assertThat(empty.alt()).isEqualTo(t.text("factions.images.preview", "Favicon"));
-        assertThat(empty.altValue()).isNull();
-        assertThat(empty.removable()).isFalse();
     }
 
     @Test

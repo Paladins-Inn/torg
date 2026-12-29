@@ -35,9 +35,10 @@
         <div class="row g-4 mb-4">
             <div class="col-12 col-lg-8">
             <dl class="row dcis-facts">
+                @template.dcis.fragments.ced(t = t, ced = view.ced(), mode = "facts")
                 <dt class="col-sm-3">${t.text("briefing.mission")}</dt>
                 <dd class="col-sm-9">@if(view.missionUrl() != null)<a href="${view.missionUrl()}">${view.missionName()}</a>@else${view.missionName()}@endif</dd>
-                <dt class="col-sm-3">${t.text("briefing.date")}</dt><dd class="col-sm-9">${view.date()}@if(view.commanderDate() != null)<br><small class="text-muted">${view.commanderDate()}</small>@endif</dd>
+                <dt class="col-sm-3">${t.text("briefing.date")}</dt><dd class="col-sm-9 small text-muted">${view.date()}@if(view.commanderDate() != null)<br><small class="text-muted">${view.commanderDate()}</small>@endif</dd>
                 <dt class="col-sm-3">${t.text("briefing.location")}</dt><dd class="col-sm-9">${view.location()}</dd>
                 <dt class="col-sm-3">${t.text("field.faction")}</dt><dd class="col-sm-9">${view.faction()}</dd>
                 @if(view.maxOperatives() != null)

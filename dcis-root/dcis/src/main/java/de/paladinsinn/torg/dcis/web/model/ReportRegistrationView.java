@@ -26,6 +26,7 @@ import java.util.List;
  * @param teamUrl      the base of the team actions.
  * @param errors       the translated errors of a registration.
  * @param listUrl      the list page.
+ * @param ced          the Core Earth Date (CED) in the language of the reader, or {@code null} (ADR-062).
  */
 @SuppressWarnings("java:S107") // the data of one page; a parameter object would only hide it
 public record ReportRegistrationView(
@@ -41,7 +42,8 @@ public record ReportRegistrationView(
         List<Awaiting> awaiting,
         String teamUrl,
         List<String> errors,
-        String listUrl
+        String listUrl,
+        String ced
 ) {
     /**
      * An own operative whose registration waits for the consent of the reader.

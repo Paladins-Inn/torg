@@ -24,6 +24,7 @@
     <form method="post" action="${view.action()}" novalidate>
         @if(csrf != null)<input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">@endif
         @if(view.version() != null)<input type="hidden" name="version" value="${view.version()}">@endif
+        @template.dcis.fragments.ced(t = t, ced = view.ced(), mode = "field", fieldErrors = fieldErrors)
         <div class="mb-3">
             <label class="form-label" for="f-success">${t.text("debrief.success")} @template.dcis.fragments.required(t = t)</label>
             <select class="form-select${fieldErrors.css("f-success")}" id="f-success" name="success" required

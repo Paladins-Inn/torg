@@ -99,7 +99,7 @@ class BriefingTimePagesControllerTest {
     private static BriefingFormInput input(final UUID mission, final String date, final String hour,
                                            final String minute, final String zone) {
         return new BriefingFormInput(mission == null ? null : mission.toString(), FACTION, date, "Table", "5", "0",
-                null, null, hour, minute, zone);
+                null, null, hour, minute, zone, null);
     }
 
     @SuppressWarnings("unchecked")
@@ -129,8 +129,8 @@ class BriefingTimePagesControllerTest {
         verify(command, never()).create(any(), any(), any());
         assertThat(response.getStatus()).isEqualTo(422);
         assertThat(errors()).containsExactly(
-                "Date: Choose a minute in steps of five minutes: 00, 05, and so on up to 55.",
-                "Date: Choose a time zone from the list.");
+                "Play date: Choose a minute in steps of five minutes: 00, 05, and so on up to 55.",
+                "Play date: Choose a time zone from the list.");
     }
 
     @Test
@@ -159,7 +159,7 @@ class BriefingTimePagesControllerTest {
         controller.create(input(missionId, "2027-03-28", null, "00", "Europe/Berlin"), authentication, request,
                 response, model);
 
-        assertThat(errors()).containsExactly("Date: Choose an hour.");
+        assertThat(errors()).containsExactly("Play date: Choose an hour.");
     }
 
     @Test
@@ -169,7 +169,7 @@ class BriefingTimePagesControllerTest {
         when(briefings.findByIdForRequest(eq(briefingId), any(), anyBoolean(), any())).thenReturn(Optional.of(stored));
 
         controller.edit(briefingId, new BriefingFormInput(null, FACTION, "2027-01-10", "Table", "5", "0", null, 1,
-                "08", "30", "Asia/Tokyo"), authentication, request, response, model);
+                "08", "30", "Asia/Tokyo", null), authentication, request, response, model);
 
         ArgumentCaptor<Briefing> saved = ArgumentCaptor.forClass(Briefing.class);
         verify(command).update(isNull(), eq(briefingId), saved.capture(), any(), eq(commander));

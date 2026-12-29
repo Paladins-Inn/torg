@@ -41,6 +41,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -48,6 +49,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -81,6 +83,9 @@ public class NoteToOperativesService implements NoteToOperativesQuery, NoteToOpe
     private final TitleImages titleImages;
 
     // ---- reading ----
+    /** The current CED of the campaign, the preset of a new object (ADR-062). */
+    @NonNull
+    private final Supplier<LocalDate> campaignCed;
 
     @Override
     public Optional<NoteToOperatives> findByIdForRequest(
@@ -156,7 +161,8 @@ public class NoteToOperativesService implements NoteToOperativesQuery, NoteToOpe
     @Override
     public NoteToOperatives newNote(final String faction) {
         OffsetDateTime now = OffsetDateTime.now(clock);
-        NoteToOperatives.NoteToOperativesBuilder draft = NoteToOperatives.builder().publishDate(now).start(now);
+        NoteToOperatives.NoteToOperativesBuilder draft = NoteToOperatives.builder().publishDate(now).start(now)
+                .ced(campaignCed.get());
         if (faction != null) {
             draft.faction(faction);
         }
@@ -170,7 +176,7 @@ public class NoteToOperativesService implements NoteToOperativesQuery, NoteToOpe
                                    final OperativeCaller caller) {
         log.debug("Creating note. caller={}", caller.logId());
         authorize(note.getId(), caller);
-        NoteToOperatives toSave = note.asNew(clock);
+        NoteToOperatives toSave = note.asNew(clock).withCedOr(campaignCed.get());
         validate(toSave, historyEntry, titleImages.violationsOfAttached(null, toSave.getImageUrl(),
                 caller.profileId()));
         NoteToOperatives result = persistence.save(toSave);

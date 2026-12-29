@@ -36,6 +36,7 @@ import java.util.List;
  * @param debrief      the debrief; {@code null} if there is none or the reader may not see it.
  * @param canDebrief   whether the reader may create the debrief.
  * @param errors       the localised errors of the last action.
+ * @param ced          the Core Earth Date (CED) in the language of the reader, or {@code null} (ADR-062).
  */
 public record BriefingDetailView(
         Frame frame,
@@ -60,7 +61,8 @@ public record BriefingDetailView(
         List<OptionGroup> addableOtherFactions,
         DebriefSummary debrief,
         boolean canDebrief,
-        List<String> errors
+        List<String> errors,
+        String ced
 ) {
     /**
      * @return the base URL of the briefing, the target of its actions.

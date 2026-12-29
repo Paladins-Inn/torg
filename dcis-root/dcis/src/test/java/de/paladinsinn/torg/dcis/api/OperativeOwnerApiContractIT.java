@@ -36,7 +36,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 /**
- * The owner of operatives in the REST API against the OpenAPI contract (ADR-041, contract version 1.3.0): ORGA,
+ * The owner of operatives in the REST API against the OpenAPI contract (ADR-041, contract version 1.5.0): ORGA,
  * JUDGE, and ADMIN assign every operative to another owner, who sees the owners in the history, who deletes, reactivates,
  * changes, and assigns an operative in which state, and a frozen operative takes manual history entries of ADMIN,
  * JUDGE, and ORGA only. All users are synthetic and created by their first request
@@ -164,7 +164,7 @@ class OperativeOwnerApiContractIT extends BearerTokenApiTestSupport {
     @Test
     void theContractHasVersion130AndIsValid() throws Exception {
         assertThat(contract.problems()).isEmpty();
-        assertThat(Files.readString(SPECIFICATION)).contains("  version: 1.3.0\n");
+        assertThat(Files.readString(SPECIFICATION)).contains("  version: 1.5.0\n");
     }
 
     @Test
@@ -516,13 +516,13 @@ class OperativeOwnerApiContractIT extends BearerTokenApiTestSupport {
         note(id, alice, "Private note of the first owner");
         for (int round = 0; round < 2; round++) {
             call(bearer(put(BASE + "/" + id + "/news-consent"), alice, "handler").contentType(MEDIA_TYPE)
-                    .content("{\"declaration\":\"2026-12-28\",\"language\":\"en\",\"confirmed\":true}"), 204);
+                    .content("{\"declaration\":\"2026-12-29\",\"language\":\"en\",\"confirmed\":true}"), 204);
             if (round == 0) {
                 call(bearer(delete(BASE + "/" + id + "/news-consent"), alice, "handler"), 204);
             }
         }
         assign(id, orga, "orga", "{\"owner\":\"" + carolProfile + "\"}", 200);
-        String granted = "Granted the consent to be named in Core Earth News, declaration 2026-12-28";
+        String granted = "Granted the consent to be named in Core Earth News, declaration 2026-12-29";
         String[] legal = {granted, "Withdrew the consent to be named in Core Earth News", granted,
             "Ended the consent to be named in Core Earth News: assigned to another handler"};
         String owners = "Changed owner: from " + aliceProfile + " to " + carolProfile;

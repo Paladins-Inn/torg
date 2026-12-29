@@ -124,7 +124,7 @@ class ProfileButtonAndHistoryUiIT extends DcisUiTestSupport {
 
     @Test
     void anErrorPageShowsItsMessageAsAToastToo() {
-        Page page = open(DcisPersonas.HANDLER_A, DESKTOP, "/factions/new");
+        Page page = open(DcisPersonas.HANDLER_A, DESKTOP, "/notes-to-operatives/new");
         String text = page.locator("#dcis-main p").first().textContent();
 
         Locator toast = page.locator("#dcis-toast-container .torg-toast-warning");

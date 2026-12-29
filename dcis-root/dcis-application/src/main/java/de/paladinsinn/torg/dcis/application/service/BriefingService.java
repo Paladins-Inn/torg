@@ -51,6 +51,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -59,6 +60,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -91,6 +93,9 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
     private final Clock clock;
 
     // ---- reading ----
+    /** The current CED of the campaign, the preset of a new object (ADR-062). */
+    @NonNull
+    private final Supplier<LocalDate> campaignCed;
 
     @Override
     public Optional<Briefing> findByIdForRequest(
@@ -187,7 +192,7 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
                     rating.map(OperativeDebrief::getSuccess).orElse(null),
                     rating.map(OperativeDebrief::getDescription).orElse(null),
                     rated.map(Debrief::getId).orElse(null),
-                    briefing.getDeleted());
+                    briefing.getDeleted(), briefing.getCed());
         });
     }
 
@@ -345,7 +350,7 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
             throw new OperativeAccessDeniedException(caller.logId(), briefing.getId());
         }
 
-        Briefing toSave = briefing.asNew(caller.profileId(), clock);
+        Briefing toSave = briefing.asNew(caller.profileId(), clock).withCedOr(campaignCed.get());
         Optional<Mission> mission = Optional.ofNullable(toSave.getMission())
                 .flatMap(missions::findById)
                 .filter(found -> !found.isDeleted())

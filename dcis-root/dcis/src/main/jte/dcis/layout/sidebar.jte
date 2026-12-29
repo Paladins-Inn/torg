@@ -26,6 +26,10 @@
             @endif
             <a class="nav-link fw-semibold py-2" href="${frame.listUrl()}"><i class="bi bi-person me-2" aria-hidden="true"></i>${t.text("nav.operators")}</a>
             <a class="nav-link fw-semibold py-2" href="${frame.factionListUrl()}"><i class="bi bi-flag me-2" aria-hidden="true"></i>${t.text("nav.factions")}</a>
+            @if(frame.privileged())
+            <%-- The campaign with the current Core Earth Date (ADR-062), for ORGA and ADMIN. --%>
+            <a class="nav-link fw-semibold py-2" href="${frame.url(Frame.CAMPAIGN)}"><i class="bi bi-globe-americas me-2" aria-hidden="true"></i>${t.text("nav.campaign")}</a>
+            @endif
             <%-- User profiles (ADR-056): the list is public; the own profile is the button with the name below. --%>
             <a class="nav-link fw-semibold py-2" href="${frame.url(Frame.USER_PROFILES)}"><i class="bi bi-person-vcard me-2" aria-hidden="true"></i>${t.text("nav.userProfiles")}</a>
             @if(frame.signedIn())

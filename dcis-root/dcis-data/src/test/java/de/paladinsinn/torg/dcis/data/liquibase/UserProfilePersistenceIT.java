@@ -76,4 +76,21 @@ class UserProfilePersistenceIT extends DcisPersistenceTestSupport {
         assertThat(adapter.blacklists(List.of(CampaignTestData.COMMANDER, CampaignTestData.PLAYER_B))).isEmpty();
         assertThat(adapter.commanderFactions(List.of(CampaignTestData.COMMANDER))).isEmpty();
     }
+
+    /** Only the factions of active commanders count, and those of a hidden one only for who lists every profile (ADR-064). */
+    @Test
+    void theUsedCommanderFactionsRevealNoHiddenProfile() {
+        adapter.replaceCommanderFactions(CampaignTestData.COMMANDER, Set.of("syn-faction-a"));
+        adapter.replaceCommanderFactions(CampaignTestData.COMMANDER_2, Set.of("syn-faction-b"));
+        adapter.replaceCommanderFactions(CampaignTestData.PLAYER_A, Set.of("syn-faction-c"));
+        for (UUID commander : List.of(CampaignTestData.COMMANDER, CampaignTestData.COMMANDER_2)) {
+            jdbc.update("INSERT INTO torg_user_profile_role (user_profile_id, role) VALUES (?, 'commander')", commander);
+        }
+        jdbc.update("UPDATE torg_user_profile SET publicly_visible = true WHERE id = ?", CampaignTestData.COMMANDER);
+
+        assertThat(adapter.usedCommanderFactions(false)).containsExactly("syn-faction-a");
+        assertThat(adapter.usedCommanderFactions(true)).containsExactlyInAnyOrder("syn-faction-a", "syn-faction-b");
+        deactivate(CampaignTestData.COMMANDER);
+        assertThat(adapter.usedCommanderFactions(false)).isEmpty();
+    }
 }

@@ -25,6 +25,7 @@ import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -50,6 +51,11 @@ public class JpaHistoryPersistenceAdapter implements HistoryPersistencePort {
     public HistoryEntry append(final HistoryEntry entry) {
         log.debug("Appending history entry. entry={}", entry);
         return mapper.toDomain(repository.saveAndFlush(mapper.toEntity(entry)));
+    }
+
+    @Override
+    public Optional<HistoryEntry> findById(final UUID id) {
+        return repository.findById(id).map(mapper::toDomain);
     }
 
     @Override

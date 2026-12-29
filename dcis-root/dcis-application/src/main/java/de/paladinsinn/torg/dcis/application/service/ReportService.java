@@ -52,6 +52,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -60,6 +61,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -94,6 +96,9 @@ public class ReportService implements ReportQuery, ReportCommand {
     private final TitleImages titleImages;
 
     // ---- reading ----
+    /** The current CED of the campaign, the preset of a new object (ADR-062). */
+    @NonNull
+    private final Supplier<LocalDate> campaignCed;
 
     @Override
     public Optional<Report> findByIdForRequest(
@@ -162,7 +167,7 @@ public class ReportService implements ReportQuery, ReportCommand {
                     !owner.getFaction().equals(report.getFaction()),
                     rating.map(OperativeReportDebrief::getSuccess).orElse(null),
                     rating.map(OperativeReportDebrief::getDescription).orElse(null), rating.isPresent(),
-                    report.getDeleted());
+                    report.getDeleted(), report.getCed());
         });
     }
 
@@ -216,7 +221,7 @@ public class ReportService implements ReportQuery, ReportCommand {
                         found.getFaction(), found.getDate(), null,
                         ReportVisibility.canRead(found, handles(found, operativesOf(List.of(found)), caller), caller)
                                 && found.getCommander() != null
-                                ? new ProfileName(found.getCommander(), found.getCommanderName()) : null));
+                                ? new ProfileName(found.getCommander(), found.getCommanderName()) : null, found.getCed()));
     }
 
     @Override
@@ -277,7 +282,7 @@ public class ReportService implements ReportQuery, ReportCommand {
             throw new OperativeAccessDeniedException(caller.logId(), report.getId());
         }
 
-        Report toSave = report.asNew(caller.profileId(), clock);
+        Report toSave = report.asNew(caller.profileId(), clock).withCedOr(campaignCed.get());
         validate(toSave, historyEntry, caller, null);
         Report result = persistence.save(toSave);
         publish(DcisChange.CREATED, result, HistoryOwner.of(toSave), HistoryAction.CREATED, historyEntry, caller);

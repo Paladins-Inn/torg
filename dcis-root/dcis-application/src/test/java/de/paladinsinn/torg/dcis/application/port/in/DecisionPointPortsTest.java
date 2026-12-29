@@ -84,7 +84,7 @@ class DecisionPointPortsTest {
         assertThat(OutcomeFilter.all()).isEqualTo(new OutcomeFilter(null, null, null));
         assertThat(DecisionPointFilter.all()).isEqualTo(new DecisionPointFilter(null, null, null, false));
         OutcomeRow row = new OutcomeRow(OutcomeSource.REPORT, UUID.randomUUID(), UUID.randomUUID(), null, "SYN",
-                "syn-alpha", OffsetDateTime.now(CLOCK), OutcomeLevel.FAILED);
+                "syn-alpha", OffsetDateTime.now(CLOCK), OutcomeLevel.FAILED, null);
         assertThat(new OutcomeOperative(UUID.randomUUID(), "SYN Operative", "syn-alpha", null, row).row()).isEqualTo(row);
     }
 

@@ -9,12 +9,14 @@ import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationJudgeConflictException;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationSubjectNotFoundException;
+import de.paladinsinn.torg.dcis.application.port.in.CampaignNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.FactionInUseException;
 import de.paladinsinn.torg.dcis.application.port.in.DecisionPointNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.FactionNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.FactionSlugTakenException;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidArbitrationException;
+import de.paladinsinn.torg.dcis.application.port.in.InvalidCampaignException;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidFactionException;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidDecisionPointException;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidMissionException;
@@ -23,6 +25,7 @@ import de.paladinsinn.torg.dcis.application.port.in.InvalidUserProfileException;
 import de.paladinsinn.torg.dcis.application.port.in.LegalEntryNotWrittenException;
 import de.paladinsinn.torg.dcis.application.port.in.MissionNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.NewsConsentDeclarationChangedException;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryEntryNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.NewsConsentEvidenceNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
@@ -51,6 +54,7 @@ import java.util.Map;
  */
 @Slf4j
 @RestControllerAdvice(assignableTypes = {OperativeApiController.class, OperativeHistoryApiController.class,
+        OperativeHistoryChangesApiController.class,
         CatalogReferenceApiController.class, FactionApiController.class,
         // The faction images (ADR-042).
         FactionImageApiController.class,
@@ -63,7 +67,7 @@ import java.util.Map;
         // The arbitration resource (ADR-060).
         ArbitrationApiController.class,
         // The decision points of the campaign and the XP accounts of the factions (ADR-062).
-        DecisionPointApiController.class, FactionXpApiController.class,
+        CampaignApiController.class, DecisionPointApiController.class, FactionXpApiController.class,
         // The consent to the naming of an operative in Core Earth News and its evidences (ADR-041).
         NewsConsentApiController.class, NewsConsentEvidenceApiController.class})
 @RequiredArgsConstructor
@@ -154,6 +158,16 @@ public class ApiExceptionHandler {
     public ResponseEntity<ProblemDetail> evidenceNotFound(final NewsConsentEvidenceNotFoundException exception) {
         log.debug("API evidence not found. reason={}", exception.getMessage());
         return respond(problem(HttpStatus.NOT_FOUND, "news-consent-evidence-not-found"));
+    }
+
+    /**
+     * @param exception the history entry without changes that the caller may read.
+     * @return 404.
+     */
+    @ExceptionHandler(HistoryEntryNotFoundException.class)
+    public ResponseEntity<ProblemDetail> historyEntryNotFound(final HistoryEntryNotFoundException exception) {
+        log.debug("API history entry not found. reason={}", exception.getMessage());
+        return respond(problem(HttpStatus.NOT_FOUND, "history-entry-not-found"));
     }
 
     /**
@@ -322,6 +336,27 @@ public class ApiExceptionHandler {
     public ResponseEntity<ProblemDetail> decisionPointNotFound(final DecisionPointNotFoundException exception) {
         log.debug("API decision point not found. reason={}", exception.getMessage());
         return respond(problem(HttpStatus.NOT_FOUND, "decision-point-not-found"));
+    }
+
+    /**
+     * @param exception the violated rules of the campaign.
+     * @return 422 with the localized violations.
+     */
+    @ExceptionHandler(InvalidCampaignException.class)
+    public ResponseEntity<ProblemDetail> invalidCampaign(final InvalidCampaignException exception) {
+        log.debug("API campaign invalid. reason={}", exception.getMessage());
+        return respond(withViolations(problem(HttpStatus.UNPROCESSABLE_CONTENT, "invalid-campaign"),
+                exception.violationCodes()));
+    }
+
+    /**
+     * @param exception the missing campaign.
+     * @return 404.
+     */
+    @ExceptionHandler(CampaignNotFoundException.class)
+    public ResponseEntity<ProblemDetail> campaignNotFound(final CampaignNotFoundException exception) {
+        log.debug("API campaign not found. reason={}", exception.getMessage());
+        return respond(problem(HttpStatus.NOT_FOUND, "campaign-not-found"));
     }
 
     // --- End of the decision points --------------------------------------------------------------------------------

@@ -88,6 +88,7 @@ public interface MissionApiMapper {
     default Mission apply(final MissionWriteDto dto, final Mission base, final String contextPath) {
         Mission.MissionBuilder builder = base.toBuilder()
                 .version(dto.version())
+                .ced(dto.ced())
                 .name(dto.name())
                 .description(dto.description())
                 .driveThruUrl(dto.driveThruUrl())

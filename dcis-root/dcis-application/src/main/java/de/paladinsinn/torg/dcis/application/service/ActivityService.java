@@ -27,6 +27,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.OffsetDateTime;
+import java.time.chrono.ChronoLocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -52,9 +53,10 @@ public class ActivityService implements ActivityQuery {
     /** The page size for reading the complete lists. */
     static final int CHUNK = 100;
 
-    /** The latest date first; activities without date last; then by id. */
+    /** The latest CED first (ADR-062), then the latest date; activities without one last; then by id. */
     private static final Comparator<Activity> LATEST_FIRST = Comparator
-            .comparing(Activity::date, Comparator.nullsFirst(Comparator.<OffsetDateTime>naturalOrder())).reversed()
+            .comparing(Activity::ced, Comparator.nullsFirst(Comparator.<ChronoLocalDate>naturalOrder()))
+            .thenComparing(Activity::date, Comparator.nullsFirst(Comparator.<OffsetDateTime>naturalOrder())).reversed()
             .thenComparing(Activity::id);
 
     /** The earliest date first, for the calendars; then by id. The entries of a range all have a date. */
@@ -80,14 +82,14 @@ public class ActivityService implements ActivityQuery {
                 .map(entry -> new Activity(ActivityType.BRIEFING, entry.briefing(), entry.missionName(),
                         entry.faction(), entry.date(), entry.location(), entry.status(), entry.crossFaction(),
                         entry.success() != null ? entry.success().name() : null, entry.successText(),
-                        entry.debrief() != null ? ArbitrationSubject.debrief(entry.debrief()) : null, entry.deleted()))
+                        entry.debrief() != null ? ArbitrationSubject.debrief(entry.debrief()) : null, entry.deleted(), entry.ced()))
                 .toList());
         all.addAll(readAll(page -> reports.reportsOfOperative(operative, requestedFaction, includeDeleted,
                         new PageRequest(page, CHUNK), caller)).stream()
                 .map(entry -> new Activity(ActivityType.REPORT, entry.report(), entry.name(), entry.faction(),
                         entry.date(), null, entry.status(), entry.crossFaction(),
                         entry.success() != null ? entry.success().name() : null, entry.successText(),
-                        entry.ratingVisible() ? ArbitrationSubject.report(entry.report()) : null, entry.deleted()))
+                        entry.ratingVisible() ? ArbitrationSubject.report(entry.report()) : null, entry.deleted(), entry.ced()))
                 .toList());
         log.debug("Loaded activities of an operative. operative={}, total={}", operative, all.size());
         return page(all, request);
@@ -128,7 +130,7 @@ public class ActivityService implements ActivityQuery {
                 .map(entry -> new Activity(ActivityType.BRIEFING, entry.briefing(), entry.missionName(),
                         entry.faction(), entry.date(), entry.location(), entry.status(), entry.crossFaction(),
                         entry.success() != null ? entry.success().name() : null, entry.successText(),
-                        entry.debrief() != null ? ArbitrationSubject.debrief(entry.debrief()) : null, entry.deleted()))
+                        entry.debrief() != null ? ArbitrationSubject.debrief(entry.debrief()) : null, entry.deleted(), entry.ced()))
                 .sorted(EARLIEST_FIRST)
                 .toList();
         log.debug("Loaded briefings of an operative in a range. operative={}, from={}, to={}, total={}", operative,
@@ -173,7 +175,7 @@ public class ActivityService implements ActivityQuery {
             Mission mission = missionsById.get(briefing.getMission());
             return new Activity(ActivityType.BRIEFING, briefing.getId(), mission != null ? mission.getName() : null,
                     briefing.getFaction(), briefing.getDate(), briefing.getLocation(), null, false, null,
-                    briefing.getDeleted());
+                    briefing.getDeleted(), briefing.getCed());
         }).toList();
     }
 
@@ -184,7 +186,7 @@ public class ActivityService implements ActivityQuery {
                 new PageRequest(page, CHUNK), caller)).stream()
                 .map(report -> new Activity(ActivityType.REPORT, report.getId(), report.getName(),
                         report.getFaction(), report.getDate(), null, null, false,
-                        report.getSuccess() != null ? report.getSuccess().name() : null, report.getDeleted()))
+                        report.getSuccess() != null ? report.getSuccess().name() : null, report.getDeleted(), report.getCed()))
                 .toList();
     }
 

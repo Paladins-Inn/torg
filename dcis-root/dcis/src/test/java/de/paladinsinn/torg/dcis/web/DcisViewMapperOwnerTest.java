@@ -18,7 +18,7 @@ import de.paladinsinn.torg.dcis.support.Factions;
 import de.paladinsinn.torg.dcis.support.TestLocalizer;
 import de.paladinsinn.torg.dcis.web.model.Brand;
 import de.paladinsinn.torg.dcis.web.model.Frame;
-import de.paladinsinn.torg.dcis.web.model.HistoryRow;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryRow;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -130,6 +130,6 @@ class DcisViewMapperOwnerTest {
         List<HistoryRow> rows = mapper.history(new MockHttpServletRequest(), "/ctx/operative/x/history", ORGA, null,
                 false, new Page<>(List.of(named, organisation, hidden), 0, 20, 3), Set.of(), null, List.of()).rows();
 
-        assertThat(rows).extracting(HistoryRow::creator).containsExactly("Test Player A", "—", "—");
+        assertThat(rows).extracting(HistoryRow::author).containsExactly("Test Player A", null, null);
     }
 }

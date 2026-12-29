@@ -87,11 +87,11 @@ public class BulletinBoardService implements BulletinBoardQuery {
         log.debug("Searched open briefings of the bulletin board. faction={}, from={}, page={}/{}, total={}",
                 faction, earliest, page.page(), page.totalPages(), page.totalElements());
         return page.map(briefing -> new BriefingTeaser(briefing.getId(), missionNames.get(briefing.getMission()),
-                briefing.getDate(), location ? briefing.getLocation() : null, briefing.openPlaces()));
+                briefing.getDate(), location ? briefing.getLocation() : null, briefing.openPlaces(), briefing.getCed()));
     }
 
     private static NoteTeaser teaser(final NoteToOperatives note) {
-        return new NoteTeaser(note.getId(), note.getName(), note.getStart(), note.getEnd(), note.getImageUrl());
+        return new NoteTeaser(note.getId(), note.getName(), note.getStart(), note.getEnd(), note.getImageUrl(), note.getCed());
     }
 
     private void requireKnown(final String faction) {

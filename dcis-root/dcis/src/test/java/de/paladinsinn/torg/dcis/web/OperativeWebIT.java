@@ -843,15 +843,17 @@ class OperativeWebIT {
     }
 
     @Test
-    void newOperativesBelongToTheFactionOfTheSession() throws Exception {
+    void newOperativesBelongToTheChosenFaction() throws Exception {
         MockHttpSession session = new MockHttpSession();
         mvc.perform(post("/faction").session(session).with(login(alice, "PLAYER")).with(csrf())
                 .param("faction", "other-faction")).andExpect(status().isSeeOther());
 
-        // the form names the faction it was shown for
+        // the form offers the factions and presets the Delphi Council, not the faction of the session (ADR-043)
         mvc.perform(get(OPERATIVE + "new").session(session).with(login(alice, "PLAYER")))
-                .andExpect(content().string(containsString("<input type=\"hidden\" name=\"faction\" "
-                        + "value=\"other-faction\">")));
+                .andExpect(content().string(containsString("id=\"f-faction\" name=\"faction\"")))
+                .andExpect(content().string(containsString("<option value=\"other-faction\">Other Faction</option>")))
+                .andExpect(content().string(containsString(
+                        "<option value=\"" + HOME + "\" selected>Delphi Council</option>")));
         MockHttpServletResponse response = mvc.perform(post(OPERATIVE + "new").session(session)
                         .with(login(alice, "PLAYER")).with(csrf()).param("name", uniqueName())
                         .param("faction", "other-faction"))
@@ -860,33 +862,6 @@ class OperativeWebIT {
 
         UUID id = UUID.fromString(idOf(response));
         assertThat(query.findById(id).orElseThrow().getFaction()).isEqualTo("other-faction");
-    }
-
-    @Test
-    void aFormOfAnotherFactionThanTheSessionIsRejected() throws Exception {
-        MockHttpSession session = new MockHttpSession();
-        mvc.perform(post("/faction").session(session).with(login(alice, "PLAYER")).with(csrf())
-                .param("faction", "other-faction")).andExpect(status().isSeeOther());
-        String name = uniqueName();
-
-        // a form shown for the default faction, or one without faction, does not register in the faction switched to
-        mvc.perform(post(OPERATIVE + "new").session(session).with(login(alice, "PLAYER")).with(csrf())
-                        .param("name", name).param("faction", HOME))
-                .andExpect(status().isBadRequest())
-                .andExpect(content().string(containsString("Faction changed")));
-        mvc.perform(post(OPERATIVE + "new").session(session).with(login(alice, "PLAYER")).with(csrf())
-                        .param("name", name).param("lang", "de"))
-                .andExpect(status().isBadRequest())
-                .andExpect(content().string(containsString("Fraktion gewechselt")));
-        mvc.perform(post(OPERATIVE + "new").with(login(alice, "PLAYER")).with(csrf()).param("name", name))
-                .andExpect(status().isBadRequest());
-
-        for (String faction : new String[] {HOME, "other-faction"}) {
-            MockHttpSession tenant = new MockHttpSession();
-            tenant.setAttribute(FactionSelection.ATTRIBUTE, faction);
-            mvc.perform(get(LIST).session(tenant).queryParam("q", name))
-                    .andExpect(content().string(containsString("No operatives found.")));
-        }
     }
 
     @Test
@@ -1034,10 +1009,10 @@ class OperativeWebIT {
                 .map(match -> match.group(1)).toList();
     }
 
-    private static final String CREATOR_NONE = creatorCell("\u2014");
+    private static final String CREATOR_NONE = "<span class=\"visually-hidden\">none</span></td>";
 
     private static String creatorCell(final String creator) {
-        return "<td class=\"dcis-col-creator\" data-label=\"Creator\" title=\"" + creator + "\">" + creator + "</td>";
+        return "<td class=\"torg-history-author\" data-label=\"Creator\" title=\"" + creator + "\">" + creator + "</td>";
     }
 
     private String historyUrl(final Operative operative) {
@@ -1167,5 +1142,28 @@ class OperativeWebIT {
                 .andExpect(Notices.loginRequired());
         mvc.perform(post(historyUrl(operative)).with(login(judge, "JUDGE")).param("type", "public")
                 .param("data", "No token")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void anOperativeWithoutAChoiceBelongsToTheDelphiCouncilAndCoreEarth() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        mvc.perform(post("/faction").session(session).param("faction", "other-faction")).andExpect(status().isSeeOther());
+
+        MockHttpServletResponse response = mvc.perform(post(OPERATIVE + "new").session(session)
+                        .with(login(alice, "PLAYER")).with(csrf()).param("name", uniqueName()))
+                .andExpect(status().isSeeOther()).andReturn().getResponse();
+        Operative saved = query.findById(UUID.fromString(idOf(response))).orElseThrow();
+        assertThat(saved.getFaction()).isEqualTo(HOME);
+        assertThat(saved.getCosm()).isEqualTo("core-earth");
+
+        // a refused form keeps the chosen faction; an unknown cosm and an unknown faction are refused
+        mvc.perform(post(OPERATIVE + "new").with(login(alice, "PLAYER")).with(csrf()).param("name", uniqueName())
+                        .param("faction", "other-faction").param("cosm", "atlantis"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().string(containsString("Cosm is not a known cosm.")))
+                .andExpect(content().string(containsString(
+                        "<option value=\"other-faction\" selected>Other Faction</option>")));
+        mvc.perform(post(OPERATIVE + "new").with(login(alice, "PLAYER")).with(csrf()).param("name", uniqueName())
+                .param("faction", "nobody")).andExpect(Notices.notFound());
     }
 }

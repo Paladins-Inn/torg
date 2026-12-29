@@ -17,6 +17,7 @@ import java.util.Map;
  * @param version            the version the form was opened with.
  * @param memberSuccess      the success of each operative, by operative id.
  * @param memberDescription  the description of each operative, by operative id.
+ * @param ced                the Core Earth Date (CED) as {@code yyyy-MM-dd} (ADR-062).
  */
 public record DebriefFormInput(
         String success,
@@ -24,6 +25,7 @@ public record DebriefFormInput(
         String historyEntry,
         Integer version,
         Map<String, String> memberSuccess,
-        Map<String, String> memberDescription
+        Map<String, String> memberDescription,
+        String ced
 ) {
 }

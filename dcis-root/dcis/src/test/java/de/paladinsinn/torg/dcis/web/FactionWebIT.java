@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.dcis.application.port.in.FactionInUseException;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileLogin;
 import de.paladinsinn.torg.dcis.TestSsoRegistration;
 import de.paladinsinn.torg.dcis.TestUserProfiles;
@@ -24,6 +25,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -37,6 +39,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -45,12 +48,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The faction pages of the UI (ADR-043, ADR-053): public list, detail, and history; create, edit, and delete for
- * {@code ORGA} and {@code ADMIN} only; the UUID and the slug path of a faction. Every faction a test creates is deleted
+ * The faction pages of the UI (ADR-043, ADR-053): public list, detail, and history; no page to create, change,
+ * or delete a faction, because the Torg Codex leads them; the UUID and the slug path of a faction. Every faction a test creates is deleted
  * again, because other tests of the shared database expect exactly the factions of the test data.
  */
 @SpringBootTest
@@ -74,6 +76,8 @@ class FactionWebIT {
     private OperativeQuery operativeQuery;
     @Autowired
     private UserProfileLogin profileLogin;
+    @Autowired
+    private JdbcTemplate jdbc;
 
     private MockMvc mvc;
     private final List<String> created = new ArrayList<>();
@@ -88,6 +92,7 @@ class FactionWebIT {
     @AfterEach
     void deleteCreatedFactions() {
         for (String slug : created) {
+            jdbc.update("DELETE FROM dcis_faction_xp WHERE faction_id IN (SELECT id FROM dcis_faction WHERE slug = ?)", slug);
             try {
                 factions.deleteBySlug(slug, ORGA);
             } catch (FactionNotFoundException alreadyDeleted) {
@@ -178,71 +183,6 @@ class FactionWebIT {
     }
 
     @Test
-    void orgaCreatesEditsAndDeletesAFactionBySlug() throws Exception {
-        String slug = uniqueSlug();
-
-        mvc.perform(get(LIST + "/new").with(login("orga", "ORGA")))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("New Faction")))
-                .andExpect(content().string(containsString("name=\"slug\"")))
-                .andExpect(content().string(containsString("<select class=\"form-select\" id=\"f-cosm\" name=\"cosm\"")))
-                .andExpect(content().string(containsString("<option value=\"core-earth\" selected>Core Earth</option>")))
-                .andExpect(content().string(containsString("<option value=\"tharkold\">Tharkold</option>")))
-                .andExpect(content().string(not(containsString("value=\"universal\""))))
-                .andExpect(content().string(containsString("name=\"systemName\"")))
-                .andExpect(content().string(containsString("value=\"Created faction\"")));
-        mvc.perform(post(LIST + "/new").with(login("orga", "ORGA")).with(csrf())
-                        .param("slug", slug).param("name", "Invented Order").param("description", "Made up.")
-                        .param("cosm", "tharkold").param("systemName", "Invented System")
-                        .param("historyEntry", ""))
-                .andExpect(status().isSeeOther())
-                .andExpect(redirectedUrl(LIST + "/" + slug));
-
-        mvc.perform(get(LIST + "/" + slug).with(login("orga", "ORGA")))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Invented Order")))
-                .andExpect(content().string(containsString("Made up.")))
-                .andExpect(content().string(containsString("<span class=\"badge badge-cosm badge-cosm-tharkold\">Tharkold</span>")))
-                .andExpect(content().string(containsString("Invented System")))
-                .andExpect(content().string(containsString("<code>59e13c3d-c815-4c40-af50-8b788ecb43ff</code>")))
-                .andExpect(content().string(containsString("href=\"/factions/" + slug + "/edit\"")))
-                .andExpect(content().string(containsString("action=\"/factions/" + slug + "/delete\"")));
-        mvc.perform(get(LIST + "/" + slug + "/edit").with(login("orga", "ORGA")))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Edit Faction")))
-                .andExpect(content().string(containsString("value=\"Modified faction\"")))
-                .andExpect(content().string(not(containsString("name=\"slug\""))))
-                .andExpect(content().string(not(containsString("name=\"cosm\""))))
-                .andExpect(content().string(containsString("badge-cosm-tharkold")))
-                .andExpect(content().string(containsString("value=\"Invented System\"")))
-                .andExpect(content().string(containsString("<code>59e13c3d-c815-4c40-af50-8b788ecb43ff</code>")));
-        mvc.perform(post(LIST + "/" + slug + "/edit").with(login("orga", "ORGA")).with(csrf())
-                        .param("slug", "other-slug").param("cosm", "aysle").param("systemName", " ")
-                        .param("name", "Renamed Order").param("description", "")
-                        .param("historyEntry", "Renamed for the test"))
-                .andExpect(status().isSeeOther())
-                .andExpect(redirectedUrl(LIST + "/" + slug));
-
-        Faction changed = factionQuery.findBySlug(slug).orElseThrow();
-        assertThat(changed.getName()).isEqualTo("Renamed Order");
-        assertThat(changed.getDescription()).isNull();
-        assertThat(changed.getSystemName()).isNull();
-        assertThat(changed.getCosm()).as("the cosm never changes").isEqualTo("tharkold");
-        assertThat(changed.getCosmId().toString()).isEqualTo("59e13c3d-c815-4c40-af50-8b788ecb43ff");
-        mvc.perform(get(LIST + "/" + slug + "/history").with(login("orga", "ORGA")))
-                .andExpect(content().string(containsString("Renamed for the test")))
-                .andExpect(content().string(containsString("Created faction")));
-
-        mvc.perform(post(LIST + "/" + slug + "/delete").with(login("orga", "ORGA")).with(csrf()))
-                .andExpect(status().isSeeOther())
-                .andExpect(redirectedUrl(LIST));
-        mvc.perform(get(LIST + "/" + slug)).andExpect(Notices.notFound());
-        mvc.perform(post(LIST + "/" + slug + "/delete").with(login("orga", "ORGA")).with(csrf()))
-                .andExpect(Notices.notFound());
-        mvc.perform(get(LIST)).andExpect(content().string(not(containsString(slug))));
-    }
-
-    @Test
     void theCosmLogoAndTheSystemNameOfTheSelectedFactionAreTheBrand() throws Exception {
         String slug = uniqueSlug();
         factions.create(Faction.builder().slug(slug).name("Invented Order").cosm("living-land")
@@ -265,157 +205,6 @@ class FactionWebIT {
                 .contains("<title>Factions - &lt;script&gt;")
                 .doesNotContain("<script>alert").doesNotContain("cosm_core_earth.webp\" alt");
         mvc.perform(get("/themes/dcis/icons/cosm_living_land.webp")).andExpect(status().isOk());
-    }
-
-    @Test
-    void invalidCosmsAreShownAgainInTheForm() throws Exception {
-        mvc.perform(post(LIST + "/new").with(login("orga", "ORGA")).with(csrf())
-                        .param("slug", uniqueSlug()).param("name", "Invented Order").param("cosm", "atlantis"))
-                .andExpect(status().isUnprocessableContent())
-                .andExpect(content().string(containsString("Cosm is not a known cosm.")));
-        // a blank cosm is the default cosm
-        String slug = uniqueSlug();
-        mvc.perform(post(LIST + "/new").with(login("orga", "ORGA")).with(csrf())
-                        .param("slug", slug).param("name", "Invented Order").param("cosm", " "))
-                .andExpect(status().isSeeOther());
-        assertThat(factionQuery.findBySlug(slug).orElseThrow().getCosm()).isEqualTo("core-earth");
-    }
-
-    @Test
-    void adminEditsAndDeletesAFactionById() throws Exception {
-        Faction faction = persist("Invented Order");
-        String url = LIST + "/" + faction.getId();
-
-        mvc.perform(get(url + "/edit").with(login("admin", "ADMIN")))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("action=\"/factions/" + faction.getSlug() + "/edit\"")));
-        mvc.perform(post(url + "/edit").with(login("admin", "ADMIN")).with(csrf())
-                        .param("name", "Renamed by id").param("description", "New text"))
-                .andExpect(status().isSeeOther())
-                .andExpect(redirectedUrl(LIST + "/" + faction.getSlug()));
-        assertThat(factionQuery.findById(faction.getId()).orElseThrow().getName()).isEqualTo("Renamed by id");
-
-        mvc.perform(post(url + "/delete").with(login("admin", "ADMIN")).with(csrf()))
-                .andExpect(status().isSeeOther())
-                .andExpect(redirectedUrl(LIST));
-        assertThat(factionQuery.findById(faction.getId())).isEmpty();
-    }
-
-    @Test
-    void invalidInputIsShownAgainInTheForm() throws Exception {
-        mvc.perform(post(LIST + "/new").with(login("orga", "ORGA")).with(csrf())
-                        .param("slug", "A-b").param("name", " ").param("description", "Kept text"))
-                .andExpect(status().isUnprocessableContent())
-                .andExpect(content().string(containsString("The faction could not be saved:")))
-                .andExpect(content().string(containsString("Slug must start with a lowercase letter")))
-                .andExpect(content().string(containsString("Name is required.")))
-                .andExpect(content().string(containsString("value=\"A-b\"")))
-                .andExpect(content().string(containsString("Kept text")));
-
-        mvc.perform(post(LIST + "/new").with(login("orga", "ORGA")).with(csrf())
-                        .param("slug", HOME).param("name", "A second council").param("cosm", "core-earth"))
-                .andExpect(status().isConflict())
-                .andExpect(content().string(containsString("delphi-council is already used by a faction")))
-                .andExpect(content().string(containsString("value=\"A second council\"")));
-
-        Faction faction = persist("Invented Order");
-        mvc.perform(post(LIST + "/" + faction.getSlug() + "/edit").with(login("orga", "ORGA")).with(csrf())
-                        .param("name", ""))
-                .andExpect(status().isUnprocessableContent())
-                .andExpect(content().string(containsString("Name is required.")))
-                .andExpect(content().string(containsString("Edit Faction")));
-        assertThat(factionQuery.findBySlug(faction.getSlug()).orElseThrow().getName()).isEqualTo("Invented Order");
-    }
-
-    @Test
-    void newIsTheCreateFormAndNeverTheSlugOfAFaction() throws Exception {
-        // /factions/new is the action path of the create form: the slug new is reserved, so no faction page hides it.
-        assertThat(factionQuery.findBySlug("new")).isEmpty();
-        mvc.perform(get(LIST + "/new").with(login("orga", "ORGA")))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("New Faction")))
-                .andExpect(content().string(containsString("name=\"slug\"")))
-                .andExpect(content().string(not(containsString("Faction Details"))));
-
-        mvc.perform(post(LIST + "/new").with(login("orga", "ORGA")).with(csrf())
-                        .param("slug", "new").param("name", "Reserved Order"))
-                .andExpect(status().isUnprocessableContent())
-                .andExpect(content().string(containsString("The faction could not be saved:")))
-                .andExpect(content().string(containsString("Slug must not be new, because new is reserved.")))
-                .andExpect(content().string(containsString("value=\"Reserved Order\"")));
-        assertThat(factionQuery.findBySlug("new")).isEmpty();
-
-        // The pages below /factions/new are no pages of a faction.
-        for (String path : new String[] {LIST + "/new/edit", LIST + "/new/history"}) {
-            mvc.perform(get(path).with(login("orga", "ORGA"))).andExpect(Notices.notFound());
-        }
-        mvc.perform(post(LIST + "/new/delete").with(login("orga", "ORGA")).with(csrf()))
-                .andExpect(Notices.notFound());
-    }
-
-    @Test
-    void playersMayReadButNotChangeFactions() throws Exception {
-        Faction faction = persist("Invented Order");
-        String bySlug = LIST + "/" + faction.getSlug();
-        String byId = LIST + "/" + faction.getId();
-
-        mvc.perform(get(LIST).with(login("player", "PLAYER")))
-                .andExpect(status().isOk())
-                // Without the right to create factions, the sidebar shows one link to the list, without the create link.
-                .andExpect(content().string(containsString(
-                        "href=\"/factions\"><i class=\"bi bi-flag me-2\" aria-hidden=\"true\"></i>Factions</a>")))
-                .andExpect(content().string(not(containsString("New Faction"))));
-        mvc.perform(get(bySlug).with(login("player", "PLAYER")))
-                .andExpect(status().isOk())
-                .andExpect(content().string(not(containsString("/edit"))));
-
-        for (String path : new String[] {LIST + "/new", bySlug + "/edit", byId + "/edit"}) {
-            mvc.perform(get(path).with(login("player", "PLAYER")))
-                    .andExpect(status().isForbidden())
-                    .andExpect(content().string(containsString("Only the organisation and administrators")));
-        }
-        for (String path : new String[] {LIST + "/new", bySlug + "/edit", byId + "/edit", bySlug + "/delete",
-                byId + "/delete"}) {
-            mvc.perform(post(path).with(login("player", "PLAYER")).with(csrf())
-                            .param("slug", uniqueSlug()).param("name", "Hijacked"))
-                    .andExpect(status().isForbidden());
-        }
-        assertThat(factionQuery.findById(faction.getId()).orElseThrow().getName()).isEqualTo("Invented Order");
-    }
-
-    @Test
-    void changingFactionsNeedsALoginAndACsrfToken() throws Exception {
-        Faction faction = persist("Invented Order");
-        String bySlug = LIST + "/" + faction.getSlug();
-
-        for (String path : new String[] {LIST + "/new", bySlug + "/edit"}) {
-            mvc.perform(get(path)).andExpect(Notices.loginRequired());
-        }
-        for (String path : new String[] {LIST + "/new", bySlug + "/edit", bySlug + "/delete",
-                bySlug + "/history"}) {
-            mvc.perform(post(path).with(csrf())).andExpect(Notices.loginRequired());
-            mvc.perform(post(path).with(login("orga", "ORGA"))).andExpect(status().isForbidden());
-        }
-    }
-
-    @Test
-    void aFactionWithActiveOperativesIsNotDeleted() throws Exception {
-        Faction faction = persist("Invented Order");
-        TestUserProfiles.TestUser alice = users.get("factions-alice");
-        Operative operative = operatives.save(faction.getSlug(), operativeQuery.newOperative(faction.getSlug(),
-                        alice.profileId()).toBuilder().name("Op-" + UUID.randomUUID().toString().substring(0, 8)).build(),
-                alice.caller("PLAYER"));
-
-        mvc.perform(post(LIST + "/" + faction.getSlug() + "/delete").with(login("orga", "ORGA")).with(csrf()))
-                .andExpect(status().isConflict())
-                .andExpect(content().string(containsString("Faction in use")))
-                .andExpect(content().string(containsString("still has active operatives")));
-        assertThat(factionQuery.findBySlug(faction.getSlug())).isPresent();
-
-        // Once the operative is retired, the faction can be deleted.
-        operatives.retire(faction.getSlug(), operative.getId(), alice.caller("PLAYER"));
-        mvc.perform(post(LIST + "/" + faction.getSlug() + "/delete").with(login("orga", "ORGA")).with(csrf()))
-                .andExpect(status().isSeeOther());
     }
 
     @Test
@@ -475,5 +264,77 @@ class FactionWebIT {
         mvc.perform(post(bySlug).with(login("player", "PLAYER")).with(csrf())
                         .param("type", "public").param("data", "Not allowed"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void theTorgCodexLeadsTheFactionsSoNoPageCreatesChangesOrDeletesOne() throws Exception {
+        Faction faction = factions.create(Faction.builder().slug(uniqueSlug()).name("Invented Order")
+                .description("Made up.").cosm("tharkold").systemName("Invented System").build(), ORGA);
+        String bySlug = LIST + "/" + faction.getSlug();
+        String byId = LIST + "/" + faction.getId();
+
+        for (String role : new String[] {"ORGA", "ADMIN"}) {
+            mvc.perform(get(LIST).with(login(role, role))).andExpect(status().isOk())
+                    .andExpect(content().string(containsString("The Torg Codex leads the factions.")));
+            mvc.perform(get(bySlug).with(login(role, role)))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("Invented Order")))
+                    .andExpect(content().string(containsString("Made up.")))
+                    .andExpect(content().string(containsString("Invented System")))
+                    .andExpect(content().string(containsString(
+                            "<span class=\"badge badge-cosm badge-cosm-tharkold\">Tharkold</span>")))
+                    .andExpect(content().string(containsString("<code>59e13c3d-c815-4c40-af50-8b788ecb43ff</code>")))
+                    .andExpect(content().string(containsString("The Torg Codex leads the factions.")))
+                    .andExpect(content().string(not(containsString(bySlug + "/edit"))))
+                    .andExpect(content().string(not(containsString(bySlug + "/images"))))
+                    .andExpect(content().string(not(containsString(bySlug + "/delete"))));
+            for (String path : new String[] {LIST + "/new", bySlug + "/edit", byId + "/edit", bySlug + "/images",
+                    byId + "/images"}) {
+                mvc.perform(get(path).with(login(role, role))).andExpect(Notices.notFound());
+                mvc.perform(post(path).with(login(role, role)).with(csrf()).param("name", "Hijacked"))
+                        .andExpect(Notices.notFound());
+            }
+            mvc.perform(post(bySlug + "/delete").with(login(role, role)).with(csrf())).andExpect(Notices.notFound());
+        }
+        mvc.perform(get(bySlug)).andExpect(content().string(not(containsString("The Torg Codex leads"))));
+        assertThat(factionQuery.findBySlug(faction.getSlug()).orElseThrow().getName()).isEqualTo("Invented Order");
+    }
+
+    @Test
+    void theHistoryAndTheXpBalanceNeedALoginAndACsrfToken() throws Exception {
+        String bySlug = LIST + "/" + persist("Invented Order").getSlug();
+
+        for (String path : new String[] {bySlug + "/history", bySlug + "/xp"}) {
+            mvc.perform(post(path).with(csrf())).andExpect(Notices.loginRequired());
+            mvc.perform(post(path).with(login("orga", "ORGA"))).andExpect(status().isForbidden());
+        }
+    }
+
+    @Test
+    void aFactionWithActiveOperativesIsNotDeleted() {
+        Faction faction = persist("Invented Order");
+        TestUserProfiles.TestUser alice = users.get("factions-alice");
+        Operative operative = operatives.save(faction.getSlug(), operativeQuery.newOperative(faction.getSlug(),
+                        alice.profileId()).toBuilder().name("Op-" + UUID.randomUUID().toString().substring(0, 8)).build(),
+                alice.caller("PLAYER"));
+
+        assertThatThrownBy(() -> factions.deleteBySlug(faction.getSlug(), ORGA)).isInstanceOf(FactionInUseException.class);
+        assertThat(factionQuery.findBySlug(faction.getSlug())).isPresent();
+
+        // Once the operative is retired, the faction can be deleted.
+        operatives.retire(faction.getSlug(), operative.getId(), alice.caller("PLAYER"));
+        factions.deleteBySlug(faction.getSlug(), ORGA);
+        assertThat(factionQuery.findBySlug(faction.getSlug())).isEmpty();
+    }
+
+    @Test
+    void aBalanceThatAnotherUserChangedIsRefused() throws Exception {
+        String xp = LIST + "/" + persist("Invented Order").getSlug() + "/xp";
+        mvc.perform(post(xp).with(login("orga", "ORGA")).with(csrf()).param("balance", "5"))
+                .andExpect(status().isSeeOther());
+
+        mvc.perform(post(xp).with(login("orga", "ORGA")).with(csrf()).param("balance", "7").param("version", "99"))
+                .andExpect(status().isConflict())
+                .andExpect(content().string(containsString("Changed by another user")));
     }
 }

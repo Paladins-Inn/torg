@@ -75,6 +75,11 @@ public class HistoryEntry {
      * personal data replaces its text.
      */
     private final boolean legal;
+    /**
+     * The revision of the change log that shows what the action changed (ADR-066); {@code null} if there is none, for
+     * example for a manual entry.
+     */
+    private final Long revision;
 
     /**
      * Creates a new entry.

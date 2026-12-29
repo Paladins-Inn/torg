@@ -75,8 +75,20 @@ public final class PendingHistory {
      * @return the stored entries, in the order of the event; without the entries of a user profile that is purged.
      */
     public List<HistoryEntry> store(final Instant time) {
+        return store(time, null);
+    }
+
+    /**
+     * Stores the entries like {@link #store(Instant)}, with the revision of the change.
+     *
+     * @param time     the time of the first entry; each following entry is one microsecond later, which keeps the order.
+     * @param revision the revision of the change log (ADR-066); {@code null} if the change has none.
+     * @return the stored entries, in the order of the event; without the entries of a user profile that is purged.
+     */
+    public List<HistoryEntry> store(final Instant time, final Long revision) {
         if (entries == null) {
-            entries = recorder.entriesOf(event, requested, time);
+            entries = recorder.entriesOf(event, requested, time).stream()
+                    .map(entry -> entry.toBuilder().revision(revision).build()).toList();
         }
         return recorder.storeAll(event, requested, entries, defaultTexts);
     }
