@@ -1,5 +1,20 @@
 # Changelog
 
+## [4.2.0](https://github.com/Paladins-Inn/torg/compare/dcis-data-open/v4.1.0...dcis-data-open/v4.2.0) (2026-12-29)
+
+
+### Features
+
+* **codex-data-open,dcis-data-open,cen-data-open:** describe each system in four languages and link the source code ([95b6377](https://github.com/Paladins-Inn/torg/commit/95b637709c7e798ab4353efb33409aa81f3ac11c))
+* **codex-data-open,dcis-data-open:** keep the article about each system in the open data ([5eec9b4](https://github.com/Paladins-Inn/torg/commit/5eec9b45656cdedae84eb299a49bb77fb5f8fd74))
+* **dcis-data-open:** add the campaign of the Delphi Council, the faction Aysle, and the cosms ([b218d14](https://github.com/Paladins-Inn/torg/commit/b218d145ff487c65a2dc3b1645a0152a52d7ea35))
+
+
+### Dependencies
+
+* use the new releases of the dependencies ([8abe4a8](https://github.com/Paladins-Inn/torg/commit/8abe4a8aab5270e42a2e7fa7604a37c7ac9d54b5))
+* use the new releases of the dependencies ([47f6402](https://github.com/Paladins-Inn/torg/commit/47f640288504e36f9811a59f89bd125db3728f65))
+
 ## [4.1.0](https://github.com/Paladins-Inn/torg/compare/dcis-data-open/v4.0.0...dcis-data-open/v4.1.0) (2026-12-28)
 
 
