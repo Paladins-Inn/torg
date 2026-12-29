@@ -41,7 +41,7 @@
     <core.version>4.0.0</core.version>
     <!-- Version of cen-data-schema that the tests of cen-data use (ADR-047); release-please updates it with each
          release of cen-data-schema. -->
-    <cen-data-schema.version>0.1.1-SNAPSHOT</cen-data-schema.version>
+    <cen-data-schema.version>1.0.0</cen-data-schema.version>
   </properties>
 
   <!-- The versions of the modules of this component and of core-root come from their BOMs (ADR-048). -->
