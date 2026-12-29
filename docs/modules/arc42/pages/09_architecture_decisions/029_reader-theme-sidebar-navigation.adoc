@@ -48,8 +48,11 @@ list without a second row of dropdowns, and gives the mobile fallback an obvious
   dependency beyond the already-bundled Bootstrap JS. Section groups use native `<button
   data-bs-toggle="collapse">` elements instead of `dropdown-toggle` anchors, which also resolves
   accessibility FINDING-004's request for native buttons over anchor-triggered dropdowns.
-* **`torg_logo.webp` replaces the icon-font wordmark** in the sidebar brand slot and the mobile top
-  bar, with `alt="Torg Codex"` preserving the accessible name the text link previously had.
+* **`codex_logo.png` replaces the icon-font wordmark** in the sidebar brand slot and the mobile top
+  bar of the reader and of the admin interface, with `alt="Torg Codex"` preserving the accessible name the
+  text link previously had. The file has a transparent background and three times the width at which it shows.
+  The tiles of the publications keep the logo of Torg Eternity (`/icons/torg_logo.webp`), because it stands
+  for the publisher there and not for the application.
 * **The admin interface (`/admin/**`) uses the same theme and the same left sidebar pattern.**
   `admin/layout/page.jte` loads `codex.css`, renders `<body class="codex-reader-theme codex-admin-theme">`
   without Bootstrap's dark color mode, and leads through `admin/layout/sidebar.jte` (same `offcanvas-lg`
@@ -96,6 +99,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| The Torg Codex has a logo of its own. The publications keep the logo of Torg Eternity.
 | 2026-12-27
 | The administration sidebar has the profile button with the bell instead of the display name of the editor.
 | 2026-12-27

@@ -51,6 +51,15 @@ class AdminLayoutThemeTest {
                 .doesNotContain("aria-current");
     }
 
+    /** The logo of the Torg Codex stands in the sidebar and in the bar of the narrow layout (ADR-029). */
+    @Test
+    void adminShellShowsTheLogoOfTheTorgCodex() {
+        String html = render(Map.of("editor", "Quinn", "areas", AREAS));
+
+        assertThat(html.split("<img src=\"/themes/codex/img/codex_logo.png\" alt=\"Torg Codex Administration\"", -1))
+                .hasSize(3);
+    }
+
     @Test
     void adminShellWithoutEditorOffersNoDisplayNameLink() {
         String html = render(Map.of());

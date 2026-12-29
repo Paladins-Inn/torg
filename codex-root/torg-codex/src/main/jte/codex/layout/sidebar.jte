@@ -14,7 +14,7 @@
     </div>
     <div class="offcanvas-body d-flex flex-column flex-grow-1 p-3">
         <a class="codex-sidebar-brand d-none d-lg-block mb-3" href="/">
-            <img src="/themes/codex/img/torg_logo.webp" alt="Torg Codex" width="1080" height="305">
+            <img src="/themes/codex/img/codex_logo.png" alt="Torg Codex" width="720" height="211">
         </a>
 
         <nav aria-label="Main navigation" class="flex-grow-1 overflow-y-auto">

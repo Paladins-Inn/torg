@@ -48,7 +48,7 @@
 @if(navigation)
     <div class="codex-top-bar d-flex d-lg-none align-items-center justify-content-between px-3 py-2">
         <a class="codex-sidebar-brand" href="/admin">
-            <img src="/themes/codex/img/torg_logo.webp" alt="Torg Codex Administration" width="1080" height="305">
+            <img src="/themes/codex/img/codex_logo.png" alt="Torg Codex Administration" width="720" height="211">
         </a>
         <div class="d-flex align-items-center gap-2">
             @template.torg.messages.bell(text = texts)

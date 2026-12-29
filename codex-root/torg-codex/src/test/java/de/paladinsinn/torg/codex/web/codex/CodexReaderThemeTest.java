@@ -53,11 +53,23 @@ class CodexReaderThemeTest {
         assertThat(html).contains(
                 "<link rel=\"icon\" href=\"/themes/codex/img/favicon.ico\"",
                 "<link rel=\"stylesheet\" href=\"/themes/codex/codex.css\">",
-                "<img src=\"/themes/codex/img/torg_logo.webp\" alt=\"Torg Codex\"",
+                "<img src=\"/themes/codex/img/codex_logo.png\" alt=\"Torg Codex\"",
                 "class=\"codex-skip-link visually-hidden-focusable\" href=\"#codex-main\"",
                 "id=\"codex-main\"");
 
         assertThat(html).contains("<nav aria-label=\"Main navigation\"");
+    }
+
+    /** The tiles of the publications keep the logo of Torg Eternity, because it stands for the publisher (ADR-029). */
+    @Test
+    void theApplicationHasItsOwnLogoAndThePublicationsKeepTheOneOfTorgEternity() throws Exception {
+        MockHttpServletResponse logo = mockMvc.perform(get("/themes/codex/img/codex_logo.png"))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        assertThat(logo.getContentType()).isEqualTo("image/png");
+
+        mockMvc.perform(get("/icons/torg_logo.webp")).andExpect(status().isOk());
+        assertThat(mockMvc.perform(get("/themes/codex/codex.css")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).contains("url(\"/icons/torg_logo.webp\")");
     }
 
     @Test

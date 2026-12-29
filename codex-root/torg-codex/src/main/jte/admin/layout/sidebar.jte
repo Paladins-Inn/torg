@@ -14,7 +14,7 @@
     </div>
     <div class="offcanvas-body d-flex flex-column flex-grow-1 p-3">
         <a class="codex-sidebar-brand d-none d-lg-block mb-1" href="/admin">
-            <img src="/themes/codex/img/torg_logo.webp" alt="Torg Codex Administration" width="1080" height="305">
+            <img src="/themes/codex/img/codex_logo.png" alt="Torg Codex Administration" width="720" height="211">
         </a>
         <p class="codex-admin-sidebar-tag d-none d-lg-block small text-uppercase mb-3">
             <i class="bi bi-sliders me-1" aria-hidden="true"></i>Administration
