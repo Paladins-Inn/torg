@@ -15,7 +15,7 @@ import java.util.UUID;
 
 /**
  * Driving port for reading product-bound catalog entries with product-ownership DRM applied
- * (ADR-019). It is the only way inbound adapters read the 14 product-bound catalog areas.
+ * (ADR-019). It is the only way inbound adapters read the 15 product-bound catalog areas.
  *
  * <p>Guarantees of every implementation:
  * <ul>

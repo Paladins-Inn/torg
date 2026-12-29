@@ -10,6 +10,7 @@ import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
 import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.codex.domain.model.Cosm;
 import de.paladinsinn.torg.core.domain.rules.DifficultyNumber;
+import de.paladinsinn.torg.codex.domain.model.Faction;
 import de.paladinsinn.torg.codex.domain.model.Item;
 import de.paladinsinn.torg.codex.domain.model.Miracle;
 import de.paladinsinn.torg.codex.domain.model.MiracleList;
@@ -92,6 +93,8 @@ final class EditorialFieldsFixtures {
             case THREAT -> new Threat(ID, "Orc", ClearanceLevel.ALPHA, PRODUCTS, COSMS, true, "Raider", "Quote",
                     "Threat text", "8", "9", "7", "6", "10", Map.of("melee", "12"), "8", "4", "2", "11", "10", "3",
                     List.of("Axe", "Shield"), List.of("Brute"), "2", Map.of("Rage", "Furious"), null);
+            case FACTION -> new Faction(ID, "syn-faction", "Syn Faction", ClearanceLevel.ALPHA, PRODUCTS, "aysle",
+                    "Syn Archive", "Faction text", WEAPON_ID, MEMBER_ID, OTHER_ID);
             case PUBLICATION -> new Publication(ID, "core-rules", "Core Rules", 123, "Ulisses", Set.of(456, 123));
             case TAG -> new Tag(ID, "Magic", ClearanceLevel.ALPHA, PARENT_ID, null);
             default -> throw new IllegalArgumentException("No editorial fixture for " + area);
@@ -118,6 +121,7 @@ final class EditorialFieldsFixtures {
             case SHARD -> new Shard(ID, null, null, null, null, null, null, null, null, null, null, null);
             case THREAT -> new Threat(ID, null, null, null, null, false, null, null, null, null, null, null, null, null,
                     Map.of(), null, null, null, null, null, null, null, null, null, Map.of(), null);
+            case FACTION -> new Faction(ID, null, null, null, null, null, null, null, null, null, null);
             case PUBLICATION -> new Publication(ID, null, null, 0, null, null);
             case TAG -> new Tag(ID, null, null, null, null);
             default -> throw new IllegalArgumentException("No editorial fixture for " + area);

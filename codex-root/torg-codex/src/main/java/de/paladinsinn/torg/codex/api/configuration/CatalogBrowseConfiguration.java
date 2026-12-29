@@ -18,6 +18,7 @@ import de.paladinsinn.torg.codex.application.service.CatalogBrowseService.AreaSo
 import de.paladinsinn.torg.codex.application.service.CodexOverviewService;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 import de.paladinsinn.torg.codex.domain.model.Cosm;
+import de.paladinsinn.torg.codex.domain.model.Faction;
 import de.paladinsinn.torg.codex.domain.model.Item;
 import de.paladinsinn.torg.codex.domain.model.Miracle;
 import de.paladinsinn.torg.codex.domain.model.MiracleList;
@@ -107,6 +108,11 @@ public class CatalogBrowseConfiguration {
     @Bean
     AreaSource vehicleAreaSource(final RestrictedCatalogQuery<Vehicle> query) {
         return AreaSource.restricted(CatalogArea.VEHICLE, query);
+    }
+
+    @Bean
+    AreaSource factionAreaSource(final RestrictedCatalogQuery<Faction> query) {
+        return AreaSource.restricted(CatalogArea.FACTION, query);
     }
 
     @Bean

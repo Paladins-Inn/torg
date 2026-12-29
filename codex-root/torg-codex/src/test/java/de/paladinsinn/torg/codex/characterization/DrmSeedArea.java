@@ -8,7 +8,7 @@ package de.paladinsinn.torg.codex.characterization;
 import java.util.UUID;
 
 /**
- * The 14 product-bound catalog areas as seeded by {@code sql/catalog-drm-seed.sql} (feature 005).
+ * The 15 product-bound catalog areas as seeded by {@code sql/catalog-drm-seed.sql} (feature 005).
  *
  * <p>Every area has four entries: {@link Variant#CORE} ({@code core-rulebook}),
  * {@link Variant#AYSLE} ({@code sourcebook-aysle} and {@code drm-third-product}),
@@ -29,7 +29,8 @@ public enum DrmSeedArea {
     SPELLS(0xb, "spells", "spell", false),
     SPELL_LISTS(0xc, "spell-lists", "spell-list", true),
     THREATS(0xd, "threats", "threat", true),
-    VEHICLES(0xe, "vehicles", "vehicle", true);
+    VEHICLES(0xe, "vehicles", "vehicle", true),
+    FACTIONS(0x10, "factions", "faction", true);
 
     /** The cosm slug of every cosm-filterable seeded entry. */
     public static final String COSM = "drm-cosm";

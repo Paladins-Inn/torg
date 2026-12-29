@@ -8,10 +8,11 @@
 # put on the classpath of db-updater, so the changesets keep their file names (db/changelog/..., db/load/...).
 #
 # The public bundle holds the schema changelogs of codex-data-schema (schema master codex-schema.changelog-master.yaml),
-# the torg-images changelog, the torg-security changelog (user profiles and API keys, ADR-064), and the open data of codex-data-open. Its master is the open master
+# the torg-images changelog, the torg-security changelog (user profiles and API keys, ADR-064) with the torg-persistence
+# changelog (revisions of the change log, ADR-066), and the open data of codex-data-open. Its master is the open master
 # codex-open.changelog-master.yaml (ADR-047).
 #
-# Prerequisite: ./mvnw -pl :codex-data-schema,:codex-data-open,:torg-content,:torg-security -am package (taken from target/classes).
+# Prerequisite: ./mvnw -pl :codex-data-schema,:codex-data-open,:torg-content,:torg-security,:torg-persistence -am package (taken from target/classes).
 #
 # Usage: assemble-changelog-bundle.sh [--closed <codex-data-closed resources directory>]
 #   default         public bundle: schema, torg-images, and open data; master codex-open.changelog-master.yaml
@@ -38,6 +39,7 @@ CODEX_DATA_SCHEMA="${ROOT}/torg-data/codex-data-schema"
 CODEX_DATA_OPEN="${ROOT}/torg-data/codex-data-open"
 TORG_IMAGES="${ROOT}/core-root/torg-content"
 TORG_SECURITY="${ROOT}/core-root/torg-security"
+TORG_PERSISTENCE="${ROOT}/core-root/torg-persistence"
 BUNDLE="${CODEX_DATA}/target/db-updater"
 
 SCHEMA_MASTER="db/changelog/codex-schema.changelog-master.yaml"
@@ -52,6 +54,8 @@ fail() { echo "ERROR: $*" >&2; exit 1; }
   || fail "torg-images changelogs missing - build torg-content first"
 [[ -f "${TORG_SECURITY}/target/classes/db/changelog/torg-security/torg-security.changelog.yaml" ]] \
   || fail "torg-security changelogs missing - build torg-security first"
+[[ -f "${TORG_PERSISTENCE}/target/classes/db/changelog/torg-persistence/torg-persistence.changelog.yaml" ]] \
+  || fail "torg-persistence changelogs missing - build torg-persistence first"
 if [[ -n "${CLOSED_DIR}" ]]; then
   [[ -f "${CLOSED_DIR}/${CLOSED_MASTER}" ]] || fail "${CLOSED_DIR}/${CLOSED_MASTER} missing"
 fi
@@ -76,6 +80,7 @@ copy_resources() {
 copy_resources "${CODEX_DATA_SCHEMA}"
 copy_resources "${CODEX_DATA_OPEN}"
 copy_resources "${TORG_IMAGES}"
+copy_resources "${TORG_PERSISTENCE}"
 copy_resources "${TORG_SECURITY}"
 
 MASTER="${OPEN_MASTER}"

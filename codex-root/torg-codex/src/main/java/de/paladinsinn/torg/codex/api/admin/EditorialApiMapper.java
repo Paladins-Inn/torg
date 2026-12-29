@@ -8,9 +8,11 @@ package de.paladinsinn.torg.codex.api.admin;
 import de.paladinsinn.torg.codex.api.mapper.TorgMappingSupport;
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalog;
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalogException;
+import de.paladinsinn.torg.codex.application.port.in.EditorialHistoryQuery;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -54,6 +56,29 @@ public interface EditorialApiMapper {
     EditorialApiDtos.Issue toDto(EditorialCatalog.Issue issue);
 
     List<EditorialApiDtos.Issue> toIssueDtos(List<EditorialCatalog.Issue> issues);
+
+    /**
+     * A revision with its author.
+     * @param revision the revision
+     * @param author the user profile that acted, if the caller may see it
+     * @param history path of the history
+     * @return the revision of the API
+     */
+    default EditorialApiDtos.Revision toDto(EditorialHistoryQuery.Revision revision, UUID author, String history) {
+        return new EditorialApiDtos.Revision(revisionKind(revision.kind()),
+                revision.created().truncatedTo(ChronoUnit.SECONDS).toString(), author,
+                revision.readable() ? history + "/" + revision.revision() + "/changes" : null);
+    }
+
+    EditorialApiDtos.Changes toDto(EditorialHistoryQuery.Changes changes);
+
+    @Mapping(target = "field", source = "field.key")
+    @Mapping(target = "label", source = "field.label")
+    EditorialApiDtos.Change toDto(EditorialHistoryQuery.Change change);
+
+    default String revisionKind(EditorialHistoryQuery.Kind kind) {
+        return kind.name().toLowerCase(Locale.ROOT);
+    }
 
     default String kind(EditorialCatalog.Kind kind) {
         return kind == null ? null : kind.name().toLowerCase(Locale.ROOT);

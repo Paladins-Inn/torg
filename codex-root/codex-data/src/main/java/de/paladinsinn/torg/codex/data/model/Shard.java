@@ -9,6 +9,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.envers.Audited;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -17,6 +18,7 @@ import java.util.Set;
  * An Eternity Shard – a powerful artefact infused with possibility energy.
  */
 @Entity
+@Audited(withModifiedFlag = true)
 @Table(name = "torg_shard")
 @Access(AccessType.FIELD)
 @Getter

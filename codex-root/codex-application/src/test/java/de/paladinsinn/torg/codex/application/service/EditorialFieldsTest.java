@@ -97,8 +97,8 @@ class EditorialFieldsTest {
     @Nested
     class Categories {
         @Test
-        void supportsTheSixteenEditorialCategoriesButNoDecks() {
-            assertThat(areas()).hasSize(16);
+        void supportsTheSeventeenEditorialCategoriesButNoDecks() {
+            assertThat(areas()).hasSize(17);
             assertThat(EditorialFields.supported(CatalogArea.DECK)).isFalse();
         }
 

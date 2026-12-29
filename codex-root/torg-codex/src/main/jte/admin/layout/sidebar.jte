@@ -3,6 +3,7 @@
 @param java.util.List<de.paladinsinn.torg.codex.web.admin.EditorialViews.Option> areas
 @param String editor = null
 !{var menu = de.paladinsinn.torg.codex.api.security.CodexAdministration.menu();}
+!{var catalogEvents = de.paladinsinn.torg.codex.api.security.CodexAdministration.catalogEvents();}
 
 <aside class="codex-sidebar offcanvas-lg offcanvas-start d-flex flex-column" tabindex="-1"
        id="adminSidebar" aria-labelledby="adminSidebarLabel">
@@ -31,7 +32,7 @@
                     </li>
                 @endfor
             </ul>
-            @if(menu.profiles() != null || menu.systemInformation() != null)
+            @if(menu.profiles() != null || menu.systemInformation() != null || catalogEvents != null)
                 <h3 class="codex-admin-sidebar-heading h6 fw-semibold py-2 mb-0" id="admin-nav-site">
                     <i class="bi bi-megaphone me-2"></i>Site
                 </h3>
@@ -44,6 +45,11 @@
                     @if(menu.systemInformation() != null)
                         <li class="nav-item">
                             <a class="nav-link py-1" id="admin-system-information" href="${menu.systemInformation()}">System information</a>
+                        </li>
+                    @endif
+                    @if(catalogEvents != null)
+                        <li class="nav-item">
+                            <a class="nav-link py-1" id="admin-catalog-events" href="${catalogEvents}">Factions and cosms for other systems</a>
                         </li>
                     @endif
                 </ul>

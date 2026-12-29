@@ -31,13 +31,13 @@ import static org.assertj.core.api.Assertions.assertThat;
  *       unaffected.</li>
  *   <li>Only {@code CurrentUserCensorFactory} (in {@code api.security}) may depend on the
  *       {@code ProductOwnershipResolver}; controllers reach censoring exclusively through the
- *       factory, and exactly the 15 gated controllers depend on it (FR-002/FR-003/SC-002).</li>
+ *       factory, and exactly the 16 gated controllers depend on it (FR-002/FR-003/SC-002).</li>
  * </ul>
  */
 class CensoringSingleMechanismArchitectureTest {
 
     private static final String CONTROLLER_PACKAGE = "de.paladinsinn.torg.codex.api.controller";
-    private static final int EXPECTED_GATED_CONTROLLER_COUNT = 15;
+    private static final int EXPECTED_GATED_CONTROLLER_COUNT = 16;
 
     @Test
     void noSecuredMarkupServiceRemainsInProductionCode() {
@@ -79,7 +79,7 @@ class CensoringSingleMechanismArchitectureTest {
                 .count();
 
         assertThat(controllersUsingFactory)
-                .as("exactly the 15 gated controllers depend on CurrentUserCensorFactory (FR-003)")
+                .as("exactly the 16 gated controllers depend on CurrentUserCensorFactory (FR-003)")
                 .isEqualTo(EXPECTED_GATED_CONTROLLER_COUNT);
 
         // And no controller reaches the resolver directly.

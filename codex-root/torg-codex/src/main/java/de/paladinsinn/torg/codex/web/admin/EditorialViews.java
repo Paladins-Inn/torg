@@ -5,8 +5,10 @@
 
 package de.paladinsinn.torg.codex.web.admin;
 
+import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 import de.paladinsinn.torg.codex.web.notification.CsrfViewModel;
 import de.paladinsinn.torg.codex.web.notification.ToastRegionViewModel;
+import de.paladinsinn.torg.core.content.image.web.ImageFieldView;
 
 import java.util.List;
 import java.util.Map;
@@ -129,7 +131,7 @@ public final class EditorialViews {
     /**
      * One form control.
      * @param kind {@code readonly}, {@code text}, {@code integer}, {@code boolean}, {@code enum}, {@code markdown},
-     *             {@code list}, {@code select}, {@code rows} or {@code relationship}
+     *             {@code list}, {@code select}, {@code rows}, {@code image} (shown only) or {@code relationship}
      * @param name form parameter name; a relationship posts its selection as {@code <name>.selected}
      * @param id element id
      * @param label label
@@ -317,6 +319,55 @@ public final class EditorialViews {
     }
 
     /**
+     * The page that changes the images of a record (ADR-042).
+     * @param chrome page chrome
+     * @param area area path segment
+     * @param areaLabel area display name
+     * @param id record UUID
+     * @param name record name
+     * @param revision revision the form is based on
+     * @param images the image fields with their labels
+     * @param message why the last change failed, or {@code null}
+     */
+    public record ImagesPage(Chrome chrome, String area, String areaLabel, UUID id, String name, long revision,
+                             List<ImageInput> images, String message) {
+        public ImagesPage {
+            images = List.copyOf(images);
+        }
+
+        /** The edit page of the record. */
+        public String recordPath() {
+            return "/admin/catalog/" + area + "/" + id;
+        }
+    }
+
+    /**
+     * An image field of a record.
+     * @param label label of the field, such as "Logo"
+     * @param view view of the shared image field of torg-content
+     */
+    public record ImageInput(String label, ImageFieldView view) {
+    }
+
+    /**
+     * The page that confirms the deletion of a record.
+     * @param chrome page chrome
+     * @param area area path segment
+     * @param areaLabel area display name
+     * @param id record UUID
+     * @param name record name
+     * @param revision revision the deletion is based on
+     * @param message why the last attempt failed, or {@code null}
+     */
+    public record DeletePage(Chrome chrome, String area, String areaLabel, UUID id, String name, long revision,
+                             String message) {
+        /** The edit page of the record. */
+        public String recordPath() {
+            return "/admin/catalog/" + area + "/" + id;
+        }
+    }
+
+    /**
      * The edit page of a record, or the creation page when {@code id} is {@code null}.
      * @param chrome page chrome
      * @param area area path segment
@@ -349,6 +400,23 @@ public final class EditorialViews {
         /** Where discarding leads: the saved record, or a fresh creation form. */
         public String discardPath() {
             return id == null ? "/admin/catalog/" + area + "/new" : path();
+        }
+
+        /** The page that changes the images of the record, or {@code null} for a category without images. */
+        public String imagesPath() {
+            return creating() || inputs.stream().noneMatch(input -> "image".equals(input.kind())) ? null
+                    : path() + "/images";
+        }
+
+        /** The page that confirms the deletion of the record, or {@code null} where nobody can delete a record. */
+        public String deletePath() {
+            return !creating() && CatalogArea.fromPathSegment(area).filter(CatalogArea::isDeletable).isPresent()
+                    ? path() + "/delete" : null;
+        }
+
+        /** The history of the record, or {@code null} on creation (ADR-066). */
+        public String historyPath() {
+            return creating() ? null : path() + "/history";
         }
 
         public boolean creating() {

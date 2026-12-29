@@ -49,7 +49,7 @@ public class JpaEditorialReferenceAdapter implements EditorialReferenceLookup {
             return Set.of();
         }
         String entity = entity(CatalogArea.fromEntityType(type));
-        String base = type == EntityType.COSM ? "e.slug" : "COALESCE(e.slugSeed, e.name)";
+        String base = type == EntityType.COSM || type == EntityType.FACTION ? "e.slug" : "COALESCE(e.slugSeed, e.name)";
         List<Object[]> rows = entities.createQuery("SELECT e.id, " + base + " FROM " + entity + " e", Object[].class)
                 .getResultList();
         Set<String> known = new HashSet<>(CatalogSlugs.resolveCanonicalSlugs(rows, row -> (UUID) row[0],

@@ -74,7 +74,11 @@ public interface EditorialCatalog {
     }
 
     /** Value kinds of field descriptors. */
-    enum Kind { TEXT, MARKDOWN, INTEGER, DECIMAL, BOOLEAN, ENUM, RECORD, REFERENCE }
+    enum Kind {
+        TEXT, MARKDOWN, INTEGER, DECIMAL, BOOLEAN, ENUM, RECORD, REFERENCE,
+        /** The address {@code /images/<uuid>} of an image of the shared image function (ADR-042). */
+        IMAGE
+    }
 
     /**
      * Describes one editable or informational field of a category.
@@ -144,6 +148,12 @@ public interface EditorialCatalog {
     /** Field descriptors for updating {@code record}, or for creation when {@code record} is {@code null}. */
     List<Field> fields(String area, UUID record);
 
+    /**
+     * The values that a creation starts with, keyed by field key: a new faction belongs to the free tier and to the
+     * default cosm. A creation that omits such a value gets it. Publications that the caller may not assign are left out.
+     */
+    Map<String, Object> initialValues(String area);
+
     Record read(String area, UUID id);
 
     /**
@@ -157,6 +167,13 @@ public interface EditorialCatalog {
 
     /** Saves the change if {@code expectedRevision} is still current; returns the committed record. */
     Record update(String area, UUID id, long expectedRevision, Change change);
+
+    /**
+     * Deletes a record softly if {@code expectedRevision} is still current: nobody reads it any more, and its unique
+     * identifiers stay taken. The same scope as for an update applies. Only the categories with
+     * {@link de.paladinsinn.torg.codex.domain.catalog.CatalogArea#isDeletable()} allow it; every other one is denied.
+     */
+    void delete(String area, UUID id, long expectedRevision);
 
     /** Validates a draft with the same scope and field rules as saving, without persisting or rendering it. */
     void validate(String area, UUID record, Change change);

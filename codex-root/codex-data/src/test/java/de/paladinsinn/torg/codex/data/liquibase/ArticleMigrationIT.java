@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Retired database articles (ADR-045, ADR-047): articles are files, so the schema baseline never creates the table
  * {@code torg_article}, and the chain has no changeset that drops it.
  */
-@SpringBootTest(properties = "spring.liquibase.change-log=classpath:db/changelog/codex-schema.changelog-master.yaml")
+@SpringBootTest(properties = "spring.liquibase.change-log=classpath:db/changelog/codex-data-persistence-test.yaml")
 @Testcontainers
 @ActiveProfiles("test")
 @DisplayName("Retired database articles (ADR-045)")

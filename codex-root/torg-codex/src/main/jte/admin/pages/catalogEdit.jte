@@ -70,6 +70,16 @@ head = @`
         <a id="editorial-discard" class="btn btn-outline-secondary" href="${page.discardPath()}" data-editorial-discard>
             Discard changes
         </a>
+        @if(page.imagesPath() != null)
+            <a id="editorial-images" class="btn btn-outline-secondary" href="${page.imagesPath()}">
+                <i class="bi bi-image me-1" aria-hidden="true"></i>Change the images
+            </a>
+        @endif
+        @if(page.deletePath() != null)
+            <a id="editorial-delete" class="btn btn-outline-danger" href="${page.deletePath()}">
+                <i class="bi bi-trash me-1" aria-hidden="true"></i>Delete
+            </a>
+        @endif
     </div>
     <ul class="nav nav-tabs mb-3" id="editorial-tabs" role="tablist">
         <li class="nav-item" role="presentation">
@@ -86,6 +96,16 @@ head = @`
                 <i class="bi bi-eye me-1"></i>Preview
             </button>
         </li>
+        @if(page.historyPath() != null)
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="editorial-tab-history" type="button" role="tab" data-bs-toggle="tab"
+                        data-bs-target="#editorial-history-pane" aria-controls="editorial-history-pane"
+                        aria-selected="false" hx-get="${page.historyPath()}" hx-trigger="shown.bs.tab once"
+                        hx-target="#editorial-history-slot" hx-swap="innerHTML">
+                    <i class="bi bi-clock me-1" aria-hidden="true"></i>History
+                </button>
+            </li>
+        @endif
     </ul>
     <div class="tab-content">
         <div class="tab-pane fade${page.previewActive() ? "" : " show active"}" id="editorial-edit-pane" role="tabpanel"
@@ -104,6 +124,15 @@ head = @`
                         <div class="mb-3">
                             <span class="form-label d-block">${input.label()}</span>
                             <div class="form-control-plaintext" id="${input.id()}">${input.value()}</div>
+                        </div>
+                    @elseif("image".equals(input.kind()))
+                        <div class="mb-3" id="${input.id()}">
+                            <span class="form-label d-block">${input.label()}</span>
+                            @if(input.value().isEmpty())
+                                <p class="form-text">${page.creating() ? "Create the entry first, then add its images." : "No image."}</p>
+                            @else
+                                <img class="codex-image-preview" src="${input.value()}" alt="${input.label()} of ${page.name()}">
+                            @endif
                         </div>
                     @elseif("markdown".equals(input.kind()))
                         @template.admin.fragments.markdownEditor(input = input)
@@ -240,5 +269,12 @@ head = @`
                 @endif
             </div>
         </div>
+        @if(page.historyPath() != null)
+            <%-- The changes of the entry (ADR-066), loaded when the tab opens. --%>
+            <div class="tab-pane fade" id="editorial-history-pane" role="tabpanel" aria-labelledby="editorial-tab-history"
+                 tabindex="0">
+                <div id="editorial-history-slot" aria-live="polite"></div>
+            </div>
+        @endif
     </div>
 `)

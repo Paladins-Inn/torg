@@ -9,6 +9,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.envers.Audited;
 
 import java.util.*;
 
@@ -16,6 +17,7 @@ import java.util.*;
  * A named collection of psionic / pulp powers for a specific tradition.
  */
 @Entity
+@Audited(withModifiedFlag = true)
 @Table(name = "torg_power_list")
 @Access(AccessType.FIELD)
 @Getter

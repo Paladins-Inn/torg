@@ -7,9 +7,11 @@ package de.paladinsinn.torg.codex.application.service;
 
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalog;
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalogException;
+import de.paladinsinn.torg.codex.application.port.in.EditorialEntryDeleted;
 import de.paladinsinn.torg.codex.application.port.in.EditorialEntrySaved;
 import de.paladinsinn.torg.codex.application.port.out.EditorialActorPort;
 import de.paladinsinn.torg.codex.application.port.out.EditorialCatalogWritePort;
+import de.paladinsinn.torg.codex.application.port.out.EditorialImagePort;
 import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort;
 import de.paladinsinn.torg.codex.application.port.out.EditorialReferenceLookup;
 import de.paladinsinn.torg.codex.domain.event.DomainEvent;
@@ -30,9 +32,11 @@ import lombok.With;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -43,7 +47,7 @@ import java.util.UUID;
 import java.util.function.Function;
 
 /**
- * Framework-independent editorial use cases of all 16 categories, shared by the admin browser and API (ADR-025).
+ * Framework-independent editorial use cases of all 17 categories, shared by the admin browser and API (ADR-025).
  *
  * <p>Source is read only through {@link EditorialSources}, so the stored record is authorized before any proposed
  * change is evaluated. One set of grants covers reading and writing: creations and updates require it for both the
@@ -79,9 +83,13 @@ public class EditorialCatalogService implements EditorialCatalog {
     /** The publisher of the saved entries; {@code withEvents} returns these use cases with a publisher. */
     @With
     private final DomainEventPublisher events;
+    /** The images that an entry may refer to; {@code withImages} returns these use cases with an image function. */
+    @With
+    private final EditorialImagePort images;
 
     /**
-     * Editorial use cases without tag assignments and without events; see {@code withTags} and {@code withEvents}.
+     * Editorial use cases without tag assignments and without events; see {@code withTags}, {@code withEvents}, and
+     * {@code withImages}.
      *
      * <p>Explicit constructor: it sets the defaults, which Lombok cannot express.
      */
@@ -91,7 +99,7 @@ public class EditorialCatalogService implements EditorialCatalog {
                                    EditorialRelationships relationships, EditorialMarkupValidator markupValidator) {
         this(sources, permissions, actors, writer, references, relationships, markupValidator,
                 EditorialTags.NONE, event -> {
-                });
+                }, EditorialImagePort.NONE);
     }
 
     /**
@@ -137,6 +145,17 @@ public class EditorialCatalogService implements EditorialCatalog {
         var grants = permissions.current();
         requireCreation(category, grants);
         return tags.fields(category, EditorialFields.fields(category, true, grants.chief()));
+    }
+
+    @Override
+    public Map<String, Object> initialValues(String area) {
+        CatalogArea category = area(area);
+        var grants = permissions.current();
+        requireCreation(category, grants);
+        Map<String, Object> values = new LinkedHashMap<>(EditorialFields.initialValues(category));
+        values.computeIfPresent(EditorialFields.PUBLICATIONS, (key, publications) -> ((Collection<?>) publications)
+                .stream().filter(id -> grants.chief() || grants.publicationIds().contains(id)).toList());
+        return values;
     }
 
     @Override
@@ -192,6 +211,28 @@ public class EditorialCatalogService implements EditorialCatalog {
         events.publish(new DomainEvent<>(EditorialEntrySaved.TYPE,
                 new EditorialEntrySaved(draft.area().slug(), id, false, actor)));
         return record(draft.proposed(), stored(draft.area(), draft.proposed()), revision);
+    }
+
+    @Override
+    public void delete(String area, UUID id, long expectedRevision) {
+        CatalogArea category = area(area);
+        if (!category.isDeletable()) {
+            throw EditorialCatalogException.denied("Records of this category cannot be deleted.");
+        }
+        CatalogEntry saved = source(category, id);
+        UUID actor = actor();
+        long revision;
+        try {
+            revision = writer.delete(category, id, expectedRevision, actor);
+        } catch (EditorialCatalogWritePort.StaleRevisionException stale) {
+            throw EditorialCatalogException.stale();
+        } catch (EditorialCatalogWritePort.MissingRecordException missing) {
+            throw EditorialCatalogException.notFound();
+        } catch (EditorialCatalogWritePort.RejectedWriteException rejected) {
+            throw rejected();
+        }
+        events.publish(new DomainEvent<>(EditorialEntryDeleted.TYPE,
+                new EditorialEntryDeleted(category.slug(), saved, revision, actor)));
     }
 
     @Override
@@ -259,6 +300,7 @@ public class EditorialCatalogService implements EditorialCatalog {
             throw EditorialCatalogException.invalid(issues);
         }
         references(category, merge.added(), issues);
+        images(saved, merge.proposed(), issues);
         List<Issue> foreign = new ArrayList<>();
         for (Issue issue : markupValidator.validate(EditorialFields.texts(saved),
                 EditorialFields.texts(merge.proposed()), grants, key -> EditorialFields.location(category, key))) {
@@ -312,6 +354,22 @@ public class EditorialCatalogService implements EditorialCatalog {
                 issues.add(new Issue(entry.getKey(), "unknown-reference", "A selected record does not exist."));
             }
         }
+    }
+
+    /** Newly set images must exist, and a favicon must be a square PNG image (ADR-042). */
+    private void images(CatalogEntry saved, CatalogEntry proposed, List<Issue> issues) {
+        Map<String, UUID> kept = EditorialFields.images(saved);
+        EditorialFields.images(proposed).forEach((key, image) -> {
+            if (image.equals(kept.get(key))) {
+                return;
+            }
+            var stored = images.find(image);
+            if (stored.isEmpty()) {
+                issues.add(new Issue(key, "unknown-image", "The image does not exist. Upload it again."));
+            } else if (EditorialFields.FAVICON.equals(key) && !stored.get().squarePng()) {
+                issues.add(new Issue(key, "square-png", "The favicon must be a square PNG image."));
+            }
+        });
     }
 
     /**

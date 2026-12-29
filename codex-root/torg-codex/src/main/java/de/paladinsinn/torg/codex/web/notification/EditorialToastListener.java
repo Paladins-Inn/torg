@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.codex.web.notification;
 
+import de.paladinsinn.torg.codex.application.port.in.CatalogRepeated;
+import de.paladinsinn.torg.codex.application.port.in.EditorialEntryDeleted;
 import de.paladinsinn.torg.codex.application.port.in.EditorialEntrySaved;
 import de.paladinsinn.torg.codex.domain.event.DomainEvent;
 import de.paladinsinn.torg.core.application.message.ActionToasts;
@@ -21,8 +23,8 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Turns the domain events of the editorial catalog into toasts for the editor who saved (ADR-024): the one place that
- * maps the kind of the change to a fixed code. The texts are English like the rest of the Torg Codex UI (ADR-044).
+ * Turns the domain events of the editorial catalog into toasts for the editor who saved or deleted (ADR-024): the one place
+ * that maps the kind of the change to a fixed code. The texts are English like the rest of the Torg Codex UI (ADR-044).
  */
 @Component
 @RequiredArgsConstructor
@@ -31,8 +33,13 @@ public class EditorialToastListener implements ToastTexts {
     static final String CREATED = "editorial-entry-created";
     /** The code of a changed entry. */
     static final String SAVED = "editorial-entry-saved";
+    /** The code of a deleted entry. */
+    static final String DELETED = "editorial-entry-deleted";
+    /** The code of the repeated events of all factions and cosms. */
+    static final String REPEATED = "catalog-events-repeated";
     private static final Map<String, String> TEXTS = Map.of(CREATED, "The entry is created.",
-            SAVED, "The entry is saved.");
+            SAVED, "The entry is saved.", DELETED, "The entry is deleted.",
+            REPEATED, "All factions and cosms are sent again.");
 
     private final ApplicationEventPublisher publisher;
 
@@ -43,6 +50,10 @@ public class EditorialToastListener implements ToastTexts {
     public void on(final DomainEvent<?> event) {
         if (event.payload() instanceof EditorialEntrySaved saved && CurrentProfile.is(saved.editor())) {
             ActionToasts.publish(publisher::publishEvent, () -> Optional.of(saved.created() ? CREATED : SAVED));
+        } else if (event.payload() instanceof EditorialEntryDeleted deleted && CurrentProfile.is(deleted.editor())) {
+            ActionToasts.publish(publisher::publishEvent, () -> Optional.of(DELETED));
+        } else if (event.payload() instanceof CatalogRepeated repeated && CurrentProfile.is(repeated.caller())) {
+            ActionToasts.publish(publisher::publishEvent, () -> Optional.of(REPEATED));
         }
     }
 

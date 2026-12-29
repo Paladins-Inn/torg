@@ -14,6 +14,7 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.envers.Audited;
 
 /**
  * A hierarchical tag used to categorise entities.
@@ -22,6 +23,7 @@ import lombok.Setter;
  * of the parent tag ({@code null} for root tags).
  */
 @Entity
+@Audited(withModifiedFlag = true)
 @Table(name = "torg_tag")
 @Access(AccessType.FIELD)
 @Getter

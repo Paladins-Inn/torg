@@ -12,6 +12,7 @@ import de.paladinsinn.torg.codex.api.dto.RequiredProductDto;
 import de.paladinsinn.torg.codex.application.port.in.CatalogReferenceQuery;
 import de.paladinsinn.torg.codex.domain.markup.Censor;
 import de.paladinsinn.torg.codex.domain.markup.EntityType;
+import de.paladinsinn.torg.codex.domain.model.ImageReference;
 import de.paladinsinn.torg.core.domain.rules.DifficultyNumber;
 import lombok.RequiredArgsConstructor;
 import org.mapstruct.Context;
@@ -61,6 +62,18 @@ public class TorgMappingSupport {
                 .filter(Objects::nonNull)
                 .map(CosmRefDto::name)
                 .collect(java.util.stream.Collectors.joining(", ")));
+    }
+
+    /** Resolves the one cosm of an entry like {@link #toCosmRef(Set)}. */
+    @Named("cosmRef")
+    public CosmRefDto toSingleCosmRef(String cosmSlug) {
+        return toCosmRef(Collections.singleton(cosmSlug));
+    }
+
+    /** Converts the id of an image of the shared image function (ADR-042) into its address. */
+    @Named("imageAddress")
+    public String toImageAddress(UUID image) {
+        return ImageReference.address(image);
     }
 
     /** Folds stable reference slugs into the retained comma-separated API field. */

@@ -9,6 +9,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.envers.Audited;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -19,6 +20,7 @@ import java.util.Set;
  * A cosm (reality / alternate dimension) in the Torg Eternity setting.
  */
 @Entity
+@Audited(withModifiedFlag = true)
 @Table(name = "torg_cosm")
 @Access(AccessType.FIELD)
 @Getter

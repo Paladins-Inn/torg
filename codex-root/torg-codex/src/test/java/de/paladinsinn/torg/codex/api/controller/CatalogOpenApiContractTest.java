@@ -51,10 +51,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 /**
  * Verifies the authoritative catalog OpenAPI contract (constitution Principle III, ADR-006,
- * feature 005): the specification is valid, covers all 17 catalog collections, describes the
- * actual DTOs with closed schemas, declares the {@code 403} purchase teaser for the 14
+ * feature 005): the specification is valid, covers all 18 catalog collections, describes the
+ * actual DTOs with closed schemas, declares the {@code 403} purchase teaser for the 15
  * product-bound areas only, and matches the controllers' paths and cosm filters. Live anonymous
- * and owner responses of all 17 collections, including teasers and not-found responses, are
+ * and owner responses of all 18 collections, including teasers and not-found responses, are
  * validated against the specification.
  */
 @Import(de.paladinsinn.torg.codex.TestcontainersConfiguration.class)
@@ -160,12 +160,12 @@ class CatalogOpenApiContractTest {
 
     @Test
     void everyCatalogCollectionHasListAndDetailOperations() {
-        assertThat(COLLECTION_CONTROLLERS).hasSize(17);
+        assertThat(COLLECTION_CONTROLLERS).hasSize(18);
         for (String collection : COLLECTION_CONTROLLERS.keySet()) {
             assertThat(operation("/api/" + collection)).as("list of %s", collection).isPresent();
             assertThat(operation("/api/" + collection + "/{id}")).as("detail of %s", collection).isPresent();
         }
-        assertThat(openApi.getPaths()).hasSize(34);
+        assertThat(openApi.getPaths()).hasSize(36);
     }
 
     @Test
@@ -300,6 +300,8 @@ class CatalogOpenApiContractTest {
         dtos.put("PublicationDetail", PublicationDetailDto.class);
         dtos.put("RaceSummary", RaceSummaryDto.class);
         dtos.put("RaceDetail", RaceDetailDto.class);
+        dtos.put("FactionSummary", FactionSummaryDto.class);
+        dtos.put("FactionDetail", FactionDetailDto.class);
         dtos.put("ShardSummary", ShardSummaryDto.class);
         dtos.put("ShardDetail", ShardDetailDto.class);
         dtos.put("SpellSummary", SpellSummaryDto.class);
@@ -319,6 +321,7 @@ class CatalogOpenApiContractTest {
         Map<String, Class<?>> controllers = new LinkedHashMap<>();
         controllers.put("articles", ArticleController.class);
         controllers.put("cosms", CosmController.class);
+        controllers.put("factions", FactionController.class);
         controllers.put("items", ItemController.class);
         controllers.put("miracles", MiracleController.class);
         controllers.put("miracle-lists", MiracleListController.class);

@@ -136,6 +136,31 @@ class CodexProfileSecurityIT extends EditorialTestSupport {
     }
 
     @Test
+    void theHistoryOfTheProfileShowsTheChangedValues() throws Exception {
+        MockHttpSession owner = browserLogin(mvc, "profile-history", "profile-history", List.of());
+        UUID id = profileId(db, "profile-history");
+        String page = "/user-profile/" + id;
+        mvc.perform(post(page + "/edit").session(owner).with(csrf()).param("name", "SYN After"))
+                .andExpect(status().is3xxRedirection());
+        String changes = page + "/history/" + db.queryForObject("SELECT id FROM torg_user_profile_history"
+                + " WHERE user_profile_id = ? AND type = 'MODIFIED'", UUID.class, id) + "/changes";
+
+        mvc.perform(get(page).session(owner))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/torg/css/history.css")));
+        mvc.perform(get(page + "/history").session(owner))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("hx-get=\"" + changes + "\"")));
+        mvc.perform(get(changes).session(owner)).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("SYN After")));
+        MockHttpSession foreign = browserLogin(mvc, "profile-history-foreign", "profile-history-foreign", List.of());
+        mvc.perform(get(changes).session(foreign)).andExpect(status().isNotFound());
+        String token = accessToken("profile-history", "profile-history", List.of());
+        mvc.perform(get("/api/admin" + changes).header("Authorization", "Bearer " + token).accept(MEDIA_TYPE))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("\"after\":\"SYN After\"")));
+        mvc.perform(get("/api/admin" + changes)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void theAdminMaintainsTheSystemInformationAndTheChiefEditorDoesNot() throws Exception {
         MockHttpSession chief = browserLogin(mvc, "profile-sysinfo-chief", "profile-sysinfo-chief", List.of(CHIEF));
         MockHttpSession admin = browserLogin(mvc, "profile-sysinfo-admin", "profile-sysinfo-admin", List.of(ADMIN));

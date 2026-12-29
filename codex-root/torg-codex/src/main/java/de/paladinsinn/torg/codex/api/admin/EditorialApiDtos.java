@@ -66,6 +66,48 @@ final class EditorialApiDtos {
     }
 
     /**
+     * A revision of a record (ADR-066). Its number is a technical key, so it shows only within the path of its changes.
+     * @param kind {@code created}, {@code changed}, or {@code removed}
+     * @param created when it happened, UTC
+     * @param author user profile that acted, omitted for a job and for a profile that the caller may not see
+     * @param changes path of the changed values, omitted if the caller may not read them
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record Revision(String kind, String created, UUID author, String changes) {
+    }
+
+    /**
+     * A page of the revisions of a record.
+     * @param content revisions, the newest first
+     * @param page zero based page
+     * @param size size of a page
+     * @param totalElements number of all revisions
+     * @param totalPages number of pages
+     */
+    record RevisionPage(List<Revision> content, int page, int size, long totalElements, long totalPages) {
+    }
+
+    /**
+     * The values before and after a revision.
+     * @param kind {@code created}, {@code changed}, or {@code removed}
+     * @param previousKnown whether the values before are known
+     * @param changes changed fields, in the order of the form
+     */
+    record Changes(String kind, boolean previousKnown, List<Change> changes) {
+    }
+
+    /**
+     * A changed field with values in the form of {@link Record}.
+     * @param field key of the field descriptor
+     * @param label label of the field descriptor
+     * @param before value before, omitted when empty or not known
+     * @param after value after, omitted when empty
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record Change(String field, String label, Object before, Object after) {
+    }
+
+    /**
      * Safe field diagnostic.
      * @param field field key
      * @param code reason

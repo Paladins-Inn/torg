@@ -8,6 +8,7 @@ package de.paladinsinn.torg.codex.data.adapter.out.persistence;
 import de.paladinsinn.torg.codex.application.port.out.EditorialCatalogWritePort;
 import de.paladinsinn.torg.codex.data.mapper.EditorialEntityMapper;
 import de.paladinsinn.torg.codex.data.model.Cosm;
+import de.paladinsinn.torg.codex.data.model.Faction;
 import de.paladinsinn.torg.codex.data.model.Item;
 import de.paladinsinn.torg.codex.data.model.Miracle;
 import de.paladinsinn.torg.codex.data.model.MiracleList;
@@ -33,6 +34,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -45,19 +48,21 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
- * Transactional editorial writer of all 16 categories (T020, T027, T029, T034). An update atomically compares
+ * Transactional editorial writer of all 17 categories (T020, T027, T029, T034). An update atomically compares
  * and advances the record's editorial revision, pins the legacy slug seed on the first rename, applies the proposed
  * fields to the managed entity (keeping UUID and unnamed collection members), compares and advances the related
  * records of relationship deltas, applies the deltas through {@link JpaEditorialRelationships} and appends the
  * metadata-only audit entries. A creation serializes per area, checks unique identifiers, inserts the record with
  * a generated UUID, reserves a collision-free slug seed, applies the relationship additions and appends the audit
- * entries. Any failure rolls back everything.
+ * entries. A deletion is soft, exists only for factions, and compares and advances the revision like an update. Any
+ * failure rolls back everything.
  */
 @Repository
 @RequiredArgsConstructor
 public class JpaEditorialCatalogWriter implements EditorialCatalogWritePort {
     private static final String UPDATE_ACTION = "update";
     private static final String CREATE_ACTION = "create";
+    private static final String DELETE_ACTION = "delete";
     /** Namespace of the per-area advisory locks serializing slug seed reservations ("torg" in ASCII). */
     private static final long LOCK_PREFIX = 0x746f7267L;
     private static final long LOCK_NAMESPACE = LOCK_PREFIX << Integer.SIZE;
@@ -67,6 +72,7 @@ public class JpaEditorialCatalogWriter implements EditorialCatalogWritePort {
     private final JpaEditorialAuditAdapter audit;
     private final JpaEditorialRelationships relationships;
     private final JpaEntryTagAdapter tags;
+    private final Clock clock = Clock.systemUTC();
 
     private static Map<CatalogArea, EntityType> entities() {
         Map<CatalogArea, EntityType> types = new EnumMap<>(CatalogArea.class);
@@ -86,6 +92,7 @@ public class JpaEditorialCatalogWriter implements EditorialCatalogWritePort {
         types.put(CatalogArea.THREAT, entity(Threat.class, Threat::new));
         types.put(CatalogArea.PUBLICATION, entity(Publication.class, Publication::new));
         types.put(CatalogArea.TAG, entity(Tag.class, Tag::new));
+        types.put(CatalogArea.FACTION, entity(Faction.class, Faction::new));
         return Map.copyOf(types);
     }
 
@@ -100,16 +107,7 @@ public class JpaEditorialCatalogWriter implements EditorialCatalogWritePort {
     @Override
     @Transactional
     public long update(CatalogArea area, CatalogEntry proposed, long expectedRevision, Relations relations, UUID actor) {
-        int advanced = entities.createQuery("UPDATE " + entity(area) + " e SET e.editorialRevision = "
-                        + "e.editorialRevision + 1 WHERE e.id = :id AND e.editorialRevision = :expected")
-                .setParameter("id", proposed.id()).setParameter("expected", expectedRevision).executeUpdate();
-        if (advanced != 1) {
-            throw revision(area, proposed.id()).isPresent() ? new StaleRevisionException() : new MissingRecordException();
-        }
-        Object entity = entities.find(type(area), proposed.id());
-        if (entity == null) {
-            throw new MissingRecordException();
-        }
+        Object entity = advance(area, proposed.id(), expectedRevision);
         if (entity instanceof TorgEntity torg && torg.getSlugSeed() == null
                 && !Objects.equals(torg.getName(), proposed.name())) {
             // Pin the legacy base so canonical reader URLs, Codex links and slug-backed relations keep resolving.
@@ -125,6 +123,34 @@ public class JpaEditorialCatalogWriter implements EditorialCatalogWritePort {
 
     @Override
     @Transactional
+    public long delete(CatalogArea area, UUID id, long expectedRevision, UUID actor) {
+        if (!area.isDeletable()) {
+            throw new UnsupportedOperationException("No editorial deletion for " + area);
+        }
+        Faction faction = (Faction) advance(area, id, expectedRevision);
+        faction.setDeleted(OffsetDateTime.now(clock));
+        long revision = expectedRevision + 1;
+        commit(() -> audit.append(actor, area.singularTag(), id, DELETE_ACTION, revision));
+        return revision;
+    }
+
+    /** Compares and advances the revision of a record and returns its managed entity. */
+    private Object advance(CatalogArea area, UUID id, long expectedRevision) {
+        int advanced = entities.createQuery("UPDATE " + entity(area) + " e SET e.editorialRevision = "
+                        + "e.editorialRevision + 1 WHERE e.id = :id AND e.editorialRevision = :expected")
+                .setParameter("id", id).setParameter("expected", expectedRevision).executeUpdate();
+        if (advanced != 1) {
+            throw revision(area, id).isPresent() ? new StaleRevisionException() : new MissingRecordException();
+        }
+        Object entity = entities.find(type(area), id);
+        if (entity == null) {
+            throw new MissingRecordException();
+        }
+        return entity;
+    }
+
+    @Override
+    @Transactional
     public UUID create(CatalogArea area, CatalogEntry proposed, Relations relations, UUID actor) {
         lock(area);
         if (proposed instanceof de.paladinsinn.torg.codex.domain.model.Publication publication
@@ -135,11 +161,14 @@ public class JpaEditorialCatalogWriter implements EditorialCatalogWritePort {
                 && exists("SELECT count(c) FROM Cosm c WHERE c.slug = :key", cosm.slug())) {
             throw new ConflictException("slug");
         }
+        if (proposed instanceof de.paladinsinn.torg.codex.domain.model.Faction faction && slugTaken(faction.slug())) {
+            throw new ConflictException("slug");
+        }
         Object entity = instantiate(area);
         apply(proposed, entity);
         commit(() -> entities.persist(entity));
         UUID id = entity instanceof Publication publication ? publication.getId() : ((TorgEntity) entity).getId();
-        if (entity instanceof TorgEntity torg && !(entity instanceof Cosm)) {
+        if (entity instanceof TorgEntity torg && !(entity instanceof Cosm) && !(entity instanceof Faction)) {
             torg.setSlugSeed(CatalogSlugs.reserveSeed(proposed.name(), id, claimed(area, id)));
         }
         relate(entity, relations, actor);
@@ -205,6 +234,12 @@ public class JpaEditorialCatalogWriter implements EditorialCatalogWritePort {
                 .setParameter("key", LOCK_NAMESPACE + area.ordinal()).getSingleResult();
     }
 
+    /** Whether a faction has the slug, a deleted one included, which no JPQL query finds. */
+    private boolean slugTaken(String slug) {
+        return ((Number) entities.createNativeQuery("SELECT count(*) FROM torg_faction WHERE slug = :slug")
+                .setParameter("slug", slug).getSingleResult()).longValue() > 0;
+    }
+
     private boolean exists(String query, String key) {
         return entities.createQuery(query, Long.class).setParameter("key", key).getSingleResult() > 0;
     }
@@ -230,6 +265,7 @@ public class JpaEditorialCatalogWriter implements EditorialCatalogWritePort {
     private void apply(CatalogEntry proposed, Object entity) {
         switch (proposed) {
             case de.paladinsinn.torg.codex.domain.model.Cosm e -> mapper.update(e, (Cosm) entity);
+            case de.paladinsinn.torg.codex.domain.model.Faction e -> mapper.update(e, (Faction) entity);
             case de.paladinsinn.torg.codex.domain.model.Item e -> mapper.update(e, (Item) entity);
             case de.paladinsinn.torg.codex.domain.model.Miracle e -> mapper.update(e, (Miracle) entity);
             case de.paladinsinn.torg.codex.domain.model.MiracleList e -> mapper.update(e, (MiracleList) entity);

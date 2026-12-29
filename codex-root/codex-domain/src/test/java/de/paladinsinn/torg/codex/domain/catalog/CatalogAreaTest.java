@@ -15,9 +15,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CatalogAreaTest {
 
     @Test
-    void coversAllSeventeenAreasWithFourteenProductBoundAndThreePublicReferenceShapedAreas() {
-        assertThat(CatalogArea.values()).hasSize(17);
-        assertThat(CatalogArea.values()).filteredOn(CatalogArea::isProductBound).hasSize(14);
+    void coversAllEighteenAreasWithFifteenProductBoundAndThreePublicReferenceShapedAreas() {
+        assertThat(CatalogArea.values()).hasSize(18);
+        assertThat(CatalogArea.values()).filteredOn(CatalogArea::isProductBound).hasSize(15);
         assertThat(CatalogArea.values()).filteredOn(area -> !area.isProductBound())
                 .containsExactlyInAnyOrder(
                         CatalogArea.PUBLICATION, CatalogArea.TAG, CatalogArea.DECK);

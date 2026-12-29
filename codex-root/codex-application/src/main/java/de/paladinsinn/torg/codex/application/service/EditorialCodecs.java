@@ -12,6 +12,7 @@ import de.paladinsinn.torg.codex.domain.catalog.PriceFormat;
 import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.core.domain.rules.DifficultyNumber;
 import de.paladinsinn.torg.codex.domain.model.VehicleWeapon;
+import de.paladinsinn.torg.codex.domain.model.ImageReference;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -22,6 +23,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -756,6 +758,71 @@ final class EditorialCodecs {
 
     private static String optional(Object value) {
         return value instanceof String text ? blankToNull(text) : null;
+    }
+
+    /** A single stable reference key, such as the slug of the cosm of a faction. */
+    static Codec key() {
+        return new Codec() {
+            @Override
+            public Kind kind() {
+                return Kind.REFERENCE;
+            }
+
+            @Override
+            public Object empty() {
+                return null;
+            }
+
+            @Override
+            public Object render(Object value) {
+                return value;
+            }
+
+            @Override
+            public Object parse(String key, Object value, List<Issue> issues) {
+                if (value == null || value instanceof String blank && blank.isBlank()) {
+                    return null;
+                }
+                if (value instanceof String text) {
+                    return text.strip();
+                }
+                issues.add(issue(key, "type", "Expected a reference key."));
+                return INVALID;
+            }
+        };
+    }
+
+    /** The address of an image of the shared image function (ADR-042), stored as its id. */
+    static Codec image() {
+        return new Codec() {
+            @Override
+            public Kind kind() {
+                return Kind.IMAGE;
+            }
+
+            @Override
+            public Object empty() {
+                return null;
+            }
+
+            @Override
+            public Object render(Object value) {
+                return ImageReference.address((UUID) value);
+            }
+
+            @Override
+            public Object parse(String key, Object value, List<Issue> issues) {
+                if (value == null || value instanceof String blank && blank.isBlank()) {
+                    return null;
+                }
+                Optional<UUID> image = ImageReference.parse(String.valueOf(value).strip());
+                if (image.isEmpty()) {
+                    issues.add(issue(key, "type", "Expected the address /images/<uuid> of an uploaded image."));
+                    return INVALID;
+                }
+                return image.get();
+            }
+        };
     }
 
     /** A single record UUID such as a tag's parent. */

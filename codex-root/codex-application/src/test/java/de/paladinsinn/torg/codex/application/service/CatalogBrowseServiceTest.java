@@ -232,13 +232,13 @@ class CatalogBrowseServiceTest {
         var anonPaidA = (CatalogDetailResult.PublicReferenceEntry) browse.findDetail(
                 CatalogArea.PUBLICATION, "pct-paid-a");
         assertThat(anonPaidA.contentCounts())
-                .hasSize(14)
+                .hasSize(15)
                 .extracting(CatalogDetailResult.PublicationContentCount::area)
                 .containsExactly(
                         CatalogArea.RACE, CatalogArea.PERK, CatalogArea.PERK_GROUP, CatalogArea.SPELL,
                         CatalogArea.SPELL_LIST, CatalogArea.MIRACLE, CatalogArea.MIRACLE_LIST, CatalogArea.POWER,
                         CatalogArea.POWER_LIST, CatalogArea.ITEM, CatalogArea.VEHICLE, CatalogArea.COSM,
-                        CatalogArea.SHARD, CatalogArea.THREAT);
+                        CatalogArea.SHARD, CatalogArea.THREAT, CatalogArea.FACTION);
         assertThat(anonPaidA.contentCounts())
                 .allSatisfy(c -> assertThat(c.count()).isZero());
         assertThat(spellFindAllCalls.get()).isEqualTo(1);
@@ -261,7 +261,7 @@ class CatalogBrowseServiceTest {
         var noKeyResult = (CatalogDetailResult.PublicReferenceEntry) browse.findDetail(
                 CatalogArea.PUBLICATION, noKey.id().toString());
         assertThat(noKeyResult.contentCounts())
-                .hasSize(14)
+                .hasSize(15)
                 .allSatisfy(c -> assertThat(c.count()).isZero());
 
         // 5. Non-publication detail and missing publication do not read restricted areas

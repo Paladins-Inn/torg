@@ -46,7 +46,8 @@ class CatalogEntryContractTest {
                 new Publication(id, "sourcebook-aysle", "Aysle Sourcebook", 295843, null, Set.of(295843)),
                 new Tag(id, "Combat", ClearanceLevel.ALPHA, null, null),
                 new Deck(id, "aysle-cosm", "Aysle - Cosm Deck", DeckType.COSM, "aysle", "Aysle", 20,
-                        List.of(new DeckCard("01", "deck-core", 1)))
+                        List.of(new DeckCard("01", "deck-core", 1))),
+                new Faction(id, "delphi-council", "Delphi Council", ClearanceLevel.ALPHA, products, "core-earth", null, "text", null, null, null)
         );
 
         EnumSet<CatalogArea> covered = EnumSet.noneOf(CatalogArea.class);

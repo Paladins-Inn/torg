@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Torg Codex Editorial Catalog API
-  version: 1.0.0
+  version: 1.1.0
   description: |
     Separate from the reader API. Version media type: application/vnd.1.3.6.1.4.1.33132.1.v1+json.
     All operations require an unexpired OAuth access token for the admin API audience, or a profile API key in the
@@ -101,6 +101,52 @@ paths:
         '422': { $ref: '#/components/responses/Problem' }
         '428': { $ref: '#/components/responses/Problem' }
         default: { $ref: '#/components/responses/Problem' }
+  /api/admin/catalog/{area}/{id}/history:
+    parameters:
+      - $ref: '#/components/parameters/Area'
+      - $ref: '#/components/parameters/RecordId'
+    get:
+      operationId: listEditorialRevisions
+      description: |
+        Revisions of a record in the change log, the newest first, without any value. The record must lie within the
+        editorial scope of the caller. `changes` is the path of the changed values, if the caller may read them.
+      parameters:
+        - in: query
+          name: page
+          description: Zero based page.
+          schema: { type: integer, minimum: 0, default: 0 }
+        - in: query
+          name: size
+          description: Size of a page; a value out of range answers 422.
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200': { $ref: '#/components/responses/RevisionPage' }
+        '401': { $ref: '#/components/responses/Authentication' }
+        '403': { $ref: '#/components/responses/Denied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/admin/catalog/{area}/{id}/history/{revision}/changes:
+    parameters:
+      - $ref: '#/components/parameters/Area'
+      - $ref: '#/components/parameters/RecordId'
+      - name: revision
+        in: path
+        required: true
+        description: Technical key of the revision, as in the path `changes` of the list.
+        schema: { type: integer, format: int64 }
+    get:
+      operationId: readEditorialChanges
+      description: |
+        Values of a record before and after a revision. The record and each of the two states must lie within the editorial
+        scope of the caller; otherwise the answer is 404, like for a missing revision. Related records outside the scope
+        are left out.
+      responses:
+        '200': { $ref: '#/components/responses/RevisionChanges' }
+        '401': { $ref: '#/components/responses/Authentication' }
+        '403': { $ref: '#/components/responses/Denied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/Problem' }
   /api/admin/catalog/{area}/choices:
     parameters:
       - $ref: '#/components/parameters/Area'
@@ -185,6 +231,29 @@ paths:
         '403': { $ref: '#/components/responses/Denied' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/admin/catalog/factions/{id}:
+    parameters:
+      - $ref: '#/components/parameters/RecordId'
+    delete:
+      operationId: deleteFaction
+      description: |
+        Deletes a faction softly: no reader and no editor finds it any more, and its slug stays taken. The same scope
+        as for an update applies. No other category has this operation; a request for one answers 405.
+      parameters:
+        - name: If-Match
+          in: header
+          required: true
+          description: Single strong ETag from reading this aggregate; a wildcard is not supported.
+          schema: { type: string }
+      responses:
+        '204':
+          description: Record deleted with audit. No body.
+        '401': { $ref: '#/components/responses/Authentication' }
+        '403': { $ref: '#/components/responses/Denied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
         default: { $ref: '#/components/responses/Problem' }
   /api/admin/catalog/articles:
     post:
@@ -285,6 +354,16 @@ components:
       content:
         application/vnd.1.3.6.1.4.1.33132.1.v1+json:
           schema: { $ref: '#/components/schemas/Record' }
+    RevisionPage:
+      description: A page of the revisions of a record, without values.
+      content:
+        application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+          schema: { $ref: '#/components/schemas/RevisionPage' }
+    RevisionChanges:
+      description: The values before and after a revision, within the scope of the caller.
+      content:
+        application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+          schema: { $ref: '#/components/schemas/RevisionChanges' }
     Results:
       description: Authorized results, sorted by name and stable UUID before paging. No source.
       content:
@@ -336,7 +415,7 @@ components:
   schemas:
     Area:
       type: string
-      enum: [cosms, races, perks, groups, spells, spell-lists, miracles, miracle-lists, powers, power-lists, items, vehicles, shards, threats, publications, tags]
+      enum: [cosms, races, perks, groups, spells, spell-lists, miracles, miracle-lists, powers, power-lists, items, vehicles, shards, threats, publications, tags, factions]
     Result:
       type: object
       required: [area, id, name]
@@ -367,7 +446,11 @@ components:
       properties:
         key: { type: string }
         label: { type: string }
-        kind: { type: string, enum: [text, markdown, integer, decimal, boolean, enum, record, reference] }
+        kind:
+          type: string
+          enum: [text, markdown, integer, decimal, boolean, enum, record, reference, image]
+          description: |
+            The value of an `image` field is the address `/images/<uuid>` of an image that was uploaded before, or null.
         required: { type: boolean }
         mutable: { type: boolean }
         repeated: { type: boolean, default: false }
@@ -429,6 +512,52 @@ components:
           type: array
           uniqueItems: true
           items: { type: string, format: uuid }
+    RevisionKind:
+      type: string
+      description: What the revision did; the first state of the change log counts as created.
+      enum: [created, changed, removed]
+    RevisionPage:
+      type: object
+      additionalProperties: false
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [kind, created]
+            properties:
+              kind: { $ref: '#/components/schemas/RevisionKind' }
+              created: { type: string, format: date-time }
+              author:
+                type: string
+                format: uuid
+                description: User profile that made the change; absent for a data load and for a profile that the caller may not see.
+              changes: { type: string, description: Path of the changed values; absent if the caller may not read them. }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer, format: int64 }
+    RevisionChanges:
+      type: object
+      additionalProperties: false
+      required: [kind, previousKnown, changes]
+      properties:
+        kind: { $ref: '#/components/schemas/RevisionKind' }
+        previousKnown: { type: boolean, description: Whether the values before the revision are known. }
+        changes:
+          type: array
+          description: Changed fields in the order of the field descriptors.
+          items:
+            type: object
+            additionalProperties: false
+            required: [field, label]
+            properties:
+              field: { type: string, description: Key of the field descriptor. }
+              label: { type: string }
+              before: { description: Value before in the form of a record value; absent when empty or not known. }
+              after: { description: Value after in the form of a record value; absent when empty. }
     Problem:
       type: object
       required: [code, message]

@@ -28,6 +28,7 @@
     <link rel="stylesheet" href="/webjars/bootstrap/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="/webjars/bootstrap-icons/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="/torg/css/messages.css">
+    <link rel="stylesheet" href="/torg/css/history.css">
     <link rel="stylesheet" href="/themes/codex/codex.css">
     <link rel="stylesheet" href="/themes/admin/admin.css">
     @if(head != null)

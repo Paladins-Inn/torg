@@ -11,11 +11,11 @@ import java.util.*;
 import java.util.stream.Stream;
 
 /**
- * Unified enumeration of all 17 Torg Codex catalog areas: the 14 product-bound areas ({@link EntityType})
+ * Unified enumeration of all 18 Torg Codex catalog areas: the 15 product-bound areas ({@link EntityType})
  * plus the 3 public-reference-shaped areas ({@code PUBLICATIONS}, {@code TAGS}, {@code DECKS}). Articles are
  * no catalog area; they ship as Markdown files with the application (ADR-045).
  *
- * <p>{@link EntityType} stays dedicated to the 14 product-bound areas so existing DRM architecture
+ * <p>{@link EntityType} stays dedicated to the 15 product-bound areas so existing DRM architecture
  * invariants (ArchUnit A3) remain untouched. {@code DECKS} is ownership-gated like the product-bound
  * areas, but through a deck-local {@code de.paladinsinn.torg.codex.domain.deck.DeckAccessPolicy}
  * rather than {@code EntityType}/{@code CatalogAccessPolicy}, because a deck is not a
@@ -91,7 +91,12 @@ public enum CatalogArea {
             new AreaPresentation("Card Decks", "Card Deck",
                     "Cosm, drama, destiny, magic item, cyberware, and booster card decks.",
                     NavigationSection.GAME_MASTER, "bi-collection-fill"),
-            null, null);
+            null, null),
+    // The last constant: the editorial writer locks an area by its ordinal, so older instances keep their locks.
+    FACTION(new AreaPath("factions", Set.of(), "faction"),
+            new AreaPresentation("Factions", "Faction", "Powers and organizations that fight in the Possibility Wars.",
+                    NavigationSection.GAME_MASTER, "bi-flag"),
+            EntityType.FACTION, null);
 
     private record AreaPath(String slug, Set<String> aliases, String singularTag) {
     }
@@ -186,6 +191,15 @@ public enum CatalogArea {
 
     public boolean isProductBound() {
         return entityType != null;
+    }
+
+    /**
+     * Tells whether editors can delete an entry of this area (ADR-025). Only factions can be deleted, as a soft delete.
+     *
+     * @return {@code true} for factions
+     */
+    public boolean isDeletable() {
+        return this == FACTION;
     }
 
     public Optional<EntityType> productBoundType() {

@@ -11,6 +11,8 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.envers.NotAudited;
+import org.hibernate.envers.Audited;
 
 import java.util.UUID;
 
@@ -22,6 +24,7 @@ import java.util.UUID;
  * allow proper JPA collection-table naming.
  */
 @MappedSuperclass
+@Audited(withModifiedFlag = true)
 @Access(AccessType.FIELD)
 @Getter
 @Setter
@@ -40,6 +43,7 @@ public abstract class TorgEntity {
      * Editorial aggregate revision. It is only advanced by the editorial writer's compare-and-advance update
      * and never written by entity updates, so other writers cannot move it backwards.
      */
+    @NotAudited
     @Column(name = "editorial_revision", insertable = false, updatable = false)
     @Setter(AccessLevel.NONE)
     private long editorialRevision;

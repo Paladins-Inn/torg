@@ -418,7 +418,7 @@ public class EditorialCatalogController {
         var fields = catalog.fields(area, null);
         String title = "New " + singular(area);
         return new EditorialViews.EditPage(chrome(title, area, request), area, label(area), null, title, null,
-                EditorialForms.inputs(fields, Map.of(), draft, sources(area, fields, null),
+                EditorialForms.inputs(fields, catalog.initialValues(area), draft, sources(area, fields, null),
                         searches(area, fields, null, draft), this::label, authoring(area, fields)),
                 messages, false, preview);
     }

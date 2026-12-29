@@ -14,6 +14,7 @@ import de.paladinsinn.torg.codex.api.security.CodexLoginReturnTo;
 import de.paladinsinn.torg.codex.api.security.CodexOidcAuthoritiesMapper;
 import de.paladinsinn.torg.codex.api.security.CodexSignIns;
 import de.paladinsinn.torg.codex.api.security.ProfileEditorialPermissions;
+import de.paladinsinn.torg.codex.api.security.ProfileCatalogRepeatPermission;
 import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort;
 import de.paladinsinn.torg.codex.web.notification.WebNotificationSupport;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileQuery;
@@ -106,6 +107,7 @@ public class CodexAdminSecurityConfig {
     static final String AUTHORIZATION_BASE = "/admin/oauth2/authorization";
     static final String CALLBACK = "/admin/login/oauth2/code/*";
     static final String SYSTEM_INFORMATION = "/admin/system-information";
+    static final String CATALOG_EVENTS = "/admin/catalog-events";
     static final String API_SYSTEM_INFORMATION = "/api/admin/system-information";
     static final String EDITORIAL_HOME = "/admin";
     /** The start page of the Torg Codex, the landing page of a sign-in without a page of origin. */
@@ -271,6 +273,10 @@ public class CodexAdminSecurityConfig {
                     .authorizeHttpRequests(a -> a
                             .requestMatchers(SYSTEM_INFORMATION, SYSTEM_INFORMATION + "/**")
                             .access(allow(auth -> CodexSignIns.browserSso(auth) && CodexSignIns.admin(auth)))
+                            // Sends the factions and cosms again: chief editors and administrators (ADR-025).
+                            .requestMatchers(CATALOG_EVENTS)
+                            .access(allow(auth -> CodexSignIns.browserSso(auth)
+                                    && ProfileCatalogRepeatPermission.permitted(auth)))
                             // The home of the admin surface leads an admin to the profiles, an editor to the catalog.
                             .requestMatchers(EDITORIAL_HOME, EDITORIAL_HOME + "/")
                             .access(allow(auth -> CodexSignIns.browserSso(auth)

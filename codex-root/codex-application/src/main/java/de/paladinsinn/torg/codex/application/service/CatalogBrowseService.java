@@ -62,7 +62,7 @@ import java.util.UUID;
 import java.util.function.Function;
 
 /**
- * Framework-free implementation of {@link CatalogBrowseQuery} serving all 17 catalog areas
+ * Framework-free implementation of {@link CatalogBrowseQuery} serving all 18 catalog areas
  * uniformly over their existing restricted and public driving ports (FR-016, D5). The members of a list
  * ({@link #browseMembers(CatalogArea, String, CatalogFilterCriteria)}) are read through the same sources
  * (ADR-019).

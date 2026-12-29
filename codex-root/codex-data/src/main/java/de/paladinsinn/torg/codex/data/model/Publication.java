@@ -10,6 +10,8 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.envers.NotAudited;
+import org.hibernate.envers.Audited;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -23,6 +25,7 @@ import java.util.UUID;
  * The {@link #primaryProductId} is the canonical English product ID used for cover images.
  */
 @Entity
+@Audited(withModifiedFlag = true)
 @Table(name = "torg_publication")
 @Access(AccessType.FIELD)
 @Getter
@@ -50,6 +53,7 @@ public class Publication {
     /**
      * Editorial aggregate revision, advanced only by the editorial writer's compare-and-advance update.
      */
+    @NotAudited
     @Column(name = "editorial_revision", insertable = false, updatable = false)
     @Setter(AccessLevel.NONE)
     private long editorialRevision;

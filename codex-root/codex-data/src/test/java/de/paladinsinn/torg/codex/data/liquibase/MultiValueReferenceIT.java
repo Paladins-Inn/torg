@@ -37,7 +37,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * FR-003, FR-009, FR-010, FR-016, FR-017, FR-020) with seeded rows on the real schema, and that
  * re-running the changelog changes nothing (FR-007, SC-012). Independent of proprietary data.
  */
-@SpringBootTest(properties = "spring.liquibase.change-log=classpath:db/changelog/codex-schema.changelog-master.yaml")
+@SpringBootTest(properties = "spring.liquibase.change-log=classpath:db/changelog/codex-data-persistence-test.yaml")
 @Testcontainers
 @ActiveProfiles("test")
 @DisplayName("Multi-valued cosm and unlocking-perk references")

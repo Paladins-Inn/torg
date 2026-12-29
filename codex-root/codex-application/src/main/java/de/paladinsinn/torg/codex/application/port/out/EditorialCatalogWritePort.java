@@ -122,6 +122,21 @@ public interface EditorialCatalogWritePort {
      */
     UUID create(CatalogArea area, CatalogEntry proposed, Relations relations, UUID actor);
 
+    /**
+     * Deletes an existing record softly: the row and its unique identifiers stay, but no read finds the record any
+     * more. The caller has authorized the deletion.
+     *
+     * @param area the record's catalog area; it must be deletable
+     * @param id the record's UUID
+     * @param expectedRevision revision the deletion is based on
+     * @param actor local editor UUID for the audit entry
+     * @return the new revision
+     * @throws StaleRevisionException when {@code expectedRevision} is no longer current
+     * @throws MissingRecordException when the record no longer exists
+     * @throws RejectedWriteException when the store rejects the deletion; nothing was written
+     */
+    long delete(CatalogArea area, UUID id, long expectedRevision, UUID actor);
+
     /** A unique identifier of the change is already used by another record; nothing was written. */
     class ConflictException extends RuntimeException {
         private final String field;

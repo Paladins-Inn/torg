@@ -10,10 +10,13 @@ import de.paladinsinn.torg.codex.application.port.in.EditorialCatalog.Field;
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalog.Issue;
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalog.Kind;
 import de.paladinsinn.torg.codex.application.service.EditorialCodecs.Codec;
+import de.paladinsinn.torg.codex.domain.access.OwnedProducts;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
 import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.codex.domain.model.Cosm;
+import de.paladinsinn.torg.codex.domain.model.Faction;
+import de.paladinsinn.torg.codex.domain.model.FactionSlug;
 import de.paladinsinn.torg.core.domain.rules.DifficultyNumber;
 import de.paladinsinn.torg.codex.domain.model.Item;
 import de.paladinsinn.torg.codex.domain.model.Miracle;
@@ -49,7 +52,7 @@ import static de.paladinsinn.torg.codex.application.service.EditorialCodecs.issu
 import static de.paladinsinn.torg.codex.application.service.EditorialCodecs.leaf;
 
 /**
- * Allowlisted, typed editorial field descriptors of all 16 catalog categories and the conversion between domain
+ * Allowlisted, typed editorial field descriptors of all 17 catalog categories and the conversion between domain
  * records and editorial values. Omitted values keep the saved state; equivalent submissions are no change, so
  * untouched legacy source is preserved byte for byte. Collection memberships are relationship fields on both
  * sides: list members, the perks of a group and unlocking perks on the collection, and the named lists of a spell,
@@ -68,6 +71,13 @@ public final class EditorialFields {
     static final String UNLOCKING_PERKS = "unlockingPerks";
     static final String LISTS = "lists";
     static final String GROUP = "group";
+    static final String COSM = "cosm";
+    static final String SYSTEM_NAME = "systemName";
+    static final String FAVICON = "favicon";
+    /** The longest name and system name of a faction, as in the DCIS, which takes the factions over (ADR-043). */
+    static final int MAX_FACTION_NAME = 100;
+    /** The longest description of a faction, as in the DCIS. */
+    static final int MAX_FACTION_TEXT = 5000;
     private static final UUID NEW_RECORD = new UUID(0L, 0L);
     private static final Pattern IDENTIFIER = Pattern.compile("[a-z0-9]++(?:-[a-z0-9]++)*+");
     private static final int MAX_IDENTIFIER_LENGTH = 128;
@@ -152,12 +162,29 @@ public final class EditorialFields {
         }
     }
 
+    /** Checks the values of a record beyond the single fields. */
+    @FunctionalInterface
+    interface Rule {
+        void check(Map<String, Object> values, List<Issue> issues);
+    }
+
     /**
      * A category definition.
      * @param props allowlisted fields
      * @param builder record construction
+     * @param initial domain values that a creation starts with, keyed by field key
+     * @param rule rule of the identifiers and values of the category
      */
-    record Category(List<Prop> props, Builder builder) {
+    record Category(List<Prop> props, Builder builder, Map<String, Object> initial, Rule rule) {
+        // Explicit constructor: this record overload supplies no initial values and the common rule as defaults.
+        Category(List<Prop> props, Builder builder) {
+            this(props, builder, Map.of(), EditorialFields::identifiers);
+        }
+
+        Object start(Prop prop) {
+            return initial.getOrDefault(prop.key(), prop.codec().empty());
+        }
+
         Optional<Prop> prop(String key) {
             return props.stream().filter(prop -> prop.key().equals(key)).findFirst();
         }
@@ -187,6 +214,26 @@ public final class EditorialFields {
         category(entry.catalogArea()).props().stream().filter(prop -> prop.access() != Access.RELATION)
                 .forEach(prop -> values.put(prop.key(), prop.codec().render(prop.getter().apply(entry))));
         return values;
+    }
+
+    /** Editorial values that a creation of the category starts with. */
+    static Map<String, Object> initialValues(CatalogArea area) {
+        Category category = category(area);
+        Map<String, Object> values = new LinkedHashMap<>();
+        category.props().stream().filter(prop -> category.initial().containsKey(prop.key()))
+                .forEach(prop -> values.put(prop.key(), prop.codec().render(category.start(prop))));
+        return values;
+    }
+
+    /** The images of a record that are set, keyed by field key; none for {@code null}. */
+    static Map<String, UUID> images(CatalogEntry entry) {
+        Map<String, UUID> images = new LinkedHashMap<>();
+        if (entry != null) {
+            category(entry.catalogArea()).props().stream().filter(prop -> prop.codec().kind() == Kind.IMAGE
+                    && prop.getter().apply(entry) != null)
+                    .forEach(prop -> images.put(prop.key(), (UUID) prop.getter().apply(entry)));
+        }
+        return images;
     }
 
     /** Relationship fields of a category, in descriptor order. */
@@ -231,7 +278,7 @@ public final class EditorialFields {
         List<Map.Entry<Field, String>> values = new ArrayList<>();
         for (Prop prop : category(entry.catalogArea()).props()) {
             if (Set.of(NAME, PUBLICATIONS, CLEARANCE, CODEX_ID, SLUG).contains(prop.key())
-                    || prop.codec().kind() == Kind.REFERENCE) {
+                    || prop.codec().kind() == Kind.REFERENCE || prop.codec().kind() == Kind.IMAGE) {
                 continue;
             }
             Object value = prop.getter().apply(entry);
@@ -257,7 +304,7 @@ public final class EditorialFields {
         Category category = category(area);
         boolean create = saved == null;
         Map<String, Object> values = new LinkedHashMap<>();
-        category.props().forEach(prop -> values.put(prop.key(), create ? prop.codec().empty() : prop.getter().apply(saved)));
+        category.props().forEach(prop -> values.put(prop.key(), create ? category.start(prop) : prop.getter().apply(saved)));
         change.relationships().keySet().stream().filter(key -> category.prop(key)
                 .filter(prop -> prop.access() == Access.RELATION).isEmpty()).forEach(key -> issues.add(unknown(key)));
         boolean denied = false;
@@ -292,7 +339,7 @@ public final class EditorialFields {
             }
         }
         required(category, values, issues);
-        identifiers(values, issues);
+        category.rule().check(values, issues);
         UUID id = create ? NEW_RECORD : saved.id();
         String seed = create ? null : saved.slugSeed();
         return new Merge(category.builder().build(new Values(id, seed, saved, values)), denied, added);
@@ -445,6 +492,7 @@ public final class EditorialFields {
         categories.put(CatalogArea.THREAT, threat());
         categories.put(CatalogArea.PUBLICATION, publication());
         categories.put(CatalogArea.TAG, tag());
+        categories.put(CatalogArea.FACTION, faction());
         return Map.copyOf(categories);
     }
 
@@ -630,6 +678,42 @@ public final class EditorialFields {
                 v -> new Shard(v.id(), v.text(NAME), v.clearance(), set(v, PUBLICATIONS), set(v, COSMS),
                         v.text("possibilities"), v.text("tappingDifficulty"), v.text("purpose"), v.text(TEXT),
                         v.text("powers"), v.text("restrictions"), v.slugSeed()));
+    }
+
+    private static Category faction() {
+        List<Prop> props = new ArrayList<>(common(true));
+        props.add(1, new Prop(SLUG, "Slug", EditorialCodecs.text(Kind.TEXT), true, Access.CREATE_ONLY, null,
+                e -> ((Faction) e).slug()));
+        props = props(props,
+                new Prop(COSM, "Cosm", EditorialCodecs.key(), true, Access.CREATE_ONLY, CatalogArea.COSM.slug(),
+                        e -> ((Faction) e).cosm()),
+                text(SYSTEM_NAME, "System name", e -> ((Faction) e).systemName()),
+                markdown(TEXT, "Description", e -> ((Faction) e).text()),
+                prop("logo", "Logo", EditorialCodecs.image(), e -> ((Faction) e).logo()),
+                prop(FAVICON, "Favicon", EditorialCodecs.image(), e -> ((Faction) e).favicon()),
+                prop("icon", "Icon", EditorialCodecs.image(), e -> ((Faction) e).icon()));
+        return new Category(props, v -> new Faction(v.id(), v.text(SLUG), v.text(NAME), v.clearance(),
+                set(v, PUBLICATIONS), v.text(COSM), v.text(SYSTEM_NAME), v.text(TEXT), v.get("logo"), v.get(FAVICON),
+                v.get("icon")),
+                Map.of(PUBLICATIONS, Set.of(OwnedProducts.FREE_TIER), COSM, Faction.DEFAULT_COSM),
+                EditorialFields::factionRules);
+    }
+
+    /** The slug rule and the lengths of the DCIS, so that it can take over every faction (ADR-043). */
+    private static void factionRules(Map<String, Object> values, List<Issue> issues) {
+        if (values.get(SLUG) instanceof String slug && !FactionSlug.isValid(slug)) {
+            issues.add(issue(SLUG, "format", "Use 2 to 63 lowercase letters, digits, and hyphens, and start with a letter."
+                    + " The slug must not be \"new\" or have the form of a UUID."));
+        }
+        length(NAME, MAX_FACTION_NAME, values, issues);
+        length(SYSTEM_NAME, MAX_FACTION_NAME, values, issues);
+        length(TEXT, MAX_FACTION_TEXT, values, issues);
+    }
+
+    private static void length(String key, int max, Map<String, Object> values, List<Issue> issues) {
+        if (values.get(key) instanceof String text && text.length() > max) {
+            issues.add(issue(key, "length", "Use at most " + max + " characters."));
+        }
     }
 
     private static Category threat() {

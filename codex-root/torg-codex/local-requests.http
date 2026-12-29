@@ -1,5 +1,7 @@
 ### Cosms
 GET http://localhost:8080/api/cosms
+### Factions
+GET http://localhost:8080/api/factions
 ### Shards
 GET http://localhost:8080/api/shards
 ###

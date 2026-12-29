@@ -28,7 +28,8 @@ public enum EntityType {
     ITEM("item", "/items/"),
     VEHICLE("vehicle", "/vehicles/"),
     RACE("race", "/races/"),
-    SHARD("shard", "/shards/");
+    SHARD("shard", "/shards/"),
+    FACTION("faction", "/factions/");
 
     private static final Map<String, EntityType> BY_TAG = Stream.of(values())
             .collect(Collectors.toMap(EntityType::tag, Function.identity()));

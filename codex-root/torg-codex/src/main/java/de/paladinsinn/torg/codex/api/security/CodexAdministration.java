@@ -33,6 +33,8 @@ public final class CodexAdministration {
     static final String EDITORIAL_PATH = "/admin";
     /** The path of the admin page of the system information (ADR-059). */
     static final String SYSTEM_INFORMATION_PATH = "/admin/system-information";
+    /** The path of the page that sends the factions and cosms to other systems again (ADR-025). */
+    static final String CATALOG_EVENTS_PATH = "/admin/catalog-events";
     /** The application of the notification history. */
     private static final String HISTORY = "torg.codex";
 
@@ -85,6 +87,16 @@ public final class CodexAdministration {
                 context.getBeanProvider(SecurityCallerFactory.class).getIfAvailable(),
                 auth -> systemInformationAdmin(context), CodexLoginReturnTo.PAGES.currentPage(request).orElse(null));
         return menu.userName() == null ? menu : menu.named(profileName(menu.userName()));
+    }
+
+    /**
+     * @return the link to the page that sends the factions and cosms again, or {@code null} if hidden (chief editors and
+     *         administrators with an OIDC sign-in, ADR-025).
+     */
+    public static String catalogEvents() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return CodexSignIns.browserSso(authentication) && ProfileCatalogRepeatPermission.permitted(authentication)
+                ? CATALOG_EVENTS_PATH : null;
     }
 
     /**

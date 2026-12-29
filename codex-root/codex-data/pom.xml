@@ -58,6 +58,12 @@
       <artifactId>codex-application</artifactId>
     </dependency>
 
+    <!-- The change log with Hibernate Envers (ADR-066). -->
+    <dependency>
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-persistence</artifactId>
+    </dependency>
+
     <dependency>
       <groupId>io.micrometer</groupId>
       <artifactId>micrometer-tracing-bridge-brave</artifactId>

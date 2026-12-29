@@ -9,6 +9,8 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.SQLOrder;
+import org.hibernate.envers.Audited;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -17,6 +19,7 @@ import java.util.stream.Collectors;
  * An NPC, creature, or antagonist (threat) in the Torg Eternity setting.
  */
 @Entity
+@Audited(withModifiedFlag = true)
 @Table(name = "torg_threat")
 @Access(AccessType.FIELD)
 @Getter
@@ -139,17 +142,19 @@ public class Threat extends TorgEntity {
     // Gear & perks
     // -------------------------------------------------------------------------
 
-    /** Slug ids of equipped items. */
+    /** Slug ids of equipped items, in the order of their rows. A set, because the change log cannot store a bag (ADR-066). */
+    @SQLOrder("ctid")
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "torg_threat_equipment", joinColumns = @JoinColumn(name = "threat_id"))
     @Column(name = "item_id")
-    private List<String> equipment = new ArrayList<>();
+    private Set<String> equipment = new LinkedHashSet<>();
 
     /** Possessed perks as markup: entity references {@code <perk:slug>}, optionally followed by printed details. */
+    @SQLOrder("ctid")
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "torg_threat_perks", joinColumns = @JoinColumn(name = "threat_id"))
     @Column(name = "perk_id")
-    private List<String> perks = new ArrayList<>();
+    private Set<String> perks = new LinkedHashSet<>();
 
     // -------------------------------------------------------------------------
     // Other combat fields

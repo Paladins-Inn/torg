@@ -3,7 +3,7 @@ openapi: 3.0.3
 info:
   title: Torg Codex Catalog API
   version: 1.0.0
-  description: 'Authoritative contract of the catalog REST API (constitution Principle III, ADR-006). The 14 product-bound
+  description: 'Authoritative contract of the catalog REST API (constitution Principle III, ADR-006). The 15 product-bound
     collections apply domain-level product-ownership DRM (ADR-019): every caller owns the free tier core-rulebook
     plus the products of its ROLE_<codex-id> authorities. Articles, publications and tags are public reference data.'
 paths:
@@ -85,6 +85,58 @@ paths:
           description: 'The entry exists but the caller owns none of its products: purchase teaser.'
           content:
             application/json:
+              schema:
+                $ref: '#/components/schemas/EntryTeaser'
+        '404':
+          description: No such entry, or the entry has no product assignment (indistinguishable). No body.
+        '400':
+          description: The id is not a valid UUID. No body.
+  /api/factions:
+    get:
+      operationId: listFactions
+      tags:
+      - factions
+      summary: Lists factions the caller may read (only entries assigned to an owned product; never teasers).
+      responses:
+        '200':
+          description: The list.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FactionSummary'
+      parameters:
+      - name: cosm
+        in: query
+        required: false
+        description: Restricts the list to entries of the cosm with this slug.
+        schema:
+          type: string
+  /api/factions/{id}:
+    get:
+      operationId: getFaction
+      tags:
+      - factions
+      summary: Reads a faction.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: The entry.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema:
+                $ref: '#/components/schemas/FactionDetail'
+        '403':
+          description: 'The entry exists but the caller owns none of its products: purchase teaser.'
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
               schema:
                 $ref: '#/components/schemas/EntryTeaser'
         '404':
@@ -943,6 +995,7 @@ components:
           - vehicle
           - race
           - shard
+          - faction
           description: Catalog area tag.
         requiredProducts:
           type: array
@@ -1671,6 +1724,93 @@ components:
         perkText:
           type: string
           nullable: true
+    FactionSummary:
+      type: object
+      description: Summary of a faction.
+      additionalProperties: false
+      required:
+      - id
+      - slug
+      - name
+      - cosm
+      - clearanceLevel
+      - publications
+      - systemName
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Stable identifier, the same in the DCIS.
+        slug:
+          type: string
+          description: Stable slug, set at creation and never changed.
+        name:
+          type: string
+        cosm:
+          $ref: '#/components/schemas/CosmRef'
+        clearanceLevel:
+          $ref: '#/components/schemas/ClearanceLevel'
+        publications:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicationRef'
+        systemName:
+          type: string
+          nullable: true
+          description: Name of the information system of the faction.
+    FactionDetail:
+      type: object
+      description: Details of a faction. The text is rendered with the caller's effective owned products.
+      additionalProperties: false
+      required:
+      - id
+      - slug
+      - name
+      - cosm
+      - clearanceLevel
+      - publications
+      - systemName
+      - text
+      - logoUrl
+      - faviconUrl
+      - iconUrl
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Stable identifier, the same in the DCIS.
+        slug:
+          type: string
+          description: Stable slug, set at creation and never changed.
+        name:
+          type: string
+        cosm:
+          $ref: '#/components/schemas/CosmRef'
+        clearanceLevel:
+          $ref: '#/components/schemas/ClearanceLevel'
+        publications:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicationRef'
+        systemName:
+          type: string
+          nullable: true
+          description: Name of the information system of the faction.
+        text:
+          type: string
+          nullable: true
+        logoUrl:
+          type: string
+          nullable: true
+          description: Relative address of the logo. Images are public.
+        faviconUrl:
+          type: string
+          nullable: true
+          description: Relative address of the favicon, a square PNG image.
+        iconUrl:
+          type: string
+          nullable: true
+          description: Relative address of the large symbol image.
     ShardSummary:
       type: object
       description: Summary of a shard.

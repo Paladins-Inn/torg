@@ -157,3 +157,11 @@ fieldset.is-invalid {
   font-size: 0.875em;
   color: var(--codex-ink-muted);
 }
+
+/* The preview of an image of an entry, such as the logo of a faction (ADR-042): the whole image in a limited box. */
+.codex-admin-theme img.codex-image-preview,
+.codex-admin-theme .codex-image-preview img {
+    max-width: 100%;
+    max-height: 10rem;
+    object-fit: contain;
+}

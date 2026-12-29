@@ -5,11 +5,13 @@
 
 package de.paladinsinn.torg.codex.api.configuration;
 
+import de.paladinsinn.torg.codex.application.port.out.EditorialCatalogWritePort;
 import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort;
 import de.paladinsinn.torg.codex.domain.access.EditorialScope;
 import org.springframework.beans.factory.ObjectProvider;
 import de.paladinsinn.torg.codex.data.adapter.out.persistence.JpaCatalogReferenceAdapter;
 import de.paladinsinn.torg.codex.data.adapter.out.persistence.JpaCosmPersistenceAdapter;
+import de.paladinsinn.torg.codex.data.adapter.out.persistence.JpaFactionPersistenceAdapter;
 import de.paladinsinn.torg.codex.data.adapter.out.persistence.JpaItemPersistenceAdapter;
 import de.paladinsinn.torg.codex.data.adapter.out.persistence.JpaMiraclePersistenceAdapter;
 import de.paladinsinn.torg.codex.data.adapter.out.persistence.JpaMiracleListPersistenceAdapter;
@@ -27,6 +29,7 @@ import de.paladinsinn.torg.codex.data.adapter.out.persistence.JpaThreatPersisten
 import de.paladinsinn.torg.codex.data.adapter.out.persistence.JpaVehiclePersistenceAdapter;
 import de.paladinsinn.torg.codex.data.mapper.CatalogReferenceEntityMapper;
 import de.paladinsinn.torg.codex.data.mapper.CosmEntityMapper;
+import de.paladinsinn.torg.codex.data.mapper.FactionEntityMapper;
 import de.paladinsinn.torg.codex.data.mapper.ItemEntityMapper;
 import de.paladinsinn.torg.codex.data.mapper.MiracleEntityMapper;
 import de.paladinsinn.torg.codex.data.mapper.MiracleListEntityMapper;
@@ -43,6 +46,7 @@ import de.paladinsinn.torg.codex.data.mapper.TagEntityMapper;
 import de.paladinsinn.torg.codex.data.mapper.ThreatEntityMapper;
 import de.paladinsinn.torg.codex.data.mapper.VehicleEntityMapper;
 import de.paladinsinn.torg.codex.data.repository.CosmRepository;
+import de.paladinsinn.torg.codex.data.repository.FactionRepository;
 import de.paladinsinn.torg.codex.data.repository.ItemRepository;
 import de.paladinsinn.torg.codex.data.repository.MiracleRepository;
 import de.paladinsinn.torg.codex.data.repository.MiracleListRepository;
@@ -60,6 +64,7 @@ import de.paladinsinn.torg.codex.data.repository.ThreatRepository;
 import de.paladinsinn.torg.codex.data.repository.VehicleRepository;
 import de.paladinsinn.torg.codex.application.port.in.CatalogQuery;
 import de.paladinsinn.torg.codex.application.port.in.CatalogReferenceQuery;
+import de.paladinsinn.torg.codex.application.port.in.CatalogSnapshotQuery;
 import de.paladinsinn.torg.codex.application.port.in.RestrictedCatalogQuery;
 import de.paladinsinn.torg.codex.application.port.out.CallerProductsPort;
 import de.paladinsinn.torg.codex.application.port.out.CatalogAccessObserver;
@@ -69,6 +74,7 @@ import de.paladinsinn.torg.codex.application.port.out.GatedAssetPort;
 import de.paladinsinn.torg.codex.application.port.out.DeckUsageObserver;
 import de.paladinsinn.torg.codex.application.service.CatalogQueryService;
 import de.paladinsinn.torg.codex.application.service.CatalogReferenceQueryService;
+import de.paladinsinn.torg.codex.application.service.CatalogSnapshotService;
 import de.paladinsinn.torg.codex.application.service.DeckCatalogService;
 import de.paladinsinn.torg.codex.application.service.ReferencedEntryResolver;
 import de.paladinsinn.torg.codex.application.service.RestrictedCatalogQueryService;
@@ -76,6 +82,7 @@ import de.paladinsinn.torg.codex.data.adapter.out.persistence.JpaDeckPersistence
 import de.paladinsinn.torg.codex.data.mapper.DeckEntityMapper;
 import de.paladinsinn.torg.codex.data.repository.DeckRepository;
 import de.paladinsinn.torg.codex.domain.access.CatalogAccessPolicy;
+import de.paladinsinn.torg.codex.domain.access.OwnedProducts;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 import de.paladinsinn.torg.codex.domain.deck.DeckAccessPolicy;
 import de.paladinsinn.torg.codex.domain.markup.EntityType;
@@ -83,6 +90,8 @@ import de.paladinsinn.torg.codex.domain.model.ProductBoundEntry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.util.Set;
 
 /**
  * Composition root that connects framework-specific persistence adapters to use cases.
@@ -92,7 +101,7 @@ import org.springframework.context.annotation.Configuration;
  * JPA entities to domain models via MapStruct. Product-gate rendering (censoring) is applied at
  * the inbound (web) boundary in the controllers/DTO mappers, not here.
  *
- * <p>The 14 product-bound areas are exposed only as {@link RestrictedCatalogQuery} beans that
+ * <p>The 15 product-bound areas are exposed only as {@link RestrictedCatalogQuery} beans that
  * apply the domain-level product-ownership DRM (ADR-019). Unrestricted {@link CatalogQuery} beans
  * exist only for the public reference data: publications and tags. Caller ownership
  * is wired through the {@link CallerProductsPort} interface type only. Spell, miracle and power
@@ -132,6 +141,11 @@ public class CatalogQueryConfiguration {
     @Bean
     JpaDeckPersistenceAdapter jpaDeckPersistenceAdapter(DeckRepository repository, DeckEntityMapper mapper) {
         return new JpaDeckPersistenceAdapter(repository, mapper);
+    }
+
+    @Bean
+    JpaFactionPersistenceAdapter jpaFactionPersistenceAdapter(FactionRepository repository, FactionEntityMapper mapper) {
+        return new JpaFactionPersistenceAdapter(repository, mapper);
     }
 
     @Bean
@@ -208,6 +222,12 @@ public class CatalogQueryConfiguration {
     RestrictedCatalogQuery<de.paladinsinn.torg.codex.domain.model.Cosm> cosmCatalogQuery(
             CatalogPersistencePort<de.paladinsinn.torg.codex.domain.model.Cosm> persistence) {
         return restricted(EntityType.COSM, persistence);
+    }
+
+    @Bean
+    RestrictedCatalogQuery<de.paladinsinn.torg.codex.domain.model.Faction> factionCatalogQuery(
+            JpaFactionPersistenceAdapter persistence) {
+        return restricted(EntityType.FACTION, persistence);
     }
 
     @Bean
@@ -330,6 +350,24 @@ public class CatalogQueryConfiguration {
     @Bean
     CatalogReferenceQuery catalogReferenceQuery(JpaCatalogReferenceAdapter persistence) {
         return new CatalogReferenceQueryService(persistence, observer, policy);
+    }
+
+    /**
+     * The public state of the factions and cosms for other systems (ADR-003). It works without a caller: its two queries,
+     * which are no beans, find every entry, and {@link CatalogSnapshotService} returns only what an anonymous reader sees.
+     */
+    @Bean
+    CatalogSnapshotQuery catalogSnapshotQuery(
+            JpaFactionPersistenceAdapter factions,
+            CatalogPersistencePort<de.paladinsinn.torg.codex.domain.model.Cosm> cosms, EditorialCatalogWritePort writer) {
+        return new CatalogSnapshotService(everyEntry(EntityType.FACTION, factions), everyEntry(EntityType.COSM, cosms),
+                writer, policy);
+    }
+
+    private <T extends ProductBoundEntry> RestrictedCatalogQuery<T> everyEntry(
+            EntityType area, CatalogPersistencePort<T> persistence) {
+        return new RestrictedCatalogQueryService<>(area, persistence, OwnedProducts::anonymous, observer, policy,
+                CatalogUsageObserver.NO_OP, () -> new EditorialScope.Grants(true, Set.of()));
     }
 
     private <T extends ProductBoundEntry> RestrictedCatalogQuery<T> restricted(

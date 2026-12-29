@@ -44,7 +44,8 @@ import java.util.Map;
  * the controller (unknown paths, methods and media types) with the same no-store vendor problem instead of an error
  * page; requests outside the admin API are left untouched.
  */
-@RestControllerAdvice(assignableTypes = EditorialCatalogApiController.class)
+@RestControllerAdvice(assignableTypes = {EditorialCatalogApiController.class,
+        EditorialDeletionApiController.class, EditorialHistoryApiController.class})
 @RequiredArgsConstructor
 public class EditorialApiErrors implements HandlerExceptionResolver, Ordered {
     private static final String ADMIN_API = "/api/admin/";

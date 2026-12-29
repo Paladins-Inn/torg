@@ -27,7 +27,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
- * Editorial read access to all 16 categories. Product-bound areas are read only through the restricted query's
+ * Editorial read access to all 17 categories. Product-bound areas are read only through the restricted query's
  * editorial capability (ADR-019, ADR-025); the public reference areas (publications, tags) are
  * filtered with the same editorial grants: chiefs see everything, scoped editors only their own publications.
  */

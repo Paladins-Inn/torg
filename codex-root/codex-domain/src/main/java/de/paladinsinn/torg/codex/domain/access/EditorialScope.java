@@ -9,6 +9,7 @@ import de.paladinsinn.torg.codex.domain.markup.ConditionalBlockProcessor;
 import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
 import de.paladinsinn.torg.codex.domain.model.Cosm;
 import de.paladinsinn.torg.core.domain.rules.DifficultyNumber;
+import de.paladinsinn.torg.codex.domain.model.Faction;
 import de.paladinsinn.torg.codex.domain.model.Item;
 import de.paladinsinn.torg.codex.domain.model.Miracle;
 import de.paladinsinn.torg.codex.domain.model.MiracleList;
@@ -69,6 +70,7 @@ public final class EditorialScope {
             }
             return switch (bound) {
                 case Cosm e -> fields(e.slug(), e.name(), e.axioms(), e.text(), e.worldLaws());
+                case Faction e -> fields(e.slug(), e.name(), e.cosm(), e.systemName(), e.text());
                 case Item e -> fields(e.name(), e.type(), e.cosms(), e.axiomTech(), e.axiomMagic(),
                         e.priceMoney(), e.priceInfluence(), e.bonus(), e.ammo(), e.range(), e.features(),
                         e.additionalFeatures(), e.text());

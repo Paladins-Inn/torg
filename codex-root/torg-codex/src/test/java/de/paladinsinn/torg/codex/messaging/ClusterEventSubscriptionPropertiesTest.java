@@ -30,8 +30,9 @@ class ClusterEventSubscriptionPropertiesTest {
             assertThat(properties.getSystem()).isEqualTo("torg-codex");
             assertThat(properties.effectiveSource()).isEqualTo("/torg-codex");
             assertThat(properties.effectiveExchange()).isEqualTo("torg-codex.events");
-            assertThat(properties.getPackages()).containsExactly("de.paladinsinn.torg.codex.messaging");
-            assertThat(properties.getPublisher().isAutoForward()).isFalse();
+            assertThat(properties.getPackages()).containsExactly("de.paladinsinn.torg.codex.messaging",
+                    "de.paladinsinn.torg.codex.events");
+            assertThat(properties.getPublisher().isAutoForward()).as("the events of the factions and cosms").isTrue();
             TorgEventsProperties.Subscription subscription = properties.getSubscriptions().get("cluster-events");
             assertThat(subscription.getDelivery()).isEqualTo(DeliveryMode.BROADCAST);
             assertThat(subscription.getExchange()).isEqualTo("torg-codex.events");

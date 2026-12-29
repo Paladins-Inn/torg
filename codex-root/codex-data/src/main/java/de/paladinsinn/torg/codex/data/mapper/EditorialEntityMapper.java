@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.codex.data.mapper;
 
 import de.paladinsinn.torg.codex.data.model.Cosm;
+import de.paladinsinn.torg.codex.data.model.Faction;
 import de.paladinsinn.torg.codex.data.model.Item;
 import de.paladinsinn.torg.codex.data.model.Miracle;
 import de.paladinsinn.torg.codex.data.model.MiracleList;
@@ -40,6 +41,12 @@ public interface EditorialEntityMapper {
     @Mapping(target = "censor", ignore = true)
     @Mapping(target = "slugSeed", ignore = true)
     void update(de.paladinsinn.torg.codex.domain.model.Cosm source, @MappingTarget Cosm target);
+
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "censor", ignore = true)
+    @Mapping(target = "slugSeed", ignore = true)
+    @Mapping(target = "deleted", ignore = true)
+    void update(de.paladinsinn.torg.codex.domain.model.Faction source, @MappingTarget Faction target);
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "censor", ignore = true)

@@ -7,6 +7,7 @@ package de.paladinsinn.torg.codex.domain.access;
 
 import de.paladinsinn.torg.codex.domain.markup.EntityType;
 import de.paladinsinn.torg.codex.domain.model.Cosm;
+import de.paladinsinn.torg.codex.domain.model.Faction;
 import de.paladinsinn.torg.codex.domain.model.Item;
 import de.paladinsinn.torg.codex.domain.model.Miracle;
 import de.paladinsinn.torg.codex.domain.model.MiracleList;
@@ -43,6 +44,7 @@ class ProductBoundEntryTest {
     static Stream<Arguments> productBoundRecords() {
         return Stream.of(
                 Arguments.of(Cosm.class, EntityType.COSM),
+                Arguments.of(Faction.class, EntityType.FACTION),
                 Arguments.of(Item.class, EntityType.ITEM),
                 Arguments.of(Miracle.class, EntityType.MIRACLE),
                 Arguments.of(MiracleList.class, EntityType.MIRACLE_LIST),

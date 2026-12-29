@@ -9,6 +9,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.envers.Audited;
 
 import java.util.*;
 
@@ -16,6 +17,7 @@ import java.util.*;
  * A named collection of spells unlocked by a specific perk (e.g. Mage, Cyberwitch).
  */
 @Entity
+@Audited(withModifiedFlag = true)
 @Table(name = "torg_spell_list")
 @Access(AccessType.FIELD)
 @Getter

@@ -18,9 +18,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AdapterConventionArchitectureTest {
 
-    /** The 17 catalog-area REST controllers rewired in Phase 4d (T099-T115). */
+    /** The 18 catalog-area REST controllers. */
     private static final List<String> CATALOG_CONTROLLER_SIMPLE_NAMES = List.of(
-            "ArticleController", "CosmController", "ItemController", "MiracleController",
+            "ArticleController", "CosmController", "FactionController", "ItemController", "MiracleController",
             "MiracleListController", "PerkController", "PerkGroupController", "PowerController",
             "PowerListController", "PublicationController", "RaceController", "ShardController",
             "SpellController", "SpellListController", "TagController", "ThreatController",

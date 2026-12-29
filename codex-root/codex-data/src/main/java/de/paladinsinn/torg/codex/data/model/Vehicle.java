@@ -9,16 +9,18 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.SQLOrder;
+import org.hibernate.envers.Audited;
 
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.List;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
  * A vehicle (aircraft, car, ship, etc.) that characters can operate or ride.
  */
 @Entity
+@Audited(withModifiedFlag = true)
 @Table(name = "torg_vehicle")
 @Access(AccessType.FIELD)
 @Getter
@@ -52,6 +54,8 @@ public class Vehicle extends TorgEntity {
     private boolean unique = false;
 
     /** Real-world top speed in km/h (or relevant units). */
+    // The default name speed_mod of the flag in the change log is the column of the speed modifier.
+    @Audited(withModifiedFlag = true, modifiedColumnName = "speed_changed")
     @Column(length = 16)
     private String speed;
 
@@ -102,11 +106,13 @@ public class Vehicle extends TorgEntity {
 
     /**
      * Weapon mounts on this vehicle.
-     * Each entry references an {@link Item} by slug id.
+     * Each entry references an {@link Item} by slug id. They are in the order of their rows; a set, because the change log
+     * cannot store a bag (ADR-066).
      */
+    @SQLOrder("ctid")
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "torg_vehicle_weaponry", joinColumns = @JoinColumn(name = "vehicle_id"))
-    private List<VehicleWeapon> weaponry = new ArrayList<>();
+    private Set<VehicleWeapon> weaponry = new LinkedHashSet<>();
 
     @Column(columnDefinition = "TEXT")
     private String text;

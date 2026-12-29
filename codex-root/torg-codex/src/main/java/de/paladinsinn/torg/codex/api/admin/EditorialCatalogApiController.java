@@ -30,7 +30,8 @@ import java.util.regex.Pattern;
 
 /**
  * Editorial admin API (ADR-006, ADR-008, ADR-025) for search, field descriptors, choices, record source,
- * creation, revision-checked updates and non-rendering draft validation of all 17 categories. Collection
+ * creation, revision-checked updates and non-rendering draft validation of all 17 categories
+ * ({@link EditorialDeletionApiController} deletes factions). Collection
  * memberships are typed relationship fields on both sides, including the {@code lists} of spells, miracles and
  * powers and the single {@code group} of perks (FR-019): {@code /choices?purpose=relationship&field=…} lists the
  * eligible targets and {@code relationships} in a change carries UUID add/remove deltas, checked with the same rules
@@ -91,6 +92,11 @@ public class EditorialCatalogApiController {
             @PathVariable String area, @PathVariable UUID id,
             @RequestHeader(name = "If-Match", required = false) String ifMatch,
             @RequestBody Map<String, Object> body) {
+        return record(catalog.update(area, id, revision(ifMatch), mapper.change(body)));
+    }
+
+    /** The expected revision of a write; a write without one is refused, and an unknown form is stale. */
+    static long revision(String ifMatch) {
         if (ifMatch == null || ifMatch.isBlank()) {
             throw new EditorialApiErrors.MissingRevisionException();
         }
@@ -98,7 +104,7 @@ public class EditorialCatalogApiController {
         if (!matcher.matches()) {
             throw EditorialCatalogException.stale();
         }
-        return record(catalog.update(area, id, Long.parseLong(matcher.group(1)), mapper.change(body)));
+        return Long.parseLong(matcher.group(1));
     }
 
     @PostMapping(path = "/drafts", consumes = MEDIA_TYPE)

@@ -16,7 +16,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Immutable registry of {@link CatalogCategoryDescriptor} instances for all 17 {@link CatalogArea}s.
+ * Immutable registry of {@link CatalogCategoryDescriptor} instances for all 18 {@link CatalogArea}s.
  */
 public final class CatalogCategoryRegistry {
 
@@ -41,6 +41,7 @@ public final class CatalogCategoryRegistry {
         register(map, publicationDescriptor());
         register(map, tagDescriptor());
         register(map, deckDescriptor());
+        register(map, factionDescriptor());
         DESCRIPTORS = Collections.unmodifiableMap(map);
     }
 
@@ -372,6 +373,42 @@ public final class CatalogCategoryRegistry {
                 (vehicle, dim) -> dim == GroupingDimension.VEHICLE_TYPE
                         ? singleSlug(vehicle.type())
                         : Set.of());
+    }
+
+    private static CatalogCategoryDescriptor<Faction> factionDescriptor() {
+        return new CatalogCategoryDescriptor<>(
+                CatalogArea.FACTION,
+                Faction.class,
+                List.of(
+                        ColumnDescriptor.primaryName(),
+                        ColumnDescriptor.cosms(),
+                        ColumnDescriptor.clearance(),
+                        ColumnDescriptor.text("systemName", "System", true, Faction::systemName)),
+                List.of(
+                        FilterFacetDescriptor.cosm(),
+                        FilterFacetDescriptor.grouping(GroupingDimension.CLEARANCE)),
+                List.of(
+                        new Attributes<>("Faction Attributes", List.of(
+                                AttributeField.plain("Slug", Faction::slug),
+                                AttributeField.plain("System", Faction::systemName))),
+                        new Prose<>("", Faction::text),
+                        new DetailSectionDescriptor.ImageGallery<>("Images", CatalogCategoryRegistry::factionImages)),
+                null);
+    }
+
+    /** The logo and the icon; the favicon is a small copy for browser tabs and adds nothing for a reader. */
+    private static List<DetailSectionDescriptor.GalleryImage> factionImages(final Faction faction) {
+        List<DetailSectionDescriptor.GalleryImage> images = new ArrayList<>();
+        addImage(images, faction.logo(), "Logo of " + faction.name());
+        addImage(images, faction.icon(), "Icon of " + faction.name());
+        return images;
+    }
+
+    private static void addImage(final List<DetailSectionDescriptor.GalleryImage> images, final UUID image,
+                                 final String caption) {
+        if (image != null) {
+            images.add(new DetailSectionDescriptor.GalleryImage(ImageReference.address(image), caption, "Torg Codex"));
+        }
     }
 
     private static CatalogCategoryDescriptor<Shard> shardDescriptor() {

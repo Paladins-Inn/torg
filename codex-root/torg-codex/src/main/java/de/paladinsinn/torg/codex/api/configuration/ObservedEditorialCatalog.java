@@ -18,6 +18,7 @@ import org.springframework.security.access.AccessDeniedException;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -50,6 +51,11 @@ class ObservedEditorialCatalog implements EditorialCatalog, EditorialPreview {
     }
 
     @Override
+    public Map<String, Object> initialValues(String area) {
+        return observe("fields", area, () -> catalog.initialValues(area));
+    }
+
+    @Override
     public Record read(String area, UUID id) {
         return observe("read", area, () -> catalog.read(area, id));
     }
@@ -70,6 +76,14 @@ class ObservedEditorialCatalog implements EditorialCatalog, EditorialPreview {
     }
 
     @Override
+    public void delete(String area, UUID id, long expectedRevision) {
+        observe("delete", area, () -> {
+            catalog.delete(area, id, expectedRevision);
+            return null;
+        });
+    }
+
+    @Override
     public void validate(String area, UUID record, Change change) {
         observe("validate", area, () -> {
             catalog.validate(area, record, change);
@@ -83,6 +97,20 @@ class ObservedEditorialCatalog implements EditorialCatalog, EditorialPreview {
     }
 
     private <T> T observe(String operation, String area, Supplier<T> call) {
+        return observe(meters, operation, area, call);
+    }
+
+    /**
+     * Runs an editorial operation and records its result.
+     *
+     * @param meters    the registry of the timer
+     * @param operation the name of the operation
+     * @param area      the category path segment as requested
+     * @param call      the operation
+     * @param <T>       the result
+     * @return the result of the operation
+     */
+    static <T> T observe(MeterRegistry meters, String operation, String area, Supplier<T> call) {
         long started = System.nanoTime();
         String outcome = "error";
         try {
@@ -99,11 +127,11 @@ class ObservedEditorialCatalog implements EditorialCatalog, EditorialPreview {
             outcome = "denied";
             throw denied;
         } finally {
-            record(operation, tag(area), outcome, System.nanoTime() - started);
+            record(meters, operation, tag(area), outcome, System.nanoTime() - started);
         }
     }
 
-    private void record(String operation, String area, String outcome, long nanos) {
+    private static void record(MeterRegistry meters, String operation, String area, String outcome, long nanos) {
         Timer.builder(METRIC).description("Editorial catalog operations by result")
                 .tag("operation", operation).tag("area", area).tag("outcome", outcome)
                 .register(meters).record(nanos, TimeUnit.NANOSECONDS);
