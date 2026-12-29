@@ -102,7 +102,7 @@ public final class TestUserProfiles {
     public static void publish(final UserProfileQuery query, final UserProfileCommand command, final TestUser user) {
         SecurityCaller owner = user.securityCaller();
         UserProfile profile = query.findOwn(owner).orElseThrow();
-        command.update(profile.getId(), new UserProfileChanges(profile.getVersion(), profile.getName(), true,
+        command.update(profile.getId(), new UserProfileChanges(profile.getName(), true,
                 profile.getTimeZone(), null), owner);
     }
 
