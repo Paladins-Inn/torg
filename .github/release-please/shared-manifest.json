@@ -1,5 +1,5 @@
 {
-  "torg-parent": "2.0.1",
+  "torg-parent": "2.0.2",
   "spring-boot-starter-parent": "6.0.2",
   "core-root": "3.2.0",
   "core-root/torg-keycloak-theme": "1.1.0"
