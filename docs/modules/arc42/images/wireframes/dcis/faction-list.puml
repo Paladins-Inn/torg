@@ -7,7 +7,7 @@
 '   dcis-root/dcis/src/main/jte/dcis/layout/{page,sidebar,footer}.jte
 '
 ' State shown: desktop (Bootstrap >= lg, sidebar always visible), anonymous visitor (read-only).
-' ORGA and ADMIN also see the button New Faction right of the header.
+' ORGA and ADMIN also see the note that the Torg Codex leads the factions.
 ' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
 @startsalt
 title DCIS - Faction List (desktop, anonymous)

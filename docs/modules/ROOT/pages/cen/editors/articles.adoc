@@ -47,7 +47,7 @@ in.
 The work list shows the articles of one faction in four groups: **Drafts**, **Articles in work**, **Released
 articles**, and **Withdrawn articles**. The latest change comes first. Each article shows the following facts.
 
-* The kind of the source and its date.
+* The kind of the source, its {gloss_ced}, and its real date.
 * The last change and the languages of the article.
 * The expiry of a draft. A draft that no editor changes is deleted after 30 days. Drafts of decision points never
   expire.
@@ -63,6 +63,14 @@ list has several pages, the links above the list lead to the first article of ea
 
 .Work list of an editor
 image::cen/editor/work-list-editor-desktop.png[The work list with the filters above the drafts of a faction, on a desktop screen, as seen by an editor]
+
+[[core-earth-date, Core Earth Date of a Source]]
+=== Core Earth Date of a Source
+
+The Core Earth Date comes from the DCIS, and only the DCIS changes it. If the DCIS sends none, Core Earth News uses the
+current day of the campaign when the source arrives. This always applies to an operative. A date that the DCIS adds later
+gives no notice, because it leaves your text as it is; check the days that your text names. A generated draft names the
+Core Earth Date first and the real date in brackets.
 
 [[write, Writing an Article]]
 == Writing an Article
@@ -84,6 +92,22 @@ language with a notice.
 image::cen/editor/article-editor-desktop.png[The editing page with the flags of the languages, the Markdown editors, an image with its focal point, and the facts of the source with the link pickers beside the text, on a desktop screen]
 
 Every button of the page keeps the text in the form. If you leave the page with unsaved text, the browser asks first.
+
+[[history, History of an Article]]
+== History of an Article
+
+**History** at the end of the editing page lists the changes of the article, the latest first. Your unsaved text stays in the
+form while you read it.
+
+. Click **History**, or press **Enter** on it.
+. Open **Changes** at an entry. A table shows each changed field with its value before and after.
+
+Only the editors of the faction see the history. The name of an author stands there if you may see the user profile. A change
+without an author comes from the DCIS or from a daily job.
+
+If the DCIS pseudonymises an operative, the history of every article that named it is emptied, because it holds the name of a
+person. While the article still names the operative, its history stays empty. The end of a consent does not change the
+history.
 
 [[markdown-editor, Markdown Editor]]
 == Markdown Editor

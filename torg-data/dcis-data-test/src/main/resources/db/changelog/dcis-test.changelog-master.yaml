@@ -5,6 +5,14 @@ databaseChangeLog:
       file: dcis-schema.changelog-master.yaml
       relativeToChangelogFile: true
   - include:
+      # The cosms before the factions and the operatives that name them (ADR-043).
+      file: ../load/dcis-test-cosms.yaml
+      relativeToChangelogFile: true
+  - include:
+      # The campaign with its factions (ADR-062).
+      file: ../load/dcis-test-campaign-object.yaml
+      relativeToChangelogFile: true
+  - include:
       # The factions first: the operatives name their faction (ADR-043).
       file: ../load/dcis-test-factions.yaml
       relativeToChangelogFile: true

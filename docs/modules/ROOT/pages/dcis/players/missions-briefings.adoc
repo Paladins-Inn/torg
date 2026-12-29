@@ -90,6 +90,16 @@ Long lists and the lists in tabs have one pager below the list. It has the butto
 last page, two page numbers on each side of the current page, and the summary **Page x of y**. The pager of a tab
 reloads only the list of the tab. The month buttons of the briefing calendar are no pager.
 
+[[core-earth-date, Core Earth Date]]
+== Core Earth Date
+
+Missions, briefings, debriefs, reports, notes to operatives, and world histories have a *Core Earth Date* (CED): the day
+of the game world on which they happen. The tiles and the pages show it first, for example "CED 31 Mar 2018". The real
+date follows below it in smaller letters. The lists start with the latest CED. The calendars and the lists of
+briefings follow the real date, because they show when you play.
+
+The CED has no time zone, so everybody sees the same day.
+
 == Missions
 
 * *List Missions* (`/missions`) lists the published missions of the selected faction. You can search by name. ORGA,

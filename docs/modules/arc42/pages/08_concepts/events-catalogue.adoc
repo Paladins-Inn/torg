@@ -97,6 +97,11 @@ routing key and `.v1`; for example, `dcis.mission.created` has the type `de.pala
 | dcis.mission.deleted | A mission is deleted.
 | dcis.mission.published | A mission becomes published (`published` changes to `true`).
 
+.3+| Campaign
+| dcis.campaign.created | Never, because a data load brings the campaign. The name is reserved.
+| dcis.campaign.updated | The campaign is changed, for example its current Core Earth Date.
+| dcis.campaign.deleted | Never, because nobody deletes the campaign. The name is reserved.
+
 .4+| Decision points
 | dcis.decision-point.created | A decision point is created.
 | dcis.decision-point.updated | A decision point is changed or restored.
@@ -165,6 +170,7 @@ common fields.
 | factions | string[] | The slugs of the factions involved.
 | description | string | The rumour.
 | internalNote | string | The internal note for `ORGA`, `JUDGE`, and `ADMIN`, or `null`.
+| ced | date | The Core Earth Date as `YYYY-MM-DD`, or `null`. It has no time zone, so receivers MUST NOT convert it.
 | publishDate | timestamp | The time the note is published to the handlers.
 | start | timestamp | The start of the validity.
 | period | period | The validity, starting at `start`.
@@ -213,6 +219,7 @@ owner. A retired operative sends `deleted` with the time of the retirement in `d
 | name | string | The name of the mission.
 | description | string | The description.
 | factions | string[] | The slugs of the factions.
+| ced | date | The Core Earth Date as `YYYY-MM-DD`, or `null`. It has no time zone, so receivers MUST NOT convert it.
 | start | timestamp | The start of the availability.
 | period | period | The availability, starting at `start`.
 | published | boolean | Whether the mission is published.
@@ -223,6 +230,23 @@ owner. A retired operative sends `deleted` with the time of the retirement in `d
 | imageUrl | string | The title image, or `null`.
 |===
 
+The field `ced` of the missions, briefings, debriefs, reports, notes to operatives, and decision points is an addition to
+version 1 of the data. An admin of the DCIS can send the campaign and all these objects that are not deleted again
+({adr-062}): the DCIS then sends `updated` with the present state and version of each object. Receivers MUST accept a
+repeated version.
+
+.Campaign (`campaign`)
+[cols="<.<2m,<.<2m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Type | Meaning
+| slug | string | The slug of the campaign; it never changes.
+| name | string | The name of the campaign.
+| shortDescription | string | The short description, or `null`.
+| ced | date | The current Core Earth Date as `YYYY-MM-DD`. It has no time zone, so receivers MUST NOT convert it.
+| heroFactions | string[] | The slugs of the factions of the heroes, sorted.
+| villainFactions | string[] | The slugs of the factions of the villains, sorted.
+|===
+
 .Decision Points (`decision-point`)
 [cols="<.<2m,<.<2m,<.<5a", options="header", frame="topbot", grid="rows"]
 |===
@@ -231,6 +255,7 @@ owner. A retired operative sends `deleted` with the time of the retirement in `d
 | shortDescription | string | The short description.
 | longText | string | The long text.
 | image | UUID | The image of the shared image function, or `null`.
+| ced | date | The Core Earth Date as `YYYY-MM-DD`, or `null`. It has no time zone, so receivers MUST NOT convert it.
 | earliestStart | timestamp | The earliest start.
 | target | timestamp | The target date.
 | factions | string[] | The slugs of the factions.
@@ -246,6 +271,7 @@ owner. A retired operative sends `deleted` with the time of the retirement in `d
 | faction | string | The slug of the faction.
 | commander | UUID | The user profile of the commander.
 | commanderName | string | The name of the commander.
+| ced | date | The Core Earth Date as `YYYY-MM-DD`, or `null`. It has no time zone, so receivers MUST NOT convert it.
 | date | timestamp | The date of the game.
 | timeZone | string | The time zone of the game, for example `Europe/Berlin`.
 | location | string | The location.
@@ -260,6 +286,7 @@ owner. A retired operative sends `deleted` with the time of the retirement in `d
 |===
 | Field | Type | Meaning
 | briefing | UUID | The briefing.
+| ced | date | The Core Earth Date as `YYYY-MM-DD`, or `null`. It has no time zone, so receivers MUST NOT convert it.
 | success | string | The outcome: `FAILED`, `SUCCESS`, `GOOD`, or `OUTSTANDING`.
 | description | string | The description.
 | team | object[] | The personal debriefs: `operative` (UUID), `description` (string), and `success` (outcome).
@@ -274,6 +301,7 @@ owner. A retired operative sends `deleted` with the time of the retirement in `d
 | commanderName | string | The name of the commander.
 | faction | string | The slug of the faction.
 | note | UUID | The note to operatives that the report answers.
+| ced | date | The Core Earth Date as `YYYY-MM-DD`, or `null`. It has no time zone, so receivers MUST NOT convert it.
 | date | timestamp | The date of the game.
 | success | string | The outcome.
 | imageUrl | string | The title image, or `null`.
@@ -311,7 +339,76 @@ owner. A retired operative sends `deleted` with the time of the retirement in `d
 [[torg-codex]]
 == Torg Codex
 
-The Torg Codex sends cluster events between its own replicas to the exchange `torg-codex.events`
+The Torg Codex sends its events to the exchange `torg-codex.events` with the source `/torg-codex`. Other systems
+subscribe to the events of the factions and the cosms. The cluster events are internal.
+
+[[torg-codex-catalog]]
+=== Factions and Cosms
+
+A system that takes over the factions and the cosms binds `torg-codex.faction.*` and `torg-codex.cosm.*`. The CloudEvent
+type is `de.paladinsinn.torg.codex.<area>.<event>.v1`, for example `de.paladinsinn.torg.codex.faction.created.v1`.
+
+.Events of the Factions and Cosms
+[cols="<.<3m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Routing key | Sent when
+
+| torg-codex.faction.created | An editor creates a faction.
+| torg-codex.faction.updated | An editor changes a faction or its images, or all factions are sent again.
+| torg-codex.faction.deleted | An editor deletes a faction.
+| torg-codex.cosm.created | An editor creates a cosm.
+| torg-codex.cosm.updated | An editor changes a cosm, or all cosms are sent again.
+| torg-codex.cosm.deleted | Never, because the Torg Codex cannot delete cosms. The name is reserved.
+|===
+
+The data differs from the common rules in one point: it is not the full state. It contains only what an anonymous
+reader sees, the codex IDs of the publications, and the addresses of the images, which are public ({adr-019},
+{adr-042}). A `deleted` event is censored in the same way.
+
+.Factions (`faction`)
+[cols="<.<2m,<.<2m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Type | Meaning
+| id | UUID | The ID of the faction; also `ce-subject`.
+| revision | number | The revision. It grows with every change and with the deletion; a repeated event keeps it.
+| deleted | timestamp | The time of the deletion; `null` in every other event.
+| slug | string | The stable slug.
+| name | string | The name.
+| restricted | boolean | `true` if an anonymous reader sees only the purchase teaser. `cosm`, `systemName`, and
+  `description` are then `null` because they are hidden, not because they are empty.
+| cosm | string | The slug of the cosm; `null` if hidden.
+| systemName | string | The name of the information system; `null` if there is none or if it is hidden.
+| description | string | The description as Markdown source, with the markup of the Torg Codex. It is `null` if there is
+  none, if it is hidden, or if a condition on a product censors a part of it.
+| publications | string[] | The codex IDs of the publications, sorted.
+| logoUrl | string | The absolute address of the logo, or `null`.
+| faviconUrl | string | The absolute address of the favicon, or `null`.
+| iconUrl | string | The absolute address of the icon, or `null`.
+|===
+
+.Cosms (`cosm`)
+[cols="<.<2m,<.<2m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Type | Meaning
+| id | UUID | The ID of the cosm; also `ce-subject`.
+| revision | number | The revision. It grows with every change; a repeated event keeps it.
+| slug | string | The stable slug.
+| name | string | The name.
+|===
+
+The following rules apply to both areas:
+
+. A receiver ignores an event whose revision is lower than the revision that it knows.
+. A data load sends no events. Afterwards, a chief editor or an administrator sends all factions and cosms again
+  ({adr-025}).
+. An entry without publications sends no event, because no reader finds it ({adr-019}).
+. A faction with images sends no event while `torg.codex.events.public-base-url` is empty. The Torg Codex logs a warning
+  instead. Without the addresses, a receiver would take the images for removed.
+
+[[torg-codex-cluster]]
+=== Cluster Events
+
+The Torg Codex sends cluster events between its own replicas to the same exchange
 ({adr-023}, {adr-024}). They are internal: no other system subscribes to them. The stream queue
 `torg-codex.cluster-events` binds `torg-codex.cluster.#` and is read in the mode `broadcast`.
 

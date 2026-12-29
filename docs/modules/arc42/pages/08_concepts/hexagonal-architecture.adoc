@@ -109,6 +109,9 @@ directions:
 * `api.controller`, `api.mapper`, and security components are primary adapters;
   they call incoming ports and do not access Spring Data repositories directly.
 
+A persistence adapter uses JPA. The only exception is the overview of the applied database changes in `torg-persistence`,
+which reads the table of Liquibase by JDBC (xref:09_architecture_decisions/004_sql-data-store.adoc#jdbc-exception[ADR-004]).
+
 The Spring configuration classes are composition roots. They are the sole places
 where ports are wired to concrete adapters.
 

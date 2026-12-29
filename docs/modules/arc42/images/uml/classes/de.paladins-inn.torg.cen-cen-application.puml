@@ -3,6 +3,7 @@
 class ArticleDetailView {
 	{field} -articleFaction : String
 	{field} -articleId : UUID
+	{field} -ced : LocalDate
 	{field} -faction : String
 	{field} -fallbackLanguage : boolean
 	{field} -happened : Instant
@@ -18,6 +19,7 @@ class ArticleDetailView {
 	{field} -titleImageAlt : String
 	{method} +articleFaction () : String
 	{method} +articleId () : UUID
+	{method} +ced () : LocalDate
 	{method} +equals ( o : Object ) : boolean
 	{method} +faction () : String
 	{method} +fallbackLanguage () : boolean
@@ -27,7 +29,7 @@ class ArticleDetailView {
 	{method} +kind () : SourceKind
 	{method} +language () : String
 	{method} +languages () : List
-	{method}  {static} +of ( article : Article , faction : String , resolved : ResolvedVariant , happened : Instant ) : ArticleDetailView
+	{method}  {static} +of ( article : Article , faction : String , resolved : ResolvedVariant , source : SourceObject ) : ArticleDetailView
 	{method} +released () : Instant
 	{method} +teaser () : String
 	{method} +text () : String
@@ -101,6 +103,30 @@ interface ArticleEventPort {
 }
 
 
+interface ArticleHistoryPort {
+	{method}  {abstract} +change ( article : UUID , revision : long ) : Optional
+	{method}  {abstract} +revisions ( article : UUID , page : int , size : int ) : Revisions
+}
+
+
+interface ArticleHistoryQuery {
+	{method}  {abstract} +changes ( caller : EditorCaller , article : UUID , revision : long ) : Optional
+	{method}  {abstract} +revisions ( caller : EditorCaller , article : UUID , page : int , size : int ) : Optional
+}
+
+
+class ArticleHistoryService {
+	{method}  {static} -add ( changes : List , change : RecordedChange , part : Part , field : Field , value : Function ) : void
+	{method}  {static} -changes ( change : RecordedChange ) : List
+	{method} +changes ( caller : EditorCaller , article : UUID , revision : long ) : Optional
+	{method} +revisions ( caller : EditorCaller , article : UUID , page : int , size : int ) : Optional
+	{method}  {static} -text ( changes : List , field : Field , language : String , before : Map , after : Map , value : Function ) : void
+	{method}  {static} -value ( variant : ArticleVariant , value : Function ) : String
+	{method}  {static} -variants ( article : Article ) : Map
+	{method} -visible ( caller : EditorCaller , article : UUID ) : Optional
+}
+
+
 interface ArticleLinkCommand {
 	{method}  {abstract} +findUnread () : List
 	{method}  {abstract} +readLinks ( article : UUID ) : boolean
@@ -135,6 +161,7 @@ interface ArticlePersistencePort {
 	{method}  {abstract} +findPage ( filter : ArticleFilter , page : int , size : int ) : List
 	{method}  {abstract} +findUneditedDrafts () : List
 	{method}  {abstract} +findWithUnreadLinks () : List
+	{method}  {abstract} +forgetNaming ( operative : SourceRef ) : void
 	{method}  {abstract} +lockWithUnreadLinks ( id : UUID ) : Optional
 	{method}  {abstract} +save ( article : Article ) : Article
 }
@@ -151,6 +178,7 @@ class ArticlePreview {
 
 class ArticleTeaser {
 	{field} -articleId : UUID
+	{field} -ced : LocalDate
 	{field} -faction : String
 	{field} -fallbackLanguage : boolean
 	{field} -happened : Instant
@@ -162,7 +190,7 @@ class ArticleTeaser {
 	{field} -titleImage : UUID
 	{field} -titleImageAlt : String
 	{method} +articleId () : UUID
-	{method} +date () : Instant
+	{method} +ced () : LocalDate
 	{method} +equals ( o : Object ) : boolean
 	{method} +faction () : String
 	{method} +fallbackLanguage () : boolean
@@ -170,13 +198,31 @@ class ArticleTeaser {
 	{method} +hashCode () : int
 	{method} +kind () : SourceKind
 	{method} +language () : String
-	{method}  {static} +of ( article : Article , resolved : ResolvedVariant , happened : Instant ) : ArticleTeaser
+	{method}  {static} +of ( article : Article , resolved : ResolvedVariant , source : SourceObject ) : ArticleTeaser
 	{method} +released () : Instant
 	{method} +teaser () : String
 	{method} +title () : String
 	{method} +titleImage () : UUID
 	{method} +titleImageAlt () : String
 	{method} +toString () : String
+}
+
+
+interface CampaignEventCommand {
+	{method}  {abstract} +update ( campaign : Campaign ) : boolean
+}
+
+
+class CampaignEventService {
+	{field} {static} -log : Logger
+	{method} +update ( campaign : Campaign ) : boolean
+}
+
+
+interface CampaignPersistencePort {
+	{method}  {abstract} +advance ( campaign : Campaign ) : boolean
+	{method} +currentCed () : LocalDate
+	{method}  {abstract} +find () : Optional
 }
 
 
@@ -190,6 +236,30 @@ class CategoryView {
 	{method}  {static} +of ( all : List , requested : int ) : CategoryView
 	{method} +page () : int
 	{method} +pages () : int
+	{method} +toString () : String
+}
+
+
+class Change {
+	{field} -after : Object
+	{field} -before : Object
+	{field} -language : String
+	{method} +after () : Object
+	{method} +before () : Object
+	{method} +equals ( o : Object ) : boolean
+	{method} +field () : Field
+	{method} +hashCode () : int
+	{method} +language () : String
+	{method} +toString () : String
+}
+
+
+class Changes {
+	{field} -previousKnown : boolean
+	{method} +changes () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +previousKnown () : boolean
 	{method} +toString () : String
 }
 
@@ -219,6 +289,7 @@ interface DraftTemplates {
 
 
 class EditorArticleSummary {
+	{field} -ced : LocalDate
 	{field} -edited : boolean
 	{field} -expires : Instant
 	{field} -faction : String
@@ -232,6 +303,7 @@ class EditorArticleSummary {
 	{field} -state : ArticleState
 	{field} -title : String
 	{field} -version : int
+	{method} +ced () : LocalDate
 	{method} +edited () : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +expires () : Instant
@@ -289,11 +361,32 @@ class ExpiryService {
 }
 
 
+enum Field {
+	{field} +IMAGES
+	{field} +NOTICE
+	{field} +RELEASED
+	{field} +STATE
+	{field} +TEASER
+	{field} +TEXT
+	{field} +TITLE
+	{field} +TITLE_IMAGE
+	{field} +TITLE_IMAGE_ALT
+	{field} +WITHDRAWN
+}
+
+
 enum IngestionResult {
 	{field} +CREATED
 	{field} +DUPLICATE
 	{field} +STALE
 	{field} +UPDATED
+}
+
+
+enum Kind {
+	{field} +CHANGED
+	{field} +CREATED
+	{field} +REMOVED
 }
 
 
@@ -317,8 +410,9 @@ class MainPageView {
 
 interface NewsQuery {
 	{method}  {abstract} +article ( article : UUID , faction : String , language : String ) : Optional
-	{method}  {abstract} +calendar ( faction : String , kind : SourceKind , language : String , from : Instant , to : Instant ) : Optional
+	{method}  {abstract} +calendar ( faction : String , kind : SourceKind , language : String , from : LocalDate , to : LocalDate ) : Optional
 	{method}  {abstract} +category ( faction : String , kind : SourceKind , language : String , page : int ) : Optional
+	{method}  {abstract} +currentCed () : LocalDate
 	{method}  {abstract} +factions () : List
 	{method}  {abstract} +mainPage ( faction : String , language : String ) : Optional
 }
@@ -335,11 +429,13 @@ class NewsQueryService {
 	{field} -random : RandomGenerator
 	{field} -tickerSize : int
 	{method} +article ( id : UUID , faction : String , language : String ) : Optional
-	{method} +calendar ( faction : String , kind : SourceKind , language : String , from : Instant , to : Instant ) : Optional
+	{method} +calendar ( faction : String , kind : SourceKind , language : String , from : LocalDate , to : LocalDate ) : Optional
 	{method} +category ( faction : String , kind : SourceKind , language : String , page : int ) : Optional
+	{method} +currentCed () : LocalDate
 	{method} +factions () : List
 	{method}  {static} -isDecisionPoint ( article : Article ) : boolean
 	{method} -isDefaultFor ( article : Article , faction : String ) : boolean
+	{method}  {static} -latest ( ced : Function , happened : Function ) : Comparator
 	{method} -load ( list : Collection ) : Map
 	{method} +mainPage ( faction : String , language : String ) : Optional
 	{method}  {static} -ofKinds ( teasers : List , kinds : SourceKind[] ) : Stream
@@ -347,6 +443,55 @@ class NewsQueryService {
 	{method} -released ( faction : String , kind : SourceKind , language : String ) : List
 	{method}  {static} -teasers ( list : List , known : Map , language : String ) : List
 	{method} -ticker ( drafts : List , known : Map ) : List
+}
+
+
+enum Part {
+	{field} +IMAGES
+	{field} +NOTICE
+	{field} +RELEASED
+	{field} +STATE
+	{field} +TITLE_IMAGE
+	{field} +VARIANTS
+	{field} +WITHDRAWN
+}
+
+
+class RecordedChange {
+	{field} -after : Article
+	{field} -before : Article
+	{field} -previousKnown : boolean
+	{method} +after () : Article
+	{method} +before () : Article
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +parts () : Set
+	{method} +previousKnown () : boolean
+	{method} +toString () : String
+}
+
+
+class Revision {
+	{field} -actor : UUID
+	{field} -created : Instant
+	{field} -revision : long
+	{method} +actor () : UUID
+	{method} +created () : Instant
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +kind () : Kind
+	{method} +revision () : long
+	{method} +toString () : String
+}
+
+
+class Revisions {
+	{field} -total : long
+	{method} +content () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +total () : long
 }
 
 
@@ -364,7 +509,8 @@ class SourceIngestionService {
 	{method} -allConsent ( article : Article ) : boolean
 	{method} -consentBegan ( source : SourceObject , about : List , now : Instant ) : void
 	{method} -createDrafts ( source : SourceObject , existing : List , now : Instant ) : void
-	{method} +ingest ( source : SourceObject ) : IngestionResult
+	{method} -forgetPerson ( source : SourceObject , before : boolean ) : void
+	{method} +ingest ( received : SourceObject ) : IngestionResult
 	{method} -isDeleted ( source : SourceRef ) : boolean
 	{method} -linking ( operative : SourceObject ) : Stream
 	{method} -repairNotices ( former : SourceRecord , now : Instant ) : void
@@ -385,10 +531,12 @@ interface SourcePersistencePort {
 
 
 class TickerItem {
+	{field} -ced : LocalDate
 	{field} -happened : Instant
 	{field} -kind : SourceKind
 	{field} -name : String
 	{field} -sourceId : UUID
+	{method} +ced () : LocalDate
 	{method} +equals ( o : Object ) : boolean
 	{method} +happened () : Instant
 	{method} +hashCode () : int
@@ -424,12 +572,19 @@ ArticleEditorService *--  ArticlePersistencePort : articles
 ArticleEditorService *--  SourcePersistencePort : sources
 ArticleEditorService ..|>  ArticleEditorCommand
 ArticleEditorService ..|>  ArticleEditorQuery
+ArticleHistoryService *--  ArticleHistoryPort : history
+ArticleHistoryService *--  ArticlePersistencePort : articles
+ArticleHistoryService ..|>  ArticleHistoryQuery
 ArticleLinkService *--  ArticlePersistencePort : articles
 ArticleLinkService *--  SourcePersistencePort : sources
 ArticleLinkService ..|>  ArticleLinkCommand
 ArticlePreview *--  ArticleDetailView : detail
 ArticlePreview *--  ArticleTeaser : teaser
+CampaignEventService *--  CampaignPersistencePort : campaigns
+CampaignEventService ..|>  CampaignEventCommand
 CategoryView "1" o-- "0..*"  ArticleTeaser : articles
+Change *--  Field : field
+Changes "1" o-- "0..*"  Change : changes
 ExpiryService *--  ArticlePersistencePort : articles
 ExpiryService *--  SourcePersistencePort : sources
 ExpiryService ..|>  ExpiryCommand
@@ -439,9 +594,14 @@ MainPageView "1" o-- "0..*"  ArticleTeaser : notes
 MainPageView "1" o-- "0..*"  TickerItem : ticker
 MainPageView *--  ArticleTeaser : lead
 NewsQueryService *--  ArticlePersistencePort : articles
+NewsQueryService *--  CampaignPersistencePort : campaigns
 NewsQueryService *--  SourcePersistencePort : sources
 NewsQueryService ..|>  NewsQuery
+RecordedChange "1" o-- "0..*"  Part : parts
+Revision *--  Kind : kind
+Revisions "1" o-- "0..*"  Revision : content
 SourceIngestionService *--  ArticlePersistencePort : articles
+SourceIngestionService *--  CampaignPersistencePort : campaigns
 SourceIngestionService *--  DraftTemplates : templates
 SourceIngestionService *--  SourcePersistencePort : sources
 SourceIngestionService ..|>  SourceEventCommand

@@ -37,7 +37,8 @@ class TestDataScopeTest {
     void holdsExactlyTheExpectedDataFile() throws IOException {
         try (var stream = Files.list(DB.resolve("load"))) {
             assertThat(stream.map(path -> path.getFileName().toString()).toList())
-                    .containsExactlyInAnyOrder("dcis-test-campaign.yaml", "dcis-test-factions.yaml",
+                    .containsExactlyInAnyOrder("dcis-test-campaign.yaml", "dcis-test-campaign-object.yaml", "dcis-test-cosms.yaml",
+                            "dcis-test-factions.yaml",
                             "dcis-test-operatives.yaml", "dcis-test-torg-user-profiles.yaml",
                             "dcis-test-user-profiles.yaml");
         }

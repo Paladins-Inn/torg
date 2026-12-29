@@ -85,6 +85,7 @@ Entity references create hyperlinks to other game entities.
 | `vehicle` | `/vehicles/` | `<vehicle:corsair>`
 | `race` | `/races/` | `<race:elf>`
 | `shard` | `/shards/` | `<shard:khem>`
+| `faction` | `/factions/` | `<faction:delphi-council>`
 |===
 
 === Rendered Output
@@ -173,7 +174,7 @@ when the entry has no attributes.
 [BLOCK:area:slug]
 ----
 
-`area`:: One of the catalog area tags (the 14 entity-reference tags above, plus `publication`, `deck` and `tag`;
+`area`:: One of the catalog area tags (the 15 entity-reference tags above, plus `publication`, `deck` and `tag`;
 `article` was removed with {adr-045}). Matched case-sensitively.
 `slug`:: A kebab-case identifier matching the entity's canonical slug, same as entity references.
 `BLOCK`:: Matched case-insensitively (`[block:threat:ape]` and `[BLOCK:threat:ape]` are equivalent).

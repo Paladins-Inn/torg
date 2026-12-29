@@ -1,15 +1,60 @@
 = Level 3: Campaign
 include::partial$config.adoc[]
 
-The campaign is the set of decision points ({adr-062}).
-It is no data object of its own.
-A decision point is a campaign object: the organisers decide at a fixed time how the world changes, and they reward one
-or more factions with experience points (XP).
-The web UI calls a decision point **World History** and its long text **Story**; names in code, the REST API, and the
-addresses stay as they are.
+There is exactly one campaign ({adr-062}).
+It leads the current Core Earth Date (CED) and names the factions of the heroes and of the villains.
+A decision point is an object of the campaign: the organisers decide at a fixed time how the world changes, and they
+reward one or more factions with experience points (XP). The web UI calls a decision point **World History** and its
+long text **Story**; names in code, the REST API, and the addresses stay as they are.
 
 This page specifies the decision points and the faction XP account in all layers: domain, application, persistence,
 REST API, and web UI.
+
+== The Campaign Object
+
+A data load brings the campaign, and nobody creates or deletes one.
+The xref:04_solution_strategy/dcis/data-objects.adoc#data-objects-campaigns[data objects] list its fields.
+
+.Parts of the campaign object
+[cols="<.<2h,<.<8a", options="header", frame="topbot", grid="rows"]
+|===
+| Layer | Parts
+| Domain | `Campaign`, `CampaignPolicy`, and the domain event `CampaignEvent`
+| Application | `CampaignQuery` (the campaign and the current CED), `CampaignCommand` (the change), and
+  `CampaignPersistencePort`; the service `CampaignService` implements both driving ports
+| Persistence | `dcis_campaign`, `dcis_campaign_faction` with the side `HERO` or `VILLAIN`, and their audit tables
+| REST API | `GET /api/campaign` for everybody, and `PUT /api/campaign` for `ORGA` and `ADMIN`; the contract is
+  `campaign-api.openapi.yaml`
+| Web UI | The page `/campaign` with the form and the history, for `ORGA` and `ADMIN`
+| Events | `dcis.campaign.updated`; the names `created` and `deleted` are reserved
+|===
+
+The property `dcis.campaign.slugs` names the campaigns.
+Its slugs are also the closed list of the role groups `orga/<campaign-slug>` and `judge/<campaign-slug>` ({adr-056}).
+
+xref:attachment$bdd/dcis/campaign-edit.feature[Feature File]
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/campaign-edit.feature[lines=6..38,indent=0]
+----
+
+=== Core Earth Date of the Data Objects
+
+Missions, briefings, debriefs, reports, notes to operatives, and decision points have a CED of their own ({adr-062}).
+The services preset it: `CampaignQuery.currentCed()` gives the day of the campaign, and a debrief takes the CED of its
+briefing.
+The fragment `dcis/fragments/ced.jte` shows the CED first and the real date below it.
+
+An admin sends the campaign and all these objects again with `POST /campaign/repetition` (`CampaignRepeatCommand`,
+`CampaignObjectsPort`).
+
+xref:attachment$bdd/dcis/core-earth-date.feature[Feature File]
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/core-earth-date.feature[lines=6..34,indent=0]
+----
 
 == Decision Points
 

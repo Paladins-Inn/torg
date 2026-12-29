@@ -164,6 +164,12 @@ These are risks to investigate, not claims that a feature is unsupported.
 | Verify entity metadata, repository queries, transactions, and converters.
   Keep migrations in `db-updater`, outside the application ({adr-047}).
 
+| Change log
+| Hibernate Envers ({adr-066}): audit entities that Hibernate builds at the start, collection proxies, and the reading of
+  the audited fields by reflection.
+| Provide reachability metadata for Envers and the audited entities. Verify the writing of the audit rows, the comparison of
+  two revisions, and the erasures. Risk: Envers may need metadata of its own that no library provides.
+
 | Pages and assets
 | Build-generated JTE classes, binary template resources, WebJars, and localisation bundles.
 | Include template reflection and resource metadata.
@@ -321,6 +327,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-28
+| Added the change log with Hibernate Envers as a compatibility area ({adr-066}).
 | 2026-12-25
 | The optional profiles are named as the Torg Codex uses them: `sso` instead of `editorial` and `discord-bot` instead
   of `discord`.
@@ -346,6 +354,7 @@ The following table lists the changes of this ADR ({adr-001}).
 * {adr-039}
 * {adr-047}
 * {adr-052}
+* {adr-066}
 * xref:08_concepts/testing.adoc[Testing]
 * xref:08_concepts/observability.adoc[Observability]
 * xref:08_concepts/release-workflow.adoc[Release Workflow]

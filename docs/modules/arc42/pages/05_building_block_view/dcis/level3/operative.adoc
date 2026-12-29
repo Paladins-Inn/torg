@@ -949,3 +949,17 @@ include::attachment$bdd/dcis/operative-news-consent.feature[lines=350..354,inden
 ----
 include::attachment$bdd/dcis/operative-news-consent.feature[lines=356..370,indent=0]
 ----
+
+==== The declaration covers Discord
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=373..376,indent=0]
+----
+
+==== A consent to an earlier declaration
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=379..383,indent=0]
+----

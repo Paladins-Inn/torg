@@ -93,3 +93,4 @@
 :velocity: xref:torg:ROOT:bibliography.adoc#velocity[&uparrow;VELOCITY]
 :cloudevents: xref:torg:ROOT:bibliography.adoc#cloudevents[&uparrow;CLOUDEVENTS]
 :cloudevents-amqp: xref:torg:ROOT:bibliography.adoc#cloudevents-amqp[&uparrow;CLOUDEVENTS-AMQP]
+:hibernate-envers: xref:torg:ROOT:bibliography.adoc#hibernate-envers[&uparrow;HIBERNATE-ENVERS]

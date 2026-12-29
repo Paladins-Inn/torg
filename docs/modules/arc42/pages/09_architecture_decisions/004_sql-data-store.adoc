@@ -37,9 +37,42 @@ To handle SQL databases we use JPA.
 It is a quite well known standard and well supported within the java ecosystem.
 For spring we use the spring-data-jpa framework to handle the low level OR mapping.
 
+[[jdbc-exception, Exception: The Changelog Table of Liquibase]]
+=== Exception: The Changelog Table of Liquibase
+
+The core module `torg-persistence` reads the table `databasechangelog` by JDBC, for the overview of the applied database
+changes. The table belongs to Liquibase ({adr-047}), not to the applications. An entity for it would bind every
+application to this table: with `spring.jpa.hibernate.ddl-auto=validate`, an application without the table would not
+start.
+
+The exception has these limits:
+
+* The access MUST only read, in a read-only transaction ({adr-049}).
+* It MUST read no table other than `databasechangelog`.
+* The code MUST live in the package `de.paladinsinn.torg.core.persistence.changelog` of `torg-persistence`.
+* The overview MUST NOT read or show file names, comments, and checksums.
+
+All other access to a database stays with JPA. An ArchUnit rule of `torg-persistence` keeps JDBC out of its other
+packages and allows only queries in this one.
+
 
 == Consequences
 1. There is no low level efficiency optimization to our queries.
 2. The restrictions of spring-data-jpa apply.
+3. An application without the table `databasechangelog` starts, and its overview shows a note.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-004
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-29
+| `torg-persistence` reads the table `databasechangelog` of Liquibase by JDBC. All other access stays with JPA.
+| 2024-10-04
+| Decision accepted.
+|===
 
 <<<

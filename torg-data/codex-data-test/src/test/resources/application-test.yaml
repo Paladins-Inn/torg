@@ -11,7 +11,7 @@ spring:
     open-in-view: false
   liquibase:
     enabled: true
-    change-log: classpath:db/changelog/codex-test.changelog-master.yaml
+    change-log: classpath:db/changelog/codex-test-persistence-test.yaml
     default-schema: codex
     liquibase-schema: codex
 

@@ -162,6 +162,7 @@ class CatalogBrowseConfiguration {
 	{method} ~codexOverviewQuery ( sources : List , callerProducts : CallerProductsPort ) : CodexOverviewQuery
 	{method} ~cosmAreaSource ( query : RestrictedCatalogQuery ) : AreaSource
 	{method} ~deckAreaSource ( query : DeckCatalogQuery ) : AreaSource
+	{method} ~factionAreaSource ( query : RestrictedCatalogQuery ) : AreaSource
 	{method} ~itemAreaSource ( query : RestrictedCatalogQuery ) : AreaSource
 	{method} ~miracleAreaSource ( query : RestrictedCatalogQuery ) : AreaSource
 	{method} ~miracleListAreaSource ( query : RestrictedCatalogQuery ) : AreaSource
@@ -177,6 +178,45 @@ class CatalogBrowseConfiguration {
 	{method} ~tagAreaSource ( query : CatalogQuery ) : AreaSource
 	{method} ~threatAreaSource ( query : RestrictedCatalogQuery ) : AreaSource
 	{method} ~vehicleAreaSource ( query : RestrictedCatalogQuery ) : AreaSource
+}
+
+
+class CatalogCloudEventPublisher {
+	{field} {static} -COSMS : String
+	{field} {static} -FACTIONS : String
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{field} -publisher : ApplicationEventPublisher
+	{field} -snapshots : CatalogSnapshotQuery
+	{method} -address ( image : UUID ) : String
+	{method} -changed ( area : String , entry : UUID , faction : Function , cosm : Function ) : void
+	{method} +on ( event : DomainEvent ) : void
+	{method} -publish ( state : PublicFaction , revision : long , deleted : OffsetDateTime , event : Function ) : void
+}
+
+
+class CatalogEventConfiguration {
+	{method} ~catalogCloudEventPublisher ( snapshots : CatalogSnapshotQuery , properties : CatalogEventProperties , publisher : ApplicationEventPublisher ) : CatalogCloudEventPublisher
+	{method} ~catalogRepeatCommand ( snapshots : CatalogSnapshotQuery , permission : CatalogRepeatPermissionPort , publisher : ApplicationEventPublisher ) : CatalogRepeatCommand
+}
+
+
+class CatalogEventProperties {
+	{field} -publicBaseUrl : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +publicBaseUrl () : String
+	{method} +toString () : String
+}
+
+
+class CatalogEventsController {
+	{field} {static} +PATH : String
+	{field} -chromes : EditorialChrome
+	{field} -pages : EditorialActionPages
+	{field} -repeats : CatalogRepeatCommand
+	{method} ~repeat ( model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} ~show ( model : Model , request : HttpServletRequest ) : String
 }
 
 
@@ -208,14 +248,18 @@ class CatalogQueryConfiguration {
 	{field} -usageObserver : CatalogUsageObserver
 	{method} -accessPorts () : AccessPorts
 	{method} ~catalogReferenceQuery ( persistence : JpaCatalogReferenceAdapter ) : CatalogReferenceQuery
+	{method} ~catalogSnapshotQuery ( factions : JpaFactionPersistenceAdapter , cosms : CatalogPersistencePort , writer : EditorialCatalogWritePort ) : CatalogSnapshotQuery
 	{method} ~cosmCatalogQuery ( persistence : CatalogPersistencePort ) : RestrictedCatalogQuery
 	{method} ~deckArchiveAssembler ( assets : GatedAssetPort ) : DeckArchiveAssembler
 	{method} ~deckCatalogService ( persistence : JpaDeckPersistenceAdapter , assets : GatedAssetPort , deckUsage : DeckUsageObserver ) : DeckCatalogService
 	{method} -editorialPermissions () : EditorialPermissionsPort
+	{method} -everyEntry ( area : EntityType , persistence : CatalogPersistencePort ) : RestrictedCatalogQuery
+	{method} ~factionCatalogQuery ( persistence : JpaFactionPersistenceAdapter ) : RestrictedCatalogQuery
 	{method} ~itemCatalogQuery ( persistence : JpaItemPersistenceAdapter ) : RestrictedCatalogQuery
 	{method} ~jpaCatalogReferenceAdapter ( cosmRepository : CosmRepository , publicationRepository : PublicationRepository , referenceMapper : CatalogReferenceEntityMapper ) : JpaCatalogReferenceAdapter
 	{method} ~jpaCosmPersistenceAdapter ( repository : CosmRepository , mapper : CosmEntityMapper ) : JpaCosmPersistenceAdapter
 	{method} ~jpaDeckPersistenceAdapter ( repository : DeckRepository , mapper : DeckEntityMapper ) : JpaDeckPersistenceAdapter
+	{method} ~jpaFactionPersistenceAdapter ( repository : FactionRepository , mapper : FactionEntityMapper ) : JpaFactionPersistenceAdapter
 	{method} ~jpaItemPersistenceAdapter ( repository : ItemRepository , mapper : ItemEntityMapper ) : JpaItemPersistenceAdapter
 	{method} ~jpaMiracleListPersistenceAdapter ( repository : MiracleListRepository , mapper : MiracleListEntityMapper ) : JpaMiracleListPersistenceAdapter
 	{method} ~jpaMiraclePersistenceAdapter ( repository : MiracleRepository , mapper : MiracleEntityMapper ) : JpaMiraclePersistenceAdapter
@@ -407,6 +451,7 @@ class CodexAdminSecurityConfig {
 	{field} {static} ~AUTHORIZATION_BASE : String
 	{field} {static} -BROWSER_CHAIN_ORDER : int
 	{field} {static} ~CALLBACK : String
+	{field} {static} ~CATALOG_EVENTS : String
 	{field} {static} ~DEFAULT_PROFILE_API_PATH : String
 	{field} {static} ~EDITORIAL_HOME : String
 	{field} {static} ~HOME : String
@@ -425,9 +470,11 @@ class CodexAdminSecurityConfig {
 
 
 class CodexAdministration {
+	{field} {static} ~CATALOG_EVENTS_PATH : String
 	{field} {static} ~EDITORIAL_PATH : String
 	{field} {static} -HISTORY : String
 	{field} {static} ~SYSTEM_INFORMATION_PATH : String
+	{method}  {static} +catalogEvents () : String
 	{method}  {static} +historyOwner () : String
 	{method}  {static} +menu () : Menu
 	{method}  {static} ~menu ( authentication : Authentication , web : UserProfileWebSettings , access : ProfileAccess , callers : SecurityCallerFactory , systemInformation : Predicate ) : Menu
@@ -742,6 +789,39 @@ class CosmController {
 }
 
 
+class CosmCreatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : CosmData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class CosmData {
+	{field} -id : UUID
+	{field} -name : String
+	{field} -revision : long
+	{field} -slug : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +revision () : long
+	{method} +slug () : String
+	{method} +toString () : String
+}
+
+
+class CosmDeletedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : CosmData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class CosmDetailDto {
 	{field} -axioms : Map
 	{field} -clearanceLevel : ClearanceLevel
@@ -803,6 +883,15 @@ class CosmSummaryDto {
 }
 
 
+class CosmUpdatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : CosmData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class CsrfViewModel {
 	{field} -headerName : String
 	{field} -parameterName : String
@@ -838,6 +927,27 @@ class DeckUsageObservabilityAdapter {
 	{field} {static} +DOWNLOAD_COUNTER : String
 	{field} -registry : MeterRegistry
 	{method} +downloadServed ( deckSlug : String , format : DeckArchiveFormat ) : void
+}
+
+
+class DeletePage {
+	{field} -area : String
+	{field} -areaLabel : String
+	{field} -id : UUID
+	{field} -message : String
+	{field} -name : String
+	{field} -revision : long
+	{method} +area () : String
+	{method} +areaLabel () : String
+	{method} +chrome () : Chrome
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +message () : String
+	{method} +name () : String
+	{method} +recordPath () : String
+	{method} +revision () : long
+	{method} +toString () : String
 }
 
 
@@ -1142,11 +1252,14 @@ class EditPage {
 	{method} +areaLabel () : String
 	{method} +chrome () : Chrome
 	{method} +creating () : boolean
+	{method} +deletePath () : String
 	{method} +discardPath () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +failed () : boolean
 	{method} +hashCode () : int
+	{method} +historyPath () : String
 	{method} +id () : UUID
+	{method} +imagesPath () : String
 	{method} +inputs () : List
 	{method} +messages () : List
 	{method} +name () : String
@@ -1188,12 +1301,16 @@ interface EditorialApiMapper {
 	{method} +draft ( body : Map ) : Draft
 	{method}  {static} -ids ( field : String , values : Object , issues : List ) : Set
 	{method} +kind ( kind : Kind ) : String
+	{method} +revisionKind ( kind : Kind ) : String
 	{method}  {static} -strings ( map : Map ) : Map
+	{method}  {abstract} +toDto ( change : Change ) : Change
+	{method}  {abstract} +toDto ( changes : Changes ) : Changes
 	{method}  {abstract} +toDto ( field : Field ) : Field
 	{method}  {abstract} +toDto ( issue : Issue ) : Issue
 	{method}  {abstract} +toDto ( page : Page ) : Results
 	{method}  {abstract} +toDto ( record : Record ) : Record
 	{method}  {abstract} +toDto ( summary : Summary ) : Result
+	{method} +toDto ( revision : Revision , author : UUID , history : String ) : Revision
 	{method}  {abstract} +toFieldDtos ( fields : List ) : List
 	{method}  {abstract} +toIssueDtos ( issues : List ) : List
 	{method}  {static} -unknown ( body : Map , allowed : Set , prefix : String , issues : List ) : void
@@ -1201,7 +1318,12 @@ interface EditorialApiMapper {
 
 
 class EditorialApiMapperImpl {
+	{method} -changeFieldKey ( change : Change ) : String
+	{method} -changeFieldLabel ( change : Change ) : String
+	{method} #changeListToChangeList ( list : List ) : List
 	{method} #summaryListToResultList ( list : List ) : List
+	{method} +toDto ( change : Change ) : Change
+	{method} +toDto ( changes : Changes ) : Changes
 	{method} +toDto ( field : Field ) : Field
 	{method} +toDto ( issue : Issue ) : Issue
 	{method} +toDto ( page : Page ) : Results
@@ -1209,6 +1331,13 @@ class EditorialApiMapperImpl {
 	{method} +toDto ( summary : Summary ) : Result
 	{method} +toFieldDtos ( fields : List ) : List
 	{method} +toIssueDtos ( issues : List ) : List
+}
+
+
+class EditorialAuthors {
+	{field} -callers : ObjectProvider
+	{field} -profiles : ObjectProvider
+	{method} +find ( actor : UUID , authentication : Authentication ) : Optional
 }
 
 
@@ -1224,6 +1353,7 @@ class EditorialCatalogApiController {
 	{method}  {static} -purpose ( purpose : String ) : Purpose
 	{method} +read ( area : String , id : UUID ) : ResponseEntity
 	{method} -record ( record : Record ) : ResponseEntity
+	{method}  {static} ~revision ( ifMatch : String ) : long
 	{method} +search ( area : String , query : String , offset : int , limit : int ) : ResponseEntity
 	{method} +update ( area : String , id : UUID , ifMatch : String , body : Map ) : ResponseEntity
 }
@@ -1231,7 +1361,10 @@ class EditorialCatalogApiController {
 
 class EditorialCatalogConfiguration {
 	{field} {static} -RESTRICTED : Map
+	{field} -images : EditorialImagePort
 	{method} ~editorialCatalog ( sources : EditorialSources , permissions : ObjectProvider , actors : ObjectProvider , writer : EditorialCatalogWritePort , references : EditorialReferenceLookup , relationships : EditorialRelationships , editorialTags : EditorialTags , publisher : ApplicationEventPublisher ) : EditorialCatalogService
+	{method} ~editorialHistory ( sources : EditorialSources , permissions : ObjectProvider , relationships : EditorialRelationships , history : EditorialHistoryPort ) : EditorialHistoryService
+	{method} ~editorialHistoryOperations ( editorialHistory : EditorialHistoryService , meters : MeterRegistry ) : ObservedEditorialHistory
 	{method} ~editorialMarkupValidator ( references : EditorialReferenceLookup ) : EditorialMarkupValidator
 	{method} ~editorialOperations ( editorialCatalog : EditorialCatalogService , editorialPreview : EditorialDraftPreview , meters : MeterRegistry ) : ObservedEditorialCatalog
 	{method} ~editorialPreview ( editorialCatalog : EditorialCatalogService , markupService : TorgMarkupService , catalogAccessPolicy : CatalogAccessPolicy , conditionalBlockProcessor : ConditionalBlockProcessor ) : EditorialDraftPreview
@@ -1239,6 +1372,7 @@ class EditorialCatalogConfiguration {
 	{method} ~editorialSources ( beans : ListableBeanFactory , publicationCatalogQuery : CatalogQuery , tagCatalogQuery : CatalogQuery , permissions : ObjectProvider ) : EditorialSources
 	{method} ~editorialTags ( tagCatalogQuery : CatalogQuery , entryTags : EntryTagPort ) : EditorialTags
 	{method}  {static} -grants ( permissions : ObjectProvider ) : EditorialPermissionsPort
+	{method} ~images ( query : ObjectProvider ) : void
 	{method}  {static} -restricted () : Map
 }
 
@@ -1309,8 +1443,27 @@ class EditorialCatalogController {
 }
 
 
+class EditorialDeletionApiController {
+	{field} {static} -AREA : String
+	{field} {static} ~PATH : String
+	{field} -catalog : EditorialCatalog
+	{method} +delete ( id : UUID , ifMatch : String ) : ResponseEntity
+}
+
+
+class EditorialHistoryApiController {
+	{field} {static} ~DEFAULT_PAGE_SIZE : int
+	{field} {static} -NO_STORE : CacheControl
+	{field} -history : EditorialHistoryQuery
+	{method} +changes ( area : String , id : UUID , revision : long ) : ResponseEntity
+	{method} +revisions ( area : String , id : UUID , page : int , size : int , authentication : Authentication ) : ResponseEntity
+}
+
+
 class EditorialToastListener {
 	{field} {static} ~CREATED : String
+	{field} {static} ~DELETED : String
+	{field} {static} ~REPEATED : String
 	{field} {static} ~SAVED : String
 	{field} {static} -TEXTS : Map
 	{field} -publisher : ApplicationEventPublisher
@@ -1344,6 +1497,132 @@ interface EntryTeaserMapper {
 
 class EntryTeaserMapperImpl {
 	{method} +toDto ( teaser : Teaser ) : EntryTeaserDto
+}
+
+
+class FactionController {
+	{field} {static} +MEDIA_TYPE : String
+	{field} -catalogQuery : RestrictedCatalogQuery
+	{method} +getById ( id : UUID ) : ResponseEntity
+	{method} +list ( cosm : String ) : List
+}
+
+
+class FactionCreatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : FactionData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class FactionData {
+	{field} -cosm : String
+	{field} -deleted : OffsetDateTime
+	{field} -description : String
+	{field} -faviconUrl : String
+	{field} -iconUrl : String
+	{field} -id : UUID
+	{field} -logoUrl : String
+	{field} -name : String
+	{field} -publications : List
+	{field} -restricted : boolean
+	{field} -revision : long
+	{field} -slug : String
+	{field} -systemName : String
+	{method} +cosm () : String
+	{method} +deleted () : OffsetDateTime
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +faviconUrl () : String
+	{method} +hashCode () : int
+	{method} +iconUrl () : String
+	{method} +id () : UUID
+	{method} +logoUrl () : String
+	{method} +name () : String
+	{method} +publications () : List
+	{method} +restricted () : boolean
+	{method} +revision () : long
+	{method} +slug () : String
+	{method} +systemName () : String
+	{method} +toString () : String
+}
+
+
+class FactionDeletedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : FactionData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class FactionDetailDto {
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -faviconUrl : String
+	{field} -iconUrl : String
+	{field} -id : UUID
+	{field} -logoUrl : String
+	{field} -name : String
+	{field} -slug : String
+	{field} -systemName : String
+	{field} -text : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +cosm () : CosmRefDto
+	{method} +equals ( o : Object ) : boolean
+	{method} +faviconUrl () : String
+	{method} +hashCode () : int
+	{method} +iconUrl () : String
+	{method} +id () : UUID
+	{method} +logoUrl () : String
+	{method} +name () : String
+	{method} +publications () : List
+	{method} +slug () : String
+	{method} +systemName () : String
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+interface FactionMapper {
+	{method}  {abstract} +toDetail ( faction : Faction , censor : Censor ) : FactionDetailDto
+	{method}  {abstract} +toSummary ( faction : Faction ) : FactionSummaryDto
+}
+
+
+class FactionMapperImpl {
+	{method} +toDetail ( faction : Faction , censor : Censor ) : FactionDetailDto
+	{method} +toSummary ( faction : Faction ) : FactionSummaryDto
+}
+
+
+class FactionSummaryDto {
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -id : UUID
+	{field} -name : String
+	{field} -slug : String
+	{field} -systemName : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +cosm () : CosmRefDto
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +publications () : List
+	{method} +slug () : String
+	{method} +systemName () : String
+	{method} +toString () : String
+}
+
+
+class FactionUpdatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : FactionData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
 }
 
 
@@ -1507,11 +1786,44 @@ class HomeViewModel {
 }
 
 
+class ImageInput {
+	{field} -label : String
+	{field} -view : ImageFieldView
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +label () : String
+	{method} +toString () : String
+	{method} +view () : ImageFieldView
+}
+
+
 class ImagePurgeHook {
 	{field} -images : ImageCommand
 	{field} {static} -log : Logger
 	{field} -profiles : UserProfilePersistencePort
 	{method} +beforePurge ( profileId : UUID ) : void
+}
+
+
+class ImagesPage {
+	{field} -area : String
+	{field} -areaLabel : String
+	{field} -id : UUID
+	{field} -message : String
+	{field} -name : String
+	{field} -revision : long
+	{method} +area () : String
+	{method} +areaLabel () : String
+	{method} +chrome () : Chrome
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +images () : List
+	{method} +message () : String
+	{method} +name () : String
+	{method} +recordPath () : String
+	{method} +revision () : long
+	{method} +toString () : String
 }
 
 
@@ -2554,6 +2866,12 @@ class ProductOwnershipResolver {
 	{field} {static} -ROLE_PREFIX : String
 	{method} +current () : OwnedProducts
 	{method} +resolve () : Set
+}
+
+
+class ProfileCatalogRepeatPermission {
+	{method}  {static} +permitted ( authentication : Authentication ) : boolean
+	{method} +permittedCaller () : Optional
 }
 
 
@@ -3602,8 +3920,10 @@ class TorgMappingSupport {
 	{method} +toAreaTag ( area : EntityType ) : String
 	{method} +toCosmRef ( cosmSlugs : Set ) : CosmRefDto
 	{method} +toDifficultyNumberDto ( dn : DifficultyNumber ) : DifficultyNumberDto
+	{method} +toImageAddress ( image : UUID ) : String
 	{method} +toPublicationRefs ( products : Set ) : List
 	{method} +toRequiredProducts ( codexIds : Set ) : List
+	{method} +toSingleCosmRef ( cosmSlug : String ) : CosmRefDto
 }
 
 
@@ -3799,6 +4119,7 @@ Authoring "1" o-- "0..*"  Option : links
 Authoring "1" o-- "0..*"  Option : markers
 Authoring *--  Authoring : NONE
 CatalogAccessResponses *--  EntryTeaserMapper : teaserMapper
+CatalogCloudEventPublisher *--  CatalogEventProperties : properties
 CatalogPageRequest *--  CatalogPageRequest : DEFAULT
 CatalogRouteRegistrar *--  CodexCategoryController : categoryController
 CatalogRouteRegistrar *--  CodexEntryDetailController : detailController
@@ -3827,13 +4148,17 @@ CosmController *--  CatalogAccessResponses : responses
 CosmController *--  CosmMapper : mapper
 CosmController *--  CurrentUserCensorFactory : censorFactory
 CosmController --  OptionalDriveThruApiKey
+CosmCreatedV1 *--  CosmData : data
+CosmDeletedV1 *--  CosmData : data
 CosmDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 CosmDetailDto *--  CosmRefDto : cosm
 CosmMapperImpl -->  TorgMappingSupport : torgMappingSupport
 CosmMapperImpl ..|>  CosmMapper
 CosmSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
 CosmSummaryDto *--  CosmRefDto : cosm
+CosmUpdatedV1 *--  CosmData : data
 CurrentUserCensorFactory *--  ProductOwnershipResolver : ownershipResolver
+DeletePage *--  Chrome : chrome
 Detail *--  Chrome : chrome
 DetailHeader "1" o-- "0..*"  CosmBadgeViewModel : cosms
 DetailViewModel "1" o-- "0..*"  AttributeGroupViewModel : attributeGroups
@@ -3868,9 +4193,24 @@ EditPage *--  Preview : preview
 EditorialApiErrors *--  EditorialApiMapper : mapper
 EditorialApiMapperImpl ..|>  EditorialApiMapper
 EditorialCatalogApiController *--  EditorialApiMapper : mapper
+EditorialHistoryApiController *--  EditorialApiMapper : mapper
+EditorialHistoryApiController *--  EditorialAuthors : authors
 EntryTeaserDto "1" o-- "0..*"  RequiredProductDto : requiredProducts
 EntryTeaserMapperImpl *--  TorgMappingSupport : torgMappingSupport
 EntryTeaserMapperImpl ..|>  EntryTeaserMapper
+FactionController *--  CatalogAccessResponses : responses
+FactionController *--  CurrentUserCensorFactory : censorFactory
+FactionController *--  FactionMapper : mapper
+FactionController --  OptionalDriveThruApiKey
+FactionCreatedV1 *--  FactionData : data
+FactionDeletedV1 *--  FactionData : data
+FactionDetailDto "1" o-- "0..*"  PublicationRefDto : publications
+FactionDetailDto *--  CosmRefDto : cosm
+FactionMapperImpl -->  TorgMappingSupport : torgMappingSupport
+FactionMapperImpl ..|>  FactionMapper
+FactionSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
+FactionSummaryDto *--  CosmRefDto : cosm
+FactionUpdatedV1 *--  FactionData : data
 FilterPanelViewModel "1" o-- "0..*"  GroupingFacetGroup : groupingFacets
 Form *--  Chrome : chrome
 GallerySectionViewModel "1" o-- "0..*"  GalleryImageViewModel : images
@@ -3880,6 +4220,8 @@ HomeViewModel "1" o-- "0..*"  CategoryCard : categories
 HomeViewModel "1" o-- "0..*"  PublicationCard : missingPublications
 HomeViewModel "1" o-- "0..*"  PublicationCard : ownedPublications
 HomeViewModel *--  NavContextViewModel : nav
+ImagesPage "1" o-- "0..*"  ImageInput : images
+ImagesPage *--  Chrome : chrome
 Input "1" o-- "0..*"  Column : columns
 Input "1" o-- "0..*"  Option : links
 Input "1" o-- "0..*"  Option : markers

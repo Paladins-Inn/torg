@@ -50,6 +50,29 @@ The REST API of the user profiles has the base path `/api/admin/user-profile` an
 | Locks or unlocks a profile (admins only, never the own profile).
 | `GET /api/admin/user-profile/+{id}+/history`
 | Reads the history of the profile, the newest event first (owner and admins only).
+| `GET /api/admin/user-profile/+{id}+/history/+{entry}+/changes`
+| Reads the values before and after an event of the history (owner and admins only). `404` if the event has no recorded
+  changes (`hasChanges`).
+|===
+
+[[codex-editorial-history-api, Editorial History API]]
+== Editorial History API
+
+The admin API delivers the changes of the catalogue entries ({adr-066}).
+It needs an editorial role, like every request below `/api/admin/catalog`.
+The OpenAPI contract is `admin-catalog.openapi.yaml`.
+
+.Requests of the Editorial History API
+[cols="<.<4,<.<5", options="header", frame="topbot", grid="rows"]
+|===
+| Request | Answer
+
+| `GET /api/admin/catalog/+{area}+/+{id}+/history?page&size`
+| The revisions of the entry, the newest first, without any value. `changes` is the path of the changed values, if the
+  caller may read them.
+| `GET /api/admin/catalog/+{area}+/+{id}+/history/+{revision}+/changes`
+| The changed fields with their values before and after. The entry and both states must lie within the editorial scope of the
+  caller; otherwise the answer is `404`.
 |===
 
 [[torg-codex-system-information-api, Torg Codex System Information API]]

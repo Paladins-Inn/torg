@@ -19,6 +19,8 @@ Everybody can open the operative list and the detail page of an operative; no lo
 * The notes of an operative and its player are not shown to the public.
 * Signed-in users see the tab **Personnel file**: the briefings and reports of the operative in one list, sorted by
   date. The tab **History** lists the changes of the operative. It is always the last tab.
+  Open **Changes** at an entry to compare the values before and after it. You see only the fields that you may see on the
+  operative.
 
 == Faction and Language
 
@@ -63,6 +65,15 @@ The operatives that you create belong to your user profile. Each of your operati
 cannot have two operatives with the same name. Retired operatives keep their name, and the DCIS tells upper and lower
 case apart. If you save a name that you already use, the form shows an error at the name field and keeps your entries.
 Other players may use the same name.
+
+== Registering a New Operative
+
+. Click **Register New Operative** in the list.
+. Choose the **Faction**. The form presets the Delphi Council, whatever faction the sidebar shows.
+. Enter the **Name**, and check the **Cosm**. The default is Core Earth.
+. Fill in the other fields if you want, and click **Save**.
+
+NOTE: You cannot change the faction later.
 
 == What You May Edit
 
@@ -133,7 +144,8 @@ cannot take over the operative of another player, and you cannot pass on your ow
 
 Articles of Core Earth News may name your operative only with your consent. It covers all articles that are published while
 it exists. The consent is off at the start, for each
-operative separately. The section **Core Earth News** of the detail page shows whether a consent exists. Only you, the
+operative separately. Core Earth News may publish these articles in full on its website and on Discord. Torganized Play can
+change or withdraw articles on Discord only as long as it has access to the channels. The section **Core Earth News** of the detail page shows whether a consent exists. Only you, the
 organisation (ORGA), judges, and administrators see this section.
 
 To give your consent:
@@ -154,7 +166,8 @@ withdraw them. You can give your consent again at any time.
 * The consent also ends when the operative is assigned to another player or pseudonymized, and when your account is
   closed. It stays off after a reactivation. Retiring the operative keeps it.
 * If the text of the declaration changes, your consent keeps the version that you confirmed. The detail page then offers
-  **Confirm the new declaration**.
+  **Confirm the new declaration**. A consent to the version of 28 December 2026 does not cover the publication on
+  Discord.
 * Every beginning and every end of the consent has an entry in the **History** tab. Nobody can change these entries.
 * The DCIS keeps an evidence of your consent with your name and your email address. Without an email address in your
   profile, you can consent anyway; the evidence then holds none. Only administrators see it. The privacy

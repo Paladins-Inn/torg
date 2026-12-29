@@ -416,6 +416,8 @@ Failsafe tests named `*UiIT`, like those of the DCIS.
   `desktop`: the way out of the editor, the toolbar, and the link picker.
 * `EditorialFormsUiIT` checks the editorial form on `desktop`: the required fields, the errors of a failed save, the
   announcements of the preview, and the accessible additions of Tom Select.
+* `EditorialFactionUiIT` creates a faction on every device, uploads its logo with a real multipart request, shows it to a
+  reader, and deletes it after the confirmation.
 * `CatalogKeyboardUiIT` checks the catalog of the reader on `desktop`: the focus after the htmx swaps of sorting and
   paging, and the toast of a failed request. Its own synthetic shards give the list two pages.
 

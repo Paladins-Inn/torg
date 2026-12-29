@@ -70,7 +70,7 @@ The module stores all Torg Eternity game objects through JPA/Hibernate. The sche
 Catalog entries model cosm assignments as unordered sets of slugs without duplicates.
 `Item`, `MiracleList`, `Perk`, `PowerList`, `Shard`, `SpellList`, `Threat`, and `Vehicle` use eagerly loaded JPA
 `@ElementCollection` sets for these assignments. `MiracleList`, `PowerList`, and `SpellList` also use the same
-pattern for unlocking perks.
+pattern for unlocking perks. A `Faction` belongs to exactly one cosm and stores its slug in a column.
 
 The following table describes the classes and interfaces of the data model.
 
@@ -85,10 +85,15 @@ The following table describes the classes and interfaces of the data model.
 
 | Entity classes
 | `Threat`, `Item`, `Perk`, `Spell`, `Power`, `Miracle`, `SpellList`, `PowerList`, `MiracleList`, `Cosm`, `Shard`,
-  `Vehicle`, `Race`, `Tag`, and `PerkGroup` are all `@Entity` classes with a UUID primary key. `Deck` ({adr-032})
+  `Faction`, `Vehicle`, `Race`, `Tag`, and `PerkGroup` are all `@Entity` classes with a UUID primary key. `Deck` ({adr-032})
   intentionally does not extend `TorgEntity`. Decks have no censored prose and no clearance, and they are not
   managed editorially. The cards of a deck are stored in `torg_deck_card` as an `@ElementCollection` of the
   `@Embeddable` `DeckCardEmbeddable`.
+
+| `Faction`
+| The one entity with a soft deletion ({adr-025}). The annotation `@SQLRestriction("deleted IS NULL")` hides a deleted
+  faction from every JPA read. Only the check of a new slug reads the table with SQL, because the slug of a deleted
+  faction stays taken.
 
 | `EntryTag` / `JpaEntryTagAdapter`
 | Tag assignments of catalog entries ({adr-035}) in `torg_entry_tag` (`entry_id`, `entry_area`, `tag_id`; foreign

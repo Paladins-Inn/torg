@@ -622,6 +622,8 @@ Several parts of the approach live in shared core modules, so other applications
   searchable select boxes (`/torg/js/searchable-selects.js`, {adr-034}), the image field with its framing ({adr-042}), the
   Markdown editor ({adr-026}), the system information ({adr-059}), and the articles ({adr-054}).
 * `torg-security`: the pages of the user profile with their tabs, error summary, and list ({adr-064}).
+* `torg-persistence`: the history of an object with its filter, form, and pager, and the changed values of an entry in a
+  native `details` element ({adr-066}).
 
 CEN follows the same approach in practice ({adr-065}): it has one live region (`#cen-live`), a skip link, landmarks, the
 flag bar, the system information bar as a region, the shared toasts and announcements, error summaries that take the

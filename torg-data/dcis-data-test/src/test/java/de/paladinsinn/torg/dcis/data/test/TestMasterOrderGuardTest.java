@@ -37,11 +37,14 @@ class TestMasterOrderGuardTest {
         List<String> test = ChangelogTree.changesets(TEST_MASTER);
 
         assertThat(test.subList(schema.size(), test.size()))
-                .containsExactly("db/load/dcis-test-factions.yaml|2026-12-21-001-test-data",
+                .containsExactly("db/load/dcis-test-cosms.yaml|2026-12-29-101-test-data",
+                        "db/load/dcis-test-campaign-object.yaml|2026-12-29-201-test-data",
+                        "db/load/dcis-test-factions.yaml|2026-12-21-001-test-data",
                         "db/load/dcis-test-user-profiles.yaml|2026-12-21-003-test-data",
                         "db/load/dcis-test-torg-user-profiles.yaml|2026-12-26-001-test-data",
                         "db/load/dcis-test-operatives.yaml|2026-12-16-001-test-data",
                         "db/load/dcis-test-campaign.yaml|2026-12-21-002-test-data",
+                        "db/load/dcis-test-campaign.yaml|2026-12-29-301-test-data",
                         "db/changelog/dcis-data-test-version.yaml|dcis-data-test-version");
     }
 }

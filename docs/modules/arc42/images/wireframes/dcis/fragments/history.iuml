@@ -11,7 +11,11 @@
     {#
       <b>Date | <b>Type | <b>Creator | <b>Data
       2026-12-01 18:12 | public | Jane-Doe | XP changed from 10 to 12
+      .          | .      | .        | <&caret-bottom> Changes
+      .          | <b>Field | <b>Before | <b>After
+      .          | XP     | 10       | 12
       2026-11-20 09:05 | public | Jane-Doe | Occupation changed from "Scout" to "Realm Runner"
+      .          | .      | .        | <&caret-right> Changes
       2026-10-02 21:40 | private | John-Smith | Internal note about the last mission
       2026-06-18 14:22 | secret | Mara-Quinn | Operative reactivated after a ruling
       2026-01-15 10:30 | public | Jane-Doe | Operative created

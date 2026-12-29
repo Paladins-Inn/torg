@@ -11,6 +11,7 @@ class ActionToastListener {
 	{field} -publisher : ApplicationEventPublisher
 	{method}  {static} -action ( action : HistoryAction , special : Map , object : String ) : String
 	{method}  {static} ~code ( event : HistoryEvent ) : Optional
+	{method} +on ( event : CampaignObjectsRepeated ) : void
 	{method} +on ( event : HistoryEntryAdded ) : void
 	{method} +on ( event : HistoryEvent ) : void
 	{method} +on ( event : NewsConsentHoldChanged ) : void
@@ -64,6 +65,7 @@ class ActivityPagesController {
 
 class ActivityView {
 	{field} -arbitrationUrl : String
+	{field} -ced : String
 	{field} -crossFaction : boolean
 	{field} -date : String
 	{field} -deleted : boolean
@@ -79,6 +81,7 @@ class ActivityView {
 	{field} -typeLabel : String
 	{field} -url : String
 	{method} +arbitrationUrl () : String
+	{method} +ced () : String
 	{method} +crossFaction () : boolean
 	{method} +date () : String
 	{method} +deleted () : boolean
@@ -103,9 +106,11 @@ class ActivityView {
 class ApiContext {
 	{field} -caller : OperativeCaller
 	{field} -contextPath : String
+	{field} -cosmLabel : UnaryOperator
 	{field} -t : MessageLocalizer
 	{method} +caller () : OperativeCaller
 	{method} +contextPath () : String
+	{method} +cosmLabel () : UnaryOperator
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +t () : MessageLocalizer
@@ -120,14 +125,17 @@ class ApiExceptionHandler {
 	{method} +arbitrationNotFound ( exception : ArbitrationNotFoundException ) : ResponseEntity
 	{method} +arbitrationSubjectNotFound ( exception : ArbitrationSubjectNotFoundException ) : ResponseEntity
 	{method} +badRequest ( exception : Exception ) : ResponseEntity
+	{method} +campaignNotFound ( exception : CampaignNotFoundException ) : ResponseEntity
 	{method} +concurrentChange ( exception : ConcurrentChangeException ) : ResponseEntity
 	{method} +decisionPointNotFound ( exception : DecisionPointNotFoundException ) : ResponseEntity
 	{method} +declarationChanged ( exception : NewsConsentDeclarationChangedException ) : ResponseEntity
 	{method} +evidenceNotFound ( exception : NewsConsentEvidenceNotFoundException ) : ResponseEntity
 	{method} +factionInUse ( exception : FactionInUseException ) : ResponseEntity
 	{method} +forbidden ( exception : OperativeAccessDeniedException ) : ResponseEntity
+	{method} +historyEntryNotFound ( exception : HistoryEntryNotFoundException ) : ResponseEntity
 	{method} +invalid ( exception : InvalidOperativeException ) : ResponseEntity
 	{method} +invalidArbitration ( exception : InvalidArbitrationException ) : ResponseEntity
+	{method} +invalidCampaign ( exception : InvalidCampaignException ) : ResponseEntity
 	{method} +invalidDecisionPoint ( exception : InvalidDecisionPointException ) : ResponseEntity
 	{method} +invalidFaction ( exception : InvalidFactionException ) : ResponseEntity
 	{method} +invalidMission ( exception : InvalidMissionException ) : ResponseEntity
@@ -819,7 +827,7 @@ class ArbitrationViewMapper {
 	{method} +list ( frame : Frame , filter : ArbitrationFilter , tiles : boolean , page : Page , caller : OperativeCaller ) : ArbitrationListView
 	{method} -nameOf ( names : Map , profile : UUID ) : String
 	{method}  {static} -pageUrl ( frame : Frame , filter : ArbitrationFilter , tiles : boolean , page : int ) : String
-	{method} -parties ( arbitration : Arbitration ) : List
+	{method} -parties ( arbitration : Arbitration , names : Map ) : List
 	{method}  {static} -partiesOf ( input : ArbitrationFormInput ) : List
 	{method} -partyNames ( arbitration : Arbitration ) : Map
 	{method}  {static} -partyRole ( role : String ) : ArbitrationPartyRole
@@ -1051,6 +1059,7 @@ class BriefingCreatedV1 {
 
 
 class BriefingData {
+	{field} -ced : LocalDate
 	{field} -commander : UUID
 	{field} -commanderName : String
 	{field} -created : OffsetDateTime
@@ -1065,6 +1074,7 @@ class BriefingData {
 	{field} -reservedPlaces : int
 	{field} -timeZone : String
 	{field} -version : Integer
+	{method} +ced () : LocalDate
 	{method} +commander () : UUID
 	{method} +commanderName () : String
 	{method} +created () : OffsetDateTime
@@ -1099,6 +1109,7 @@ class BriefingDeletedV1 {
 class BriefingDetailView {
 	{field} -canDebrief : boolean
 	{field} -canEdit : boolean
+	{field} -ced : String
 	{field} -commander : String
 	{field} -commanderDate : String
 	{field} -commanderUrl : String
@@ -1118,6 +1129,7 @@ class BriefingDetailView {
 	{method} +addableOtherFactions () : List
 	{method} +canDebrief () : boolean
 	{method} +canEdit () : boolean
+	{method} +ced () : String
 	{method} +commander () : String
 	{method} +commanderDate () : String
 	{method} +commanderUrl () : String
@@ -1145,6 +1157,7 @@ class BriefingDetailView {
 
 
 class BriefingFormInput {
+	{field} -ced : String
 	{field} -date : String
 	{field} -faction : String
 	{field} -historyEntry : String
@@ -1156,6 +1169,7 @@ class BriefingFormInput {
 	{field} -reservedPlaces : String
 	{field} -timeZone : String
 	{field} -version : Integer
+	{method} +ced () : String
 	{method} +date () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +faction () : String
@@ -1176,6 +1190,7 @@ class BriefingFormInput {
 class BriefingFormView {
 	{field} -action : String
 	{field} -cancelUrl : String
+	{field} -ced : String
 	{field} -create : boolean
 	{field} -date : String
 	{field} -errors : List
@@ -1189,6 +1204,7 @@ class BriefingFormView {
 	{field} -version : Integer
 	{method} +action () : String
 	{method} +cancelUrl () : String
+	{method} +ced () : String
 	{method} +create () : boolean
 	{method} +date () : String
 	{method} +equals ( o : Object ) : boolean
@@ -1332,12 +1348,14 @@ class BriefingRescheduledV1 {
 
 
 class BriefingSummaryDto {
+	{field} -ced : LocalDate
 	{field} -date : OffsetDateTime
 	{field} -deletedAt : OffsetDateTime
 	{field} -faction : String
 	{field} -id : UUID
 	{field} -location : String
 	{field} -missionName : String
+	{method} +ced () : LocalDate
 	{method} +date () : OffsetDateTime
 	{method} +deletedAt () : OffsetDateTime
 	{method} +equals ( o : Object ) : boolean
@@ -1351,6 +1369,7 @@ class BriefingSummaryDto {
 
 
 class BriefingTileView {
+	{field} -ced : String
 	{field} -commander : String
 	{field} -commanderUrl : String
 	{field} -date : String
@@ -1360,6 +1379,7 @@ class BriefingTileView {
 	{field} -name : String
 	{field} -openPlaces : Integer
 	{field} -url : String
+	{method} +ced () : String
 	{method} +commander () : String
 	{method} +commanderUrl () : String
 	{method} +date () : String
@@ -1394,6 +1414,7 @@ class BriefingViewMapper {
 	{field} {static} ~MISSION_BRIEFINGS : String
 	{field} {static} ~OPERATIVE_ACTIVITIES : String
 	{field} {static} +PAGE_SIZE : int
+	{field} -campaignCed : Supplier
 	{field} -history : HistoryQuery
 	{field} -t : MessageLocalizer
 	{method} +activities ( frame : Frame , url : String , page : Page , deleted : boolean , mayIncludeDeleted : boolean ) : ActivityListView
@@ -1439,6 +1460,7 @@ class BriefingViewMapper {
 	{method}  {static} +pageUrl ( path : String , deleted : boolean , extra : Map , page : int ) : String
 	{method} +paging ( page : Page , urlOf : IntFunction ) : Paging
 	{method} -periodPicker ( values : MissionFormInput , submitted : boolean ) : PeriodPicker
+	{method} ~setCampaigns ( campaigns : CampaignQuery ) : void
 	{method} -stored ( mission : Mission ) : MissionFormInput
 	{method} -stored ( briefing : Briefing , defaultFaction : String ) : BriefingFormInput
 	{method} -successLabel ( success : OutcomeLevel ) : String
@@ -1490,28 +1512,241 @@ class CalendarView {
 }
 
 
-class CampaignConfiguration {
-	{method} +activityService ( briefings : BriefingQuery , reports : ReportQuery , missions : MissionPersistencePort , profiles : UserProfilePersistencePort ) : ActivityService
-	{method} +briefingPersistenceAdapter ( repository : BriefingRepository , mapper : BriefingEntityMapper ) : JpaBriefingPersistenceAdapter
-	{method} +briefingService ( persistence : BriefingPersistencePort , missions : MissionPersistencePort , operatives : OperativePersistencePort , debriefs : DebriefPersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock ) : BriefingService
-	{method} +bulletinBoardService ( notes : NoteToOperativesPersistencePort , briefings : BriefingPersistencePort , missions : MissionPersistencePort , catalog : CatalogReferencePort , dcisClock : Clock ) : BulletinBoardService
-	{method} +debriefPersistenceAdapter ( repository : DebriefRepository , mapper : DebriefEntityMapper ) : JpaDebriefPersistenceAdapter
-	{method} +debriefService ( persistence : DebriefPersistencePort , briefings : BriefingPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock ) : DebriefService
-	{method} +imageReferencePort ( operatives : OperativeRepository , missions : MissionRepository , reports : ReportRepository , notes : NoteToOperativesRepository , factions : FactionRepository , points : DecisionPointRepository ) : ImageReferencePort
-	{method} +missionPersistenceAdapter ( repository : MissionRepository , mapper : MissionEntityMapper ) : JpaMissionPersistenceAdapter
-	{method} +missionService ( persistence : MissionPersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock , titleImages : TitleImages ) : MissionService
-	{method} +noteToOperativesPersistenceAdapter ( repository : NoteToOperativesRepository , mapper : NoteToOperativesEntityMapper ) : JpaNoteToOperativesPersistenceAdapter
-	{method} +noteToOperativesService ( persistence : NoteToOperativesPersistencePort , reports : ReportPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock , titleImages : TitleImages ) : NoteToOperativesService
-	{method} +reportPersistenceAdapter ( repository : ReportRepository , mapper : ReportEntityMapper ) : JpaReportPersistenceAdapter
-	{method} +reportService ( persistence : ReportPersistencePort , notes : NoteToOperativesPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock , titleImages : TitleImages ) : ReportService
+class CampaignApiController {
+	{field} {static} +BASE : String
+	{field} -callers : OperativeCallerFactory
+	{field} -command : CampaignCommand
+	{field} -query : CampaignQuery
+	{method} +get () : CampaignDto
+	{method} +update ( body : CampaignWriteDto , authentication : Authentication ) : CampaignDto
 }
 
 
-class CatalogProperties {
-	{field} +cosmIds : Map
-	{field} +cosms : List
-	{field} +defaultFaction : String
-	{method}  {static} -defaultCosmIds () : Map
+interface CampaignApiMapper {
+	{method}  {static} -blankToNull ( value : String ) : String
+	{method}  {static} -orEmpty ( slugs : List ) : List
+	{method} +toCampaign ( body : CampaignWriteDto ) : Campaign
+	{method}  {abstract} +toDto ( campaign : Campaign ) : CampaignDto
+	{method} +toInstant ( time : OffsetDateTime ) : Instant
+	{method} +toSlugs ( slugs : Set ) : List
+}
+
+
+class CampaignApiMapperImpl {
+	{method} +toDto ( campaign : Campaign ) : CampaignDto
+}
+
+
+class CampaignConfiguration {
+	{method} +activityService ( briefings : BriefingQuery , reports : ReportQuery , missions : MissionPersistencePort , profiles : UserProfilePersistencePort ) : ActivityService
+	{method} +briefingPersistenceAdapter ( repository : BriefingRepository , mapper : BriefingEntityMapper ) : JpaBriefingPersistenceAdapter
+	{method} +briefingService ( persistence : BriefingPersistencePort , missions : MissionPersistencePort , operatives : OperativePersistencePort , debriefs : DebriefPersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock , campaigns : CampaignQuery ) : BriefingService
+	{method} +bulletinBoardService ( notes : NoteToOperativesPersistencePort , briefings : BriefingPersistencePort , missions : MissionPersistencePort , catalog : CatalogReferencePort , dcisClock : Clock ) : BulletinBoardService
+	{method} +debriefPersistenceAdapter ( repository : DebriefRepository , mapper : DebriefEntityMapper ) : JpaDebriefPersistenceAdapter
+	{method} +debriefService ( persistence : DebriefPersistencePort , briefings : BriefingPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock , campaigns : CampaignQuery ) : DebriefService
+	{method} +imageReferencePort ( operatives : OperativeRepository , missions : MissionRepository , reports : ReportRepository , notes : NoteToOperativesRepository , factions : FactionRepository , points : DecisionPointRepository ) : ImageReferencePort
+	{method} +missionPersistenceAdapter ( repository : MissionRepository , mapper : MissionEntityMapper ) : JpaMissionPersistenceAdapter
+	{method} +missionService ( persistence : MissionPersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock , titleImages : TitleImages , campaigns : CampaignQuery ) : MissionService
+	{method} +noteToOperativesPersistenceAdapter ( repository : NoteToOperativesRepository , mapper : NoteToOperativesEntityMapper ) : JpaNoteToOperativesPersistenceAdapter
+	{method} +noteToOperativesService ( persistence : NoteToOperativesPersistencePort , reports : ReportPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock , titleImages : TitleImages , campaigns : CampaignQuery ) : NoteToOperativesService
+	{method} +reportPersistenceAdapter ( repository : ReportRepository , mapper : ReportEntityMapper ) : JpaReportPersistenceAdapter
+	{method} +reportService ( persistence : ReportPersistencePort , notes : NoteToOperativesPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock , titleImages : TitleImages , campaigns : CampaignQuery ) : ReportService
+}
+
+
+class CampaignCreatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : CampaignData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class CampaignData {
+	{field} -ced : LocalDate
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -heroFactions : List
+	{field} -id : UUID
+	{field} -modified : OffsetDateTime
+	{field} -name : String
+	{field} -shortDescription : String
+	{field} -slug : String
+	{field} -version : Integer
+	{field} -villainFactions : List
+	{method} +ced () : LocalDate
+	{method} +created () : OffsetDateTime
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +heroFactions () : List
+	{method} +id () : UUID
+	{method} +modified () : OffsetDateTime
+	{method} +name () : String
+	{method}  {static} +of ( campaign : Campaign ) : CampaignData
+	{method} +shortDescription () : String
+	{method} +slug () : String
+	{method} +toString () : String
+	{method} +version () : Integer
+	{method} +villainFactions () : List
+}
+
+
+class CampaignDeletedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : CampaignData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class CampaignDto {
+	{field} -ced : LocalDate
+	{field} -created : Instant
+	{field} -heroFactions : List
+	{field} -id : UUID
+	{field} -modified : Instant
+	{field} -name : String
+	{field} -shortDescription : String
+	{field} -slug : String
+	{field} -villainFactions : List
+	{method} +ced () : LocalDate
+	{method} +created () : Instant
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +heroFactions () : List
+	{method} +id () : UUID
+	{method} +modified () : Instant
+	{method} +name () : String
+	{method} +shortDescription () : String
+	{method} +slug () : String
+	{method} +toString () : String
+	{method} +villainFactions () : List
+}
+
+
+class CampaignFormInput {
+	{field} -ced : String
+	{field} -heroFactions : List
+	{field} -historyEntry : String
+	{field} -name : String
+	{field} -shortDescription : String
+	{field} -villainFactions : List
+	{method} +ced () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +heroFactions () : List
+	{method} +historyEntry () : String
+	{method} +name () : String
+	{method} +shortDescription () : String
+	{method} +toString () : String
+	{method} +villainFactions () : List
+}
+
+
+class CampaignFormView {
+	{field} -errors : List
+	{field} -modified : String
+	{field} -repeats : boolean
+	{field} -slug : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +errors () : List
+	{method} +frame () : Frame
+	{method} +hashCode () : int
+	{method} +heroes () : List
+	{method} +input () : CampaignFormInput
+	{method} +modified () : String
+	{method} +repeats () : boolean
+	{method} +slug () : String
+	{method} +toString () : String
+	{method} +villains () : List
+}
+
+
+class CampaignObjectConfiguration {
+	{field} {static} ~JUDGE : String
+	{field} {static} ~ORGA : String
+	{method} ~campaignObjectsAdapter ( missions : MissionRepository , missionsMapper : MissionEntityMapper , briefings : BriefingRepository , briefingsMapper : BriefingEntityMapper , debriefs : DebriefRepository , debriefsMapper : DebriefEntityMapper , notes : NoteToOperativesRepository , notesMapper : NoteToOperativesEntityMapper , reports : ReportRepository , reportsMapper : ReportEntityMapper , decisionPoints : DecisionPointRepository , decisionPointsMapper : DecisionPointEntityMapper ) : JpaCampaignObjectsAdapter
+	{method} ~campaignPersistenceAdapter ( repository : CampaignRepository , mapper : CampaignEntityMapper ) : JpaCampaignPersistenceAdapter
+	{method} ~campaignRepeatService ( campaigns : CampaignQuery , objects : CampaignObjectsPort , events : DcisEventPort ) : CampaignRepeatService
+	{method} ~campaignRoleScopeNames ( campaigns : CampaignQuery ) : RoleScopeNames
+	{method} ~campaignRoleScopes ( properties : CampaignProperties ) : RoleScopeSource
+	{method} ~campaignService ( properties : CampaignProperties , persistence : CampaignPersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock ) : CampaignService
+}
+
+
+class CampaignPagesController {
+	{field} {static} -FIELD_IDS : Map
+	{field} {static} -HISTORY : String
+	{field} {static} -PATH : String
+	{field} {static} -VIEW : String
+	{field} -callers : OperativeCallerFactory
+	{field} -changes : HistoryChangeQuery
+	{field} -command : CampaignCommand
+	{field} -history : HistoryQuery
+	{field} -historyCommand : HistoryCommand
+	{field} -query : CampaignQuery
+	{field} -repeats : CampaignRepeatCommand
+	{field} -t : MessageLocalizer
+	{field} -time : UserTime
+	{method} +addEntry ( type : String , data : String , htmx : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +changes ( entry : UUID , authentication : Authentication , model : Model ) : String
+	{method} +conflict ( exception : ConcurrentChangeException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} -current () : Campaign
+	{method}  {static} -day ( value : String ) : LocalDate
+	{method} -error ( status : HttpStatus , title : String , text : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +forbidden ( exception : OperativeAccessDeniedException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} -frame ( request : HttpServletRequest , caller : OperativeCaller ) : Frame
+	{method} +history ( type : String , includeDeleted : boolean , page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} -input ( campaign : Campaign ) : CampaignFormInput
+	{method} +notFound ( exception : CampaignNotFoundException , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} -options ( selected : Collection ) : List
+	{method} -privileged ( authentication : Authentication ) : OperativeCaller
+	{method} -render ( request : HttpServletRequest , model : Model , caller : OperativeCaller , filter : HistoryType , includeDeleted : boolean , page : int , data : String , errors : List ) : String
+	{method} +repeat ( authentication : Authentication , request : HttpServletRequest ) : String
+	{method} +save ( input : CampaignFormInput , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +show ( authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} -view ( request : HttpServletRequest , caller : OperativeCaller , campaign : Campaign , input : CampaignFormInput , errors : List ) : CampaignFormView
+}
+
+
+class CampaignProperties {
+	{field} -slugs : List
+	{method} +current () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +slugs () : List
+	{method} +toString () : String
+}
+
+
+class CampaignUpdatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : CampaignData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class CampaignWriteDto {
+	{field} -ced : LocalDate
+	{field} -heroFactions : List
+	{field} -historyEntry : String
+	{field} -name : String
+	{field} -shortDescription : String
+	{field} -villainFactions : List
+	{method} +ced () : LocalDate
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +heroFactions () : List
+	{method} +historyEntry () : String
+	{method} +name () : String
+	{method} +shortDescription () : String
+	{method} +toString () : String
+	{method} +villainFactions () : List
 }
 
 
@@ -1519,6 +1754,21 @@ class CatalogReferenceApiController {
 	{field} -t : MessageLocalizer
 	{method} +cosms () : List
 	{method} +factions () : List
+}
+
+
+class Change {
+	{field} -after : Object
+	{field} -before : Object
+	{field} -beforeHidden : Boolean
+	{field} -field : String
+	{method} +after () : Object
+	{method} +before () : Object
+	{method} +beforeHidden () : Boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +field () : String
+	{method} +hashCode () : int
+	{method} +toString () : String
 }
 
 
@@ -1539,6 +1789,7 @@ class ChartRow {
 
 class ClasspathNewsConsentDeclarations {
 	{field} {static} ~DIRECTORY : String
+	{field} {static} -EMPTY_LINES : Pattern
 	{field} {static} +LANGUAGES : List
 	{field} {static} +VERSIONS : List
 	{field} -present : String
@@ -1567,6 +1818,53 @@ class CloudEventPublisher {
 	{field} -publisher : ApplicationEventPublisher
 	{method} +on ( event : HistoryEvent ) : void
 	{method} +onUserProfile ( event : UserProfileEvent ) : void
+}
+
+
+class CodexCatalogConfiguration {
+	{method} ~codexCatalogEventListener ( factions : CodexFactionCommand , cosms : CodexCosmCommand , images : FactionImageCommand ) : CodexCatalogEventListener
+	{method} ~codexCosmService ( cosms : CosmPersistencePort , dcisClock : Clock ) : CodexCosmService
+	{method} ~codexFactionService ( factions : FactionPersistencePort , cosms : CosmPersistencePort , events : DcisEventPort , dcisClock : Clock ) : CodexFactionService
+	{method} ~cosmPersistenceAdapter ( repository : CosmRepository , mapper : CosmEntityMapper ) : JpaCosmPersistenceAdapter
+}
+
+
+class CodexCatalogEventListener {
+	{field} {static} ~CALLER : OperativeCaller
+	{field} -cosms : CodexCosmCommand
+	{field} -factions : CodexFactionCommand
+	{field} -images : FactionImageCommand
+	{field} {static} -log : Logger
+	{method} +on ( event : CodexCosmEvent ) : void
+	{method} +on ( event : CodexFactionEvent ) : void
+	{method} -takeOver ( faction : Faction , kind : FactionImageKind , url : String ) : void
+}
+
+
+interface CodexCosmEvent {
+	{method}  {abstract} +data () : CosmData
+	{method} +deleted () : boolean
+}
+
+
+interface CodexFactionEvent {
+	{method}  {abstract} +data () : FactionData
+	{method} +deleted () : boolean
+}
+
+
+class CommanderFactionListKey {
+	{field} -extensions : UserProfileExtensionPersistencePort
+	{field} -localizer : ObjectProvider
+	{method} +allKey () : String
+	{method} +choices ( everyProfile : boolean , selected : String ) : List
+	{method} +entity () : Class
+	{method} +labelKey () : String
+	{method} +labels ( profiles : Collection ) : Map
+	{method} +parameter () : String
+	{method} +profileField () : String
+	{method} +role () : String
+	{method} +valueField () : String
 }
 
 
@@ -1621,6 +1919,38 @@ class CosmBadge {
 }
 
 
+class CosmCreatedV1 {
+	{method} +data () : CosmData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class CosmData {
+	{field} -id : UUID
+	{field} -name : String
+	{field} -revision : long
+	{field} -slug : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +revision () : long
+	{method} +slug () : String
+	{method} +toString () : String
+}
+
+
+class CosmDeletedV1 {
+	{method} +data () : CosmData
+	{method} +deleted () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class CosmDto {
 	{field} -name : String
 	{field} -slug : String
@@ -1628,6 +1958,14 @@ class CosmDto {
 	{method} +hashCode () : int
 	{method} +name () : String
 	{method} +slug () : String
+	{method} +toString () : String
+}
+
+
+class CosmUpdatedV1 {
+	{method} +data () : CosmData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
 	{method} +toString () : String
 }
 
@@ -1717,6 +2055,7 @@ class DcisApplication {
 class DcisCloudEvents {
 	{method}  {static} -arbitration ( change : DcisChange , data : ArbitrationData ) : Object
 	{method}  {static} -briefing ( change : DcisChange , data : BriefingData ) : Object
+	{method}  {static} -campaign ( change : DcisChange , data : CampaignData ) : Object
 	{method}  {static} -debrief ( change : DcisChange , data : DebriefData ) : Object
 	{method}  {static} -decisionPoint ( change : DcisChange , data : DecisionPointData ) : Object
 	{method}  {static} -mission ( change : DcisChange , data : MissionData ) : Object
@@ -1755,6 +2094,19 @@ class DcisOpenApiSecurity {
 }
 
 
+class DcisProfileChanges {
+	{field} {static} -BLACKLIST : String
+	{field} {static} -COMMANDER_FACTIONS : String
+	{field} -changeLog : ChangeLogPort
+	{field} -profiles : UserProfilePersistencePort
+	{field} -t : MessageLocalizer
+	{method} +changes ( profile : UUID , revision : long , viewer : FragmentViewer ) : List
+	{method} +label ( field : String ) : Optional
+	{method}  {static} -sees ( viewer : FragmentViewer , profile : UserProfile ) : boolean
+	{method} +text ( field : String , value : Object , viewer : FragmentViewer ) : Optional
+}
+
+
 class DcisProfileExtension {
 	{field} {static} -FRAGMENTS : List
 	{field} {static} +TAB_BLACKLIST : String
@@ -1762,8 +2114,10 @@ class DcisProfileExtension {
 	{field} {static} +TAB_COMMANDER_FACTIONS : String
 	{field} {static} +TAB_OPERATIVES : String
 	{field} {static} +TAB_REPORTS : String
+	{field} -listKey : ProfileListKey
 	{method} +fragments () : List
 	{method} +fragments ( viewer : FragmentViewer ) : List
+	{method} +listKey () : Optional
 	{method} +violationsOf ( profile : UserProfile , definition : ProfileAttributeDefinition , value : String ) : List
 }
 
@@ -1777,7 +2131,6 @@ class DcisProfilePurgeHook {
 class DcisSecurityConfig {
 	{field} {static} ~AUDIENCES : String
 	{field} {static} ~FACTION_API : String[]
-	{field} {static} ~FACTION_FORM : String
 	{field} {static} ~FACTION_MAINTAINERS : String[]
 	{field} {static} ~FACTION_SELECTION : String
 	{field} {static} ~LOGIN_START : String
@@ -1805,7 +2158,7 @@ class DcisToastTexts {
 
 class DcisViewMapper {
 	{field} {static} ~ADMIN_ROLE : String
-	{field} {static} ~NO_CREATOR : String
+	{field} {static} -HISTORY_ID : String
 	{field} {static} +PAGE_SIZE : int
 	{field} -factionQuery : FactionQuery
 	{field} -history : HistoryQuery
@@ -1818,12 +2171,14 @@ class DcisViewMapper {
 	{method}  {static} +defaults () : OperativeFormInput
 	{method} +detail ( frame : Frame , operative : Operative , caller : OperativeCaller ) : DetailView
 	{method} +error ( frame : Frame , title : String , text : String ) : ErrorView
+	{method} +factionChoices ( selected : String ) : List
 	{method} +form ( frame : Frame , operative : Operative , input : OperativeFormInput , caller : OperativeCaller , errors : List ) : FormView
 	{method} +form ( frame : Frame , operative : Operative , input : OperativeFormInput , caller : OperativeCaller , errors : List , nameError : String ) : FormView
 	{method} +frame ( request : HttpServletRequest , caller : OperativeCaller , faction : String ) : Frame
 	{method} +handlerOperatives ( frame : Frame , url : String , page : Page ) : OperativeTilesView
 	{method} +history ( request : HttpServletRequest , operative : Operative , caller : OperativeCaller , filter : HistoryType , includeDeleted : boolean , entries : Page , addTypes : Set , data : String , errors : List ) : HistoryView
 	{method} +history ( request : HttpServletRequest , url : String , caller : OperativeCaller , filter : HistoryType , includeDeleted : boolean , entries : Page , addTypes : Set , data : String , errors : List ) : HistoryView
+	{method} -historyForm ( request : HttpServletRequest , types : Set , data : String , errors : List ) : HistoryForm
 	{method}  {static} -historyUrl ( url : String , filter : HistoryType , includeDeleted : boolean , page : int ) : String
 	{method} +list ( frame : Frame , filter : OperativeFilter , page : Page ) : ListView
 	{method} -ownerOf ( operative : Operative ) : String
@@ -1859,6 +2214,7 @@ class DebriefCreatedV1 {
 
 class DebriefData {
 	{field} -briefing : UUID
+	{field} -ced : LocalDate
 	{field} -created : OffsetDateTime
 	{field} -deleted : OffsetDateTime
 	{field} -description : String
@@ -1867,6 +2223,7 @@ class DebriefData {
 	{field} -success : OutcomeLevel
 	{field} -version : Integer
 	{method} +briefing () : UUID
+	{method} +ced () : LocalDate
 	{method} +created () : OffsetDateTime
 	{method} +deleted () : OffsetDateTime
 	{method} +description () : String
@@ -1895,6 +2252,7 @@ class DebriefDetailView {
 	{field} -briefing : String
 	{field} -briefingUrl : String
 	{field} -canEdit : boolean
+	{field} -ced : String
 	{field} -deleted : boolean
 	{field} -description : String
 	{field} -errors : List
@@ -1903,6 +2261,7 @@ class DebriefDetailView {
 	{method} +briefing () : String
 	{method} +briefingUrl () : String
 	{method} +canEdit () : boolean
+	{method} +ced () : String
 	{method} +deleted () : boolean
 	{method} +description () : String
 	{method} +entries () : List
@@ -1918,12 +2277,14 @@ class DebriefDetailView {
 
 
 class DebriefFormInput {
+	{field} -ced : String
 	{field} -description : String
 	{field} -historyEntry : String
 	{field} -memberDescription : Map
 	{field} -memberSuccess : Map
 	{field} -success : String
 	{field} -version : Integer
+	{method} +ced () : String
 	{method} +description () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -1940,6 +2301,7 @@ class DebriefFormView {
 	{field} -action : String
 	{field} -briefing : String
 	{field} -cancelUrl : String
+	{field} -ced : String
 	{field} -create : boolean
 	{field} -description : String
 	{field} -errors : List
@@ -1950,6 +2312,7 @@ class DebriefFormView {
 	{method} +action () : String
 	{method} +briefing () : String
 	{method} +cancelUrl () : String
+	{method} +ced () : String
 	{method} +create () : boolean
 	{method} +description () : String
 	{method} +equals ( o : Object ) : boolean
@@ -1999,6 +2362,7 @@ class DebriefPagesController {
 	{field} -t : MessageLocalizer
 	{method} -briefingOf ( debrief : Debrief , faction : String , caller : OperativeCaller ) : Briefing
 	{method}  {static} -build ( input : DebriefFormInput , team : List ) : Debrief
+	{method}  {static} -ced ( value : String ) : LocalDate
 	{method} -confirmed ( briefing : Briefing , faction : String , caller : OperativeCaller ) : List
 	{method} +create ( briefing : UUID , faction : String , params : Map , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +delete ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest ) : String
@@ -2093,7 +2457,7 @@ class DecisionPointConfiguration {
 	{method} +decisionPointAssignmentAdapter ( entityManager : EntityManager , missions : MissionRepository , missionMapper : MissionEntityMapper , reports : ReportRepository , reportMapper : ReportEntityMapper , notes : NoteToOperativesRepository , noteMapper : NoteToOperativesEntityMapper ) : JpaDecisionPointAssignmentAdapter
 	{method} +decisionPointEvaluationService ( points : DecisionPointPersistencePort , assignments : DecisionPointAssignmentPort ) : DecisionPointEvaluationService
 	{method} +decisionPointPersistenceAdapter ( repository : DecisionPointRepository , mapper : DecisionPointEntityMapper ) : JpaDecisionPointPersistenceAdapter
-	{method} +decisionPointService ( persistence : DecisionPointPersistencePort , factions : FactionPersistencePort , accounts : FactionXpPersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock ) : DecisionPointService
+	{method} +decisionPointService ( persistence : DecisionPointPersistencePort , factions : FactionPersistencePort , accounts : FactionXpPersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock , campaigns : CampaignQuery ) : DecisionPointService
 	{method} +factionXpPersistenceAdapter ( repository : FactionXpAccountRepository , mapper : FactionXpEntityMapper ) : JpaFactionXpPersistenceAdapter
 	{method} +factionXpService ( factions : FactionPersistencePort , accounts : FactionXpPersistencePort , events : DcisEventPort , dcisClock : Clock ) : FactionXpService
 }
@@ -2109,6 +2473,7 @@ class DecisionPointCreatedV1 {
 
 
 class DecisionPointData {
+	{field} -ced : LocalDate
 	{field} -created : OffsetDateTime
 	{field} -deleted : OffsetDateTime
 	{field} -earliestStart : OffsetDateTime
@@ -2123,6 +2488,7 @@ class DecisionPointData {
 	{field} -target : OffsetDateTime
 	{field} -version : Integer
 	{method} +awards () : List
+	{method} +ced () : LocalDate
 	{method} +created () : OffsetDateTime
 	{method} +deleted () : OffsetDateTime
 	{method} +earliestStart () : OffsetDateTime
@@ -2153,6 +2519,7 @@ class DecisionPointDeletedV1 {
 
 
 class DecisionPointDetailDto {
+	{field} -ced : LocalDate
 	{field} -created : Instant
 	{field} -deleted : boolean
 	{field} -deletedAt : Instant
@@ -2170,6 +2537,7 @@ class DecisionPointDetailDto {
 	{field} -target : Instant
 	{field} -version : Integer
 	{method} +awards () : List
+	{method} +ced () : LocalDate
 	{method} +created () : Instant
 	{method} +deleted () : boolean
 	{method} +deletedAt () : Instant
@@ -2196,6 +2564,7 @@ class DecisionPointDetailView {
 	{field} -activeTab : String
 	{field} -canManage : boolean
 	{field} -canRate : boolean
+	{field} -ced : String
 	{field} -deleted : boolean
 	{field} -earliestStart : String
 	{field} -errors : List
@@ -2214,6 +2583,7 @@ class DecisionPointDetailView {
 	{method} +awards () : List
 	{method} +canManage () : boolean
 	{method} +canRate () : boolean
+	{method} +ced () : String
 	{method} +deleted () : boolean
 	{method} +earliestStart () : String
 	{method} +equals ( o : Object ) : boolean
@@ -2260,6 +2630,7 @@ class DecisionPointEvaluationDto {
 
 
 class DecisionPointFormInput {
+	{field} -ced : String
 	{field} -earliestStart : String
 	{field} -factions : List
 	{field} -historyEntry : String
@@ -2271,6 +2642,7 @@ class DecisionPointFormInput {
 	{field} -shortDescription : String
 	{field} -target : String
 	{field} -version : Integer
+	{method} +ced () : String
 	{method} +earliestStart () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +factions () : List
@@ -2292,6 +2664,7 @@ class DecisionPointFormInput {
 class DecisionPointFormView {
 	{field} -action : String
 	{field} -cancelUrl : String
+	{field} -ced : String
 	{field} -create : boolean
 	{field} -earliestStart : String
 	{field} -errors : List
@@ -2306,6 +2679,7 @@ class DecisionPointFormView {
 	{field} -version : Integer
 	{method} +action () : String
 	{method} +cancelUrl () : String
+	{method} +ced () : String
 	{method} +create () : boolean
 	{method} +earliestStart () : String
 	{method} +equals ( o : Object ) : boolean
@@ -2484,6 +2858,7 @@ class DecisionPointRatingView {
 
 
 class DecisionPointSummaryDto {
+	{field} -ced : LocalDate
 	{field} -deleted : boolean
 	{field} -earliestStart : Instant
 	{field} -factions : List
@@ -2494,6 +2869,7 @@ class DecisionPointSummaryDto {
 	{field} -shortDescription : String
 	{field} -state : String
 	{field} -target : Instant
+	{method} +ced () : LocalDate
 	{method} +deleted () : boolean
 	{method} +earliestStart () : Instant
 	{method} +equals ( o : Object ) : boolean
@@ -2511,6 +2887,7 @@ class DecisionPointSummaryDto {
 
 
 class DecisionPointTileView {
+	{field} -ced : String
 	{field} -deleted : boolean
 	{field} -factions : String
 	{field} -image : FramedImage
@@ -2520,6 +2897,7 @@ class DecisionPointTileView {
 	{field} -stateLabel : String
 	{field} -target : String
 	{field} -url : String
+	{method} +ced () : String
 	{method} +deleted () : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +factions () : String
@@ -2637,6 +3015,7 @@ class DecisionPointViewMapper {
 
 
 class DecisionPointWriteDto {
+	{field} -ced : LocalDate
 	{field} -earliestStart : OffsetDateTime
 	{field} -factions : List
 	{field} -historyEntry : String
@@ -2646,6 +3025,7 @@ class DecisionPointWriteDto {
 	{field} -shortDescription : String
 	{field} -target : OffsetDateTime
 	{field} -version : Integer
+	{method} +ced () : LocalDate
 	{method} +earliestStart () : OffsetDateTime
 	{method} +equals ( o : Object ) : boolean
 	{method} +factions () : List
@@ -2669,6 +3049,15 @@ class Deleted {
 	{method} +name () : String
 	{method} +role () : String
 	{method} +toString () : String
+}
+
+
+class DeprecatedFactionWrites {
+	{field} {static} -CONTROLLERS : Set
+	{field} {static} ~DEPRECATION : String
+	{field} {static} ~SUNSET : String
+	{method} +addInterceptors ( registry : InterceptorRegistry ) : void
+	{method} +preHandle ( request : HttpServletRequest , response : HttpServletResponse , handler : Object ) : boolean
 }
 
 
@@ -2789,7 +3178,7 @@ class DiscordReplies {
 class DomainEventConfiguration {
 	{method} +actionToastListener ( publisher : ApplicationEventPublisher ) : ActionToastListener
 	{method} +cloudEventPublisher ( publisher : ApplicationEventPublisher ) : CloudEventPublisher
-	{method} +historyEventListener ( recorder : HistoryRecorder , writer : HistoryWriter ) : HistoryEventListener
+	{method} +historyEventListener ( recorder : HistoryRecorder , writer : HistoryWriter , revisions : ObjectProvider ) : HistoryEventListener
 	{method} +historyRecorder ( history : HistoryPersistencePort , profiles : ProfileHistoryPort , dcisClock : Clock ) : HistoryRecorder
 	{method} +profileHistoryPort ( history : ProfileHistoryPersistencePort ) : ProfileHistoryPort
 }
@@ -2944,6 +3333,52 @@ class FactionChoice {
 }
 
 
+class FactionCreatedV1 {
+	{method} +data () : FactionData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class FactionData {
+	{field} -cosm : String
+	{field} -description : String
+	{field} -faviconUrl : String
+	{field} -iconUrl : String
+	{field} -id : UUID
+	{field} -logoUrl : String
+	{field} -name : String
+	{field} -restricted : boolean
+	{field} -revision : long
+	{field} -slug : String
+	{field} -systemName : String
+	{method} +cosm () : String
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +faviconUrl () : String
+	{method} +hashCode () : int
+	{method} +iconUrl () : String
+	{method} +id () : UUID
+	{method} +logoUrl () : String
+	{method} +name () : String
+	{method} +restricted () : boolean
+	{method} +revision () : long
+	{method} +slug () : String
+	{method} +systemName () : String
+	{method} +toString () : String
+}
+
+
+class FactionDeletedV1 {
+	{method} +data () : FactionData
+	{method} +deleted () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class FactionDetailDto {
 	{field} -cosm : String
 	{field} -cosmId : UUID
@@ -2975,25 +3410,20 @@ class FactionDetailDto {
 
 
 class FactionDetailView {
-	{field} -canEdit : boolean
 	{field} -cosmId : String
 	{field} -created : String
-	{field} -deleteUrl : String
 	{field} -description : String
-	{field} -editUrl : String
 	{field} -historyUrl : String
 	{field} -id : String
 	{field} -modified : String
 	{field} -name : String
 	{field} -slug : String
 	{field} -systemName : String
-	{method} +canEdit () : boolean
+	{field} -withdrawn : boolean
 	{method} +cosm () : CosmBadge
 	{method} +cosmId () : String
 	{method} +created () : String
-	{method} +deleteUrl () : String
 	{method} +description () : String
-	{method} +editUrl () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +frame () : Frame
 	{method} +hashCode () : int
@@ -3004,6 +3434,7 @@ class FactionDetailView {
 	{method} +slug () : String
 	{method} +systemName () : String
 	{method} +toString () : String
+	{method} +withdrawn () : boolean
 	{method} +xp () : FactionXpView
 }
 
@@ -3016,74 +3447,6 @@ class FactionDto {
 	{method} +name () : String
 	{method} +slug () : String
 	{method} +toString () : String
-}
-
-
-class FactionFormInput {
-	{field} -cosm : String
-	{field} -description : String
-	{field} -historyEntry : String
-	{field} -name : String
-	{field} -slug : String
-	{field} -systemName : String
-	{field} -version : String
-	{method} +cosm () : String
-	{method} +description () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +historyEntry () : String
-	{method} +name () : String
-	{method} +slug () : String
-	{method} +systemName () : String
-	{method} +toString () : String
-	{method} +version () : String
-	{method} +versionNumber () : Integer
-}
-
-
-class FactionFormView {
-	{field} -action : String
-	{field} -cancelUrl : String
-	{field} -cosm : String
-	{field} -cosmId : String
-	{field} -create : boolean
-	{field} -created : String
-	{field} -deleteUrl : String
-	{field} -description : String
-	{field} -errors : List
-	{field} -historyEntry : String
-	{field} -historyUrl : String
-	{field} -id : String
-	{field} -modified : String
-	{field} -name : String
-	{field} -slug : String
-	{field} -slugMaxLength : int
-	{field} -systemName : String
-	{field} -version : String
-	{method} +action () : String
-	{method} +cancelUrl () : String
-	{method} +cosm () : String
-	{method} +cosmBadge () : CosmBadge
-	{method} +cosmId () : String
-	{method} +cosms () : List
-	{method} +create () : boolean
-	{method} +created () : String
-	{method} +deleteUrl () : String
-	{method} +description () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +errors () : List
-	{method} +frame () : Frame
-	{method} +hashCode () : int
-	{method} +historyEntry () : String
-	{method} +historyUrl () : String
-	{method} +id () : String
-	{method} +modified () : String
-	{method} +name () : String
-	{method} +slug () : String
-	{method} +slugMaxLength () : int
-	{method} +systemName () : String
-	{method} +toString () : String
-	{method} +version () : String
 }
 
 
@@ -3146,66 +3509,10 @@ class FactionImageDto {
 }
 
 
-class FactionImageField {
-	{field} -accept : String
-	{field} -alt : String
-	{field} -altError : String
-	{field} -error : String
-	{field} -hint : String
-	{field} -kind : String
-	{field} -legend : String
-	{field} -src : String
-	{field} -url : String
-	{method} +accept () : String
-	{method} +alt () : String
-	{method} +altError () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +error () : String
-	{method} +hashCode () : int
-	{method} +hint () : String
-	{method} +kind () : String
-	{method} +legend () : String
-	{method} +src () : String
-	{method} +toString () : String
-	{method} +url () : String
-}
-
-
-class FactionImagePagesController {
-	{field} {static} -IMAGES_PATH : String
-	{field} {static} -VIEW : String
-	{field} -callers : OperativeCallerFactory
-	{field} -command : FactionImageCommand
-	{field} {static} -log : Logger
-	{field} -query : FactionQuery
-	{method}  {static} ~changes ( stored : Faction , params : Map , files : MultipartFile[] ) : List
-	{method} -form ( faction : Faction , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
-	{method} +form ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
-	{method} +formBySlug ( slug : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
-	{method} -frame ( request : HttpServletRequest , caller : OperativeCaller ) : Frame
-	{method} -frameSymbol ( before : FactionImage , after : FactionImage , file : MultipartFile , caller : OperativeCaller ) : void
-	{method} -requireById ( id : UUID ) : Faction
-	{method} -requireBySlug ( slug : String ) : Faction
-	{method} +save ( id : UUID , params : Map , logoFile : MultipartFile , faviconFile : MultipartFile , symbolFile : MultipartFile , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} +saveBySlug ( slug : String , params : Map , logoFile : MultipartFile , faviconFile : MultipartFile , symbolFile : MultipartFile , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} -submit ( stored : Faction , params : Map , caller : OperativeCaller , request : HttpServletRequest , response : HttpServletResponse , model : Model , save : Function , files : MultipartFile[] ) : String
-}
-
-
 class FactionImageViewMapper {
-	{field} {static} ~ACCEPT_FAVICON : String
-	{field} {static} ~ACCEPT_IMAGES : String
-	{field} {static} -ALT : String
-	{field} -history : HistoryQuery
-	{field} -remoteImport : Optional
 	{field} -t : MessageLocalizer
-	{method} -field ( frame : Frame , faction : Faction , kind : FactionImageKind , submitted : Map , violations : List ) : FactionImageField
-	{method} +fieldErrors ( invalid : InvalidFactionException ) : FormErrors
-	{method}  {static} -fieldId ( field : String ) : String
-	{method} +form ( frame : Frame , faction : Faction , submitted : Map , historyEntry : String , invalid : InvalidFactionException , name : String ) : FactionImagesFormView
 	{method} +images ( frame : Frame , faction : Faction , caller : OperativeCaller ) : FactionImagesView
 	{method} -legend ( kind : FactionImageKind ) : String
-	{method} -message ( violations : List , field : String ) : String
 	{method}  {static} -src ( frame : Frame , image : FactionImage ) : String
 }
 
@@ -3225,32 +3532,7 @@ class FactionImageWriteDto {
 }
 
 
-class FactionImagesFormView {
-	{field} -action : String
-	{field} -cancelUrl : String
-	{field} -errors : List
-	{field} -historyEntry : String
-	{field} -name : String
-	{field} -urlImport : boolean
-	{method} +action () : String
-	{method} +cancelUrl () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +errors () : List
-	{method} +fields () : List
-	{method} +frame () : Frame
-	{method} +hashCode () : int
-	{method} +historyEntry () : String
-	{method} +name () : String
-	{method} +toString () : String
-	{method} +urlImport () : boolean
-}
-
-
 class FactionImagesView {
-	{field} -canEdit : boolean
-	{field} -editUrl : String
-	{method} +canEdit () : boolean
-	{method} +editUrl () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +images () : List
@@ -3259,8 +3541,6 @@ class FactionImagesView {
 
 
 class FactionListView {
-	{field} -canCreate : boolean
-	{method} +canCreate () : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +frame () : Frame
 	{method} +hashCode () : int
@@ -3289,38 +3569,22 @@ class FactionPageDto {
 class FactionPagesController {
 	{field} {static} ~BY_ID : String
 	{field} {static} ~BY_SLUG : String
-	{field} {static} -FIELD_IDS : Map
 	{field} {static} ~LIST_PATH : String
-	{field} {static} -NEW : String
 	{field} {static} -VIEW_DETAIL : String
-	{field} {static} -VIEW_FORM : String
 	{field} -callers : OperativeCallerFactory
-	{field} -command : FactionCommand
 	{field} -query : FactionQuery
 	{field} -t : MessageLocalizer
 	{field} -xp : FactionXpQuery
 	{field} -xpCommand : FactionXpCommand
-	{method}  {static} -blankToNull ( value : String ) : String
 	{method} +changeXp ( slug : String , balance : String , version : Integer , historyEntry : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} +create ( input : FactionFormInput , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} +delete ( id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
-	{method} +deleteBySlug ( slug : String , authentication : Authentication , request : HttpServletRequest ) : String
 	{method} -detail ( faction : Faction , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +detail ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +detailBySlug ( slug : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
-	{method} +edit ( id : UUID , input : FactionFormInput , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} +editBySlug ( slug : String , input : FactionFormInput , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} -editForm ( faction : Faction , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
-	{method} +editForm ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
-	{method} +editFormBySlug ( slug : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} -frame ( request : HttpServletRequest , caller : OperativeCaller ) : Frame
 	{method} +list ( page : int , htmx : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} +newForm ( authentication : Authentication , request : HttpServletRequest , model : Model ) : String
-	{method} -privileged ( authentication : Authentication , faction : UUID ) : OperativeCaller
 	{method}  {static} -redirect ( request : HttpServletRequest , path : String ) : String
 	{method} -requireById ( id : UUID ) : Faction
 	{method} -requireBySlug ( slug : String ) : Faction
-	{method} -submit ( stored : Faction , input : FactionFormInput , caller : OperativeCaller , request : HttpServletRequest , response : HttpServletResponse , model : Model , save : Supplier ) : String
 }
 
 
@@ -3330,7 +3594,6 @@ class FactionPagesExceptionHandler {
 	{field} {static} -log : Logger
 	{method} +concurrentChange ( exception : ConcurrentChangeException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +forbidden ( exception : OperativeAccessDeniedException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} +inUse ( exception : FactionInUseException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +notFound ( exception : FactionNotFoundException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} -render ( status : HttpStatus , title : String , text : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 }
@@ -3355,6 +3618,7 @@ class FactionRow {
 class FactionSelection {
 	{field} {static} ~ATTRIBUTE : String
 	{field} {static} -log : Logger
+	{method} +chosen ( slug : String ) : String
 	{method} +current ( request : HttpServletRequest ) : String
 	{method} +select ( request : HttpServletRequest , slug : String ) : String
 }
@@ -3375,18 +3639,22 @@ class FactionSummaryDto {
 }
 
 
+class FactionUpdatedV1 {
+	{method} +data () : FactionData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class FactionViewMapper {
 	{field} {static} +PAGE_SIZE : int
-	{field} -history : HistoryQuery
 	{field} -t : MessageLocalizer
 	{method} +commanderFactions ( all : List , chosen : Set , editable : boolean , url : String , version : Integer ) : CommanderFactionsView
 	{method} -cosm ( faction : Faction ) : CosmBadge
-	{method} -cosmOptions ( selected : String ) : List
 	{method} +detail ( frame : Frame , faction : Faction , caller : OperativeCaller ) : FactionDetailView
 	{method} +detail ( frame : Frame , faction : Faction , caller : OperativeCaller , account : FactionXp , value : String , errors : List ) : FactionDetailView
 	{method} +error ( frame : Frame , title : String , text : String ) : ErrorView
-	{method} +errors ( invalid : InvalidFactionException ) : List
-	{method} +form ( frame : Frame , faction : Faction , input : FactionFormInput , errors : List ) : FactionFormView
 	{method} +list ( frame : Frame , page : Page ) : FactionListView
 	{method} +list ( frame : Frame , page : Page , balances : Map ) : FactionListView
 	{method} +name ( faction : Faction ) : String
@@ -3475,7 +3743,10 @@ class Factions {
 	{field} -catalog : CatalogReferencePort
 	{field} -defaultFaction : String
 	{method} +all () : List
-	{method} +codexCosms () : List
+	{method} +choices ( kept : Collection ) : List
+	{method} +cosmChoices ( kept : String ) : List
+	{method} +cosmLabel ( t : MessageLocalizer , slug : String ) : String
+	{method} +cosmLabels ( t : MessageLocalizer ) : UnaryOperator
 	{method} +cosms () : List
 	{method} +defaultFaction () : String
 	{method} +isKnown ( slug : String ) : boolean
@@ -3587,6 +3858,7 @@ class Frame {
 	{field} {static} +ADMIN_USER_PROFILES : String
 	{field} {static} +ARBITRATIONS : String
 	{field} {static} +BRIEFINGS : String
+	{field} {static} +CAMPAIGN : String
 	{field} {static} +DEBRIEFS : String
 	{field} {static} +DECISION_POINTS : String
 	{field} {static} +FACTIONS_PATH : String
@@ -3643,7 +3915,6 @@ class Frame {
 	{method} +loginUrl () : String
 	{method} +manager () : boolean
 	{method} +missionUrl ( id : Object ) : String
-	{method} +newFactionUrl () : String
 	{method} +newUrl () : String
 	{method} +notice () : Notice
 	{method} +operativeUrl ( id : Object ) : String
@@ -3673,6 +3944,8 @@ class HandlerPagesController {
 
 
 interface HistoryApiMapper {
+	{method}  {abstract} +toChangeDto ( change : Change ) : Change
+	{method}  {abstract} +toChangesDto ( changes : HistoryChanges ) : HistoryChangesDto
 	{method}  {abstract} +toDto ( entry : HistoryEntry ) : HistoryEntryDto
 	{method}  {abstract} +toDtos ( entries : List ) : List
 	{method}  {abstract} +toPage ( page : Page ) : HistoryPageDto
@@ -3682,6 +3955,9 @@ interface HistoryApiMapper {
 
 
 class HistoryApiMapperImpl {
+	{method} #changeListToChangeList ( list : List ) : List
+	{method} +toChangeDto ( change : Change ) : Change
+	{method} +toChangesDto ( changes : HistoryChanges ) : HistoryChangesDto
 	{method} +toDto ( entry : HistoryEntry ) : HistoryEntryDto
 	{method} +toDtos ( entries : List ) : List
 	{method} +toPage ( page : Page ) : HistoryPageDto
@@ -3693,12 +3969,55 @@ class HistoryBoundaryConfiguration {
 }
 
 
+class HistoryChangesDto {
+	{field} -created : boolean
+	{field} -entry : UUID
+	{field} -previousKnown : boolean
+	{method} +changes () : List
+	{method} +created () : boolean
+	{method} +entry () : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +previousKnown () : boolean
+	{method} +toString () : String
+}
+
+
+class HistoryChangesPagesController {
+	{field} {static} -CHANGES : String
+	{field} {static} -ID : String
+	{field} -arbitrations : ArbitrationQuery
+	{field} -briefings : BriefingQuery
+	{field} -callers : OperativeCallerFactory
+	{field} -debriefs : DebriefQuery
+	{field} -factionQuery : FactionQuery
+	{field} -missions : MissionQuery
+	{field} -notes : NoteToOperativesQuery
+	{field} -operatives : OperativeQuery
+	{field} -query : HistoryChangeQuery
+	{field} -reports : ReportQuery
+	{field} -t : MessageLocalizer
+	{field} -time : UserTime
+	{method} +arbitration ( id : UUID , entry : UUID , authentication : Authentication , model : Model ) : String
+	{method} +briefing ( id : UUID , entry : UUID , faction : String , authentication : Authentication , model : Model ) : String
+	{method} +debrief ( id : UUID , entry : UUID , faction : String , authentication : Authentication , model : Model ) : String
+	{method} +faction ( slug : String , entry : UUID , authentication : Authentication , model : Model ) : String
+	{method} +mission ( id : UUID , entry : UUID , faction : String , authentication : Authentication , model : Model ) : String
+	{method} +note ( id : UUID , entry : UUID , faction : String , authentication : Authentication , model : Model ) : String
+	{method} +operative ( id : UUID , entry : UUID , faction : String , authentication : Authentication , model : Model ) : String
+	{method}  {static} ~render ( changes : HistoryChanges , t : MessageLocalizer , time : UserTime , factions : Factions , model : Model ) : String
+	{method} +report ( id : UUID , entry : UUID , faction : String , authentication : Authentication , model : Model ) : String
+	{method} -show ( owner : Optional , entry : UUID , caller : OperativeCaller , model : Model ) : String
+}
+
+
 class HistoryEntryDto {
 	{field} -created : OffsetDateTime
 	{field} -creator : UUID
 	{field} -creatorName : String
 	{field} -data : String
 	{field} -deleted : OffsetDateTime
+	{field} -hasChanges : boolean
 	{field} -id : UUID
 	{field} -modified : OffsetDateTime
 	{field} -type : String
@@ -3708,6 +4027,7 @@ class HistoryEntryDto {
 	{method} +data () : String
 	{method} +deleted () : OffsetDateTime
 	{method} +equals ( o : Object ) : boolean
+	{method} +hasChanges () : boolean
 	{method} +hashCode () : int
 	{method} +id () : UUID
 	{method} +modified () : OffsetDateTime
@@ -3729,6 +4049,7 @@ class HistoryEntryWriteDto {
 
 class HistoryEventListener {
 	{field} -recorder : HistoryRecorder
+	{field} -revisions : Supplier
 	{field} -writer : HistoryWriter
 	{method}  {static} -kind ( type : HistoryOwnerType ) : String
 	{method} +on ( event : HistoryEvent ) : void
@@ -3748,49 +4069,6 @@ class HistoryPageDto {
 	{method} +toString () : String
 	{method} +totalElements () : long
 	{method} +totalPages () : int
-}
-
-
-class HistoryRow {
-	{field} -creator : String
-	{field} -data : String
-	{field} -date : String
-	{field} -deleted : boolean
-	{field} -type : String
-	{method} +creator () : String
-	{method} +data () : String
-	{method} +date () : String
-	{method} +deleted () : boolean
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +parts () : List
-	{method} +toString () : String
-	{method} +type () : String
-}
-
-
-class HistoryView {
-	{field} -data : String
-	{field} -errors : List
-	{field} -includeDeleted : boolean
-	{field} -mayIncludeDeleted : boolean
-	{field} -t : MessageLocalizer
-	{field} -url : String
-	{method} +addTypes () : List
-	{method} +csrf () : CsrfViewModel
-	{method} +data () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +errors () : List
-	{method} +hashCode () : int
-	{method} +includeDeleted () : boolean
-	{method} +mayAdd () : boolean
-	{method} +mayIncludeDeleted () : boolean
-	{method} +paging () : Paging
-	{method} +rows () : List
-	{method} +t () : MessageLocalizer
-	{method} +toString () : String
-	{method} +types () : List
-	{method} +url () : String
 }
 
 
@@ -3912,7 +4190,6 @@ class ImageFieldViews {
 	{field} {static} ~TITLE_PREVIEW : String
 	{method}  {static} +decisionPoint ( t : MessageLocalizer , image : String , src : String , name : String , errors : List ) : ImageFieldView
 	{method}  {static} +decisionPoint ( t : MessageLocalizer , image : String , src : String , name : String , errors : List , fieldErrors : FormErrors ) : ImageFieldView
-	{method}  {static} +faction ( t : MessageLocalizer , field : FactionImageField , urlImport : boolean ) : ImageFieldView
 	{method}  {static} -invalidImage ( t : MessageLocalizer , errors : List ) : String
 	{method}  {static} +portrait ( t : MessageLocalizer , url : String , src : String , name : String , errors : List ) : ImageFieldView
 	{method}  {static} +portrait ( t : MessageLocalizer , url : String , src : String , name : String , errors : List , fieldErrors : FormErrors ) : ImageFieldView
@@ -4064,10 +4341,12 @@ class LinkListView {
 
 class LinkRow {
 	{field} -badge : String
+	{field} -ced : String
 	{field} -date : String
 	{field} -name : String
 	{field} -url : String
 	{method} +badge () : String
+	{method} +ced () : String
 	{method} +date () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -4195,6 +4474,7 @@ class MissionCreatedV1 {
 
 
 class MissionData {
+	{field} -ced : LocalDate
 	{field} -created : OffsetDateTime
 	{field} -deleted : OffsetDateTime
 	{field} -description : String
@@ -4211,6 +4491,7 @@ class MissionData {
 	{field} -start : OffsetDateTime
 	{field} -successCriteria : String
 	{field} -version : Integer
+	{method} +ced () : LocalDate
 	{method} +created () : OffsetDateTime
 	{method} +deleted () : OffsetDateTime
 	{method} +description () : String
@@ -4244,6 +4525,7 @@ class MissionDeletedV1 {
 
 
 class MissionDetailDto {
+	{field} -ced : LocalDate
 	{field} -created : Instant
 	{field} -deleted : boolean
 	{field} -deletedAt : Instant
@@ -4262,6 +4544,7 @@ class MissionDetailDto {
 	{field} -start : Instant
 	{field} -successCriteria : String
 	{field} -version : Integer
+	{method} +ced () : LocalDate
 	{method} +created () : Instant
 	{method} +deleted () : boolean
 	{method} +deletedAt () : Instant
@@ -4291,6 +4574,7 @@ class MissionDetailView {
 	{field} -canCreateBriefing : boolean
 	{field} -canDelete : boolean
 	{field} -canEdit : boolean
+	{field} -ced : String
 	{field} -deleted : boolean
 	{field} -description : String
 	{field} -driveThruUrl : String
@@ -4313,6 +4597,7 @@ class MissionDetailView {
 	{method} +canCreateBriefing () : boolean
 	{method} +canDelete () : boolean
 	{method} +canEdit () : boolean
+	{method} +ced () : String
 	{method} +commanders () : List
 	{method} +deleted () : boolean
 	{method} +description () : String
@@ -4340,6 +4625,7 @@ class MissionDetailView {
 
 
 class MissionFormInput {
+	{field} -ced : String
 	{field} -description : String
 	{field} -driveThruUrl : String
 	{field} -factions : List
@@ -4358,6 +4644,7 @@ class MissionFormInput {
 	{field} -start : String
 	{field} -successCriteria : String
 	{field} -version : Integer
+	{method} +ced () : String
 	{method} +description () : String
 	{method} +driveThruUrl () : String
 	{method} +equals ( o : Object ) : boolean
@@ -4388,6 +4675,7 @@ class MissionFormView {
 	{field} -action : String
 	{field} -canAssignFactions : boolean
 	{field} -cancelUrl : String
+	{field} -ced : String
 	{field} -create : boolean
 	{field} -description : String
 	{field} -driveThruUrl : String
@@ -4407,6 +4695,7 @@ class MissionFormView {
 	{method} +action () : String
 	{method} +canAssignFactions () : boolean
 	{method} +cancelUrl () : String
+	{method} +ced () : String
 	{method} +create () : boolean
 	{method} +description () : String
 	{method} +driveThruUrl () : String
@@ -4516,6 +4805,7 @@ class MissionPublishedV1 {
 
 
 class MissionSummaryDto {
+	{field} -ced : LocalDate
 	{field} -deleted : boolean
 	{field} -deletedAt : Instant
 	{field} -end : Instant
@@ -4526,6 +4816,7 @@ class MissionSummaryDto {
 	{field} -period : String
 	{field} -published : boolean
 	{field} -start : Instant
+	{method} +ced () : LocalDate
 	{method} +deleted () : boolean
 	{method} +deletedAt () : Instant
 	{method} +end () : Instant
@@ -4543,6 +4834,7 @@ class MissionSummaryDto {
 
 
 class MissionTileView {
+	{field} -ced : String
 	{field} -deleted : boolean
 	{field} -factions : String
 	{field} -image : FramedImage
@@ -4550,6 +4842,7 @@ class MissionTileView {
 	{field} -published : boolean
 	{field} -start : String
 	{field} -url : String
+	{method} +ced () : String
 	{method} +deleted () : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +factions () : String
@@ -4574,6 +4867,7 @@ class MissionUpdatedV1 {
 
 
 class MissionWriteDto {
+	{field} -ced : LocalDate
 	{field} -description : String
 	{field} -driveThruUrl : String
 	{field} -factions : List
@@ -4587,6 +4881,7 @@ class MissionWriteDto {
 	{field} -start : OffsetDateTime
 	{field} -successCriteria : String
 	{field} -version : Integer
+	{method} +ced () : LocalDate
 	{method} +description () : String
 	{method} +driveThruUrl () : String
 	{method} +equals ( o : Object ) : boolean
@@ -4979,6 +5274,7 @@ class NotFoundPagesAdvice {
 class NoteDetailView {
 	{field} -assignUrl : String
 	{field} -canEdit : boolean
+	{field} -ced : String
 	{field} -created : String
 	{field} -deleteUrl : String
 	{field} -deleted : String
@@ -5002,6 +5298,7 @@ class NoteDetailView {
 	{method} +assignUrl () : String
 	{method} +assignable () : List
 	{method} +canEdit () : boolean
+	{method} +ced () : String
 	{method} +created () : String
 	{method} +deleteUrl () : String
 	{method} +deleted () : String
@@ -5030,6 +5327,7 @@ class NoteDetailView {
 
 
 class NoteFormInput {
+	{field} -ced : String
 	{field} -description : String
 	{field} -factions : List
 	{field} -historyEntry : String
@@ -5042,6 +5340,7 @@ class NoteFormInput {
 	{field} -publishDate : String
 	{field} -start : String
 	{field} -version : String
+	{method} +ced () : String
 	{method} +description () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +factions () : List
@@ -5064,6 +5363,7 @@ class NoteFormInput {
 class NoteFormView {
 	{field} -action : String
 	{field} -cancelUrl : String
+	{field} -ced : String
 	{field} -create : boolean
 	{field} -description : String
 	{field} -errors : List
@@ -5080,6 +5380,7 @@ class NoteFormView {
 	{field} -version : String
 	{method} +action () : String
 	{method} +cancelUrl () : String
+	{method} +ced () : String
 	{method} +create () : boolean
 	{method} +description () : String
 	{method} +equals ( o : Object ) : boolean
@@ -5176,6 +5477,7 @@ class NoteReportsView {
 
 
 class NoteTile {
+	{field} -ced : String
 	{field} -deleted : boolean
 	{field} -factions : List
 	{field} -image : FramedImage
@@ -5183,6 +5485,7 @@ class NoteTile {
 	{field} -published : String
 	{field} -url : String
 	{field} -validity : String
+	{method} +ced () : String
 	{method} +deleted () : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +factions () : List
@@ -5207,6 +5510,7 @@ class NoteToOperativesCreatedV1 {
 
 
 class NoteToOperativesData {
+	{field} -ced : LocalDate
 	{field} -created : OffsetDateTime
 	{field} -deleted : OffsetDateTime
 	{field} -description : String
@@ -5220,6 +5524,7 @@ class NoteToOperativesData {
 	{field} -publishDate : OffsetDateTime
 	{field} -start : OffsetDateTime
 	{field} -version : Integer
+	{method} +ced () : LocalDate
 	{method} +created () : OffsetDateTime
 	{method} +deleted () : OffsetDateTime
 	{method} +description () : String
@@ -5339,10 +5644,12 @@ class OperativeApiMapperImpl {
 
 
 class OperativeConfiguration {
-	{method} +catalogReferencePort ( factions : FactionPersistencePort , properties : CatalogProperties ) : CatalogReferencePort
+	{method} +catalogReferencePort ( factions : FactionPersistencePort , cosms : CosmPersistencePort ) : CatalogReferencePort
+	{method} +changeLogPort ( changeLog : ChangeLog ) : ChangeLogPort
 	{method} +dcisClock () : Clock
 	{method} +factionPersistenceAdapter ( repository : FactionRepository , mapper : FactionEntityMapper , operatives : OperativeRepository ) : JpaFactionPersistenceAdapter
 	{method} +factionService ( persistence : FactionPersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock ) : FactionService
+	{method} +historyChangeService ( history : HistoryPersistencePort , changeLog : ChangeLogPort , operatives : OperativePersistencePort , missions : MissionPersistencePort , profiles : UserProfilePersistencePort , dcisClock : Clock , arbitrations : ArbitrationPersistencePort ) : HistoryChangeService
 	{method} +historyPersistenceAdapter ( repository : HistoryEntryRepository , mapper : HistoryEntryEntityMapper ) : JpaHistoryPersistenceAdapter
 	{method} +historyService ( history : HistoryPersistencePort , dcisClock : Clock , events : DcisEventPort ) : HistoryService
 	{method} +operativeOwnerService ( operatives : OperativePersistencePort , profiles : UserProfilePersistencePort , titleImages : TitleImages , events : DcisEventPort , dcisClock : Clock ) : OperativeOwnerService
@@ -5488,6 +5795,14 @@ class OperativeHistoryApiController {
 }
 
 
+class OperativeHistoryChangesApiController {
+	{field} -callers : OperativeCallerFactory
+	{field} -operatives : OperativeQuery
+	{field} -query : HistoryChangeQuery
+	{method} +changes ( id : UUID , entry : UUID , faction : String , authentication : Authentication ) : HistoryChangesDto
+}
+
+
 class OperativeHistoryPagesController {
 	{field} {static} -HISTORY : String
 	{field} {static} +PAGE_SIZE : int
@@ -5550,6 +5865,7 @@ class OperativePageDto {
 class OperativePagesController {
 	{field} {static} -DETAIL : String
 	{field} {static} -EDIT : String
+	{field} {static} -FACTIONS : String
 	{field} {static} -FIELD_IDS : Map
 	{field} {static} -LIST : String
 	{field} {static} -NEW : String
@@ -5733,6 +6049,7 @@ class OutcomeOperativePageDto {
 
 
 class OutcomeOperativeView {
+	{field} -ced : String
 	{field} -date : String
 	{field} -faction : String
 	{field} -name : String
@@ -5740,6 +6057,7 @@ class OutcomeOperativeView {
 	{field} -rowUrl : String
 	{field} -success : String
 	{field} -url : String
+	{method} +ced () : String
 	{method} +date () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +faction () : String
@@ -5755,6 +6073,7 @@ class OutcomeOperativeView {
 
 class OutcomeRowDto {
 	{field} -briefing : UUID
+	{field} -ced : LocalDate
 	{field} -date : Instant
 	{field} -faction : String
 	{field} -id : UUID
@@ -5763,6 +6082,7 @@ class OutcomeRowDto {
 	{field} -source : String
 	{field} -target : UUID
 	{method} +briefing () : UUID
+	{method} +ced () : LocalDate
 	{method} +date () : Instant
 	{method} +equals ( o : Object ) : boolean
 	{method} +faction () : String
@@ -5793,6 +6113,7 @@ class OutcomeRowPageDto {
 
 
 class OutcomeRowView {
+	{field} -ced : String
 	{field} -date : String
 	{field} -faction : String
 	{field} -key : String
@@ -5800,6 +6121,7 @@ class OutcomeRowView {
 	{field} -outcome : String
 	{field} -source : String
 	{field} -url : String
+	{method} +ced () : String
 	{method} +date () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +faction () : String
@@ -5845,17 +6167,6 @@ class Paging {
 	{method} +previousUrl () : String
 	{method} +toString () : String
 	{method} +total () : long
-}
-
-
-class Part {
-	{field} -text : String
-	{field} -url : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +text () : String
-	{method} +toString () : String
-	{method} +url () : String
 }
 
 
@@ -5932,12 +6243,18 @@ class PeriodPicker {
 
 
 class PersistedCatalogReferenceAdapter {
+	{field} -cosms : CosmPersistencePort
 	{field} -factions : FactionPersistencePort
 	{method} +cosmIds () : Map
+	{method} +cosmNames () : Map
 	{method} +cosms () : List
 	{method} +factionNames () : Map
 	{method} +factions () : List
+	{method} +isKnownCosm ( slug : String ) : boolean
 	{method} +isKnownFaction ( slug : String ) : boolean
+	{method} +isWithdrawnFaction ( slug : String ) : boolean
+	{method} -selectableCosms () : Stream
+	{method} +withdrawnFactions () : List
 }
 
 
@@ -6178,6 +6495,7 @@ class ReportCreatedV1 {
 
 
 class ReportData {
+	{field} -ced : LocalDate
 	{field} -commander : UUID
 	{field} -commanderName : String
 	{field} -created : OffsetDateTime
@@ -6191,6 +6509,7 @@ class ReportData {
 	{field} -note : UUID
 	{field} -success : OutcomeLevel
 	{field} -version : Integer
+	{method} +ced () : LocalDate
 	{method} +commander () : UUID
 	{method} +commanderName () : String
 	{method} +created () : OffsetDateTime
@@ -6224,6 +6543,7 @@ class ReportDeletedV1 {
 class ReportDetailView {
 	{field} -activeTab : String
 	{field} -canEdit : boolean
+	{field} -ced : String
 	{field} -commander : String
 	{field} -commanderUrl : String
 	{field} -created : String
@@ -6245,6 +6565,7 @@ class ReportDetailView {
 	{field} -teamUrl : String
 	{method} +activeTab () : String
 	{method} +canEdit () : boolean
+	{method} +ced () : String
 	{method} +commander () : String
 	{method} +commanderUrl () : String
 	{method} +created () : String
@@ -6285,6 +6606,7 @@ class ReportEntry {
 
 
 class ReportFormInput {
+	{field} -ced : String
 	{field} -date : String
 	{field} -factionSlug : String
 	{field} -historyEntry : String
@@ -6295,6 +6617,7 @@ class ReportFormInput {
 	{field} -note : String
 	{field} -success : String
 	{field} -version : String
+	{method} +ced () : String
 	{method} +date () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +factionSlug () : String
@@ -6315,6 +6638,7 @@ class ReportFormInput {
 class ReportFormView {
 	{field} -action : String
 	{field} -cancelUrl : String
+	{field} -ced : String
 	{field} -commander : String
 	{field} -commanderUrl : String
 	{field} -create : boolean
@@ -6330,6 +6654,7 @@ class ReportFormView {
 	{field} -version : String
 	{method} +action () : String
 	{method} +cancelUrl () : String
+	{method} +ced () : String
 	{method} +commander () : String
 	{method} +commanderUrl () : String
 	{method} +create () : boolean
@@ -6478,6 +6803,7 @@ class ReportRegistrationChangedV1 {
 
 
 class ReportRegistrationView {
+	{field} -ced : String
 	{field} -commander : String
 	{field} -commanderUrl : String
 	{field} -date : String
@@ -6488,6 +6814,7 @@ class ReportRegistrationView {
 	{field} -name : String
 	{field} -teamUrl : String
 	{method} +awaiting () : List
+	{method} +ced () : String
 	{method} +commander () : String
 	{method} +commanderUrl () : String
 	{method} +date () : String
@@ -6507,12 +6834,14 @@ class ReportRegistrationView {
 
 
 class ReportSummaryDto {
+	{field} -ced : LocalDate
 	{field} -date : OffsetDateTime
 	{field} -deletedAt : OffsetDateTime
 	{field} -faction : String
 	{field} -id : UUID
 	{field} -name : String
 	{field} -success : String
+	{method} +ced () : LocalDate
 	{method} +date () : OffsetDateTime
 	{method} +deletedAt () : OffsetDateTime
 	{method} +equals ( o : Object ) : boolean
@@ -6536,6 +6865,7 @@ class ReportUpdatedV1 {
 
 class ReportViewMapper {
 	{field} {static} +PAGE_SIZE : int
+	{field} -campaignCed : Supplier
 	{field} -history : HistoryQuery
 	{field} -t : MessageLocalizer
 	{field} -time : UserTime
@@ -6551,6 +6881,7 @@ class ReportViewMapper {
 	{method} +noteReports ( frame : Frame , url : String , includeDeleted : boolean , caller : OperativeCaller , page : Page ) : NoteReportsView
 	{method} -pageUrl ( list : String , filter : ReportFilter , page : int ) : String
 	{method} +registration ( frame : Frame , found : RegistrationView , own : List , registerable : Set , awaiting : Set , errors : List ) : ReportRegistrationView
+	{method} ~setCampaigns ( campaigns : CampaignQuery ) : void
 	{method}  {static} -successClass ( success : OutcomeLevel ) : String
 	{method} -successLabel ( success : OutcomeLevel ) : String
 	{method}  {static} +successOf ( value : String ) : OutcomeLevel
@@ -6608,12 +6939,14 @@ class Result {
 
 class Row {
 	{field} -briefing : String
+	{field} -ced : String
 	{field} -date : String
 	{field} -deleted : boolean
 	{field} -restorable : boolean
 	{field} -success : String
 	{field} -url : String
 	{method} +briefing () : String
+	{method} +ced () : String
 	{method} +date () : String
 	{method} +deleted () : boolean
 	{method} +equals ( o : Object ) : boolean
@@ -6944,6 +7277,7 @@ class TileViewMapper {
 	{method} +activity ( frame : Frame , activity : Activity , mayStartArbitration : boolean ) : ActivityView
 	{method} +briefing ( frame : Frame , briefing : Briefing , missionName : String ) : BriefingTileView
 	{method} -clearance ( level : ClearanceLevel ) : String
+	{method} -cosmLabel ( slug : String ) : String
 	{method} +participant ( frame : Frame , tile : ParticipantTile ) : ParticipantView
 	{method}  {static} ~statusCss ( status : ParticipationStatus ) : String
 	{method} +statusLabel ( status : ParticipationStatus ) : String
@@ -6974,6 +7308,7 @@ class TimelineColourPolicy {
 
 class TimelineEntryView {
 	{field} -above : boolean
+	{field} -ced : String
 	{field} -cssClass : String
 	{field} -date : String
 	{field} -factions : String
@@ -6987,6 +7322,7 @@ class TimelineEntryView {
 	{field} -url : String
 	{method} +above () : boolean
 	{method} +badges () : List
+	{method} +ced () : String
 	{method} +cssClass () : String
 	{method} +date () : String
 	{method} +equals ( o : Object ) : boolean
@@ -7374,10 +7710,30 @@ CalendarMonths *--  FormDates : dates
 CalendarSectionView *--  CalendarView : calendar
 CalendarView "1" o-- "0..*"  Week : weeks
 CalendarView *--  Frame : frame
+CampaignApiController *--  CampaignApiMapper : mapper
+CampaignApiMapperImpl ..|>  CampaignApiMapper
+CampaignCreatedV1 *--  CampaignData : data
+CampaignDeletedV1 *--  CampaignData : data
+CampaignFormView "1" o-- "0..*"  Option : heroes
+CampaignFormView "1" o-- "0..*"  Option : villains
+CampaignFormView *--  CampaignFormInput : input
+CampaignFormView *--  Frame : frame
+CampaignPagesController *--  DcisViewMapper : views
+CampaignPagesController *--  FactionSelection : selection
+CampaignPagesController *--  Factions : factions
+CampaignUpdatedV1 *--  CampaignData : data
 CatalogReferenceApiController *--  Factions : factions
+CommanderFactionListKey *--  Factions : factions
 CommanderFactionsView "1" o-- "0..*"  FactionChoice : choices
+CosmCreatedV1 *--  CosmData : data
+CosmCreatedV1 ..|>  CodexCosmEvent
+CosmDeletedV1 *--  CosmData : data
+CosmDeletedV1 ..|>  CodexCosmEvent
+CosmUpdatedV1 *--  CosmData : data
+CosmUpdatedV1 ..|>  CodexCosmEvent
 DataObjectHistoryPagesController *--  DcisViewMapper : views
 Day "1" o-- "0..*"  Link : entries
+DcisProfileChanges *--  Factions : factions
 DcisViewMapper *--  Factions : factions
 DcisViewMapper -->  DcisWebProperties : webProperties
 DebriefCreatedV1 *--  DebriefData : data
@@ -7463,24 +7819,18 @@ EvaluationView "1" o-- "0..*"  ChartRow : reportRows
 FactionApiController *--  FactionApiMapper : mapper
 FactionApiMapperImpl ..|>  FactionApiMapper
 FactionChoice *--  CosmBadge : cosm
+FactionCreatedV1 *--  FactionData : data
+FactionCreatedV1 ..|>  CodexFactionEvent
+FactionDeletedV1 *--  FactionData : data
+FactionDeletedV1 ..|>  CodexFactionEvent
 FactionDetailDto *--  FactionImageDto : favicon
 FactionDetailDto *--  FactionImageDto : logo
 FactionDetailDto *--  FactionImageDto : symbol
 FactionDetailView *--  CosmBadge : cosm
 FactionDetailView *--  FactionXpView : xp
 FactionDetailView *--  Frame : frame
-FactionFormView "1" o-- "0..*"  Option : cosms
-FactionFormView *--  CosmBadge : cosmBadge
-FactionFormView *--  Frame : frame
 FactionHistoryPagesController *--  DcisViewMapper : views
 FactionImageApiController *--  FactionApiMapper : mapper
-FactionImagePagesController *--  DcisViewMapper : views
-FactionImagePagesController *--  FactionImageViewMapper : images
-FactionImagePagesController *--  FactionSelection : selection
-FactionImagePagesController *--  FactionViewMapper : factions
-FactionImagePagesController *--  ImageFields : imageFields
-FactionImagesFormView "1" o-- "0..*"  FactionImageField : fields
-FactionImagesFormView *--  Frame : frame
 FactionImagesView "1" o-- "0..*"  Shown : images
 FactionListView "1" o-- "0..*"  FactionRow : rows
 FactionListView *--  Frame : frame
@@ -7495,6 +7845,8 @@ FactionPagesExceptionHandler *--  FactionSelection : selection
 FactionPagesExceptionHandler *--  FactionViewMapper : factions
 FactionRow *--  CosmBadge : cosm
 FactionSelection *--  Factions : factions
+FactionUpdatedV1 *--  FactionData : data
+FactionUpdatedV1 ..|>  CodexFactionEvent
 FactionViewMapper *--  Factions : factions
 FactionXpApiController *--  DecisionPointApiMapper : mapper
 FormView "1" o-- "0..*"  Option : cosms
@@ -7508,13 +7860,9 @@ Frame *--  Notice : notice
 HandlerPagesController *--  DcisViewMapper : views
 HandlerPagesController *--  FactionSelection : selection
 HistoryApiMapperImpl ..|>  HistoryApiMapper
+HistoryChangesDto "1" o-- "0..*"  Change : changes
+HistoryChangesPagesController *--  Factions : factions
 HistoryPageDto "1" o-- "0..*"  HistoryEntryDto : content
-HistoryRow "1" o-- "0..*"  Part : parts
-HistoryView "1" o-- "0..*"  HistoryRow : rows
-HistoryView "1" o-- "0..*"  Option : addTypes
-HistoryView "1" o-- "0..*"  Option : types
-HistoryView *--  CsrfViewModel : csrf
-HistoryView *--  Paging : paging
 HomeBriefingsView "1" o-- "0..*"  BriefingTileView : tiles
 HomeBriefingsView *--  Paging : paging
 HomeDecisionPoints *--  DecisionPointViewMapper : mapper
@@ -7613,6 +7961,7 @@ OperativeDeletedV1 *--  OperativeData : data
 OperativeDetailDto *--  ClearanceDto : clearance
 OperativeDetailDto *--  CosmDto : cosm
 OperativeHistoryApiController *--  HistoryApiMapper : mapper
+OperativeHistoryChangesApiController *--  HistoryApiMapper : mapper
 OperativeHistoryPagesController *--  DcisViewMapper : views
 OperativeOwnerPagesController *--  DcisViewMapper : views
 OperativePageDto "1" o-- "0..*"  OperativeSummaryDto : content
@@ -7638,7 +7987,6 @@ OutcomeOperativeDto *--  OutcomeRowDto : row
 OutcomeOperativePageDto "1" o-- "0..*"  OutcomeOperativeDto : content
 OutcomeRowPageDto "1" o-- "0..*"  OutcomeRowDto : content
 ParticipantView *--  CosmBadge : cosm
-PersistedCatalogReferenceAdapter *--  CatalogProperties : properties
 ProfileBlacklistFormView "1" o-- "0..*"  Option : candidates
 ProfileBlacklistFormView *--  Frame : frame
 ProfileCommanderFactionsFormView *--  CommanderFactionsView : factions
@@ -7696,6 +8044,7 @@ TeamMember *--  ParticipantView : tile
 TeamMemberView "1" o-- "0..*"  Option : successes
 TeamMemberView *--  ParticipantView : tile
 Tile *--  CosmBadge : cosm
+TileViewMapper -->  Factions : factions
 TimelineEntryView "1" o-- "0..*"  TimelineBadgeView : badges
 UserProfileActivitiesApiController *--  Factions : factions
 UserProfileActivitiesApiController *--  OperativeApiMapper : operativeMapper

@@ -224,6 +224,7 @@ class ArbitrationWithoutJudge {
 
 class Briefing {
 	{field} {static} +DEFAULT_MAX_OPERATIVES : int
+	{field} -ced : LocalDate
 	{field} -commander : UUID
 	{field} -commanderName : String
 	{field} -created : OffsetDateTime
@@ -255,6 +256,7 @@ class Briefing {
 	{method} +toBuilder () : BriefingBuilder
 	{method} +toString () : String
 	{method} +withAddedParticipant ( participant : OperativeParticipant , clock : Clock ) : Briefing
+	{method} +withCedOr ( preset : LocalDate ) : Briefing
 	{method} +withDetailsOf ( changes : Briefing , clock : Clock ) : Briefing
 	{method} +withParticipant ( participant : OperativeParticipant , clock : Clock ) : Briefing
 	{method} +withoutParticipant ( operative : UUID , clock : Clock ) : Briefing
@@ -262,6 +264,7 @@ class Briefing {
 
 
 class BriefingBuilder {
+	{field} -ced : LocalDate
 	{field} -commander : UUID
 	{field} -commanderName : String
 	{field} -created : OffsetDateTime
@@ -279,6 +282,7 @@ class BriefingBuilder {
 	{field} -timeZone : String
 	{field} -version : Integer
 	{method} +build () : Briefing
+	{method} +ced ( ced : LocalDate ) : BriefingBuilder
 	{method} +clearTeam () : BriefingBuilder
 	{method} +commander ( commander : UUID ) : BriefingBuilder
 	{method} +commanderName ( commanderName : String ) : BriefingBuilder
@@ -318,6 +322,147 @@ class BriefingPolicy {
 }
 
 
+class Campaign {
+	{field} {static} +START : LocalDate
+	{field} -ced : LocalDate
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -heroFactions : Set
+	{field} -id : UUID
+	{field} -modified : OffsetDateTime
+	{field} -name : String
+	{field} -shortDescription : String
+	{field} -slug : String
+	{field} -version : Integer
+	{field} -villainFactions : Set
+	{method}  {static} +builder () : CampaignBuilder
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +names ( faction : String ) : boolean
+	{method} +toBuilder () : CampaignBuilder
+	{method} +toString () : String
+	{method} +withDetailsOf ( changes : Campaign , clock : Clock ) : Campaign
+}
+
+
+class CampaignBuilder {
+	{field} -ced : LocalDate
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -heroFactions : ArrayList
+	{field} -id : UUID
+	{field} -modified : OffsetDateTime
+	{field} -name : String
+	{field} -shortDescription : String
+	{field} -slug : String
+	{field} -version : Integer
+	{field} -villainFactions : ArrayList
+	{method} +build () : Campaign
+	{method} +ced ( ced : LocalDate ) : CampaignBuilder
+	{method} +clearHeroFactions () : CampaignBuilder
+	{method} +clearVillainFactions () : CampaignBuilder
+	{method} +created ( created : OffsetDateTime ) : CampaignBuilder
+	{method} +deleted ( deleted : OffsetDateTime ) : CampaignBuilder
+	{method} +heroFaction ( heroFaction : String ) : CampaignBuilder
+	{method} +heroFactions ( heroFactions : Collection ) : CampaignBuilder
+	{method} +id ( id : UUID ) : CampaignBuilder
+	{method} +modified ( modified : OffsetDateTime ) : CampaignBuilder
+	{method} +name ( name : String ) : CampaignBuilder
+	{method} +shortDescription ( shortDescription : String ) : CampaignBuilder
+	{method} +slug ( slug : String ) : CampaignBuilder
+	{method} +toString () : String
+	{method} +version ( version : Integer ) : CampaignBuilder
+	{method} +villainFaction ( villainFaction : String ) : CampaignBuilder
+	{method} +villainFactions ( villainFactions : Collection ) : CampaignBuilder
+}
+
+
+class CampaignEvent {
+	{method} +campaign () : Campaign
+	{method} +change () : DcisChange
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +history () : EventHistory
+	{method} +toString () : String
+}
+
+
+class CampaignObjectsRepeated {
+	{field} -actor : UUID
+	{field} -objects : int
+	{method} +actor () : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +objects () : int
+	{method} +toString () : String
+}
+
+
+class CampaignPolicy {
+	{field} {static} +NAME_MAX_LENGTH : int
+	{field} {static} +SHORT_DESCRIPTION_MAX_LENGTH : int
+	{method}  {static} -slugs ( result : List , field : String , factions : Set ) : void
+	{method} +violationsOf ( campaign : Campaign ) : List
+}
+
+
+class CodexFaction {
+	{field} -cosm : String
+	{field} -deleted : boolean
+	{field} -description : String
+	{field} -id : UUID
+	{field} -name : String
+	{field} -restricted : boolean
+	{field} -revision : long
+	{field} -slug : String
+	{field} -systemName : String
+	{method} +cosm () : String
+	{method} +deleted () : boolean
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +restricted () : boolean
+	{method} +revision () : long
+	{method} +slug () : String
+	{method} +systemName () : String
+	{method} +toString () : String
+}
+
+
+class CodexMarkup {
+	{field} {static} -BLOCK : Pattern
+	{field} {static} -EMPTY_LINES : Pattern
+	{field} {static} -HTML : Pattern
+	{field} {static} -REFERENCE : Pattern
+	{field} {static} -TAG : Pattern
+	{field} {static} -TOKEN : Pattern
+	{method}  {static} -quote ( text : String ) : String
+	{method}  {static} +readable ( source : String ) : String
+	{method}  {static} -title ( slug : String ) : String
+}
+
+
+class Cosm {
+	{field} {static} +UNKNOWN : String
+	{field} -codexRevision : Long
+	{field} -deleted : OffsetDateTime
+	{field} -id : UUID
+	{field} -name : String
+	{field} -slug : String
+	{method} +codexRevision () : Long
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +slug () : String
+	{method} +toString () : String
+}
+
+
 enum DcisChange {
 	{field} +CONCLUDED
 	{field} +CREATED
@@ -339,6 +484,7 @@ interface DcisEvent {
 
 class Debrief {
 	{field} -briefing : UUID
+	{field} -ced : LocalDate
 	{field} -created : OffsetDateTime
 	{field} -deleted : OffsetDateTime
 	{field} -description : String
@@ -355,12 +501,14 @@ class Debrief {
 	{method} +restore ( clock : Clock ) : Debrief
 	{method} +toBuilder () : DebriefBuilder
 	{method} +toString () : String
+	{method} +withCedOr ( preset : LocalDate ) : Debrief
 	{method} +withDetailsOf ( changes : Debrief , clock : Clock ) : Debrief
 }
 
 
 class DebriefBuilder {
 	{field} -briefing : UUID
+	{field} -ced : LocalDate
 	{field} -created : OffsetDateTime
 	{field} -deleted : OffsetDateTime
 	{field} -description : String
@@ -369,6 +517,7 @@ class DebriefBuilder {
 	{field} -version : Integer
 	{method} +briefing ( briefing : UUID ) : DebriefBuilder
 	{method} +build () : Debrief
+	{method} +ced ( ced : LocalDate ) : DebriefBuilder
 	{method} +clearTeam () : DebriefBuilder
 	{method} +created ( created : OffsetDateTime ) : DebriefBuilder
 	{method} +deleted ( deleted : OffsetDateTime ) : DebriefBuilder
@@ -401,6 +550,7 @@ class DebriefPolicy {
 
 
 class DecisionPoint {
+	{field} -ced : LocalDate
 	{field} -created : OffsetDateTime
 	{field} -deleted : OffsetDateTime
 	{field} -earliestStart : OffsetDateTime
@@ -429,12 +579,14 @@ class DecisionPoint {
 	{method} +state ( clock : Clock ) : DecisionPointState
 	{method} +toBuilder () : DecisionPointBuilder
 	{method} +toString () : String
+	{method} +withCedOr ( preset : LocalDate ) : DecisionPoint
 	{method} +withDetailsOf ( changes : DecisionPoint , clock : Clock ) : DecisionPoint
 	{method} +withRating ( awards : Collection , clock : Clock ) : DecisionPoint
 }
 
 
 class DecisionPointBuilder {
+	{field} -ced : LocalDate
 	{field} -created : OffsetDateTime
 	{field} -deleted : OffsetDateTime
 	{field} -earliestStart : OffsetDateTime
@@ -451,6 +603,7 @@ class DecisionPointBuilder {
 	{method} +award ( award : FactionAward ) : DecisionPointBuilder
 	{method} +awards ( awards : Collection ) : DecisionPointBuilder
 	{method} +build () : DecisionPoint
+	{method} +ced ( ced : LocalDate ) : DecisionPointBuilder
 	{method} +clearAwards () : DecisionPointBuilder
 	{method} +clearFactions () : DecisionPointBuilder
 	{method} +created ( created : OffsetDateTime ) : DecisionPointBuilder
@@ -542,6 +695,7 @@ class EventHistoryEntry {
 class Faction {
 	{field} {static} +DEFAULT_COSM : String
 	{field} {static} +DEFAULT_COSM_ID : UUID
+	{field} -codexRevision : Long
 	{field} -cosm : String
 	{field} -cosmId : UUID
 	{field} -created : OffsetDateTime
@@ -553,6 +707,10 @@ class Faction {
 	{field} -slug : String
 	{field} -systemName : String
 	{field} -version : Integer
+	{field} -withdrawn : OffsetDateTime
+	{method}  {static} -$default$cosmSource () : FactionFieldSource
+	{method}  {static} -$default$descriptionSource () : FactionFieldSource
+	{method}  {static} -$default$systemNameSource () : FactionFieldSource
 	{method}  {static} -blankToNull ( value : String ) : String
 	{method}  {static} +builder () : FactionBuilder
 	{method} #canEqual ( other : Object ) : boolean
@@ -562,10 +720,15 @@ class Faction {
 	{method} +hashCode () : int
 	{method} +image ( kind : FactionImageKind ) : FactionImage
 	{method}  {static} +newFor ( slug : String , name : String , description : String , cosm : String , cosmId : UUID , systemName : String , clock : Clock ) : Faction
+	{method} +reinstate () : Faction
 	{method} +toBuilder () : FactionBuilder
 	{method} +toString () : String
+	{method} +withCodexState ( source : CodexFaction , cosm : Cosm , unknown : Cosm ) : Faction
 	{method} +withDetails ( name : String , description : String , systemName : String , clock : Clock ) : Faction
 	{method} +withImage ( kind : FactionImageKind , image : FactionImage , clock : Clock ) : Faction
+	{method} +withdraw ( clock : Clock ) : Faction
+	{method}  {static} -withheld ( field : String , source : FactionFieldSource ) : Optional
+	{method} +withheldFields () : Set
 }
 
 
@@ -583,23 +746,31 @@ class FactionAward {
 
 
 class FactionBuilder {
+	{field} -codexRevision : Long
 	{field} -cosm : String
 	{field} -cosmId : UUID
+	{field} -cosmSource$set : boolean
 	{field} -created : OffsetDateTime
 	{field} -deleted : OffsetDateTime
 	{field} -description : String
+	{field} -descriptionSource$set : boolean
 	{field} -id : UUID
 	{field} -modified : OffsetDateTime
 	{field} -name : String
 	{field} -slug : String
 	{field} -systemName : String
+	{field} -systemNameSource$set : boolean
 	{field} -version : Integer
+	{field} -withdrawn : OffsetDateTime
 	{method} +build () : Faction
+	{method} +codexRevision ( codexRevision : Long ) : FactionBuilder
 	{method} +cosm ( cosm : String ) : FactionBuilder
 	{method} +cosmId ( cosmId : UUID ) : FactionBuilder
+	{method} +cosmSource ( cosmSource : FactionFieldSource ) : FactionBuilder
 	{method} +created ( created : OffsetDateTime ) : FactionBuilder
 	{method} +deleted ( deleted : OffsetDateTime ) : FactionBuilder
 	{method} +description ( description : String ) : FactionBuilder
+	{method} +descriptionSource ( descriptionSource : FactionFieldSource ) : FactionBuilder
 	{method} +favicon ( favicon : FactionImage ) : FactionBuilder
 	{method} +id ( id : UUID ) : FactionBuilder
 	{method} +logo ( logo : FactionImage ) : FactionBuilder
@@ -608,8 +779,10 @@ class FactionBuilder {
 	{method} +slug ( slug : String ) : FactionBuilder
 	{method} +symbol ( symbol : FactionImage ) : FactionBuilder
 	{method} +systemName ( systemName : String ) : FactionBuilder
+	{method} +systemNameSource ( systemNameSource : FactionFieldSource ) : FactionBuilder
 	{method} +toString () : String
 	{method} +version ( version : Integer ) : FactionBuilder
+	{method} +withdrawn ( withdrawn : OffsetDateTime ) : FactionBuilder
 }
 
 
@@ -620,6 +793,13 @@ class FactionEvent {
 	{method} +hashCode () : int
 	{method} +history () : EventHistory
 	{method} +toString () : String
+}
+
+
+enum FactionFieldSource {
+	{field} +CODEX
+	{field} +DCIS
+	{field} +WITHHELD
 }
 
 
@@ -744,6 +924,7 @@ class HistoryEntry {
 	{field} -legal : boolean
 	{field} -modified : OffsetDateTime
 	{field} -ownerId : UUID
+	{field} -revision : Long
 	{method}  {static} -$default$id () : UUID
 	{method}  {static} -$default$type () : HistoryType
 	{method}  {static} +builder () : HistoryEntryBuilder
@@ -783,6 +964,7 @@ class HistoryEntryBuilder {
 	{field} -legal : boolean
 	{field} -modified : OffsetDateTime
 	{field} -ownerId : UUID
+	{field} -revision : Long
 	{field} -type$set : boolean
 	{method} +build () : HistoryEntry
 	{method} +created ( created : OffsetDateTime ) : HistoryEntryBuilder
@@ -795,6 +977,7 @@ class HistoryEntryBuilder {
 	{method} +modified ( modified : OffsetDateTime ) : HistoryEntryBuilder
 	{method} +ownerId ( ownerId : UUID ) : HistoryEntryBuilder
 	{method} +ownerType ( ownerType : HistoryOwnerType ) : HistoryEntryBuilder
+	{method} +revision ( revision : Long ) : HistoryEntryBuilder
 	{method} +toString () : String
 	{method} +type ( type : HistoryType ) : HistoryEntryBuilder
 }
@@ -809,6 +992,7 @@ interface HistoryEvent {
 enum HistoryOwnerType {
 	{field} +ARBITRATION
 	{field} +BRIEFING
+	{field} +CAMPAIGN
 	{field} +COMMANDER
 	{field} +DEBRIEF
 	{field} +DECISION_POINT
@@ -862,6 +1046,7 @@ class JudgeRoleLost {
 
 class Mission {
 	{field} {static} +DEFAULT_PERIOD : Period
+	{field} -ced : LocalDate
 	{field} -created : OffsetDateTime
 	{field} -deleted : OffsetDateTime
 	{field} -description : String
@@ -891,12 +1076,14 @@ class Mission {
 	{method} +restore ( clock : Clock ) : Mission
 	{method} +toBuilder () : MissionBuilder
 	{method} +toString () : String
+	{method} +withCedOr ( preset : LocalDate ) : Mission
 	{method} +withDetailsOf ( changes : Mission , clock : Clock ) : Mission
 	{method} +withFactions ( factions : Set , clock : Clock ) : Mission
 }
 
 
 class MissionBuilder {
+	{field} -ced : LocalDate
 	{field} -created : OffsetDateTime
 	{field} -deleted : OffsetDateTime
 	{field} -description : String
@@ -915,6 +1102,7 @@ class MissionBuilder {
 	{field} -successCriteria : String
 	{field} -version : Integer
 	{method} +build () : Mission
+	{method} +ced ( ced : LocalDate ) : MissionBuilder
 	{method} +clearFactions () : MissionBuilder
 	{method} +created ( created : OffsetDateTime ) : MissionBuilder
 	{method} +deleted ( deleted : OffsetDateTime ) : MissionBuilder
@@ -1090,6 +1278,7 @@ class NewsConsentRepetitionPlanned {
 
 class NoteToOperatives {
 	{field} {static} +DEFAULT_PERIOD : Period
+	{field} -ced : LocalDate
 	{field} -created : OffsetDateTime
 	{field} -deleted : OffsetDateTime
 	{field} -description : String
@@ -1117,12 +1306,14 @@ class NoteToOperatives {
 	{method} +restore ( clock : Clock ) : NoteToOperatives
 	{method} +toBuilder () : NoteToOperativesBuilder
 	{method} +toString () : String
+	{method} +withCedOr ( preset : LocalDate ) : NoteToOperatives
 	{method} +withDetailsOf ( changes : NoteToOperatives , clock : Clock ) : NoteToOperatives
 	{method} +withFactions ( factions : Set , clock : Clock ) : NoteToOperatives
 }
 
 
 class NoteToOperativesBuilder {
+	{field} -ced : LocalDate
 	{field} -created : OffsetDateTime
 	{field} -deleted : OffsetDateTime
 	{field} -description : String
@@ -1138,6 +1329,7 @@ class NoteToOperativesBuilder {
 	{field} -start : OffsetDateTime
 	{field} -version : Integer
 	{method} +build () : NoteToOperatives
+	{method} +ced ( ced : LocalDate ) : NoteToOperativesBuilder
 	{method} +clearFactions () : NoteToOperativesBuilder
 	{method} +created ( created : OffsetDateTime ) : NoteToOperativesBuilder
 	{method} +deleted ( deleted : OffsetDateTime ) : NoteToOperativesBuilder
@@ -1443,6 +1635,7 @@ enum ParticipationStatus {
 
 
 class Report {
+	{field} -ced : LocalDate
 	{field} -commander : UUID
 	{field} -commanderName : String
 	{field} -created : OffsetDateTime
@@ -1466,6 +1659,7 @@ class Report {
 	{method} +restore ( clock : Clock ) : Report
 	{method} +toBuilder () : ReportBuilder
 	{method} +toString () : String
+	{method} +withCedOr ( preset : LocalDate ) : Report
 	{method} +withDetailsOf ( changes : Report , clock : Clock ) : Report
 	{method} +withMember ( member : OperativeReportDebrief , clock : Clock ) : Report
 	{method} +withoutMember ( operative : UUID , clock : Clock ) : Report
@@ -1473,6 +1667,7 @@ class Report {
 
 
 class ReportBuilder {
+	{field} -ced : LocalDate
 	{field} -commander : UUID
 	{field} -commanderName : String
 	{field} -created : OffsetDateTime
@@ -1486,6 +1681,7 @@ class ReportBuilder {
 	{field} -note : UUID
 	{field} -version : Integer
 	{method} +build () : Report
+	{method} +ced ( ced : LocalDate ) : ReportBuilder
 	{method} +clearTeam () : ReportBuilder
 	{method} +commander ( commander : UUID ) : ReportBuilder
 	{method} +commanderName ( commanderName : String ) : ReportBuilder
@@ -1641,6 +1837,7 @@ class Violation {
 	{field} {static} +FACTION_NOT_IN_DECISION_POINT : String
 	{field} {static} +FACTION_NOT_IN_MISSION : String
 	{field} {static} +FACTION_NOT_IN_NOTE : String
+	{field} {static} +FACTION_ON_BOTH_SIDES : String
 	{field} {static} +FAVICON : String
 	{field} {static} +IMAGE_FOREIGN : String
 	{field} {static} +IMAGE_IMPORT_FAILED : String
@@ -1714,6 +1911,11 @@ BriefingEvent *--  Briefing : briefing
 BriefingEvent *--  DcisChange : change
 BriefingEvent *--  EventHistory : history
 BriefingEvent ..|>  HistoryEvent
+CampaignEvent *--  Campaign : campaign
+CampaignEvent *--  DcisChange : change
+CampaignEvent *--  EventHistory : history
+CampaignEvent ..|>  HistoryEvent
+CampaignObjectsRepeated ..|>  DcisEvent
 Debrief "1" o-- "0..*"  OperativeDebrief : team
 Debrief *--  OutcomeLevel : success
 DebriefBuilder "1" o-- "0..*"  OperativeDebrief : team
@@ -1731,9 +1933,15 @@ DecisionPointEvent ..|>  HistoryEvent
 EventHistory "1" o-- "0..*"  EventHistoryEntry : entries
 EventHistoryEntry *--  HistoryOwnerType : ownerType
 EventHistoryEntry *--  HistoryType : visibility
+Faction *--  FactionFieldSource : cosmSource
+Faction *--  FactionFieldSource : descriptionSource
+Faction *--  FactionFieldSource : systemNameSource
 Faction *--  FactionImage : favicon
 Faction *--  FactionImage : logo
 Faction *--  FactionImage : symbol
+FactionBuilder -->  FactionFieldSource : cosmSource$value
+FactionBuilder -->  FactionFieldSource : descriptionSource$value
+FactionBuilder -->  FactionFieldSource : systemNameSource$value
 FactionBuilder -->  FactionImage : favicon
 FactionBuilder -->  FactionImage : logo
 FactionBuilder -->  FactionImage : symbol

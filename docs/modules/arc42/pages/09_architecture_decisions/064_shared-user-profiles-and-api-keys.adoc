@@ -68,7 +68,7 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   filters, and authority mappers), next to the wiring in `autoconfigure`. The package `discord` is the inbound Discord
   adapter ({adr-038}); it and the other packages do not know each other. The base package is
   `de.paladinsinn.torg.core.security`. ArchUnit tests enforce the boundaries between the packages.
-. **Dependencies.** The module MAY depend on `torg-domain`, `torg-application`, `torg-i18n`, Spring Core, Context,
+. **Dependencies.** The module MAY depend on `torg-domain`, `torg-application`, `torg-i18n`, `torg-persistence`, Spring Core, Context,
   Web, Security, the OAuth2 client and resource server, Spring Data JPA, MapStruct, Micrometer, and the Spring
   `RestClient`; JTE is
   allowed in test scope and as template source. It MUST NOT depend on any `codex*` or `dcis*` module, on
@@ -102,6 +102,8 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
     the applications run with several replicas.
   * `torg_api_key` holds the prefix, the digest of the secret (unique), the key id of the digest, the description,
     the expiry, the time of the last use, and the rate limit (default `-1`).
+  * `torg_user_profile_aud` and `torg_user_profile_role_aud` hold the former values of the profiles for the change log
+    ({adr-066}). The changelog includes the one of `torg-persistence` with the table of the revisions.
   * Every child table references its profile or key with `ON DELETE CASCADE`. A history entry references its creator
     with `ON DELETE SET NULL`.
 . **Migration of the DCIS.** `dcis-data-schema` copies the profiles and API keys of the DCIS into the shared tables
@@ -174,6 +176,8 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
     UTC). The applications set them from their own properties `dcis.profile-purge.*`, `cen.profile-purge.*`, and
     `torg.codex.profile-purge.*`. Several replicas MAY run the job at the same time; the lock lets one of them purge a
     profile. Its log names a profile by its ID and a failure by the class of the exception.
+  * The deletion of a profile also deletes its rows in the change log and removes it as the actor of every revision
+    ({adr-066}). The hook of the DCIS removes it from the former values of the DCIS data objects.
   * After the profiles, the run deletes the expired link codes through `AccountLifecycle.purgeExpiredLinkCodes()`. The
     deletion is a condition on the expiry, so replicas that run it at the same time do no harm. At last, the run calls
     the steps of the application (`ProfilePurgeCleanup`), each outside the transactions of the purges. A failure of one
@@ -223,6 +227,17 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   list and the lean view of the profiles (name, user name, and roles, without the email address, the Discord
   ID, or the DriveThruRPG key), so that they find the profiles whose roles they change. The Torg Codex sets it to
   `chief-editor`.
+. **Additional key of the profile list (opt-in).** An application MAY give one additional filter and sort key with
+  `ProfileExtension.listKey()` (`ProfileListKey`). The key names an entity of the application with one row for each value
+  of a profile, the role that a profile needs, and the labels. `torg-security` knows nothing else about it.
+  * The key names its request parameter. The parameter `sort` with the same name as value sorts by the key. The list page
+    and `GET <base-path>` of the REST API take the same parameters. Without a key, both parameters have no effect.
+  * The list sorts by the first value of a profile in the alphabetical order of the labels, then by the name. Profiles
+    without a value come last.
+  * The database filters, sorts, and counts, and the rules of the list for the caller always apply. So neither a page nor
+    a count reveals a hidden profile.
+  * The DCIS uses the key for the commander factions (`commanderFaction`). The Torg Codex and Core Earth News have no
+    key.
 . **Search by UUID (opt-in).** The roles of `torg.security.role-policy.id-search-roles` find a profile by its complete
   UUID in the search field of the profile list and in the parameter `text` of the REST list, in any case of the letters
   and with surrounding spaces. The list then holds exactly this profile, whatever its state and visibility, and the
@@ -248,10 +263,23 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   * The advice `HistoryBoundary` surrounds the transaction of each use case. It writes the entries as soon as the
     transaction has ended and its connection is free. An application puts it around use cases of its own that write a
     history with the `HistoryWriter`.
+  * `HistoryWriter` and `HistoryBoundary` belong to `torg-persistence`. Each entry keeps the revision of its change, and
+    `torg-security` names the user profile that acts to the change log ({adr-066}). The change log holds no contact data,
+    no credential, no extension field, and not the identity of the user.
   * The purge publishes `UserProfileDeleted`, which has no entry: the history of the profile is deleted with it. An entry
     that is still waiting is dropped if its profile is purged, and it loses a purged creator.
   * An application that stores data of its own of a profile, such as the DCIS its blacklist, publishes an event of its
     own, and its recorder writes the entry.
+  * The history tab uses the shared fragment of `torg-persistence` ({adr-066}). The values before and after an entry are at
+    `/user-profile/<id>/history/<entry>/changes` and in the REST API at `/api/user-profile/<id>/history/<entry>/changes`.
+  * The comparison shows a reader the fields that the reader sees on the profile. The name, the user name, and the roles
+    show to everybody who reads the entry. The time zone and the public visibility show to the viewers who manage the
+    profile, the preferred notification channel to the owner and `admin`, and the lifecycle to `admin`. A reader who sees
+    the profile only because it is publicly visible gets nothing from before its publication. The state
+    of the profile at the revision decides, and an unknown state counts as hidden. This applies to the data of the
+    application as well.
+  * An application adds the data of its own with the SPI `ProfileChangeExtension`. The DCIS adds the blacklist for the
+    viewers who manage the profile, and the commander factions.
 . **Visibility levels of the history.** Every history entry has one of the types of {adr-053}: `public`, `private`, or
   `secret`, with the same rules.
   * `public`: everyone who may see the history of the profile.
@@ -269,7 +297,8 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   * The operatives show to every viewer who sees the profile, and the blacklist to the viewers who manage it.
   * The briefings, the reports, and the commander factions show only on a profile with the role `commander`.
   * The briefings and the reports show to the viewers who manage the profile and to `orga`, as before the switch
-    ({adr-056}); the commander factions show to the viewers who manage the profile.
+    ({adr-056}); the commander factions show to every viewer who sees the profile. Only the owner and
+    `admin` change them.
 
 === Field Encryption
 
@@ -291,7 +320,8 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
 . **Role catalogue.** Each application lists its roles in its `application.yaml` as fixed role groups and scoped role
   groups. The Torg Codex has the fixed groups `admin` and `chief-editor` and the scoped group `editors` with the
   authority prefix `ROLE_EDITOR_` ({adr-025}). The DCIS has the fixed groups `handler`, `commander`, `orga`,
-  `judge`, and `admin` and no scoped group. The profile stores roles as strings.
+  `judge`, and `admin` and the scoped groups `orga` and `judge` with the prefixes `ROLE_ORGA_` and `ROLE_JUDGE_`, whose
+  closed list of scopes is the list of the campaigns ({adr-056}, {adr-062}). The profile stores roles as strings.
 . **Closed scopes.** A scoped group accepts every scope without slash and white space, unless the application closes
   its list of scopes. A closed list comes from `torg.security.roles.scopes.<family>` or from a bean `RoleScopeSource`
   of the application, at most one list for each family. A scope outside the list is no role: its group grants nothing,
@@ -396,8 +426,8 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   * The DCIS sends them as `dcis.user-profile.created`, `dcis.user-profile.updated`, and `dcis.user-profile.deleted`
     with the ID and the name ({adr-003}, event catalogue).
 . **Role matrix of the DCIS.** The roles of the DCIS follow {adr-056}: `admin` grants and revokes every role, `orga`
-  grants and revokes `judge` of other users, the owner sets `handler` and `commander` of the own profile, only the
-  holder resigns `judge` or `orga`, and `judge` manages profiles but grants nothing.
+  grants and revokes `judge` and `judge/*` of other users, the owner sets `handler` and `commander` of the own profile,
+  only the holder resigns `judge` or `orga`, and `judge` manages profiles but grants nothing.
 . **Role matrix of the Torg Codex.**
   * `admin` sees and locks all profiles, grants and revokes `chief-editor` and `admin`, grants and revokes
     publications, and maintains the system information ({adr-059}).
@@ -623,6 +653,17 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| The profile list has an SPI for one additional filter and sort key of the application. The DCIS filters and sorts by the
+  commander factions, which show to everybody who sees the profile.
+| 2026-12-29
+| The DCIS has the scoped groups `orga` and `judge` with the campaigns as their closed list.
+| 2026-12-29
+| The history of a profile uses the shared fragment of `torg-persistence` and shows the values before and after an entry, in the
+  UI and in the REST API ({adr-066}).
+| 2026-12-28
+| The change log records the changes of the user profiles, and the purge deletes their former values ({adr-066}). The
+  `HistoryWriter` moves to `torg-persistence`, which `torg-security` depends on.
 | 2026-12-28
 | The purge of the Torg Codex replaces the profile as the owner of its images, like the purges of the other applications.
 | 2026-12-28

@@ -134,15 +134,17 @@ each role as a group with the name in lower case: `handler`, `commander`, `orga`
 == Role Assignment in the DCIS
 
 Keycloak assigns the roles of the DCIS; the DCIS stores a copy of them in its user profile of `torg-security`
-({adr-056}, {adr-064}). The role groups are the fixed groups `handler`, `commander`, `orga`, `judge`, and `admin`; the
-profile stores them in lower case and grants the authorities `ROLE_HANDLER` to `ROLE_ADMIN`.
+({adr-056}, {adr-064}). The role groups are the fixed groups `handler`, `commander`, `orga`, `judge`, and `admin`. The
+scoped groups `orga/<campaign-slug>` and `judge/<campaign-slug>` exist for each campaign and grant nothing yet
+({adr-062}). The profile stores them in lower case and grants the authorities `ROLE_HANDLER` to `ROLE_ADMIN`.
 
 * Keycloak leads. At every login of the web UI, the user profile takes the roles of the token. Only the login that
   creates the profile adds `handler` (`torg.security.roles.base-role-at-first-login`). The profile never adds another
   role that the token does not carry.
 * The role policy of `torg-security` decides who changes which role. The DCIS configures it:
   ** `admin` grants and revokes every role;
-  ** `orga` grants and revokes `judge` of other users, never on the own profile (`not-on-own`);
+  ** `orga` grants and revokes `judge` and `judge/<campaign-slug>` of other users, never on the own profile
+     (`not-on-own`);
   ** the owner sets `handler` and `commander` of the own profile (`self-service`);
   ** only the holder resigns `judge` or `orga` (`resignable`);
   ** `judge` sees and manages every profile but grants nothing (`manager-roles`), and lists and revokes the API keys of

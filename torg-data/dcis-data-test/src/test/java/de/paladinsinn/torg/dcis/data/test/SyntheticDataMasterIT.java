@@ -57,7 +57,8 @@ class SyntheticDataMasterIT {
             assertThat(strings(connection, "SELECT filename FROM databasechangelog ORDER BY orderexecuted"))
                     .startsWith("db/changelog/2026-12-17-001-baseline.yaml");
 
-            List<String> files = strings(connection, "SELECT filename FROM databasechangelog ORDER BY orderexecuted");
+            List<String> files = strings(connection, "SELECT filename FROM databasechangelog ORDER BY orderexecuted")
+                    .stream().distinct().toList();
             assertThat(files.getLast()).isEqualTo("db/changelog/dcis-data-test-version.yaml");
             // the campaign data names the operatives, so it comes after them
             assertThat(files.get(files.size() - 2)).isEqualTo("db/load/dcis-test-campaign.yaml");

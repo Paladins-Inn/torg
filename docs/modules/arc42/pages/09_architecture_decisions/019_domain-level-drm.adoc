@@ -23,7 +23,7 @@ include::partial$config.adoc[]
 == Context
 
 The catalog contains proprietary Torg Eternity content. Every catalog entry in the
-14 product-bound areas (cosms, items, miracles, miracle lists, perks, perk groups,
+15 product-bound areas (cosms, factions, items, miracles, miracle lists, perks, perk groups,
 powers, power lists, races, shards, spells, spell lists, threats and vehicles) is
 assigned to one or more products (`codex-id`). A caller may read an entry only when
 they own at least one of its products.
@@ -49,10 +49,29 @@ The access rule is a pure domain policy (`CatalogAccessPolicy` with the value ob
 
 The framework-free driving port `RestrictedCatalogQuery<T extends ProductBoundEntry>`
 and its implementation `RestrictedCatalogQueryService` in `codex-application` are
-the only way inbound adapters read the 14 product-bound areas. The unrestricted
+the only way inbound adapters read the 15 product-bound areas. The unrestricted
 `CatalogQuery` remains only for the public reference data (publications and tags; articles are
 files since {adr-045} and are read through `ArticleQuery`). Architecture tests guard all production modules, not only the current
 controllers, against bypassing the restricted port.
+
+=== Factions
+
+A faction ({adr-043}) is a product-bound entry like every other one. A new faction belongs to the free tier
+`core-rulebook` if its editor assigns no other product. A deleted faction does not exist for the policy: every read
+leaves it out before the policy decides, so it gives the same `404` as a missing entry. The images of a faction are
+public ({adr-042}), and the purchase teaser does not name them.
+
+=== Events for Other Systems
+
+An event about a faction or a cosm ({adr-003}) leaves the Torg Codex, so no policy protects it afterwards. It MUST
+contain only what an anonymous reader sees, the identifiers and publications of the entry, and the addresses of its
+public images:
+
+* A bound faction sends no cosm, no system name, and no description, and marks this with the field `restricted`.
+* A description or a system name with a condition on a product other than `core-rulebook` is left out completely. A text
+  with a malformed condition is left out, too.
+* A cosm sends only its ID, slug, name, and revision, also if it belongs to the free tier.
+* The event of a deletion follows the same rules.
 
 === Effective ownership
 
@@ -133,6 +152,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| The factions are the 15th product-bound area. A deleted faction is absent for every reader.
+| 2026-12-29
+| Events for other systems carry only what an anonymous reader sees.
 | 2026-12-16
 | Member tables of lists (`CatalogBrowseQuery.browseMembers`) contain only granted members of readable lists.
 | 2026-11-15

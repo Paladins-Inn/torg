@@ -1,0 +1,46 @@
+= Comparing the Changes of an Entry
+include::partial$config.adoc[]
+
+This page describes how an editor sees who changed an entry of the Torg Codex, when, and which values changed.
+The change log covers every category that editors maintain.
+
+== Opening the History
+
+. Open the entry in the administration.
+. Select the tab **History**.
+. Open **Changes** at a line to compare the values before and after it.
+
+The newest change is first.
+The first line of an older entry shows its state at the introduction of the change log.
+The column **Creator** names the editor if you may see the user profile of the editor.
+
+== Visible Changes
+
+An entry may have belonged to other publications before.
+The administration shows a change only if your roles cover all publications of the entry before and after the change.
+
+.Changes That a Role Sees
+[cols="<.<2,<.<5", options="header", frame="topbot", grid="rows"]
+|===
+| Role | Changes
+
+| Chief editor
+| All changes of all entries.
+
+| Editor of a publication
+| The changes of the entries that the editor maintains. A line without **Changes** shows that the entry belonged to a
+  publication of somebody else at that time.
+
+| Reader
+| None, not even as the owner of the publication.
+
+|===
+
+The members of a list, for example the spells of a spell list, show only if you may edit them.
+
+== Limits
+
+* The change log does not record data loads. A data load is therefore never shown as the change of an editor.
+* It does not record the assignment of tags to an entry. The tags themselves are entries with a history.
+
+The REST API offers the same data; xref:codex/administrators/api-documentation.adoc#codex-editorial-history-api[] describes it.

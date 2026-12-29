@@ -26,6 +26,10 @@ The sidebar has two ways to the profiles:
 * The button with your name, at the bottom of the sidebar, opens your own profile at
   `https://<dcis-host>/user-profile/me`.
 
+The list has the filter **Commander faction**. Choose a faction to see only the commanders who run missions for it. With
+**Sort by**, the list follows the name or the commander faction; commanders without a faction then come last. Everybody
+who sees a commander also sees the factions of this commander.
+
 The profile pages are the shared profile pages of the Torg Platform ({adr-064}): the {codex} and the DCIS show the same
 details, roles, API keys, and history, and the DCIS adds its own tabs. After each successful change, a message at the top
 of the page says what happened, for example **The profile is saved.**
@@ -42,12 +46,13 @@ The details page of a profile has the following tabs:
 * **Blacklist** shows the users that you do not want to share a gaming session with, and lets you change the list.
 * **Commander factions** shows the factions for which a commander runs missions and notes to operatives, and lets the
   owner change them.
-* **History** lists the changes of the profile. It is always the last tab. The DCIS writes its own entries in English,
+* **History** lists the changes of the profile. It is always the last tab. Open **Changes** at an entry to
+  compare the values before and after it. The DCIS writes its own entries in English,
   whatever the language of the UI.
 
 **Missions**, **Reports**, and **Commander factions** show only if the profile has the role `COMMANDER`.
-**Missions** and **Reports** show to the owner of the profile, judges, admins, and orgas; **Commander factions** shows
-to the owner, judges, and admins. **Operatives** shows to everyone who sees the profile. **Blacklist** shows only to
+**Missions** and **Reports** show to the owner of the profile, judges, admins, and orgas. **Commander factions** and
+**Operatives** show to everyone who sees the profile. **Blacklist** shows only to
 you, judges, and admins. Each tab loads its content when you click it for the first time. To open a tab directly, add
 `?tab=connections`, `?tab=operatives`, `?tab=briefings`, `?tab=reports`, `?tab=blacklist`, `?tab=commander-factions`,
 `?tab=api-keys`, or `?tab=history` to the address of the profile. The former addresses `?tab=handler` and

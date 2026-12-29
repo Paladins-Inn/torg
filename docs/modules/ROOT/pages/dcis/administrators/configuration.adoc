@@ -177,6 +177,33 @@ Earlier releases linked a fixed status page.
 An installation that wants to keep the link MUST set `DCIS_STATUS_URL`, for example in the `env` block of the values
 file of the chart.
 
+[[codex-events, Factions and Cosms of the Torg Codex]]
+== Factions and Cosms of the Torg Codex
+
+The Torg Codex leads the factions and the cosms ({adr-043}). The DCIS receives their changes through RabbitMQ with the
+profile `messaging`. Prepare these parts in the values file of the chart:
+
+. Create the quorum queue `dcis.codex-events` with its dead letter queue.
+. Bind the queue to the exchange `torg-codex.events` with the routing keys `torg-codex.faction.#` and
+  `torg-codex.cosm.#`.
+. Give the DCIS the permission to read the queue.
+. Allow outbound HTTPS requests to the public address of the Torg Codex. The DCIS loads the images of the factions from
+  there, and only from a public address.
+. Roll out the DCIS, and then xref:codex/editors/maintaining-factions.adoc[send all factions and cosms again] in the
+  Torg Codex.
+
+[cols="2,1,3",options="header"]
+|===
+| Property | Default | Meaning
+
+| `DCIS_CODEX_EVENTS_EXCHANGE`
+| `torg-codex.events`
+| The exchange of the Torg Codex. A dev instance uses `torg-codex-dev.events`.
+|===
+
+The property `dcis.catalog.cosms` is gone. The table `dcis_cosm` holds the cosms, and the data image of the DCIS brings
+the first ones. The queue MUST exist before the DCIS starts.
+
 [[profile-purge, Purge of Closed User Profiles]]
 == Purge of Closed User Profiles
 

@@ -68,6 +68,9 @@ without it. An unknown faction answers `404`. A call for one object by its ID ta
   apart from the own ones.
   `includeDeleted=true` answers `403` for all other callers ({adr-007}).
 
+| `GET /api/operative/+{id}+/history/+{entry}+/changes` | anonymous
+| The values of the operative before and after the action of a history entry, only with the fields that the caller may see.
+  `404` if the entry has no recorded changes (`hasChanges`)
 | `POST /api/operative/+{id}+/history` | login
 | Add a history entry (`type`, `data`). `JUDGE` and `ADMIN` may add every type, `ORGA` `private` and `secret`,
   `HANDLER` `public` and `private`. Other users get `403`. A frozen operative takes entries of `ADMIN`, `JUDGE`, and
@@ -89,10 +92,33 @@ name like this answers `422` with the code `violation.reserved`.
   is case sensitive, and retired operatives count. Another owner may use the same name. An update that keeps the
   name of the operative is no conflict.
 
+=== Campaign
+
+There is exactly one campaign ({adr-062}). No operation creates or deletes it.
+
+[cols="2,1,3"]
+|===
+| Method and path | Access | Purpose
+
+| `GET /api/campaign` | anonymous
+| The campaign (`id`, `slug`, `name`, `shortDescription`, `ced`, `heroFactions`, `villainFactions`, `created`,
+  `modified`)
+| `PUT /api/campaign` | `Orga`, `Admin`
+| Replace `name`, `shortDescription`, `ced`, `heroFactions`, and `villainFactions`, with `historyEntry`
+|===
+
+* `ced` is the current Core Earth Date as `YYYY-MM-DD`. It has no time zone.
+* A faction in both lists answers `422` with the violation code `violation.faction-on-both-sides`.
+* The last save wins. A change that another user saves at the same moment answers `409`.
+
 === Factions
 
 A faction is a data object with a UUID and a slug ({adr-043}). The resource `/api/faction/+{id}+` takes the UUID or
 the slug of the faction on the same path.
+
+The Torg Codex leads the factions. The operations that create, change, or delete a faction or its images are deprecated
+and end on 2027-07-31. Their responses carry the headers `Deprecation` and `Sunset`. The next event of the Torg Codex
+overwrites their changes. The operations of the XP balance stay.
 
 [cols="2,1,3"]
 |===
@@ -103,12 +129,12 @@ the slug of the faction on the same path.
   `totalElements`, `totalPages`); at most 100 per page
 | `GET /api/faction/+{id}+` | anonymous | Detail by UUID or slug (`id`, `slug`, `name`, `description`, `cosm`, `cosmId`, `systemName`, `created`, `modified`, `xp`)
 | `POST /api/faction` | `Orga`, `Admin`
-| Create from `slug`, `name`, `description`, `cosm`, `systemName`, and `historyEntry`; `201` with a `Location` that ends in
+| Deprecated. Create from `slug`, `name`, `description`, `cosm`, `systemName`, and `historyEntry`; `201` with a `Location` that ends in
   `/api/faction/<slug>`
 | `PUT /api/faction/+{id}+` | `Orga`, `Admin`
-| Replace `name`, `description`, and `systemName`, with `historyEntry`; slug and cosm stay, and a `slug` or `cosm` in
+| Deprecated. Replace `name`, `description`, and `systemName`, with `historyEntry`; slug and cosm stay, and a `slug` or `cosm` in
   the body is ignored
-| `DELETE /api/faction/+{id}+` | `Orga`, `Admin` | Soft delete; `204`
+| `DELETE /api/faction/+{id}+` | `Orga`, `Admin` | Deprecated. Soft delete; `204`
 | `GET /api/faction/+{slug}+/xp` | anonymous
 | XP account of the faction (`faction`, `balance`, `version`, `modified`); a faction without a booking has the balance
   `0` and no `version`
@@ -120,7 +146,7 @@ the slug of the faction on the same path.
 * A UUID has the shape 8-4-4-4-12 of lowercase hexadecimal digits. A slug starts with a letter and has two to 63
   characters of `a-z`, `0-9`, and `-`. A slug never has the shape of a UUID, so the server tells the two apart by
   the pattern alone.
-* The slug `new` is reserved, because the UI uses it as the path of the create form. It is never a slug
+* The slug `new` is reserved, because the UI reserves it for an action path. It is never a slug
   ({adr-043}).
 * The slug is set at creation. It never changes, and no other faction reuses it, deleted ones included.
 * The cosm is the slug of a cosm of the Torg Codex. A missing or blank cosm at creation is `core-earth`. The cosm never
@@ -165,11 +191,13 @@ change.
 |===
 | Method and path | Access | Purpose
 
-| `GET /api/user-profile?text&role&includeLocked&includeClosed&page&size` | anonymous
+| `GET /api/user-profile?text&role&commanderFaction&sort&includeLocked&includeClosed&page&size` | anonymous
 | Page of the profiles that the caller may see, ordered by name; at most 100 per page. Locked and closed profiles only
   for `admin` (`includeLocked`, `includeClosed`). Managers (`judge`) see every active profile. For `orga`, `judge`, and
   `admin`, a complete UUID in `text` finds exactly this profile, whatever its state and visibility; for everybody else it
   is a normal search text.
+  `commanderFaction` (a slug) shows only the commanders with this faction, and `sort=commanderFaction` sorts by the first
+  commander faction, with the profiles without one at the end.
 | `GET /api/user-profile/me` | login | The own profile, also if it is locked or closed; `404` without a profile
 | `GET /api/user-profile/+{id}+` | anonymous
 | The profile with the fields that the caller may see. The owner and `admin` see the contact data (`email`,
@@ -187,6 +215,8 @@ change.
 | `PUT /api/user-profile/+{id}+/retention-hold` | `admin` | Set or release the retention hold
 | `GET /api/user-profile/+{id}+/history?visibility&page&size` | anonymous
 | History of a profile that the caller may see; the visibility levels of {adr-053} apply
+| `GET /api/user-profile/+{id}+/history/+{entry}+/changes` | anonymous
+| The values of the profile before and after the action of a history entry, only with the fields that the caller may see
 | `POST /api/user-profile/+{id}+/history` | login | Add a history entry (`visibility`, `data`); the role decides which visibilities
 |===
 

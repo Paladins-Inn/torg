@@ -170,6 +170,21 @@ class ArticleVariant {
 }
 
 
+class Campaign {
+	{field} {static} +SLUG : String
+	{field} {static} +START : LocalDate
+	{field} -ced : LocalDate
+	{field} -slug : String
+	{field} -version : int
+	{method} +ced () : LocalDate
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +slug () : String
+	{method} +toString () : String
+	{method} +version () : int
+}
+
+
 enum Change {
 	{field} +IMAGE_ADDED
 	{field} +IMAGE_REMOVED
@@ -262,6 +277,8 @@ enum SourceNotice {
 class SourceObject {
 	{field} {static} -FINGERPRINT_ALGORITHM : String
 	{field} {static} -SEPARATOR : char
+	{field} -ced : LocalDate
+	{field} -cedAssigned : boolean
 	{field} -created : Instant
 	{field} -dcisPublished : Boolean
 	{field} -deleted : Instant
@@ -280,7 +297,10 @@ class SourceObject {
 	{field} -version : int
 	{field} -xp : Integer
 	{method}  {static} +builder () : SourceObjectBuilder
+	{method} +ced () : LocalDate
+	{method} +cedAssigned () : boolean
 	{method} +created () : Instant
+	{method} +dated ( previous : SourceObject , campaign : LocalDate ) : SourceObject
 	{method} +dcisPublished () : Boolean
 	{method} +deleted () : Instant
 	{method}  {static} ~digest ( algorithm : String ) : MessageDigest
@@ -299,6 +319,7 @@ class SourceObject {
 	{method} +modified () : Instant
 	{method} +name () : String
 	{method} +newsConsent () : Boolean
+	{method} +onlyFillsCed ( previous : SourceObject ) : boolean
 	{method} +outcome () : String
 	{method} +pseudonymized () : Boolean
 	{method} +rated () : Instant
@@ -312,6 +333,8 @@ class SourceObject {
 
 
 class SourceObjectBuilder {
+	{field} -ced : LocalDate
+	{field} -cedAssigned : boolean
 	{field} -created : Instant
 	{field} -dcisPublished : Boolean
 	{field} -deleted : Instant
@@ -330,6 +353,8 @@ class SourceObjectBuilder {
 	{field} -version : int
 	{field} -xp : Integer
 	{method} +build () : SourceObject
+	{method} +ced ( ced : LocalDate ) : SourceObjectBuilder
+	{method} +cedAssigned ( cedAssigned : boolean ) : SourceObjectBuilder
 	{method} +created ( created : Instant ) : SourceObjectBuilder
 	{method} +dcisPublished ( dcisPublished : Boolean ) : SourceObjectBuilder
 	{method} +deleted ( deleted : Instant ) : SourceObjectBuilder

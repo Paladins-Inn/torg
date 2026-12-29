@@ -17,6 +17,12 @@ pages that every player sees, and xref:dcis/game-masters/briefings.adoc[] descri
 * A mission has an optional title image. See
   xref:dcis/players/missions-briefings.adoc#title-images[Title Images].
 
+=== Core Earth Date of a Mission
+
+The field **Core Earth Date (CED)** holds the day of the game world. A new mission starts with the current CED of the
+xref:dcis/orga/campaign.adoc[campaign], and you can change the day. If you leave the field empty, the DCIS uses
+that day. An empty field in a stored mission keeps the day.
+
 === Start and Period of a Mission
 
 The start of a mission is a date. The mission starts at 00:00 of that day in your time zone.

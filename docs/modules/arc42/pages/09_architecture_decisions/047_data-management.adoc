@@ -287,10 +287,10 @@ tests set the schema in their configuration.
   load files. The export is a set of CSV files with a header row, one for each table, with the rows ordered by all
   columns.
 . **Open and closed.** The open data in `<system>-data-open` holds only the really free data: the entries of the free
-  tier with their child rows, and the publications as a public listing, so that the reader can show them. The free
-  tier is the product `core-rulebook` (`OwnedProducts.FREE_TIER`). The open data holds no purchase teasers.
-  Everything else is closed data and lives in `<system>-data-closed`. The following table gives the rule for every
-  kind of row.
+  tier with their child rows, the factions, and the publications as a public listing, so that the reader can show
+  them. The free tier is the product `core-rulebook` (`OwnedProducts.FREE_TIER`). Apart from the factions, the open
+  data holds no purchase teasers. Everything else is closed data and lives in `<system>-data-closed`. The following
+  table gives the rule for every kind of row.
 . **Files of the new chain.** The chain has these changesets: `2026-12-17-001-baseline.yaml` in
   `codex-data-schema`, the `torg-content` include in `codex-data-schema`, `2026-12-17-003-migrate.yaml` (open loads)
   in `codex-data-open`, and `2026-12-17-004-migrate.yaml` (closed loads), `2026-12-17-005-migrate.yaml` (full text
@@ -323,6 +323,10 @@ tests set the schema in their configuration.
 | Child row
 | Open only under an open parent. Child rows are cosms, axioms, skills, unlocking perks, attribute limits, and
 threat tables.
+
+| Faction
+| Always open, with its products ({adr-043}). The texts of the factions are written for the project and are no protected
+data. The free tier shows a faction without `core-rulebook` only as a purchase teaser ({adr-019}).
 
 | Link row
 | Open only when both sides are open. Link rows are list entries, vehicle weaponry, and entry tags.
@@ -533,7 +537,8 @@ job ..> closedImage : /data (closed)
 * An application fails at startup if its tables are not in its configured schema, because Hibernate validates the
   schema (`ddl-auto: validate`).
 * The column `TAG` of `DATABASECHANGELOG` shows which version of each data module a database has received. Every
-  rollout with a new module version adds a tag.
+  rollout with a new module version adds a tag. The shared fragment `torg/database/changelog.jte` of `torg-persistence`
+  shows the changesets with their labels and tags ({adr-004}).
 * Every database updater job, every application, and every test configuration names the schema of its system. The
   GitOps values of the database updater jobs need `LIQUIBASE_DEFAULT_SCHEMA`.
 * The schema creation is a function of the generic database updater in the separate repository `db-updater`.
@@ -551,6 +556,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| `torg-persistence` offers a fragment that shows the applied changesets.
+| 2026-12-29
+| The factions of the Torg Codex are open data with all their products, because their texts are written for the project.
 | 2026-12-28
 | A precondition MUST NOT query a table with `sqlCheck`.
 | 2026-12-26

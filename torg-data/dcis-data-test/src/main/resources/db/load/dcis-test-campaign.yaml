@@ -116,3 +116,21 @@ databaseChangeLog:
               - column: {name: status, value: CONFIRMED}
               - column: {name: description, value: Invented performance.}
               - column: {name: success, value: SUCCESS}
+  - changeSet:
+      # The Core Earth Date of the objects above (ADR-062).
+      id: 2026-12-29-301-test-data
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-test-4.1.1
+      comment: The Core Earth Date of the data objects of the tests.
+      changes:
+        - sql:
+            sql: UPDATE dcis_mission SET ced = DATE '2018-03-01'
+        - sql:
+            sql: UPDATE dcis_briefing SET ced = DATE '2018-03-10'
+        - sql:
+            sql: UPDATE dcis_debrief SET ced = DATE '2018-03-10'
+        - sql:
+            sql: UPDATE dcis_note_to_operatives SET ced = DATE '2018-03-15'
+        - sql:
+            sql: UPDATE dcis_report SET ced = DATE '2018-03-20'

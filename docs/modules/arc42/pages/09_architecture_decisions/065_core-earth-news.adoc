@@ -104,11 +104,25 @@ and write the text, the teaser, and the images. Readers do not sign in.
 . **Source objects.** CEN keeps a copy of each received DCIS object (table `cen_source`, key: kind and DCIS id). The
   kinds are `NOTE_TO_OPERATIVES`, `MISSION`, `DECISION_POINT`, `REPORT`, `BRIEFING`, and `OPERATIVE`. The copy holds
   only the fields that a news text may use: name, summary (description or short description), long text of a decision
-  point, factions, the time of the happening, the title image URL (the portrait of an operative) or image id of the
+  point, factions, the Core Earth Date (CED), the time of the happening, the title image URL (the portrait of an operative) or image id of the
   DCIS, the outcome of a report, the XP of an operative, whether an operative is pseudonymised and whether it has a
   consent, whether a mission is published, the rating time of a decision point, and the DCIS times `created`, `modified`, and `deleted`. The event classes do not declare the other fields, so CEN never reads them:
   internal notes, success criteria, DriveThruRPG links, teams, registrations, consents, commanders, locations, and
   awards.
+. **Core Earth Date.** The CED is a day of the game world without a time zone ({adr-062}), so CEN never converts it. An
+  article takes its CED from its source object; nobody changes it in CEN.
+** The CED of an event decides (field `ced`). An event without a CED keeps the stored one. If there is none, CEN assigns the
+   CED that the campaign has at the receipt, and marks it as assigned (column `ced_assigned`). This always applies to an
+   operative, because the DCIS sends no CED for it.
+** An operative that CEN stored before it knew the CED has the CED `2018-03-01`. Every other object of that time has none
+   until its next event.
+** An event that only adds a CED where none or an assigned one stood gives no notice `SOURCE_CHANGED`, because the texts of
+   the editors stay right. An unedited draft is rendered again. A change of a CED that the DCIS sent is a change like every
+   other.
+. **Campaign.** CEN keeps a copy of the one campaign of the DCIS (table `cen_campaign`) with its slug, its version, and its
+  current CED. It reads no other field of the event. Until the first event arrives, the current CED is `2017-04-02`. One
+  statement compares the version and stores the copy, so a stale or repeated event changes nothing, also beside a parallel
+  one.
 . **Articles.** An article (table `cen_article`) belongs to one source object and one faction; a source object has at
   most one article per faction. It has a state, a flag `edited`, a notice, the times of creation, change, release,
   and withdrawal, a title image, a list of attached images, and language variants.
@@ -142,11 +156,16 @@ and write the text, the teaser, and the images. Readers do not sign in.
 . **Drafts.** Every received event of a subscribed kind creates or updates the source copy. The first event of a
   source object creates a draft for each of its factions that the faction catalogue lists; a decision point creates
   a draft for every faction of the catalogue. A draft has one variant in `en`, rendered from the templates of the
-  resource bundle `i18n/cen-drafts`. A source object of no listed faction gets no draft.
+  resource bundle `i18n/cen-drafts`. The templates name the CED and add the real date in brackets. A source object of no listed faction gets no draft.
 . **Consent for operatives.** CEN uses an operative only while its handler consents to the naming ({adr-041}). The consent
   covers the articles that are published while it exists, so the release of an article is the check that counts. The field
   `newsConsent` of the last event decides; a missing field means no consent.
-** Without a consent, the source copy holds only the ID, the version, the factions, the times, the flag `pseudonymized`,
+** The declaration covers the publication of an article on the website and on Discord from its version `2026-12-29` on
+   ({adr-041}). Nobody consented to the earlier version with real data, so `newsConsent` permits both, and the event does not
+   carry the version.
+** Discord is a recipient of every article that CEN publishes there, with the data of the operatives that it names. There is
+   no consent for the website only: a handler who does not want this gives no consent.
+** Without a consent, the source copy holds only the ID, the version, the factions, the CED, the times, the flag `pseudonymized`,
    and the missing consent. It gets no draft, and the link picker does not offer it.
 ** The first event with a consent completes the copy and creates a draft for the faction of the operative if the faction
    has no article about it. This also applies to a new consent after a withdrawal.
@@ -227,6 +246,9 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
 ** If the editor wins, the listener hands the event over again in a new transaction, at most three times in all. The new
    transaction reads the article of the editor, keeps its text, and gives it the notice.
 ** If the event wins, the editor gets the page of a concurrent change with the own text in the form.
+** The database ends a deadlock between two events whose articles name the operatives of each other. The listener hands the
+   ended event over again too. An editor locks the copies only for reading and before the article, so an editor takes part in
+   no deadlock; a lock error would show the page of a concurrent change.
 ** If the last attempt fails too, the message goes to the dead letter queue like after every other failure ({adr-003}).
 . **Expiry.** A draft that no editor changed expires after `cen.drafts.expiry` (default `P30D`) since its last change
   and is deleted by a daily job. Drafts of decision points never expire. A source object whose drafts expired gets no
@@ -257,10 +279,10 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
 . **Main page.** Per faction, the main page shows from top to bottom:
   * the title;
   * a news ticker of the notes to operatives, missions, and decision points that are public in the DCIS and whose article
-    of the faction is still a draft;
+    of the faction is still a draft, the latest CED first;
   * four released notes to operatives, chosen at random for each request;
   * the lead article: the most recently released article of any kind;
-  * the last three released decision points, in the order of the time of the happening;
+  * the last three released decision points, in the order of their CED and then of the real time of the happening;
   * the eight most recently released missions and reports, together in one area;
   * a link to the category page of the briefings, if a briefing is released.
 . **Rules of the main page.** The lead article appears in no other area. An area without articles is omitted. An area links
@@ -272,14 +294,14 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
     (`calendar`). An unknown view shows the tiles.
   * The tiles and the list show the latest release first, in pages of 24 articles with the shared pager of
     `torg-content` ({adr-054}).
-  * The calendar shows one month, Monday first, as a grid; narrow screens show a list of the days with articles. The date
-    of an article is the time of the happening, or else its release, in the time zone of the reader ({adr-044}). Without
-    a month, the calendar shows the current one.
+  * The calendar shows one month, Monday first, as a grid; narrow screens show a list of the days with articles. Every day of
+    the calendar is a CED, for the briefings too. The calendar marks the current CED of the campaign and shows its month
+    without the parameter `month`. An article without a CED is not in the calendar.
   * A malformed or impossible page or month falls back to an existing one.
   * The switch between the views and all navigation are plain links. The language bar keeps the view with its page or
     month.
 . **Tiles.** The main page and the tiles of a category show every article as a tile: the title image if there is one, the
-  kind, the release date, the headline, and the teaser as short text. A tile without a title image shows no
+  kind, the CED, the release date, the headline, and the teaser as short text. A tile without a title image shows no
   placeholder. The tiles of a row have the same height.
   * Each decision point of the main page has a third of the width, also if there are fewer than three.
   * The lead article is one tile across the full width. On wide screens, the image stands beside the text.
@@ -288,11 +310,14 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   * The headline is the only link of the tile to the article, and its click area covers the tile except the teaser. So
     the links of the teaser work, and its text can be selected.
   * The tiles of an area are a list for screen readers.
+. **Dates.** The CED stands first and prominent, with the abbreviation `CED`. A real date is secondary and has a label: the
+  release date on the public pages, and the real date of the happening for the editors. The release, the expiry of the
+  drafts, and the retention use real times only.
 . **Public in the DCIS.** The ticker shows only names, and only of source objects that the DCIS shows publicly: a
   published mission, a rated decision point, and a note to operatives after its publish date. A source object that
   is deleted in the DCIS is never shown in the ticker.
-. **Detail page.** The detail page shows the full released article: the title, the title image, the kind, the
-  release date, the teaser, and the text with its images and links. It uses the shared article fragment of
+. **Detail page.** The detail page shows the full released article: the title, the title image, the kind, the CED,
+  the release date, the teaser, and the text with its images and links. It uses the shared article fragment of
   `torg-content` ({adr-054}).
 . **Markdown.** The teasers and the texts reach the templates only as sanitised HTML: the Markdown renderer and the
   OWASP sanitiser of the file-based articles render them ({adr-054}), not the markup pipeline of the Torg Codex. A
@@ -437,6 +462,26 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   public pages, so it cannot differ from them. It opens in a new tab, and the server stores nothing. The preview MUST
   NOT be cached.
 
+=== History of an Article
+
+. **Content.** Hibernate Envers records every change of an article: its state, its notice, its times of release and withdrawal,
+  its images, and its language variants ({adr-066}). The copies of the DCIS objects are not recorded.
+. **Access rights.** The editing page shows the history with the shared fragments of `torg-persistence`. Only an editor of the
+  faction of the article reads it. The article and both compared states MUST belong to a faction that the editor edits.
+  Otherwise the answer is the one of a missing article (`404`). No public page, event, or log carries a former text, and CEN
+  has no REST API for it.
+. **Author.** The author of a change shows only if the editor may see the user profile ({adr-064}). The changes by events and
+  jobs have no author.
+. **End of a consent.** It erases no former text, because it works for the future only ({adr-041}).
+. **Pseudonymised operative.** The transaction of the event erases all former states of every article that was ever about the
+  operative or had a link to it, deleted articles included. Each later change erases them again if the
+  article names the operative before or after it, whether an editor or an event changes the article. The persistence adapter
+  does this at every save. It locks the source copies of the named operatives for reading before it writes, so a
+  pseudonymisation at the same moment waits for the save, or the save waits for it and erases its own rows. So a name that a change removes does not stay in the history. A
+  name without a link is not recognised (see Consent for operatives).
+. **Deleted articles.** The states of an expired draft and of a draft whose consent ended stay in the change log. No page shows
+  them.
+
 === System Information
 
 . **Bar.** CEN shows the bar of the system information ({adr-059}) on every page: the pages of the readers, the pages of
@@ -527,6 +572,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| The consent for operatives covers the website and Discord from the version `2026-12-29` of the declaration on.
+  Discord is a recipient of the articles.
 | 2026-12-28
 | The pages that load htmx send the CSRF token with the shared script of `torg-security` ({adr-064}).
 | 2026-12-28
@@ -605,4 +653,10 @@ The following table lists the changes of this ADR ({adr-001}).
 | Project owner decision: the main page starts with random rumours, its lead article is the latest release of any kind, and
   missions and reports share one area. Every kind has a category page with tiles, a list, and a calendar. The category
   navigation replaces the faction navigation. The footer links a configurable page with the state of the system.
+| 2026-12-29
+| CEN knows the Core Earth Date of the source objects and keeps a copy of the campaign. The calendars, the ticker, and the
+  decision points follow the Core Earth Date, and every page shows it before the real dates.
+| 2026-12-29
+| The editing page shows the history of an article with its changed values, for the editors of its faction only. The
+  pseudonymisation of an operative erases the former states of the articles that named it.
 |===

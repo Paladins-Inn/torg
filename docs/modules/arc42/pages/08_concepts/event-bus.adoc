@@ -64,8 +64,8 @@ be used: an event publication registry, such as the one of Spring Modulith, woul
 The applications have no such registry ({adr-039}).
 
 The callback of the commit still holds the database connection. A listener MUST NOT open a new transaction in it: with a
-small pool, it would wait for a connection that it blocks itself. The `HistoryWriter` of `torg-security` shows the way
-({adr-064}):
+small pool, it would wait for a connection that it blocks itself. The `HistoryWriter` of `torg-persistence` shows the way
+({adr-053}):
 
 . The listener takes the event and its time within the transaction.
 . The callback of the commit only notes the work.
@@ -193,6 +193,26 @@ Without the broker, events stay local: `torg.events.enabled=false`, or no `torg.
 `messaging`. `EventSender` then publishes local Spring events, and no binding exists. Local development and tests
 need no broker.
 
+[[catalog-events]]
+== Events of the Factions and Cosms ({adr-003}, {adr-019})
+
+The Torg Codex tells other systems about its factions and cosms:
+
+* `CatalogCloudEventPublisher` in `de.paladinsinn.torg.codex.events` listens to the domain events of the editorial
+  catalog and publishes the event class of the change as a Spring event. `torg-events` sends it after the commit.
+* The data comes from the port `CatalogSnapshotQuery`. It answers without regard to the caller and returns only what an
+  anonymous reader sees (`PublicFaction`, `PublicCosm`), so an event cannot carry bound text.
+* The port `CatalogRepeatCommand` sends every faction and every cosm again as `updated`. Chief editors and
+  administrators start it on the page `/admin/catalog-events` ({adr-025}).
+* The property `torg.codex.events.public-base-url` (environment variable `TORG_CODEX_PUBLIC_BASE_URL`) is the address
+  below which the events name the images.
+
+The event catalogue lists the xref:08_concepts/events-catalogue.adoc#torg-codex-catalog[routing keys and the data].
+
+The DCIS receives these events with the subscription `codex-events` (queue `dcis.codex-events`). Its own event classes
+and the listener `CodexCatalogEventListener` live in `de.paladinsinn.torg.dcis.api.events.codex`. The listener hands
+them to the ports `CodexFactionCommand` and `CodexCosmCommand`, and each image to `FactionImageCommand` ({adr-043}).
+
 [[cluster-events]]
 == Cluster Events Between Replicas ({adr-003}, {adr-023})
 
@@ -214,7 +234,9 @@ cancel requests, notifications — is published through the port `ClusterEventPo
   `torg-codex`) names the exchange and the stream queue of an instance: `<prefix>.events` and
   `<prefix>.cluster-events`. The routing keys stay `torg-codex.cluster.<event>`, so every queue binds
   `torg-codex.cluster.#`.
-* `torg.events.publisher.auto-forward` is `false`: only `ClusterEventPort` sends.
+* `ClusterEventPort` sends the cluster events itself. `torg.events.publisher.auto-forward` stays `true` for the events
+  of the factions and cosms. It does not send a cluster event twice: with the broker, the record is a local Spring event
+  only when it arrives, and `torg-events` never forwards a received event.
 * Consumers only update in-memory state; HTTP requests read that state. Events carry no credentials and no session
   ids.
 * Asynchronous consumers never run with a leaked security context: `torg-events` clears the `SecurityContext` before

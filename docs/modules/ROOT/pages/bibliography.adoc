@@ -285,6 +285,10 @@ Kubernetes v1.36. [Online]. Available: https://kubernetes.io/docs/tasks/configur
 | **Spring Data Relational**, R2DBC. Reactive repositories, aggregate mapping, and database access. [Online].
   Available: https://docs.spring.io/spring-data/relational/reference/r2dbc.html
 
+| [[hibernate-envers,HIBERNATE-ENVERS]]HIBERNATE-ENVERS
+| **Hibernate**, 'Envers', Hibernate ORM User Guide. [Online].
+  Available: https://docs.jboss.org/hibernate/orm/7.4/userguide/html_single/Hibernate_User_Guide.html#envers
+
 | [[spring-lazy-connection,SPRING-LAZY-CONNECTION]]SPRING-LAZY-CONNECTION
 | **Spring Framework**, 'LazyConnectionDataSourceProxy'. API documentation, [Online]. Available: https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/jdbc/datasource/LazyConnectionDataSourceProxy.html
 

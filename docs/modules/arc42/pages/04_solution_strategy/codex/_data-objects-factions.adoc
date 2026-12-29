@@ -1,0 +1,62 @@
+= Factions
+include::partial$config.adoc[]
+
+The Torg Codex leads the factions, and the DCIS uses the same IDs and slugs ({adr-043}).
+Editors can delete a faction; the row stays with the time of the deletion, and nobody finds it any more ({adr-025}).
+
+[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Mand. | Type | Description
+
+| id | {mand}
+| UUID
+| Unique identifier of the faction, the same in the DCIS
+
+| slug | {mand}
+| String
+| Stable slug of the faction and base of its reader URL.
+It starts with a lower-case letter and has 2 to 63 lower-case letters, digits, and hyphens.
+It is set at creation, never changes, and stays taken after a deletion.
+
+| name | {mand}
+| String
+| Name of the faction, at most 100 characters
+
+| clearanceLevel |
+| ClearanceLevel
+| Clearance level of the faction: `alpha`, `beta`, `gamma`, `delta`, or `omega`.
+
+| products | {mand}
+| Set<codex-id>
+| Codex ids of the publications the faction is assigned to.
+A new faction belongs to `core-rulebook` unless its editor chooses other publications.
+
+| cosm | {mand}
+| cosm-slug
+| Slug of the cosm of the faction.
+The default is `core-earth`.
+It is set at creation and never changes.
+
+| systemName |
+| String
+| Name of the information system of the faction, at most 100 characters.
+The DCIS shows it while the faction is selected.
+
+| text |
+| Markdown
+| Description text, at most 5000 characters.
+It passes the markup pipeline, so it may contain conditional product blocks, entity references, and game tokens.
+
+| logo |
+| Image
+| Logo of the faction ({adr-042})
+
+| favicon |
+| Image
+| Icon of the browser tab, a square PNG image
+
+| icon |
+| Image
+| Large symbol image of the faction
+
+|===

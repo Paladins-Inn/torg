@@ -132,6 +132,7 @@ class BriefingDeletedV1 {
 
 
 abstract class BriefingEvent {
+	{field} +ced : LocalDate
 	{field} +date : OffsetDateTime
 	{field} +faction : String
 }
@@ -169,13 +170,29 @@ class CalendarView {
 }
 
 
+class CampaignCreatedV1 {
+}
+
+
+class CampaignDeletedV1 {
+}
+
+
+abstract class CampaignEvent {
+	{field} +ced : LocalDate
+	{field} +slug : String
+}
+
+
+class CampaignUpdatedV1 {
+}
+
+
 class CategoryCalendar {
 	{field} {static} ~FIRST : YearMonth
 	{field} {static} ~LAST : YearMonth
-	{field} -time : UserTime
-	{method} +shown ( month : String ) : YearMonth
-	{method} +start ( month : YearMonth ) : Instant
-	{method} +view ( month : YearMonth , articles : List , entryOf : Function , urlOf : Function , locale : Locale ) : CalendarView
+	{method} +shown ( month : String , current : YearMonth ) : YearMonth
+	{method} +view ( month : YearMonth , today : LocalDate , articles : List , entryOf : Function , urlOf : Function , locale : Locale ) : CalendarView
 }
 
 
@@ -186,7 +203,7 @@ class CategoryController {
 	{field} {static} ~VIEW : String
 	{field} -news : NewsQuery
 	{method} -articles ( kind : SourceKind , faction : String , layout : CategoryLayout , page : int , locale : Locale , request : HttpServletRequest ) : CategoryPage
-	{method} -calendar ( kind : SourceKind , faction : String , month : YearMonth , locale : Locale , request : HttpServletRequest ) : CategoryPage
+	{method} -calendar ( kind : SourceKind , faction : String , wanted : String , locale : Locale , request : HttpServletRequest ) : CategoryPage
 	{method} +category ( area : String , faction : String , view : String , page : String , month : String , locale : Locale , request : HttpServletRequest , model : Model ) : String
 	{method} -frame ( kind : SourceKind , faction : String , layout : CategoryLayout , position : String , value : String , locale : Locale , request : HttpServletRequest ) : CenFrame
 	{method}  {static} -notFound () : ResponseStatusException
@@ -356,18 +373,27 @@ class CenUseCaseConfiguration {
 	{field} {static} +DRAFT_BUNDLE : String
 	{method} +cenArticleEditor ( articles : ArticlePersistencePort , sources : SourcePersistencePort , factions : FactionCatalogue , links : LinkPolicy , clock : Clock , properties : CenProperties , articleLinks : ArticleLinks , events : ArticleEventPort ) : ArticleEditorService
 	{method} +cenArticleEvents ( publisher : ApplicationEventPublisher ) : ArticleEventPort
+	{method} +cenArticleHistory ( articles : ArticlePersistencePort , history : ArticleHistoryPort ) : ArticleHistoryService
 	{method} +cenArticleLinkService ( articles : ArticlePersistencePort , sources : SourcePersistencePort , links : ArticleLinks , clock : Clock ) : ArticleLinkService
 	{method} +cenArticleLinks ( renderer : ArticleRenderer ) : ArticleLinks
+	{method} +cenCampaignEvents ( campaigns : CampaignPersistencePort ) : CampaignEventService
 	{method} +cenClock () : Clock
-	{method} +cenDcisEventListener ( ingestion : SourceEventCommand , mapper : DcisEventMapper ) : DcisEventListener
+	{method} +cenDcisEventListener ( ingestion : SourceEventCommand , campaigns : CampaignEventCommand , mapper : DcisEventMapper ) : DcisEventListener
 	{method} +cenDraftTemplates () : DraftTemplates
 	{method} +cenExpiry ( articles : ArticlePersistencePort , sources : SourcePersistencePort , clock : Clock , properties : CenProperties ) : ExpiryService
 	{method} +cenExpiryJob ( expiry : ExpiryCommand ) : ExpiryJob
 	{method} +cenFactionCatalogue ( properties : CenProperties ) : FactionCatalogue
 	{method} +cenLinkPolicy ( properties : CenProperties ) : LinkPolicy
-	{method} +cenNewsQuery ( articles : ArticlePersistencePort , sources : SourcePersistencePort , factions : FactionCatalogue , clock : Clock , properties : CenProperties ) : NewsQueryService
-	{method} +cenSourceIngestion ( sources : SourcePersistencePort , articles : ArticlePersistencePort , templates : DraftTemplates , factions : FactionCatalogue , clock : Clock , links : ArticleLinks ) : SourceIngestionService
+	{method} +cenNewsQuery ( articles : ArticlePersistencePort , sources : SourcePersistencePort , campaigns : CampaignPersistencePort , factions : FactionCatalogue , clock : Clock , properties : CenProperties ) : NewsQueryService
+	{method} +cenSourceIngestion ( sources : SourcePersistencePort , articles : ArticlePersistencePort , campaigns : CampaignPersistencePort , templates : DraftTemplates , factions : FactionCatalogue , clock : Clock , links : ArticleLinks ) : SourceIngestionService
 	{method} +cenUnreadArticleLinks ( links : ArticleLinkCommand ) : UnreadArticleLinks
+}
+
+
+class ChangeAuthors {
+	{field} -callers : SecurityCallerFactory
+	{field} -profiles : UserProfileQuery
+	{method} ~name ( actor : UUID , authentication : Authentication ) : String
 }
 
 
@@ -397,6 +423,12 @@ class CodexLink {
 }
 
 
+class CoreEarthDates {
+	{method}  {static} ~iso ( ced : LocalDate ) : String
+	{method}  {static} +label ( time : UserTime , ced : LocalDate ) : String
+}
+
+
 class Day {
 	{field} -number : int
 	{field} -other : boolean
@@ -413,10 +445,12 @@ class Day {
 
 class DcisEventListener {
 	{field} {static} ~MAX_ATTEMPTS : int
+	{field} -campaigns : CampaignEventCommand
 	{field} -ingestion : SourceEventCommand
 	{field} {static} -log : Logger
 	{method} -ingest ( source : SourceObject ) : void
 	{method} +on ( event : BriefingEvent ) : void
+	{method} +on ( event : CampaignEvent ) : void
 	{method} +on ( event : DecisionPointEvent ) : void
 	{method} +on ( event : MissionEvent ) : void
 	{method} +on ( event : NoteToOperativesEvent ) : void
@@ -428,6 +462,7 @@ class DcisEventListener {
 interface DcisEventMapper {
 	{method} +instant ( time : OffsetDateTime ) : Instant
 	{method} +single ( faction : String ) : Set
+	{method}  {abstract} +toCampaign ( event : CampaignEvent ) : Campaign
 	{method}  {abstract} +toSource ( event : BriefingEvent ) : SourceObject
 	{method}  {abstract} +toSource ( event : DecisionPointEvent ) : SourceObject
 	{method}  {abstract} +toSource ( event : MissionEvent ) : SourceObject
@@ -438,6 +473,7 @@ interface DcisEventMapper {
 
 
 class DcisEventMapperImpl {
+	{method} +toCampaign ( event : CampaignEvent ) : Campaign
 	{method} +toSource ( event : BriefingEvent ) : SourceObject
 	{method} +toSource ( event : DecisionPointEvent ) : SourceObject
 	{method} +toSource ( event : MissionEvent ) : SourceObject
@@ -465,6 +501,7 @@ class DecisionPointDeletedV1 {
 
 
 abstract class DecisionPointEvent {
+	{field} +ced : LocalDate
 	{field} +factions : List
 	{field} +image : UUID
 	{field} +longText : String
@@ -619,6 +656,19 @@ class EditorFrame {
 }
 
 
+class EditorHistoryController {
+	{field} {static} -ID : String
+	{field} {static} -MODEL : String
+	{field} {static} ~PAGE_SIZE : int
+	{field} -history : ArticleHistoryQuery
+	{field} -texts : MessageLocalizer
+	{field} -time : UserTime
+	{method} +changes ( id : UUID , revision : long , authentication : Authentication , locale : Locale ) : ModelAndView
+	{method}  {static} -notFound () : ResponseStatusException
+	{method} +revisions ( id : UUID , page : int , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
+}
+
+
 class EditorImages {
 	{field} {static} ~FILE : String
 	{field} {static} ~NEW_FRAMING : String
@@ -707,6 +757,7 @@ class Entry {
 
 
 class Entry {
+	{field} -ced : String
 	{field} -expiry : String
 	{field} -happened : String
 	{field} -href : String
@@ -715,6 +766,7 @@ class Entry {
 	{field} -modified : String
 	{field} -notice : String
 	{field} -title : String
+	{method} +ced () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +expiry () : String
 	{method} +happened () : String
@@ -941,6 +993,7 @@ class MissionDeletedV1 {
 
 
 abstract class MissionEvent {
+	{field} +ced : LocalDate
 	{field} +description : String
 	{field} +factions : List
 	{field} +imageUrl : String
@@ -970,6 +1023,8 @@ class More {
 
 
 class NewsArticleView {
+	{field} -ced : String
+	{field} -cedIso : String
 	{field} -date : String
 	{field} -dateIso : String
 	{field} -homeHref : String
@@ -979,6 +1034,8 @@ class NewsArticleView {
 	{field} -teaserHtml : String
 	{field} -textHtml : String
 	{field} -title : String
+	{method} +ced () : String
+	{method} +cedIso () : String
 	{method} +date () : String
 	{method} +dateIso () : String
 	{method} +equals ( o : Object ) : boolean
@@ -1058,6 +1115,7 @@ class NoteToOperativesDeletedV1 {
 
 
 abstract class NoteToOperativesEvent {
+	{field} +ced : LocalDate
 	{field} +description : String
 	{field} +factions : List
 	{field} +imageUrl : String
@@ -1152,6 +1210,7 @@ class ReportDeletedV1 {
 
 
 abstract class ReportEvent {
+	{field} +ced : LocalDate
 	{field} +date : OffsetDateTime
 	{field} +faction : String
 	{field} +imageUrl : String
@@ -1278,6 +1337,8 @@ enum Tab {
 
 
 class TeaserView {
+	{field} -ced : String
+	{field} -cedIso : String
 	{field} -date : String
 	{field} -dateIso : String
 	{field} -href : String
@@ -1286,6 +1347,8 @@ class TeaserView {
 	{field} -language : String
 	{field} -otherLanguage : String
 	{field} -title : String
+	{method} +ced () : String
+	{method} +cedIso () : String
 	{method} +date () : String
 	{method} +dateIso () : String
 	{method} +equals ( o : Object ) : boolean
@@ -1394,6 +1457,10 @@ BriefingRegistrationChangedV1 --|>  BriefingEvent
 BriefingRescheduledV1 --|>  BriefingEvent
 BriefingUpdatedV1 --|>  BriefingEvent
 CalendarView "1" o-- "0..*"  Week : weeks
+CampaignCreatedV1 --|>  CampaignEvent
+CampaignDeletedV1 --|>  CampaignEvent
+CampaignEvent --|>  DcisObjectEvent
+CampaignUpdatedV1 --|>  CampaignEvent
 CategoryController *--  CategoryCalendar : calendar
 CategoryController *--  CenFrames : frames
 CategoryController *--  NewsViews : views
@@ -1436,6 +1503,8 @@ EditorArticleController *--  EditorImages : images
 EditorArticleController *--  EditorViews : views
 EditorArticleController *--  NewsViews : news
 EditorFrame *--  CenFrame : page
+EditorHistoryController *--  ChangeAuthors : authors
+EditorHistoryController *--  EditorCallerFactory : callers
 EditorLinkController *--  EditorCallerFactory : callers
 EditorLinkController *--  EditorViews : views
 EditorViews *--  EditorImages : images

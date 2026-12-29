@@ -301,6 +301,12 @@ changelogs.
   the Torg Codex mirrors the include. The schema images contain a copy of the changelog, so the database updater finds
   it without the jar. Its tables (`torg_user_profile`, `torg_api_key`, and their child tables) live in the schema of
   the system that includes it.
+* *Change log.* The core module `torg-persistence` ships the changelog
+  `db/changelog/torg-persistence/torg-persistence.changelog.yaml` with the table `torg_revision` ({adr-066}). The changelog of
+  `torg-security` includes it, so no schema master names it, and the schema images contain a copy of it. The audit tables
+  `<table>_aud` of a system lie in its `<system>-data-schema`. A new column of an audited field needs two columns in the audit
+  table in the same changeset: the value and its flag `<field>_mod`. A changeset that creates an audit table for existing
+  data comes with a `migrate` changeset that writes the first revision.
 * *Two images.* `<system>-data-schema` builds the schema image `<system>-data-schema`. `<system>-data-open` builds the
   data image `<system>-data-open`. `<system>-data-closed` builds the data image `<system>-data-closed` `FROM` the
   `open` image of the open data version that it names.

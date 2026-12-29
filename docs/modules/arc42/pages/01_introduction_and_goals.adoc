@@ -15,7 +15,7 @@ It provides game mechanics data in tables and detailed information in these cata
 
 * Races, Perks, Spells, Miracles, Psionics, and Powers.
 * Items & Gear and Vehicles.
-* Cosms, Eternity Shards, Threats, and Card Decks.
+* Cosms, Eternity Shards, Threats, Factions, and Card Decks.
 * Publications and Tags.
 
 === {dcis}

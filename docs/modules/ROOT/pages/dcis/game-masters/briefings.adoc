@@ -61,6 +61,13 @@ The filter *Include deleted* of the lists is open to every signed-in user. Comma
 and debriefs, managers see all of them. Each deleted entry has a *Restore* button in the list. The detail page of a
 deleted entry is open to managers only.
 
+== Core Earth Date of Briefings and Debriefs
+
+The field **Core Earth Date (CED)** holds the day of the game world. A new briefing starts with the current CED of the
+xref:dcis/orga/campaign.adoc[campaign], and you can change the day. If you leave the field empty, the DCIS uses
+that day. An empty field in a stored briefing keeps the day.
+A new debrief starts with the CED of its briefing.
+
 [[writing-debriefs, Writing Debriefs]]
 == Writing Debriefs
 

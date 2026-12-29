@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # Builds the data images of Core Earth News (CEN, ADR-047, ADR-065) and pushes their snapshots to
-#   quay.io/paladinsinn/cen-data-schema  (schema changelogs of cen-data-schema, torg-content, and torg-security,
+#   quay.io/paladinsinn/cen-data-schema  (schema changelogs of cen-data-schema, torg-content, torg-persistence, and torg-security,
 #                                          /schema)
 #   quay.io/paladinsinn/cen-data-open    (open master changelog and open data, /data)
 # tagged with the version from the POM of the module that builds the image: the schema image with the version of
@@ -24,12 +24,14 @@ on:
     branches: [ "main" ]
     paths:
       # Only the inputs of the images: the modules cen-data-schema and cen-data-open, the Liquibase changelogs
-      # of the core modules torg-content and torg-security, and the build setup of the reactor without the POMs
+      # of the core modules torg-content, torg-persistence, and torg-security, and the build setup of the reactor
+      # without the POMs
       # (ADR-036, ADR-048).
       # Other changes skip this build.
       - 'torg-data/cen-data-schema/**'
       - 'torg-data/cen-data-open/**'
       - 'core-root/torg-content/src/main/resources/db/**'
+      - 'core-root/torg-persistence/src/main/resources/db/**'
       - 'core-root/torg-security/src/main/resources/db/**'
       - '.mvn/**'
       - 'mvnw'
@@ -43,6 +45,7 @@ on:
       - 'torg-data/cen-data-schema/**'
       - 'torg-data/cen-data-open/**'
       - 'core-root/torg-content/src/main/resources/db/**'
+      - 'core-root/torg-persistence/src/main/resources/db/**'
       - 'core-root/torg-security/src/main/resources/db/**'
       - '.mvn/**'
       - 'mvnw'
@@ -295,10 +298,10 @@ jobs:
         run_updater
         FIRST=$(applied)
         echo "changesets applied by the first run: ${FIRST}"
-        # schema: torg-images (2), torg-system-information (2), torg-security (4), 2026-12-27-001-expand (1),
+        # schema: torg-images (2), torg-system-information (2), torg-security (7), torg-persistence (1, the revisions), 2026-12-27-001-expand (1),
         # 2026-12-27-002-expand (1), 2026-12-27-003-expand (1), 2026-12-28-001-expand, -002-migrate, and -003-expand (3), version tag of cen-data-schema (1); open data: version
         # tag of cen-data-open (1) (ADR-047, ADR-059, ADR-064, ADR-065)
-        test "${FIRST}" = "16"
+        test "${FIRST}" = "20"
         test "$(psql -At -c "SELECT to_regclass('cen.cen_source') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('cen.cen_article') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('cen.cen_article_variant') IS NOT NULL")" = "t"

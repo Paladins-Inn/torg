@@ -23,7 +23,8 @@ image::cen/editor/own-profile-editor-desktop.png[The own profile with the roles,
 The profile has two tabs.
 
 * **Details** shows your roles and the data of your profile.
-* **History** lists the changes of your profile, for example a new role.
+* **History** lists the changes of your profile, for example a new role. Open **Changes** at an entry to
+  compare the values before and after it.
 
 Only you and the administrators see your profile. For everyone else, it does not exist.
 

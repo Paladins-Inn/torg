@@ -1,23 +1,31 @@
 = Factions for Orga
 include::partial$config.adoc[]
-:description: How orga users and admins manage the factions of the Delphi Council Information System (DCIS) and their images.
+:description: Where the factions of the Delphi Council Information System (DCIS) and their images come from, and what orga users maintain.
 
 A faction is a tenant of the DCIS, for example the Delphi Council. The faction pages are available under
-`https://<dcis-host>/factions`. Everybody reads them; orga users and admins create, change, and delete factions.
+`https://<dcis-host>/factions`. Everybody reads them.
 xref:dcis/players/factions.adoc[] describes what every reader sees.
 Technical background: {adr-042}, {adr-043}.
 
-== Managing Factions
+== Maintaining Factions
 
-* Users with the role `Orga` or `Admin` see the entry *New Faction* and the buttons *Edit* and *Delete*.
-  The edit form changes the name, the description, and the system name, but neither the slug nor the cosm.
-  *Delete* asks for a confirmation first.
-* Every faction has a cosm, which you choose when you create the faction (the form preselects Core Earth).
-* A slug has two to 63 characters: a lowercase letter first, then lowercase letters, digits, or hyphens. A slug that
-  another faction uses, a deleted one included, is rejected.
-* The slug `new` is reserved, because `/factions/new` is the address of the form that creates a faction. The form
-  rejects it.
-* A faction that still has active operatives cannot be deleted. The page shows an error instead.
+The Torg Codex leads the factions.
+Its editors create, change, and delete them there, as xref:codex/editors/maintaining-factions.adoc[] describes.
+Each change appears in the DCIS on its own after a short time.
+The DCIS has no pages to create, change, or delete a faction.
+
+* You maintain only the XP balance in the DCIS; see
+  xref:dcis/orga/decision-points.adoc#xp-of-the-factions[XP of the Factions].
+* If a faction belongs only to a publication that must be bought, the Torg Codex does not send its cosm, its system
+  name, and its description. The DCIS then hides the values that it got from the Torg Codex earlier, also in the
+  history. It keeps the values that it had on its own. A new faction of this kind has the cosm Unknown.
+* If the Torg Codex deletes a faction that still has active operatives, the DCIS withdraws the faction. The page of the
+  faction shows a warning, the operatives stay, and nobody can choose the faction any more. Otherwise, the faction
+  disappears.
+* The history of the faction shows each change without an author.
+
+If a change is missing, ask an editor-in-chief of the Torg Codex to
+xref:codex/editors/maintaining-factions.adoc[send all factions and cosms again].
 
 == Images of a Faction
 
@@ -35,44 +43,12 @@ Symbol image::
 A large image for articles, for example the home page (see <<images-in-articles>>).
 
 Every image is PNG, JPEG, or WebP and at most 1 MiB large.
+The images come from the Torg Codex; its *Icon* is the symbol image of the DCIS.
+The DCIS downloads each image once and keeps a copy, so visitors never load an image from the Torg Codex.
+Only orga users and admins see the address of the source on the detail page.
 
-The detail page of the faction cuts the symbol image to its focal point or frame. The pages always show a logo and a
-favicon whole, so these two have no framing. An article shows the whole symbol image.
-
-=== Changing the Images
-
-Only orga users and admins change the images.
-
-. Open the detail page of the faction.
-. Select **Edit images**.
-. For each image, upload a file with **Upload a file**, or enter the `https` URL of the image on another website. You
-  can also drag a file onto the image, paste a copied image, or drag an image from another browser tab, which enters
-  its URL.
-. Enter an **Alternative text** for each image. It describes the image for people who cannot see it.
-. For the symbol image, choose the focal point or the frame with **Framing**, as for
-  xref:dcis/players/missions-briefings.adoc#title-images[Title Images]. An image from another website has no framing
-  until you edit the images again.
-. To remove an image, select **Remove the image**.
-. Select **Save**.
-
-.The Images of a Faction
-image::dcis/factions/images-framing-orga-desktop.png[The form with the logo, the favicon, and the symbol image of a faction, and the frame on the symbol image, on a desktop screen, as seen by an orga user]
-
-The page shows a preview of each stored image. If an image breaks a rule, the page shows the error at the image and
-keeps your input. All changes of one save write one entry in the history of the faction.
-
-=== Images from Another Website
-
-The DCIS downloads an image that you give as URL once, when you save, and keeps a copy. Visitors never load anything
-from the other website, so that website learns nothing about them.
-
-* The URL MUST start with `https://`. The DCIS loads images only from public servers, never from private or internal
-  addresses, and it checks every redirect in the same way.
-* Slow servers, too many redirects, and images above the size limit are refused.
-* The DCIS keeps the URL as the source of the image, without the part after `?` or `#`. Only orga users and admins see
-  the source on the detail page.
-* A later change at the other website does not change the copy. To take a new version, enter the URL again after
-  removing the image, or upload the file.
+The pages always show a logo and a favicon whole. The detail page of the faction cuts the symbol image to its centre.
+An article shows the whole symbol image.
 
 [[images-in-articles, Images in Articles]]
 == Images in Articles

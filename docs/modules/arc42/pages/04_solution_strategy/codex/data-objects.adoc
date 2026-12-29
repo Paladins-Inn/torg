@@ -11,6 +11,8 @@ include::./_data-objects-publications.adoc[leveloffset=+1]
 
 include::./_data-objects-cosms.adoc[leveloffset=+1]
 
+include::./_data-objects-factions.adoc[leveloffset=+1]
+
 include::./_data-objects-tags.adoc[leveloffset=+1]
 
 include::./_data-objects-articles.adoc[leveloffset=+1]

@@ -32,8 +32,8 @@ audit log; registrations for briefings and reports replace it ({adr-033}).
 == Decision
 
 . **Every data object has a history.** Every DCIS data object has a direct `Set<HistoryEntry>`: operatives, factions,
-  user profiles, handlers, commanders, judges, orgas, decision points, missions, notes to operatives, reports, briefings,
-  debriefs, and arbitrations. The fields of a `HistoryEntry` are defined on the data object page
+  user profiles, handlers, commanders, judges, orgas, the campaign, decision points, missions, notes to operatives,
+  reports, briefings, debriefs, and arbitrations. The fields of a `HistoryEntry` are defined on the data object page
   `_data-objects-history.adoc`: ID, creator, type (`public`, `private`, or `secret`), data, created, modified, and
   deleted. A history entry is immutable: `modified` equals `created`.
 . **One table for all objects.** The table `history_entry` holds the entries of all data objects. The columns
@@ -147,6 +147,11 @@ audit log; registrations for briefings and reports replace it ({adr-033}).
     briefing <id>`. The entries name the objects by their ids and the acting user profile as their creator. The
     history of an operative therefore shows the profile that acted on a registration to the owner of the operative,
     also when the briefing or report hides its commander elsewhere.
+. **An entry leads to the changed values.** The nullable column `revision` holds the revision of the action in the change log
+  ({adr-066}), which knows the values before and after the change. The `HistoryWriter` takes the revision within the
+  transaction of the action. A legal entry reserves its number in this transaction. A manual entry has none.
+  * An entry without a revision is complete: the change log never prevents or delays an entry.
+  * A reader sees of the changed values at most what the reader may see on the entry and on the data object.
 . **Two erasures of personal data change entries.** History entries are immutable, with two exceptions: the deletion of
   an operative and the purge of a user profile. Both are erasures and no history entries, so each runs in the transaction
   of its use case, never through an event, and is never lost. A failure rolls the deletion or the purge back.
@@ -156,6 +161,7 @@ audit log; registrations for briefings and reports replace it ({adr-033}).
     action of a typed text either. So the DCIS replaces every text of the owner that differs from the known default
     texts, always with this one text.
   * The text of a legal entry MUST NOT be replaced.
+  * Both erasures also clean the former values in the change log, in the same transaction ({adr-066}).
 . **The purge of a user profile rewrites the entries of the user.** The transaction of the purge of a user profile
   ({adr-064}) changes every entry that the profile wrote, of any data object, and every entry that belongs to the
   profile: it removes the `creator`, sets the `data` to `Removed by pseudonymization`, and sets `modified` to the time of
@@ -175,8 +181,8 @@ audit log; registrations for briefings and reports replace it ({adr-033}).
     changed profile has the type `MODIFIED`; other entries of user profiles have the type `NOTE`.
   * `dcis-domain`: the domain events with their history (`HistoryEvent`, `EventHistory`, `EventHistoryEntry`).
   * `dcis-data`: the JPA entity, the repository, the adapter, and the MapStruct mapper.
-  * `dcis`: the REST controller, the JTE fragment, the synchronous listener `HistoryEventListener`, which hands the entries to the `HistoryWriter` of `torg-security`
-    ({adr-064}), and the adapter
+  * `dcis`: the REST controllers, the page controllers of the history fragment of `torg-persistence`, the synchronous listener `HistoryEventListener`, which hands the entries to the `HistoryWriter` of `torg-persistence`
+    ({adr-066}), and the adapter
     `SharedProfileHistoryAdapter`, which stores the entries of user profiles in the history of `torg-security`.
 . **Visibility.** The service filters the entries with the type, the same way for UI and API.
   * `public`: everyone who may see the data object.
@@ -221,6 +227,9 @@ audit log; registrations for briefings and reports replace it ({adr-033}).
   `HistoryEntry`, the version travels in the media type, and a request for an object of another faction (parameter `faction`) answers 404. The same
   sub-resource accepts `POST <entry url>/history` to add an entry (see the next point). There is no endpoint to change
   or delete an entry.
+  * `GET <entry url>/history/<id>/changes` gives the values before and after the action of an entry ({adr-066}). It answers
+    404 if the entry has no revision or the caller may not read the entry. The property `hasChanges` of an entry tells
+    whether it has a revision.
 . **Manual entries.** Saving a manual entry is the action itself: the service stores it directly, and a failure is an
   error for the user. Users with the role `HANDLER`, `ORGA`, `JUDGE`, or `ADMIN` may add entries to the history of any data
   object they may see, in the UI and with `POST <entry url>/history`. The request carries the type and the data;
@@ -231,12 +240,30 @@ audit log; registrations for briefings and reports replace it ({adr-033}).
   * All other roles, including the owner of an operative, cannot add entries.
   * The service checks the rule. The UI only hides the type options that the role may not use.
 . **UI.**
-  * The details page has the second tab **History**. HTMX loads the history fragment (`dcis/fragments/history.jte`)
-    when the reader opens the tab.
+  * The details page has the second tab **History**. HTMX loads the history fragment (`torg/history/history.jte`
+    of `torg-persistence`, {adr-066}) when the reader opens the tab.
   * The edit page has the button **History** right of the **Edit <type>** header. The button opens the same fragment
     in a modal window. **Close** keeps the unsaved changes of the form.
   * The fragment has no sidebar, header, or footer, so pages can include it.
+  * An entry with a revision offers **Changes**. The reader opens it, and HTMX loads the changed values.
   * Users who may add entries see the form **Add history entry** below the list: a type select box and a text input.
+. **Visible changes.** The comparison of an entry shows only the fields that the reader sees on the details page of the data
+  object. The class `HistoryFieldPolicy` of `dcis-application` names the visible fields; every other field stays hidden.
+  * The notes of an operative show to `ORGA` and `ADMIN`. The owner and the consent to the naming show to the owner, `ORGA`,
+    `JUDGE`, and `ADMIN`. The owner sees only itself as owner: the comparison never shows it a former owner.
+  * A former owner, and every value from before a publication, says `not shown` to a reader who may not see it, in the REST
+    API `beforeHidden` ({adr-066}). It says so even without a former owner, so the reader does not learn whether there was
+    one. The first entry of an operative has no value before.
+  * The name of a user profile shows to the readers who see the profile, and to `ORGA`, `JUDGE`, and `ADMIN`. Other readers
+    see its ID.
+  * The changes of an arbitration also name its present participants to every reader of the arbitration: the parties, the
+    user who started it, and the preceding judge ({adr-060}). The page of the arbitration uses the same rule
+    (`ArbitrationVisibility`). A former participant stays an ID there, unless the reader sees the profile.
+  * The source of an imported image of a faction shows to `ORGA` and `ADMIN`.
+  * The consents and the ratings of a team show to the managers, the commander, and the owner of the operative.
+  * The internal note shows to `ORGA`, `JUDGE`, and `ADMIN`, like the note of a report. The user who added a pair to an
+    arbitration-blocklist shows to `JUDGE` and `ADMIN`.
+  * A mission or a note to operatives shows nothing from before its publication to a reader who does not manage it.
 . **Every data object gets the history with its code.** The work packages of a data object MUST include its history.
 . **Migration.** The new table is an expand step ({adr-004}, {adr-011}). The schema changeset goes to
   `dcis-data-schema` as a new changeset. Applied changesets stay unchanged ({adr-047}).
@@ -268,6 +295,19 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| The history of a faction shows nobody the former values that the Torg Codex hides now ({adr-043}).
+| 2026-12-29
+| The comparison of an arbitration names the participants whom the page of the arbitration names to the same reader.
+| 2026-12-29
+| A former value that the reader may not see says so.
+| 2026-12-29
+| The campaign has a history with the owner type `CAMPAIGN` ({adr-062}).
+| 2026-12-29
+| An entry shows the values before and after its action, in the UI and as the sub-resource `changes` ({adr-066}). The fragment
+  of the history moves to `torg-persistence`.
+| 2026-12-28
+| An entry keeps the revision of its action in the change log ({adr-066}). The `HistoryWriter` lives in `torg-persistence`.
 | 2026-12-28
 | A manual entry of an operative takes the same locks as the entries of the events, so it keeps no text after a deletion
   or a purge at the same moment.

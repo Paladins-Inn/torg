@@ -12,7 +12,7 @@ markup pipeline.
 
 Product ownership governs two things, both evaluated with the same _effective owned products_:
 
-* *Entry access*: whether a catalog entry of the 14 product-bound areas may be listed and read at all (see
+* *Entry access*: whether a catalog entry of the 15 product-bound areas may be listed and read at all (see
   <<entry-access>>).
 * *In-text censoring*: which `<IF:…>` passages of an accessible entry or article are rendered.
 
@@ -95,7 +95,7 @@ The access rule is the pure domain policy `CatalogAccessPolicy` in `codex-domain
 . an entry with at least one effectively owned product is `GRANTED`;
 . otherwise the decision is `TEASER`.
 
-The 14 product-bound areas (cosms, items, miracles, miracle lists, perks, perk groups, powers, power lists, races,
+The 15 product-bound areas (cosms, factions, items, miracles, miracle lists, perks, perk groups, powers, power lists, races,
 shards, spells, spell lists, threats and vehicles) are read exclusively through the framework-free driving port
 `RestrictedCatalogQuery<T extends ProductBoundEntry>` (`RestrictedCatalogQueryService` in `codex-application`).
 Publications and tags are public reference data read through the unrestricted `CatalogQuery`; articles are files
@@ -222,7 +222,7 @@ return auth.getAuthorities().stream()
 == Usage in Web Controllers
 
 The 15 gated REST controllers do not resolve ownership themselves. They inject `CurrentUserCensorFactory`, obtain a
-request-scoped `Censor`, and pass it to their MapStruct mapper as a `@Context` parameter. The 14 product-bound
+request-scoped `Censor`, and pass it to their MapStruct mapper as a `@Context` parameter. The 15 product-bound
 controllers read through `RestrictedCatalogQuery` and map the `EntryAccess` result with `CatalogAccessResponses`:
 
 [source,java]
@@ -306,7 +306,7 @@ This boundary keeps the domain and application modules independently testable wi
 
 `ProductOwnershipResolverTest` also verifies that `current()` always includes the free tier.
 `CatalogDrmDifferentialTest` compares anonymous callers with owners for lists, cosm filters, details, teasers,
-not-found responses, embedded references and the observability counter in all 14 areas, and
+not-found responses, embedded references and the observability counter in all 15 areas, and
 `CatalogOpenApiContractTest` validates live responses against the OpenAPI specification.
 
 In addition, `CensoringDifferentialTest` asserts — via live MockMvc requests to the Aysle cosm detail endpoint — that an

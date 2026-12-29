@@ -83,6 +83,7 @@ class CatalogAccessPolicy {
 enum CatalogArea {
 	{field} +COSM
 	{field} +DECK
+	{field} +FACTION
 	{field} +ITEM
 	{field} +MIRACLE
 	{field} +MIRACLE_LIST
@@ -118,6 +119,7 @@ class CatalogCategoryDescriptor {
 
 
 class CatalogCategoryRegistry {
+	{method}  {static} -addImage ( images : List , image : UUID , caption : String ) : void
 	{method}  {static} +all () : Collection
 	{method}  {static} -appendLabeled ( sb : StringBuilder , label : String , value : String ) : void
 	{method}  {static} -cosmDescriptor () : CatalogCategoryDescriptor
@@ -127,6 +129,8 @@ class CatalogCategoryRegistry {
 	{method}  {static} -deckGalleryImages ( deck : Deck ) : List
 	{method}  {static} -displaySlug ( raw : String ) : String
 	{method}  {static} -extractVehicleWeaponIds ( vehicle : Vehicle ) : List
+	{method}  {static} -factionDescriptor () : CatalogCategoryDescriptor
+	{method}  {static} -factionImages ( faction : Faction ) : List
 	{method}  {static} +forArea ( area : CatalogArea ) : CatalogCategoryDescriptor
 	{method}  {static} +forArea ( area : CatalogArea , entryClass : Class ) : CatalogCategoryDescriptor
 	{method}  {static} -formatDn ( dn : DifficultyNumber ) : String
@@ -439,6 +443,7 @@ class EntityReferenceProcessor {
 
 enum EntityType {
 	{field} +COSM
+	{field} +FACTION
 	{field} +GROUP
 	{field} +ITEM
 	{field} +MIRACLE
@@ -459,6 +464,45 @@ interface EntryAccess {
 	{method}  {static} +absent () : EntryAccess
 	{method}  {static} +granted ( entry : ProductBoundEntry ) : EntryAccess
 	{method}  {static} +teaserOf ( entry : ProductBoundEntry ) : EntryAccess
+}
+
+
+class Faction {
+	{field} {static} +DEFAULT_COSM : String
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -cosm : String
+	{field} -favicon : UUID
+	{field} -icon : UUID
+	{field} -id : UUID
+	{field} -logo : UUID
+	{field} -name : String
+	{field} -products : Set
+	{field} -slug : String
+	{field} -systemName : String
+	{field} -text : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +cosm () : String
+	{method} +cosmSlugs () : Set
+	{method} +entityType () : EntityType
+	{method} +equals ( o : Object ) : boolean
+	{method} +favicon () : UUID
+	{method} +hashCode () : int
+	{method} +icon () : UUID
+	{method} +id () : UUID
+	{method} +logo () : UUID
+	{method} +name () : String
+	{method} +products () : Set
+	{method} +slug () : String
+	{method} +systemName () : String
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class FactionSlug {
+	{field} {static} +PATTERN : String
+	{field} {static} -SLUG : Pattern
+	{method}  {static} +isValid ( slug : String ) : boolean
 }
 
 
@@ -575,6 +619,14 @@ class ImageGallery {
 	{method} +imagesExtractor () : Function
 	{method} +title () : String
 	{method} +toString () : String
+}
+
+
+class ImageReference {
+	{field} {static} -ADDRESS : Pattern
+	{field} {static} -PREFIX : String
+	{method}  {static} +address ( image : UUID ) : String
+	{method}  {static} +parse ( address : String ) : Optional
 }
 
 
@@ -873,6 +925,50 @@ class ProseMap {
 	{method} +hashCode () : int
 	{method} +rawMarkupMapExtractor () : Function
 	{method} +title () : String
+	{method} +toString () : String
+}
+
+
+class PublicCosm {
+	{field} -id : UUID
+	{field} -name : String
+	{field} -slug : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method}  {static} +of ( cosm : Cosm , policy : CatalogAccessPolicy ) : Optional
+	{method} +slug () : String
+	{method} +toString () : String
+}
+
+
+class PublicFaction {
+	{field} -cosm : String
+	{field} -description : String
+	{field} -favicon : UUID
+	{field} -icon : UUID
+	{field} -id : UUID
+	{field} -logo : UUID
+	{field} -name : String
+	{field} -publications : List
+	{field} -restricted : boolean
+	{field} -slug : String
+	{field} -systemName : String
+	{method} +cosm () : String
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +favicon () : UUID
+	{method} +hashCode () : int
+	{method} +icon () : UUID
+	{method} +id () : UUID
+	{method} +logo () : UUID
+	{method} +name () : String
+	{method}  {static} +of ( faction : Faction , policy : CatalogAccessPolicy ) : Optional
+	{method} +publications () : List
+	{method} +restricted () : boolean
+	{method} +slug () : String
+	{method} +systemName () : String
 	{method} +toString () : String
 }
 
@@ -1275,6 +1371,7 @@ EntityBlockProcessor *--  EntityReferenceProcessor : entityProcessor
 EntityBlockProcessor *--  GameTokenProcessor : gameTokenProcessor
 EntityBlockProcessor *--  MarkdownProcessor : markdownProcessor
 EntityBlockProcessor *--  RawHtmlProcessor : rawHtmlProcessor
+Faction ..|>  ProductBoundEntry
 FilterFacetDescriptor *--  GroupingDimension : dimension
 Granted *--  Deck : ownedView
 Granted *--  ProductBoundEntry : entry

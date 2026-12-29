@@ -50,6 +50,11 @@ There is no separate result text.
 | UUID
 | ID of an image of the shared image function ({adr-042}).
 
+| CED |
+| Date
+| Core Earth Date, the day of the game world ({adr-062}). It has neither a time nor a time zone. A new object gets the
+  current CED of the campaign.
+
 | Earliest start | {mand}
 | DateTime
 | Start of the time window, included.

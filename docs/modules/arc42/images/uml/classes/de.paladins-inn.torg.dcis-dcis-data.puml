@@ -83,6 +83,7 @@ class ArbitrationSpecifications {
 
 
 class Briefing {
+	{field} +ced : LocalDate
 	{field} +commander : UUID
 	{field} -commanderName : String
 	{field} +date : OffsetDateTime
@@ -132,6 +133,53 @@ class BriefingParticipant {
 
 
 interface BriefingRepository {
+	{method}  {abstract} +findAllByDeletedIsNullOrderById () : List
+}
+
+
+class Campaign {
+	{field} +ced : LocalDate
+	{field} +name : String
+	{field} +shortDescription : String
+	{field} +slug : String
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+interface CampaignEntityMapper {
+	{method} +factions ( entity : Campaign , side : CampaignSide ) : Set
+	{method}  {abstract} +toDomain ( entity : Campaign ) : Campaign
+	{method} +transfer ( campaign : Campaign , entity : Campaign ) : void
+	{method}  {abstract} +update ( campaign : Campaign , entity : Campaign ) : void
+}
+
+
+class CampaignEntityMapperImpl {
+	{method} +toDomain ( entity : Campaign ) : Campaign
+	{method} +update ( campaign : Campaign , entity : Campaign ) : void
+}
+
+
+class CampaignFaction {
+	{field} +faction : String
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+interface CampaignRepository {
+	{method}  {abstract} +findBySlug ( slug : String ) : Optional
+}
+
+
+enum CampaignSide {
+	{field} +HERO
+	{field} +VILLAIN
 }
 
 
@@ -163,6 +211,41 @@ class ContactDataConverter {
 }
 
 
+class Cosm {
+	{field} +codexRevision : Long
+	{field} +created : OffsetDateTime
+	{field} +deleted : OffsetDateTime
+	{field} +id : UUID
+	{field} +modified : OffsetDateTime
+	{field} +name : String
+	{field} +slug : String
+	{field} +version : Integer
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} ~prePersist () : void
+	{method} ~preUpdate () : void
+	{method} +toString () : String
+}
+
+
+interface CosmEntityMapper {
+	{method}  {abstract} +toDomain ( entity : Cosm ) : Cosm
+	{method}  {abstract} +update ( cosm : Cosm , entity : Cosm ) : void
+}
+
+
+class CosmEntityMapperImpl {
+	{method} +toDomain ( entity : Cosm ) : Cosm
+	{method} +update ( cosm : Cosm , entity : Cosm ) : void
+}
+
+
+interface CosmRepository {
+	{method}  {abstract} +findBySlug ( slug : String ) : Optional
+}
+
+
 class DcisDataConfiguration {
 }
 
@@ -185,6 +268,7 @@ abstract class DcisEntity {
 
 class Debrief {
 	{field} +briefing : UUID
+	{field} +ced : LocalDate
 	{field} +description : String
 	{field} +success : OutcomeLevel
 	{method} #canEqual ( other : Object ) : boolean
@@ -215,12 +299,14 @@ class DebriefEntityMapperImpl {
 
 
 interface DebriefRepository {
+	{method}  {abstract} +findAllByDeletedIsNullOrderById () : List
 	{method}  {abstract} +findByBriefing ( briefing : UUID ) : Optional
 	{method}  {abstract} +findByBriefingIn ( briefings : Collection ) : List
 }
 
 
 class DecisionPoint {
+	{field} +ced : LocalDate
 	{field} +earliestStart : OffsetDateTime
 	{field} +image : UUID
 	{field} +longText : String
@@ -266,6 +352,7 @@ class DecisionPointFaction {
 
 interface DecisionPointRepository {
 	{method}  {abstract} +existsByImage ( image : UUID ) : boolean
+	{method}  {abstract} +findAllByDeletedIsNullOrderById () : List
 }
 
 
@@ -277,12 +364,17 @@ class DecisionPointSpecifications {
 annotation EnableDcisData
 
 class Faction {
+	{field} +codexRevision : Long
 	{field} +cosm : String
 	{field} +cosmId : UUID
+	{field} +cosmSource : FactionFieldSource
 	{field} +description : String
+	{field} +descriptionSource : FactionFieldSource
 	{field} +name : String
 	{field} +slug : String
 	{field} +systemName : String
+	{field} +systemNameSource : FactionFieldSource
+	{field} +withdrawn : OffsetDateTime
 	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -370,6 +462,7 @@ class HistoryEntry {
 	{field} +modified : OffsetDateTime
 	{field} +ownerId : UUID
 	{field} +ownerType : HistoryOwnerType
+	{field} +revision : Long
 	{field} +type : HistoryType
 	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
@@ -433,6 +526,42 @@ class JpaBriefingPersistenceAdapter {
 }
 
 
+class JpaCampaignObjectsAdapter {
+	{method} +briefings () : List
+	{method} +debriefs () : List
+	{method} +decisionPoints () : List
+	{method} +missions () : List
+	{method} +notes () : List
+	{method} +reports () : List
+}
+
+
+class JpaCampaignPersistenceAdapter {
+	{field} {static} -log : Logger
+	{method} +findBySlug ( slug : String ) : Optional
+	{method} +save ( campaign : Campaign ) : Campaign
+}
+
+
+class JpaChangeLogAdapter {
+	{field} {static} -DOMAIN_NAMES : Map
+	{field} {static} -ENTITIES : Map
+	{field} {static} -PROFILE : String
+	{field} -changeLog : ChangeLog
+	{method}  {static} -changes ( change : ObjectChange ) : List
+	{method} +find ( type : HistoryOwnerType , id : UUID , revision : long ) : Optional
+	{method} +findProfileData ( profile : UUID , revision : long ) : List
+}
+
+
+class JpaCosmPersistenceAdapter {
+	{method} +findAll () : List
+	{method} +findById ( id : UUID ) : Optional
+	{method} +findBySlug ( slug : String ) : Optional
+	{method} +save ( cosm : Cosm ) : Cosm
+}
+
+
 class JpaDebriefPersistenceAdapter {
 	{field} {static} -NEWEST_FIRST : Sort
 	{field} {static} -log : Logger
@@ -457,6 +586,7 @@ class JpaDecisionPointAssignmentAdapter {
 	{field} -entityManager : EntityManager
 	{field} {static} -log : Logger
 	{method} -byIds ( scope : DecisionPointScope , where : String , alias : String , order : String , request : PageRequest , repository : JpaRepository , mapper : Function ) : Page
+	{method}  {static} ~day ( value : Object ) : LocalDate
 	{method} +evaluation ( scope : DecisionPointScope ) : DecisionPointEvaluation
 	{method} -filtered ( sql : String , scope : DecisionPointScope , filter : OutcomeFilter ) : Query
 	{method} +missions ( scope : DecisionPointScope , publishedOnly : boolean , request : PageRequest ) : Page
@@ -521,6 +651,7 @@ class JpaHistoryPersistenceAdapter {
 	{method} +append ( entry : HistoryEntry ) : HistoryEntry
 	{method} +find ( ownerType : HistoryOwnerType , ownerId : UUID , types : Set , privateCreator : UUID , includeDeleted : boolean , request : PageRequest ) : Page
 	{method} +findByCreator ( ownerType : HistoryOwnerType , ownerId : UUID , creator : UUID ) : List
+	{method} +findById ( id : UUID ) : Optional
 	{method} +findForController ( ownerType : HistoryOwnerType , ownerId : UUID , types : Set , controller : UUID , privateSince : OffsetDateTime , includeDeleted : boolean , request : PageRequest ) : Page
 	{method} +isFirstController ( ownerType : HistoryOwnerType , ownerId : UUID , controller : UUID ) : boolean
 	{method} +lockErasedOperative ( operative : UUID , version : Integer ) : boolean
@@ -602,9 +733,11 @@ class JpaOperativePersistenceAdapter {
 
 
 class JpaProfileReferenceAdapter {
+	{field} {static} -FORMER_REFERENCES : List
 	{field} {static} -PROFILE_OWNER_TYPES : String
 	{field} -entityManager : EntityManager
 	{field} {static} -log : Logger
+	{method} -forget ( profileId : UUID ) : int
 	{method} +release ( profileId : UUID , data : String , modified : OffsetDateTime ) : ReleasedReferences
 	{method} -update ( sql : String , profileId : UUID ) : int
 	{method} -update ( sql : String , profileId : UUID , data : String , modified : OffsetDateTime ) : int
@@ -628,6 +761,8 @@ class JpaUserProfileExtensionAdapter {
 	{method} +commanderFactions ( profiles : Collection ) : Map
 	{method} +replaceBlacklist ( profile : UUID , blocked : Set ) : void
 	{method} +replaceCommanderFactions ( profile : UUID , slugs : Set ) : void
+	{method} +usedCommanderFactions ( everyProfile : boolean ) : Set
+	{method}  {static} -without ( stored : Map , kept : Set ) : List
 }
 
 
@@ -654,6 +789,7 @@ class Key {
 
 
 class Mission {
+	{field} +ced : LocalDate
 	{field} +description : String
 	{field} +driveThruUrl : String
 	{field} +factions : Set
@@ -688,6 +824,7 @@ class MissionEntityMapperImpl {
 
 interface MissionRepository {
 	{method}  {abstract} +existsByImageUrlIgnoreCase ( url : String ) : boolean
+	{method}  {abstract} +findAllByDeletedIsNullOrderById () : List
 }
 
 
@@ -756,6 +893,7 @@ interface NewsConsentRepeatRepository {
 
 
 class NoteToOperatives {
+	{field} +ced : LocalDate
 	{field} +description : String
 	{field} +factions : Set
 	{field} +imageUrl : String
@@ -787,6 +925,7 @@ class NoteToOperativesEntityMapperImpl {
 
 interface NoteToOperativesRepository {
 	{method}  {abstract} +existsByImageUrlIgnoreCase ( url : String ) : boolean
+	{method}  {abstract} +findAllByDeletedIsNullOrderById () : List
 }
 
 
@@ -842,6 +981,7 @@ class OperativeEntityMapperImpl {
 
 interface OperativeRepository {
 	{method}  {abstract} +countByFactionSlugAndDeletedIsNull ( factionSlug : String ) : long
+	{method}  {abstract} +eraseFormerValues ( id : UUID , pseudonym : String ) : int
 	{method}  {abstract} +existsByOwnerAndName ( owner : UUID , name : String ) : boolean
 	{method}  {abstract} +existsByOwnerAndNameAndIdNot ( owner : UUID , name : String , id : UUID ) : boolean
 	{method}  {abstract} +existsByPortraitUrlIgnoreCase ( url : String ) : boolean
@@ -867,6 +1007,7 @@ class PeriodMapping {
 
 
 class Report {
+	{field} +ced : LocalDate
 	{field} +commander : UUID
 	{field} -commanderName : String
 	{field} +date : OffsetDateTime
@@ -918,6 +1059,7 @@ class ReportParticipant {
 
 interface ReportRepository {
 	{method}  {abstract} +existsByImageUrlIgnoreCase ( url : String ) : boolean
+	{method}  {abstract} +findAllByDeletedIsNullOrderById () : List
 }
 
 
@@ -932,7 +1074,6 @@ class UserProfileBlacklistEntry {
 
 
 interface UserProfileBlacklistRepository {
-	{method}  {abstract} +deleteByProfile ( profile : UUID ) : int
 	{method}  {abstract} +findByProfileIn ( profiles : Collection ) : List
 }
 
@@ -948,8 +1089,8 @@ class UserProfileCommanderFaction {
 
 
 interface UserProfileCommanderFactionRepository {
-	{method}  {abstract} +deleteByProfile ( profile : UUID ) : int
 	{method}  {abstract} +findByProfileIn ( profiles : Collection ) : List
+	{method}  {abstract} +findUsed ( everyProfile : boolean ) : Set
 }
 
 
@@ -964,6 +1105,11 @@ Briefing "1" o-- "0..*"  BriefingParticipant : team
 Briefing "1" o-- "0..*"  HistoryEntry : historyEntries
 Briefing --|>  DcisEntity
 BriefingEntityMapperImpl ..|>  BriefingEntityMapper
+Campaign "1" o-- "0..*"  CampaignFaction : factions
+Campaign --|>  DcisEntity
+CampaignEntityMapperImpl ..|>  CampaignEntityMapper
+CampaignFaction -->  CampaignSide :  @Column("side")\nside
+CosmEntityMapperImpl ..|>  CosmEntityMapper
 Debrief "1" o-- "0..*"  HistoryEntry : historyEntries
 Debrief "1" o-- "0..*"  OperativeDebrief : team
 Debrief --|>  DcisEntity
@@ -984,6 +1130,22 @@ JpaArbitrationPersistenceAdapter *--  ArbitrationEntityMapper : mapper
 JpaArbitrationPersistenceAdapter *--  ArbitrationRepository : repository
 JpaBriefingPersistenceAdapter *--  BriefingEntityMapper : mapper
 JpaBriefingPersistenceAdapter *--  BriefingRepository : repository
+JpaCampaignObjectsAdapter *--  BriefingEntityMapper : briefingsMapper
+JpaCampaignObjectsAdapter *--  BriefingRepository : briefings
+JpaCampaignObjectsAdapter *--  DebriefEntityMapper : debriefsMapper
+JpaCampaignObjectsAdapter *--  DebriefRepository : debriefs
+JpaCampaignObjectsAdapter *--  DecisionPointEntityMapper : decisionPointsMapper
+JpaCampaignObjectsAdapter *--  DecisionPointRepository : decisionPoints
+JpaCampaignObjectsAdapter *--  MissionEntityMapper : missionsMapper
+JpaCampaignObjectsAdapter *--  MissionRepository : missions
+JpaCampaignObjectsAdapter *--  NoteToOperativesEntityMapper : notesMapper
+JpaCampaignObjectsAdapter *--  NoteToOperativesRepository : notes
+JpaCampaignObjectsAdapter *--  ReportEntityMapper : reportsMapper
+JpaCampaignObjectsAdapter *--  ReportRepository : reports
+JpaCampaignPersistenceAdapter *--  CampaignEntityMapper : mapper
+JpaCampaignPersistenceAdapter *--  CampaignRepository : repository
+JpaCosmPersistenceAdapter *--  CosmEntityMapper : mapper
+JpaCosmPersistenceAdapter *--  CosmRepository : repository
 JpaDebriefPersistenceAdapter *--  DebriefEntityMapper : mapper
 JpaDebriefPersistenceAdapter *--  DebriefRepository : repository
 JpaDecisionPointAssignmentAdapter *--  MissionEntityMapper : missionMapper

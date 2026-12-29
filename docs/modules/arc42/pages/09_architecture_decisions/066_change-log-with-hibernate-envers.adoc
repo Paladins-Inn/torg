@@ -1,0 +1,226 @@
+:adr-title: Change Log with Hibernate Envers
+:adr-state: Accepted
+:adr-date: 2026-12-28
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 066
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+This ADR decides how the applications of the Torg Platform record what a change did to a data object: the values before and
+after it. The change log completes the history of {adr-053}, which tells who changed an object, when, and why.
+
+== Context
+
+A history entry names an action, for example `Modified operative` ({adr-053}). It does not show which fields the action
+changed. Judges, organisers, and editors ask for this when they check a change.
+
+The Torg Codex, the Delphi Council Information System (DCIS), and Core Earth News (CEN) all store their data with JPA and
+Hibernate ({adr-004}). Each system has a PostgreSQL schema of its own, only Liquibase changes it, and Hibernate validates it
+at the start ({adr-047}). Data loads of Liquibase change objects without the application.
+
+== Decision Drivers
+
+* The change log is complete for every change that an application makes through its entities.
+* One implementation serves all applications.
+* The change log adds as little own code as possible.
+* A change log is personal data as soon as it holds data of a person. An erasure reaches it in the same transaction.
+* The history never prevents an action ({adr-053}).
+
+== Considered Options
+
+The following table compares the options for the values before and after a change.
+
+.Options for the Change Log
+[cols="<.<2h,<.<4a,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Option | Description | Assessment
+
+| E1: Hibernate Envers
+| Hibernate Envers ({hibernate-envers}) writes the state of each changed entity into an audit table, in the transaction of the
+change.
+| Chosen. It needs the least own code and tests, and it sees every change of an entity. The cost is one audit table for each
+audited table.
+
+| E2: Snapshot in the history
+| Each history entry stores the object as JSON.
+| Rejected. Every use case would have to build the snapshot, and a missing history entry would lose the change.
+
+| E3: Comparison in the use cases
+| Each use case compares the old and the new object and stores the differences.
+| Rejected. Every object needs a comparison and tests of its own.
+|===
+
+A trial with Hibernate `7.4.18.Final` and the entities of the DCIS showed that E1 works with a schema of its own, with
+`ddl-auto=validate`, with element collections of embedded values, with keys of several columns, and with modified flags.
+
+== Decision
+
+=== Revisions and Audit Tables
+
+. **Module.** `torg-persistence` leads the change log ({adr-049}): the package `de.paladinsinn.torg.core.persistence.history`
+  holds the entity of the revisions `TorgRevision`, the lookup `Revisions`, the comparison `ChangeLog`, and the
+  `HistoryWriter` of {adr-053}. `TorgHistoryAutoConfiguration` adds them to every application with JPA.
+. **Revision.** A transaction that changes at least one audited object has exactly one revision in the table `torg_revision`:
+  its number, its time, and the user profile that acted. A transaction that changes no audited field has none.
+. **Actor.** The port `ActingProfile` gives the ID of the user profile that acts. `torg-security` implements it from the
+  sign-in ({adr-064}). The actor is empty for jobs and for events of other systems. In the DCIS, the creator of the
+  history entry stays decisive for the display, with the visibility rules of {adr-053}.
+. **Direction.** `torg-security` depends on `torg-persistence`, never the other way round. An ArchUnit test checks this.
+. **Order.** The sequence `torg_revision_seq` hands out single numbers and no blocks. The number is given just before the
+  commit, after the lock on the changed object. So the revisions of an object follow each other in the order of its
+  changes, with several application instances as well.
+. **Audited entities.** An entity is audited with `@Audited(withModifiedFlag = true)` on the class. Its audit table has the name
+  of its table with the suffix `_aud`, the columns `rev` and `revtype`, one column for each audited field, and one column
+  `<field>_mod` for its modified flag. A set of values has an audit table of its own.
+. **Scope.** Audited are the user profiles, the data objects of the DCIS that have a history, the editable catalogue entries
+  of the Torg Codex, and the articles of CEN.
+. **Exclusions.** The change log MUST NOT hold encrypted contact data, credentials, API keys, link codes, the evidence of a
+  consent, history entries, and extension attributes of the user profiles, because an attribute may be encrypted. Fields with
+  `@NotAudited` stay out: the identity of a user, the times and versions of a row, the time of the last role check, and the
+  commander of a briefing or a report, who never changes. The copies of the DCIS objects in CEN are not audited either.
+. **Schema.** Liquibase creates the tables ({adr-047}). The changelog of `torg-persistence` creates `torg_revision`. The
+  changelog of `torg-security` includes it, so the schema masters of all systems contain it, and creates the audit tables of
+  the user profiles. `<system>-data-schema` creates the audit tables of its system. These changesets wait while
+  `torg_revision` is absent. The schema images contain a copy of the changelog.
+. **First state.** A `migrate` changeset writes the present state of the existing objects as their first revision, without an
+  actor. So the first change of an object has a value before it.
+. **Bags.** Hibernate Envers cannot store an unordered list, because its audit table has no key for two equal members. An
+  audited collection MUST be a set, a map, or a list with an order column. The equipment and the perks of a threat and the
+  weaponry of a vehicle are sets, which keep the order of their rows.
+. **Catalogue of the Torg Codex.** Audited are all 17 categories that editors maintain, factions included. The decks, which
+  nobody edits, and the assignments of tags to entries are not in the change log.
+. **Articles of CEN.** The language variants are a map with the language as its key, so a changed text is a removed and an
+  added variant. The flag marks the variants as a whole, and only their comparison tells the changed texts.
+
+=== Comparison
+
+. **Changed fields.** The comparison takes the changed fields from the modified flags, never from the difference of two
+  revisions. A data load bypasses Envers. Its changes would otherwise appear as the work of the next user.
+. **Values before.** The values before a change come from the last revision of the object before it. If there is none, for
+  example after a data load, the comparison says that the state before is not known (`previousKnown`). After a data load,
+  the value before may be older than the value that the user replaced.
+. **Values.** The comparison gives only types of the JDK, so an application needs no entity to show them.
+. **Access rights.** The change log knows no rights. A reader sees in the comparison at most what the reader may see on the
+  object and on the history entry. The application MUST remove every other field, for example the internal notes. The audit
+  tables of the Torg Codex hold protected text, so only editors within their editorial scope see its comparison ({adr-025}).
+  * An entry may have belonged to other publications before. The present entry and both states of the comparison MUST lie
+    within the editorial scope. Otherwise the answer is the one of a missing entry (`404`).
+  * The field descriptors of the editor are the list of the visible fields. Related records show only within the scope.
+  * No page, API, event, or log outside the editorial area carries a former state.
+
+=== Display
+
+. **Shared fragments.** `torg-persistence` holds the display of a history in the package `history.web` and in the JTE templates
+  `torg/history/history.jte` and `torg/history/changes.jte`. Every application compiles them with its own templates and
+  loads the stylesheet `/torg/css/history.css`. The history of the system information ({adr-059}) keeps its own display.
+. **Source.** The view model `HistoryView` does not know where its rows come from. The history entries of the DCIS and of the user
+  profiles fill it, and `HistoryView.ofRevisions` fills it from `ChangeLog.findRevisions` alone, for objects without history
+  entries. The filter by type and the form for manual entries are optional.
+. **Changed values.** A native `details` element at the entry opens the changed values, so the keyboard needs no script. HTMX
+  loads them once. A table shows the field, the value before, and the value after.
+  * An empty value says so, for example every value before a creation.
+  * A former value that the reader may not see says `not shown`, so that it does not look empty (`ChangesView.NOT_SHOWN`, in
+    the REST API `beforeHidden`).
+  * A note says that the values before are not known, if the comparison does not know them.
+  * An entry without a revision offers no changes.
+  * The number of a revision is a technical key. It appears only in the path of the changed values, never as a text. The
+    version of a row is not in the change log at all.
+. **Texts.** The application gives the names of the fields and readable values with `ChangeLabels` ({adr-044}): the name of an
+  object instead of its ID, the label of a level or a role, and the time in the zone of the reader.
+. **Field rules.** Each application names the fields that a reader may see. A field that no rule names stays hidden, so a new
+  audited field shows only after a decision.
+
+=== Link to the History
+
+. **Revision in the entry.** The tables `history_entry` and `torg_user_profile_history` have the nullable column `revision`.
+  The `HistoryWriter` finds the revision in the transaction of the action, and its number is known after the commit. It hands
+  the number to the entries of the action through `HistoryTask`. An entry without a revision has no comparison.
+. **No obstacle.** If the revision cannot be found, the entry is written without it. The columns have no foreign key.
+. **Legal entries.** A legal entry is part of the transaction of its action ({adr-053}). For it, the number of the
+  revision is reserved at once; Envers stores the revision before the commit, as always.
+. **Same transaction as the change.** Envers writes the audit rows in the transaction of the change. If an audit row cannot be
+  written, the change does not take place. This is no exception to {adr-053}: the change log is part of the stored state and
+  no history entry.
+
+=== Changes That Envers Does Not See
+
+. **Bulk statements.** Envers does not see JPQL and SQL bulk statements. A change of an audited object MUST go through its
+  entity. Only the erasures use bulk statements, and they clean the audit tables as well.
+. **Rolling update.** An instance of an older version writes no audit rows ({adr-011}). Its changes after the first state are
+  missing in the change log. The next change of such an object is still complete, because the flags come from the stored
+  state.
+
+=== Erasures
+
+. **Purge of a user profile.** The transaction of the purge ({adr-064}) deletes the audit rows of the profile and its roles and
+  removes the profile as the actor of every revision. The hook of the DCIS removes the profile from all audit rows of the
+  DCIS: as the owner of operatives, as judge, starter, party, and user of blocklist entries of arbitrations, from the
+  blacklists, and from the commander factions.
+. **Deletion of an operative.** The transaction of the deletion ({adr-041}) replaces every former name of the operative by its
+  pseudonym and removes every former description and portrait. The other values and the owner stay, as in the operative.
+. **Pseudonymised operative in CEN.** The transaction of the event deletes the audit rows of every article that named the
+  operative, and so does every later save of an article that names it before or after the change ({adr-065}).
+. **Rows of the same transaction.** Envers writes the audit rows at the end of the transaction, and a removed member of a
+  collection leaves a row with its former value. `Revisions.afterAuditRows` therefore runs an erasure after Envers.
+. **Withdrawal of a consent.** It removes nothing, because it works for the future only ({adr-041}).
+. **Proof.** Tests search all audit tables after each erasure and find no former value.
+. **New personal data.** The work package that audits a further field with personal data MUST extend the erasure and its test.
+
+== Consequences
+
+* A change of an audited object writes one or more further rows. The tables grow with every change. A retention period for
+  the audit rows of living objects is not decided here.
+* A new audited field needs a changeset with two columns, the value and its flag. Hibernate checks this at the start, so a
+  forgotten column stops the application in the tests.
+* A field that changes in the entity but not in its value, such as the time of the last change, creates no revision.
+* An erasure rewrites former states. The comparison then shows that a field changed, but no longer its former value.
+* The purge by an instance of an older version during a rolling update leaves the audit rows of the profile behind. The
+  rollout of the first version with the change log SHOULD therefore not run at the time of the scheduled purge.
+* Envers and its entities need reachability metadata for a native image ({adr-051}).
+* The applications that show the change log are tested for the visibility of its fields with at least two roles.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-066
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-29
+| The change log covers the articles of CEN, visible to the editors of the faction. An erasure can run after the audit rows of
+  its transaction.
+| 2026-12-29
+| The change log covers the CED of the DCIS data objects. The migration of the CED fills it in every revision ({adr-062}).
+| 2026-12-29
+| The change log covers the catalogue of the Torg Codex, visible within the editorial scope of each shown state. Audited
+  collections are never bags. A withheld former value says so.
+| 2026-12-29
+| The applications show a history and its changed values with shared fragments of `torg-persistence`.
+| 2026-12-28
+| Decision accepted.
+|===
+
+== Further Reading
+
+* {adr-041}
+* {adr-049}
+* {adr-053}
+* {adr-064}
+* {hibernate-envers}
+
+<<<

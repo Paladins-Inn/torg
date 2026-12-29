@@ -10,6 +10,7 @@ enum Action {
 
 
 class Activity {
+	{field} -ced : LocalDate
 	{field} -crossFaction : boolean
 	{field} -date : OffsetDateTime
 	{field} -deleted : OffsetDateTime
@@ -21,6 +22,7 @@ class Activity {
 	{field} -subject : ArbitrationSubject
 	{field} -success : String
 	{field} -successText : String
+	{method} +ced () : LocalDate
 	{method} +crossFaction () : boolean
 	{method} +date () : OffsetDateTime
 	{method} +deleted () : OffsetDateTime
@@ -221,6 +223,8 @@ class ArbitrationVisibility {
 	{method}  {static} +canManageBlocklist ( caller : OperativeCaller ) : boolean
 	{method}  {static} +canRead ( arbitration : Arbitration , caller : OperativeCaller ) : boolean
 	{method}  {static} +isAdmin ( caller : OperativeCaller ) : boolean
+	{method}  {static} +participantNames ( arbitration : Arbitration , caller : OperativeCaller ) : Map
+	{method}  {static} -put ( names : Map , profile : UUID , name : String ) : void
 	{method}  {static} +readsAll ( caller : OperativeCaller ) : boolean
 }
 
@@ -303,6 +307,7 @@ interface BriefingQuery {
 
 
 class BriefingService {
+	{field} -campaignCed : Supplier
 	{field} -clock : Clock
 	{field} {static} -log : Logger
 	{field} -policy : BriefingPolicy
@@ -360,11 +365,13 @@ class BriefingService {
 
 
 class BriefingTeaser {
+	{field} -ced : LocalDate
 	{field} -date : OffsetDateTime
 	{field} -id : UUID
 	{field} -location : String
 	{field} -missionName : String
 	{field} -openPlaces : int
+	{method} +ced () : LocalDate
 	{method} +date () : OffsetDateTime
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -411,14 +418,129 @@ class BulletinBoardService {
 }
 
 
+interface CampaignCommand {
+	{method}  {abstract} +update ( changes : Campaign , historyEntry : String , caller : OperativeCaller ) : Campaign
+}
+
+
+class CampaignNotFoundException {
+	{field} {static} -serialVersionUID : long
+}
+
+
+interface CampaignObjectsPort {
+	{method}  {abstract} +briefings () : List
+	{method}  {abstract} +debriefs () : List
+	{method}  {abstract} +decisionPoints () : List
+	{method}  {abstract} +missions () : List
+	{method}  {abstract} +notes () : List
+	{method}  {abstract} +reports () : List
+}
+
+
+interface CampaignPersistencePort {
+	{method}  {abstract} +findBySlug ( slug : String ) : Optional
+	{method}  {abstract} +save ( campaign : Campaign ) : Campaign
+}
+
+
+interface CampaignQuery {
+	{method}  {abstract} +current () : Optional
+	{method}  {abstract} +currentCed () : LocalDate
+}
+
+
+interface CampaignRepeatCommand {
+	{method}  {abstract} +repeatAll ( caller : OperativeCaller ) : int
+}
+
+
+class CampaignRepeatService {
+	{field} {static} -ADMIN : String
+	{field} {static} -NONE : EventHistory
+	{field} {static} -log : Logger
+	{method} +repeatAll ( caller : OperativeCaller ) : int
+}
+
+
+class CampaignService {
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{field} -policy : CampaignPolicy
+	{field} -slug : String
+	{method} +current () : Optional
+	{method} +currentCed () : LocalDate
+	{method} -unknown ( violations : List , field : String , factions : Set , stored : Campaign ) : void
+	{method} +update ( changes : Campaign , historyEntry : String , caller : OperativeCaller ) : Campaign
+}
+
+
 interface CatalogReferencePort {
 	{method} +cosmId ( slug : String ) : Optional
 	{method} +cosmIds () : Map
+	{method} +cosmNames () : Map
 	{method}  {abstract} +cosms () : List
 	{method} +factionNames () : Map
 	{method}  {abstract} +factions () : List
 	{method} +isKnownCosm ( slug : String ) : boolean
 	{method} +isKnownFaction ( slug : String ) : boolean
+	{method} +isWithdrawnFaction ( slug : String ) : boolean
+	{method} +withdrawnFactions () : List
+}
+
+
+class Change {
+	{field} -after : Object
+	{field} -before : Object
+	{field} -beforeHidden : boolean
+	{field} -field : String
+	{method} +after () : Object
+	{method} +before () : Object
+	{method} +beforeHidden () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +field () : String
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+interface ChangeLogPort {
+	{method}  {abstract} +find ( type : HistoryOwnerType , id : UUID , revision : long ) : Optional
+	{method}  {abstract} +findProfileData ( profile : UUID , revision : long ) : List
+}
+
+
+interface CodexCosmCommand {
+	{method}  {abstract} +takeOver ( source : Cosm , deleted : boolean ) : void
+}
+
+
+class CodexCosmService {
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{method} +takeOver ( source : Cosm , deleted : boolean ) : void
+}
+
+
+interface CodexFactionCommand {
+	{method}  {abstract} +takeOver ( source : CodexFaction ) : Optional
+}
+
+
+class CodexFactionService {
+	{field} {static} ~WITHDRAWN : String
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{field} -policy : FactionNamingPolicy
+	{method}  {static} -action ( stored : Optional , after : Faction ) : HistoryAction
+	{method}  {static} -change ( action : HistoryAction ) : DcisChange
+	{method} -cosm ( slug : String ) : Cosm
+	{method} -cosmOf ( source : CodexFaction , before : Faction ) : Cosm
+	{method} -lifecycle ( faction : Faction , deleted : boolean ) : Faction
+	{method} -newFaction ( source : CodexFaction ) : Faction
+	{method}  {static} -sameState ( before : Faction , after : Faction ) : boolean
+	{method} -save ( stored : Optional , after : Faction ) : Faction
+	{method} +takeOver ( source : CodexFaction ) : Optional
 }
 
 
@@ -426,6 +548,14 @@ class ConcurrentChangeException {
 	{field} -id : UUID
 	{field} {static} -serialVersionUID : long
 	{field} -type : HistoryOwnerType
+}
+
+
+interface CosmPersistencePort {
+	{method}  {abstract} +findAll () : List
+	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method}  {abstract} +findBySlug ( slug : String ) : Optional
+	{method}  {abstract} +save ( cosm : Cosm ) : Cosm
 }
 
 
@@ -481,6 +611,7 @@ interface DebriefQuery {
 
 
 class DebriefService {
+	{field} -campaignCed : Supplier
 	{field} -clock : Clock
 	{field} {static} -log : Logger
 	{field} -policy : DebriefPolicy
@@ -620,6 +751,7 @@ class DecisionPointService {
 	{field} {static} ~BOOKED_KEY : String
 	{field} {static} ~RATED_KEY : String
 	{field} {static} ~RERATED_KEY : String
+	{field} -campaignCed : Supplier
 	{field} -clock : Clock
 	{field} {static} -log : Logger
 	{field} -policy : DecisionPointPolicy
@@ -859,6 +991,40 @@ enum HistoryAction {
 }
 
 
+interface HistoryChangeQuery {
+	{method}  {abstract} +changes ( owner : HistoryOwner , entry : UUID , caller : OperativeCaller ) : Optional
+}
+
+
+class HistoryChangeService {
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{method} +changes ( owner : HistoryOwner , entry : UUID , caller : OperativeCaller ) : Optional
+	{method}  {static} -collect ( value : Object , ids : Set ) : void
+	{method} -compare ( owner : HistoryOwner , entry : HistoryEntry , caller : OperativeCaller , since : OffsetDateTime ) : HistoryChanges
+	{method} -names ( owner : HistoryOwner , changes : List , caller : OperativeCaller ) : Map
+	{method}  {static} -reads ( owner : HistoryOwner , entry : HistoryEntry , caller : OperativeCaller , since : OffsetDateTime ) : boolean
+	{method}  {static} -sees ( profile : UserProfile , caller : OperativeCaller ) : boolean
+	{method} -since ( owner : HistoryOwner , caller : OperativeCaller ) : OffsetDateTime
+}
+
+
+class HistoryChanges {
+	{field} -created : boolean
+	{field} -entry : UUID
+	{field} -names : Map
+	{field} -previousKnown : boolean
+	{method} +changes () : List
+	{method} +created () : boolean
+	{method} +entry () : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +names () : Map
+	{method} +previousKnown () : boolean
+	{method} +toString () : String
+}
+
+
 interface HistoryCommand {
 	{method}  {abstract} +add ( owner : HistoryOwner , type : HistoryType , data : String , caller : OperativeCaller ) : HistoryEntry
 }
@@ -882,12 +1048,18 @@ class HistoryEntries {
 }
 
 
+class HistoryEntryNotFoundException {
+	{field} {static} -serialVersionUID : long
+}
+
+
 class HistoryOwner {
 	{field} -controller : UUID
 	{field} -controllerSince : OffsetDateTime
 	{field} -id : UUID
 	{field} -sinceUnknown : boolean
 	{field} -type : HistoryOwnerType
+	{field} -withheld : Set
 	{method} +controller () : UUID
 	{method} +controllerSince () : OffsetDateTime
 	{method} +equals ( o : Object ) : boolean
@@ -895,6 +1067,7 @@ class HistoryOwner {
 	{method} +id () : UUID
 	{method}  {static} +of ( arbitration : Arbitration ) : HistoryOwner
 	{method}  {static} +of ( briefing : Briefing ) : HistoryOwner
+	{method}  {static} +of ( campaign : Campaign ) : HistoryOwner
 	{method}  {static} +of ( faction : Faction ) : HistoryOwner
 	{method}  {static} +of ( mission : Mission ) : HistoryOwner
 	{method}  {static} +of ( note : NoteToOperatives ) : HistoryOwner
@@ -904,6 +1077,7 @@ class HistoryOwner {
 	{method} +sinceUnknown () : boolean
 	{method} +toString () : String
 	{method} +type () : HistoryOwnerType
+	{method} +withheld () : Set
 }
 
 
@@ -911,6 +1085,7 @@ interface HistoryPersistencePort {
 	{method}  {abstract} +append ( entry : HistoryEntry ) : HistoryEntry
 	{method}  {abstract} +find ( ownerType : HistoryOwnerType , ownerId : UUID , types : Set , privateCreator : UUID , includeDeleted : boolean , request : PageRequest ) : Page
 	{method}  {abstract} +findByCreator ( ownerType : HistoryOwnerType , ownerId : UUID , creator : UUID ) : List
+	{method}  {abstract} +findById ( id : UUID ) : Optional
 	{method}  {abstract} +findForController ( ownerType : HistoryOwnerType , ownerId : UUID , types : Set , controller : UUID , privateSince : OffsetDateTime , includeDeleted : boolean , request : PageRequest ) : Page
 	{method}  {abstract} +isFirstController ( ownerType : HistoryOwnerType , ownerId : UUID , controller : UUID ) : boolean
 	{method}  {abstract} +lockErasedOperative ( operative : UUID , version : Integer ) : boolean
@@ -934,6 +1109,7 @@ class HistoryRecorder {
 	{method}  {static} ~hasUserText ( event : HistoryEvent , entry : EventHistoryEntry ) : boolean
 	{method} -purgedProfiles ( entries : List ) : Set
 	{method} +record ( event : HistoryEvent ) : PendingHistory
+	{method} +record ( event : HistoryEvent , revision : Supplier ) : PendingHistory
 	{method}  {static} -requestedBy ( event : HistoryEvent ) : List
 	{method} ~store ( event : HistoryEvent , entry : HistoryEntry ) : HistoryEntry
 	{method} ~storeAll ( event : HistoryEvent , requested : List , entries : List , defaultTexts : boolean ) : List
@@ -981,6 +1157,11 @@ class InvalidArbitrationException {
 
 
 class InvalidBriefingException {
+	{field} {static} -serialVersionUID : long
+}
+
+
+class InvalidCampaignException {
 	{field} {static} -serialVersionUID : long
 }
 
@@ -1103,6 +1284,7 @@ interface MissionQuery {
 
 
 class MissionService {
+	{field} -campaignCed : Supplier
 	{field} -clock : Clock
 	{field} {static} -log : Logger
 	{field} -policy : MissionPolicy
@@ -1281,11 +1463,13 @@ class NewsConsentService {
 
 
 class NoteTeaser {
+	{field} -ced : LocalDate
 	{field} -end : OffsetDateTime
 	{field} -id : UUID
 	{field} -imageUrl : String
 	{field} -name : String
 	{field} -start : OffsetDateTime
+	{method} +ced () : LocalDate
 	{method} +end () : OffsetDateTime
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -1340,6 +1524,7 @@ interface NoteToOperativesQuery {
 
 
 class NoteToOperativesService {
+	{field} -campaignCed : Supplier
 	{field} -clock : Clock
 	{field} {static} -log : Logger
 	{field} -policy : NoteToOperativesPolicy
@@ -1379,6 +1564,7 @@ class OperativeAccessDeniedException {
 
 class OperativeBriefing {
 	{field} -briefing : UUID
+	{field} -ced : LocalDate
 	{field} -crossFaction : boolean
 	{field} -date : OffsetDateTime
 	{field} -debrief : UUID
@@ -1391,6 +1577,7 @@ class OperativeBriefing {
 	{field} -success : OutcomeLevel
 	{field} -successText : String
 	{method} +briefing () : UUID
+	{method} +ced () : LocalDate
 	{method} +crossFaction () : boolean
 	{method} +date () : OffsetDateTime
 	{method} +debrief () : UUID
@@ -1538,6 +1725,7 @@ interface OperativeQuery {
 
 
 class OperativeReport {
+	{field} -ced : LocalDate
 	{field} -crossFaction : boolean
 	{field} -date : OffsetDateTime
 	{field} -deleted : OffsetDateTime
@@ -1549,6 +1737,7 @@ class OperativeReport {
 	{field} -status : ParticipationStatus
 	{field} -success : OutcomeLevel
 	{field} -successText : String
+	{method} +ced () : LocalDate
 	{method} +crossFaction () : boolean
 	{method} +date () : OffsetDateTime
 	{method} +deleted () : OffsetDateTime
@@ -1663,6 +1852,7 @@ class OutcomeOperative {
 
 class OutcomeRow {
 	{field} -briefing : UUID
+	{field} -ced : LocalDate
 	{field} -date : OffsetDateTime
 	{field} -faction : String
 	{field} -id : UUID
@@ -1670,6 +1860,7 @@ class OutcomeRow {
 	{field} -outcome : OutcomeLevel
 	{field} -target : UUID
 	{method} +briefing () : UUID
+	{method} +ced () : LocalDate
 	{method} +date () : OffsetDateTime
 	{method} +equals ( o : Object ) : boolean
 	{method} +faction () : String
@@ -1755,6 +1946,7 @@ class PendingHistory {
 	{method} +occurredAt () : Instant
 	{method} +requested () : List
 	{method} +store ( time : Instant ) : List
+	{method} +store ( time : Instant , revision : Long ) : List
 }
 
 
@@ -1820,12 +2012,28 @@ enum Reason {
 }
 
 
+class RecordedChange {
+	{field} -created : boolean
+	{field} -previousKnown : boolean
+	{field} -state : Map
+	{method} +changes () : List
+	{method} +created () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +previousKnown () : boolean
+	{method} +state () : Map
+	{method} +toString () : String
+}
+
+
 class RegistrationView {
+	{field} -ced : LocalDate
 	{field} -date : OffsetDateTime
 	{field} -faction : String
 	{field} -id : UUID
 	{field} -location : String
 	{field} -name : String
+	{method} +ced () : LocalDate
 	{method} +commander () : ProfileName
 	{method} +date () : OffsetDateTime
 	{method} +equals ( o : Object ) : boolean
@@ -1925,6 +2133,7 @@ interface ReportQuery {
 
 
 class ReportService {
+	{field} -campaignCed : Supplier
 	{field} -clock : Clock
 	{field} {static} -log : Logger
 	{field} -policy : ReportPolicy
@@ -1999,6 +2208,11 @@ class TitleImages {
 }
 
 
+class UnknownCosmException {
+	{field} {static} -serialVersionUID : long
+}
+
+
 class UnknownFactionException {
 	{field} {static} -serialVersionUID : long
 }
@@ -2015,6 +2229,7 @@ interface UserProfileExtensionPersistencePort {
 	{method}  {abstract} +commanderFactions ( profiles : Collection ) : Map
 	{method}  {abstract} +replaceBlacklist ( profile : UUID , blocked : Set ) : void
 	{method}  {abstract} +replaceCommanderFactions ( profile : UUID , factions : Set ) : void
+	{method}  {abstract} +usedCommanderFactions ( everyProfile : boolean ) : Set
 }
 
 
@@ -2153,6 +2368,21 @@ BulletinBoardService *--  CatalogReferencePort : catalog
 BulletinBoardService *--  MissionPersistencePort : missions
 BulletinBoardService *--  NoteToOperativesPersistencePort : notes
 BulletinBoardService ..|>  BulletinBoardQuery
+CampaignRepeatService *--  CampaignObjectsPort : objects
+CampaignRepeatService *--  CampaignQuery : campaigns
+CampaignRepeatService *--  DcisEventPort : events
+CampaignRepeatService ..|>  CampaignRepeatCommand
+CampaignService *--  CampaignPersistencePort : persistence
+CampaignService *--  CatalogReferencePort : catalog
+CampaignService *--  DcisEventPort : events
+CampaignService ..|>  CampaignCommand
+CampaignService ..|>  CampaignQuery
+CodexCosmService *--  CosmPersistencePort : persistence
+CodexCosmService ..|>  CodexCosmCommand
+CodexFactionService *--  CosmPersistencePort : cosms
+CodexFactionService *--  DcisEventPort : events
+CodexFactionService *--  FactionPersistencePort : persistence
+CodexFactionService ..|>  CodexFactionCommand
 DcisEventPort *--  DcisEventPort : NONE
 DebriefService *--  BriefingPersistencePort : briefings
 DebriefService *--  CatalogReferencePort : catalog
@@ -2188,6 +2418,14 @@ FactionXpService *--  FactionPersistencePort : factions
 FactionXpService *--  FactionXpPersistencePort : accounts
 FactionXpService ..|>  FactionXpCommand
 FactionXpService ..|>  FactionXpQuery
+HistoryChangeService *--  ArbitrationPersistencePort : arbitrations
+HistoryChangeService *--  ChangeLogPort : changeLog
+HistoryChangeService *--  HistoryPersistencePort : history
+HistoryChangeService *--  MissionPersistencePort : missions
+HistoryChangeService *--  OperativePersistencePort : operatives
+HistoryChangeService *--  UserProfilePersistencePort : profiles
+HistoryChangeService ..|>  HistoryChangeQuery
+HistoryChanges "1" o-- "0..*"  Change : changes
 HistoryRecorder *--  HistoryPersistencePort : persistence
 HistoryRecorder *--  HistoryTextPort : texts
 HistoryRecorder *--  ProfileHistoryPort : profiles
@@ -2200,6 +2438,7 @@ HistoryService ..|>  HistoryCommand
 HistoryService ..|>  HistoryQuery
 InvalidArbitrationException --|>  InvalidDataException
 InvalidBriefingException --|>  InvalidDataException
+InvalidCampaignException --|>  InvalidDataException
 InvalidDebriefException --|>  InvalidDataException
 InvalidDecisionPointException --|>  InvalidDataException
 InvalidMissionException --|>  InvalidDataException
@@ -2260,6 +2499,7 @@ ProfilePurgeService *--  ProfileReferencePort : references
 ProfilePurgeService *--  TitleImages : titleImages
 ProfilePurgeService ..|>  ProfilePurgeCommand
 PurgedProfile *--  ReleasedReferences : references
+RecordedChange "1" o-- "0..*"  Change : changes
 RegistrationView *--  ActivityType : type
 RegistrationView *--  ProfileName : commander
 RemoteImageException *--  Reason : reason

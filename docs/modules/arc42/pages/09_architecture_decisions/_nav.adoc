@@ -1,3 +1,4 @@
+**** xref:09_architecture_decisions/066_change-log-with-hibernate-envers.adoc[]
 **** xref:09_architecture_decisions/065_core-earth-news.adoc[]
 **** xref:09_architecture_decisions/064_shared-user-profiles-and-api-keys.adoc[]
 **** xref:09_architecture_decisions/063_keycloak-theme.adoc[]

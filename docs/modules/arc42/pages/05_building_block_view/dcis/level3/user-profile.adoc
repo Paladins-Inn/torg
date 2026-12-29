@@ -471,6 +471,13 @@ include::attachment$bdd/dcis/user-profile-list.feature[lines=130..132,indent=0]
 include::attachment$bdd/dcis/user-profile-list.feature[lines=135..137,indent=0]
 ----
 
+==== Filtering and sorting by commander faction
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-list.feature[lines=140..143,indent=0]
+----
+
 === Editing a user profile
 
 [quote]

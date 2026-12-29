@@ -39,7 +39,9 @@ API ({adr-043}) and needs a richer profile, clear edit rights and a deletion tha
     violations carry codes (`Violation(field, code, args)`) that UI and API translate. The existing string violations
     stay unchanged.
   * `money` stays in the model and the database but is neither shown in the UI nor in the API.
-  * Cosm and faction slugs must be known to the configured catalog (`CatalogReferencePort`).
+  * A new operative always has a faction and a cosm. The defaults are `delphi-council` and `core-earth`. Both slugs
+    MUST be choosable in the tables of the factions and the cosms ({adr-043}); an operative keeps a cosm that was
+    deleted later.
 . **Edit and visibility rights** (`OperativeVisibility`).
   * The owner of an operative is the user profile of its handler ({adr-056}). The DCIS compares the ID of the
     profile of the caller with the owner, never a name. An operative without an owner belongs to the organisation,
@@ -83,6 +85,7 @@ API ({adr-043}) and needs a richer profile, clear edit rights and a deletion tha
   * A pseudonymized operative may be reactivated, also by its owner. It is then a normal active operative again, with
     its pseudonym, and the removed data is not restored. It follows the normal rules for every change, so its owner may
     give it a new name and a new description.
+  * The former names, descriptions, and portraits in the change log are removed as well ({adr-066}).
   * History and faction stay. The history entries stay with their creators, types, and times. The texts that the present
     owner typed may name the old data, so the deletion replaces them ({adr-053}), whoever deletes the operative. The
     entries of others stay, those of former owners included: their texts follow the purge of their own user profile.
@@ -150,6 +153,10 @@ API ({adr-043}) and needs a richer profile, clear edit rights and a deletion tha
     (`409`).
   * A new version changes no existing consent: it keeps the version and the content that the owner confirmed. The owner
     MAY confirm the new version, which renews the consent.
+  * The version `2026-12-29` adds that Core Earth News may publish the articles in full on its website and on Discord, and
+    that Torganized Play can change or withdraw articles on Discord only while it has access to the channels. A consent to
+    the version `2026-12-28` stays valid for its content and does not cover Discord. The page of the operative offers the
+    confirmation of the new version.
   * A confirmed version is immutable, and its text stays available as long as an evidence names it.
 . **Evidence of the consent.** The DCIS stores an evidence of every consent and every renewal, apart from the operative
   and the user profile: the times of the beginning and of the end, the UUID of the user profile, the UUID of the
@@ -198,6 +205,12 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| The declaration of version `2026-12-29` also covers the publication of the articles on Discord.
+| 2026-12-29
+| The cosm of an operative is checked against the table of the cosms, and the form of a new operative offers the faction.
+| 2026-12-28
+| The deletion of an operative also removes its former names, descriptions, and portraits from the change log ({adr-066}).
 | 2026-12-28
 | The consent covers the articles that are published while it exists. A new owner reads the older legal entries. An admin
   lets the DCIS send all consents again. The rollout of the first version with the consent uses the strategy

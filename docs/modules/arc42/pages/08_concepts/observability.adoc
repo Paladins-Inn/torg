@@ -269,7 +269,7 @@ scrape_configs:
 
 Every encounter of a catalog entry without product assignment increments the counter
 `torg.codex.catalog.entries.without.products` (Prometheus:
-`torg_codex_catalog_entries_without_products_total`). Its only tag is `area` (one of the 14 catalog area tags),
+`torg_codex_catalog_entries_without_products_total`). Its only tag is `area` (one of the 15 catalog area tags),
 keeping the cardinality bounded; entry ids, names and caller data are never used as tags. The counter is
 monotonic per application instance: use its increase over time, not its absolute value, to detect current data gaps.
 
@@ -312,7 +312,7 @@ counter records no caller identity. The read API `/api/articles` does not count 
 === Missing History Entries ({adr-053}, {adr-064})
 
 The history of the user profiles and of the data objects of the DCIS is written after the commit of an action. The
-`HistoryWriter` of `torg-security` counts what goes wrong, in the Torg Codex, the DCIS, and Core Earth News:
+`HistoryWriter` of `torg-persistence` counts what goes wrong, in the Torg Codex, the DCIS, and Core Earth News:
 
 [cols="2,1,3",options="header"]
 |===
@@ -348,8 +348,8 @@ whichever surface triggered it:
 |===
 | Meter | Tags (bounded)
 | `torg.codex.editorial.operations` (Timer; Prometheus `torg_codex_editorial_operations_seconds_*`)
-| `operation` (`search`, `fields`, `read`, `create`, `update`, `choices`, `validate`, `preview`), `area` (one of the
-  16 category slugs or `unknown`), `outcome` (`success`, `not-found`, `denied`, `stale`, `invalid`, `conflict`,
+| `operation` (`search`, `fields`, `read`, `create`, `update`, `delete`, `choices`, `validate`, `preview`), `area` (one of the
+  17 category slugs or `unknown`), `outcome` (`success`, `not-found`, `denied`, `stale`, `invalid`, `conflict`,
   `unavailable`, `error`)
 |===
 

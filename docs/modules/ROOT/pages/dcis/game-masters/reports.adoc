@@ -29,8 +29,10 @@ see xref:dcis/players/reports.adoc[].
    of the report, or today without a date, and the choice follows the date when you change it. It shows the chosen note
    as a tile at the right of the fields. A note is active on every day from its start until its period ends. A list
    with more than 20 entries can be searched: type a part of a name to filter it.
-4. Optionally add a title image. See xref:dcis/players/missions-briefings.adoc#title-images[Title Images].
-5. Click **Save**.
+4. Check the *Core Earth Date (CED)*, the day of the game world. A new report starts with the current CED
+   of the xref:dcis/orga/campaign.adoc[campaign].
+5. Optionally add a title image. See xref:dcis/players/missions-briefings.adoc#title-images[Title Images].
+6. Click **Save**.
 
 The report belongs to the faction that you selected in the sidebar. The form shows the faction as text; the faction of a
 report never changes.

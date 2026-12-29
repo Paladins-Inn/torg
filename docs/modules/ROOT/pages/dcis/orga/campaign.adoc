@@ -1,0 +1,52 @@
+= The Campaign
+include::partial$config.adoc[]
+:description: How orga users and admins set the current Core Earth Date and the factions of the campaign in the Delphi Council Information System (DCIS).
+
+All factions of the Torganized Play play in one campaign.
+The campaign leads the Core Earth Date (CED): the current day of the game world.
+This page describes how orga users and admins change it.
+Technical background: {adr-062}.
+
+== Opening the Campaign
+
+Users with the role `Orga` or `Admin` see the entry **Campaign** in the sidebar.
+Everybody else gets the page **Access denied**.
+
+== Changing the Core Earth Date
+
+. Open **Campaign**.
+. Enter the new day in **Core Earth Date (CED)**.
+. Change the text in **History entry** if you want to explain the change.
+. Click **Save**.
+
+The CED is a day of the game world.
+It has no time and no time zone, so everybody sees the same day.
+Core Earth News receives the change on its own after a short time.
+
+New missions, briefings, reports, notes to operatives, and world histories start with the current CED.
+The CED of the existing ones stays.
+
+== Changing the Name and the Factions
+
+* **Name** and **Short description** describe the campaign.
+* Choose the factions of both sides in **Factions of the heroes** and **Factions of the villains**.
+  A faction stands on at most one side.
+  A faction may also stand on no side.
+
+If somebody else saves the campaign while you have the page open, your save replaces their values.
+The history shows both changes with the values before and after.
+If both of you save at the same moment, the DCIS refuses one save with the page **Changed by another user**.
+
+== Sending the Events Again
+
+Users with the role `Admin` see the section **Send the Events Again** below the form.
+**Send all again** sends the present state of the campaign and of all missions, briefings, debriefs, notes to operatives,
+reports, and world histories to Core Earth News.
+Use it if Core Earth News missed events, for example after an outage or its first installation.
+Nothing changes in the DCIS, and the history stays as it is.
+
+== History
+
+Click **History** to see who changed the campaign and when.
+
+NOTE: There is exactly one campaign. The DCIS offers no way to create or delete one.

@@ -39,6 +39,8 @@ DELETE FROM torg_spell WHERE CAST(id AS text) LIKE 'd7a00000-%';
 DELETE FROM torg_spell_list WHERE CAST(id AS text) LIKE 'd7a00000-%';
 DELETE FROM torg_threat WHERE CAST(id AS text) LIKE 'd7a00000-%';
 DELETE FROM torg_vehicle WHERE CAST(id AS text) LIKE 'd7a00000-%';
+DELETE FROM torg_faction_products WHERE CAST(faction_id AS text) LIKE 'd7a00000-%';
+DELETE FROM torg_faction WHERE CAST(id AS text) LIKE 'd7a00000-%';
 
 -- Deterministic DRM seed for CatalogDrmDifferentialTest (feature 005, ADR-019).
 -- Every row uses an id starting with 'd7a00000-'; catalog-drm-cleanup.sql removes them again.
@@ -289,3 +291,12 @@ INSERT INTO torg_item (id, name, text) VALUES ('d7a00000-0002-4000-8000-00000000
 INSERT INTO torg_item_products (item_id, product) VALUES ('d7a00000-0002-4000-8000-000000000005', 'core-rulebook');
 INSERT INTO torg_item_cosms (item_id, cosm) VALUES ('d7a00000-0002-4000-8000-000000000005', 'drm-cosm-unassigned');
 
+-- faction
+INSERT INTO torg_faction (id, name, slug, cosm, text) VALUES ('d7a00000-0010-4000-8000-000000000001', 'DRM-faction-Core', 'drm-faction-core', 'drm-cosm', 'DRM entry text. <IF:core-rulebook>DRM-CORE-PASSAGE</IF><IF:!core-rulebook>DRM-UPSELL-PASSAGE</IF> <IF:sourcebook-aysle>DRM-AYSLE-OWNER-ONLY</IF><IF:!sourcebook-aysle>DRM-AYSLE-TEASER</IF>');
+INSERT INTO torg_faction_products (faction_id, product) VALUES ('d7a00000-0010-4000-8000-000000000001', 'core-rulebook');
+INSERT INTO torg_faction (id, name, slug, cosm, text) VALUES ('d7a00000-0010-4000-8000-000000000002', 'DRM-faction-Aysle', 'drm-faction-aysle', 'drm-cosm', 'DRM entry text. <IF:core-rulebook>DRM-CORE-PASSAGE</IF><IF:!core-rulebook>DRM-UPSELL-PASSAGE</IF> <IF:sourcebook-aysle>DRM-AYSLE-OWNER-ONLY</IF><IF:!sourcebook-aysle>DRM-AYSLE-TEASER</IF>');
+INSERT INTO torg_faction_products (faction_id, product) VALUES ('d7a00000-0010-4000-8000-000000000002', 'sourcebook-aysle');
+INSERT INTO torg_faction_products (faction_id, product) VALUES ('d7a00000-0010-4000-8000-000000000002', 'drm-third-product');
+INSERT INTO torg_faction (id, name, slug, cosm, text) VALUES ('d7a00000-0010-4000-8000-000000000003', 'DRM-faction-Third', 'drm-faction-third', 'drm-cosm', 'DRM entry text. <IF:core-rulebook>DRM-CORE-PASSAGE</IF><IF:!core-rulebook>DRM-UPSELL-PASSAGE</IF> <IF:sourcebook-aysle>DRM-AYSLE-OWNER-ONLY</IF><IF:!sourcebook-aysle>DRM-AYSLE-TEASER</IF>');
+INSERT INTO torg_faction_products (faction_id, product) VALUES ('d7a00000-0010-4000-8000-000000000003', 'drm-third-product');
+INSERT INTO torg_faction (id, name, slug, cosm, text) VALUES ('d7a00000-0010-4000-8000-000000000004', 'DRM-faction-Unassigned', 'drm-faction-unassigned', 'drm-cosm', 'DRM entry text. <IF:core-rulebook>DRM-CORE-PASSAGE</IF><IF:!core-rulebook>DRM-UPSELL-PASSAGE</IF> <IF:sourcebook-aysle>DRM-AYSLE-OWNER-ONLY</IF><IF:!sourcebook-aysle>DRM-AYSLE-TEASER</IF>');

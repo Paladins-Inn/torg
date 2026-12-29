@@ -8,7 +8,7 @@ Feature: create an operative
     And the user has no other operative with the same name
     And the operative data is valid
     When The user creates the operative with the button "Register New Operative" of the operative list
-    Then The operative is created in the faction selected in the sidebar
+    Then The operative is created in the faction chosen in the form, which presets the Delphi Council
     And The operative belongs to the user profile of the user
     And The operative starts with 0 XP and without internal notes
     And The user is led to the detail page of the new operative

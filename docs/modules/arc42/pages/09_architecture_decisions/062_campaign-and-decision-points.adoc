@@ -33,8 +33,45 @@ public before its rating.
 
 == Decision
 
-. **The campaign is the set of decision points.** The campaign is no data object of its own. A decision point
-  (`DecisionPoint`) is a campaign object. It has:
+. **The campaign is a data object, and there is exactly one.** The campaign (`Campaign`) leads the current Core Earth
+  Date (CED), the day of the game world. It has:
+  * an ID, a version for optimistic locking, and the timestamps `created`, `modified`, and `deleted`,
+  * a slug that never changes, a name (one to 100 characters), and an optional short description (at most 500
+    characters),
+  * the current CED: a day (`LocalDate`, column `date`, JSON `YYYY-MM-DD`) without a time. Nothing converts it into a
+    time zone,
+  * the factions of the heroes and the factions of the villains, given by their slugs. A faction stands on at most one
+    side; the primary key of the table `dcis_campaign_faction` enforces it.
+. **A data load brings the campaign.** `dcis-data-open` holds the campaign `delphi-council` with the CED `2017-04-02`,
+  the day on which the Possibility Wars start ({adr-047}). Neither the UI nor the API creates or deletes a campaign.
+  `dcis.campaign.slugs` names the campaigns; its first slug is the campaign that the DCIS shows and changes.
+. **`ORGA` and `ADMIN` change the campaign**, on the page `/campaign` and with `PUT /api/campaign`. Everybody reads it
+  with `GET /api/campaign`, because the CED is no secret. A change writes a history entry of the owner type `CAMPAIGN`
+  ({adr-053}) and the change log ({adr-066}), and it sends `dcis.campaign.updated` ({adr-003}).
+. **The last save of the campaign wins.** The page and the REST API carry no version. The DCIS refuses only two saves at
+  the same moment. The history shows the values before and after each change, so nobody loses a change unnoticed.
+. **The current CED is a default, not a clock.** The use case `CampaignQuery` gives it to other objects. Without a
+  campaign, it is `2017-04-02`. The states and the assignment of the decision points follow from the real time only.
+. **Every dated data object has a CED of its own.** Missions, briefings, debriefs, reports, notes to operatives, and
+  decision points have the optional field `ced`, next to their real dates.
+  * A new object without a CED gets the current CED of the campaign. A new debrief gets the CED of its briefing.
+  * A change without a CED keeps the stored one. Users with the right to change the object also change its CED.
+  * The pages show the CED first. The real date follows, smaller and with its label. One fragment,
+    `dcis/fragments/ced.jte`, shows it on tiles, in lists, on detail pages, and in forms.
+  * The lists show the latest CED first. Objects with the same CED stand in the order of their real dates. Two views
+    keep the order of the real date, because they help to plan a game: the calendars and the lists of the briefings.
+  * The CED decides nothing else. Publication, periods, states, and the assignment to a decision point use the real
+    dates.
+  * The columns are nullable, because an older version of the application does not write them ({adr-011}).
+. **A migration dates the existing objects.** They stand in the order of their real dates, spread evenly over
+  2018-03-01 to 2018-03-30. A briefing is never before its mission, and a debrief has the CED of its briefing. A
+  decision point that is not rated gets 2018-03-31. The migration writes no history entry. The change log holds the CED
+  in every revision of an object, so no revision shows it as a change ({adr-066}).
+. **An admin sends the campaign and all its objects again.** The use case `CampaignRepeatCommand` publishes the event
+  `updated` for the campaign and for every mission, briefing, debrief, note to operatives, report, and decision point
+  that is not deleted. The events carry the present state, no actor, and no history entry, because nothing changes. A
+  receiver needs this after the migration, or if it starts later than the DCIS.
+. **A decision point is an object of the campaign.** A decision point (`DecisionPoint`) has:
   * an ID, a version for optimistic locking, and the timestamps `created`, `modified`, and `deleted`,
   * a name (one to 100 characters) and a short description (one to 500 characters),
   * a long text of at most 20000 characters: the long text **is** the world history; there is no separate result text,
@@ -119,11 +156,11 @@ public before its rating.
     them.
   * The evaluation numbers count all assigned missions, unpublished ones included, so that all readers see the same
     numbers.
-. **History.** A decision point has a history with the owner type `DECISION_POINT` ({adr-053}), which replaces the
-  unused owner type `CAMPAIGN`. Create, change, delete, and restore write the default texts. A rating writes `Rated
-  world history`, a new rating `Changed the rating of world history`. A booking of XP writes `Booked <xp> XP for
-  world history <id>, balance <balance>` in the history of the faction, a direct change `Changed XP from <old> to
-  <new>`.
+. **History.** A decision point has a history with the owner type `DECISION_POINT` ({adr-053})
+  of its own, apart from the campaign (`CAMPAIGN`). Create, change, delete, and restore write the default texts. A
+  rating writes `Rated world history`, a new rating `Changed the rating of world history`. A booking of XP writes
+  `Booked <xp> XP for world history <id>, balance <balance>` in the history of the faction, a direct change `Changed XP
+  from <old> to <new>`.
 . **Delete and restore** follow the other campaign objects: a soft delete that keeps the rating, and a restore by
   `ORGA` and `ADMIN`. Deleting a point that does not exist or is deleted already does nothing.
 . **Hexagonal split** ({adr-005}).
@@ -155,6 +192,12 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| Missions, briefings, debriefs, reports, notes to operatives, and decision points have a CED of their own. A migration dates
+  the existing objects, and an admin sends all objects again.
+| 2026-12-29
+| The campaign is a data object with the current Core Earth Date and the factions of the heroes and the villains. There is
+  exactly one, and only its change is possible.
 | 2026-12-26
 | The default texts of the history entries name the decision point "world history", as the UI does.
 | 2026-12-26

@@ -135,3 +135,9 @@ Feature: Listing user profiles
     Given a user is logged in with the role orga, judge, or admin
     When the user searches the user profile list for a part of a UUID or for a UUID that no user profile has
     Then the list contains no user profile because of this UUID, and a part of a UUID counts as a normal search text
+
+  Scenario: Filtering and sorting by commander faction
+    Given commanders with public and with hidden user profiles have chosen factions
+    When a user who is not logged in filters the user profile list by a commander faction
+    Then the list and its number of entries contain only the commanders with a public profile and this faction
+    And the user can sort the list by commander faction, with the commanders without a faction at the end

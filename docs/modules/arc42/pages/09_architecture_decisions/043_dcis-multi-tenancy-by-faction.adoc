@@ -31,7 +31,40 @@ different factions must be separated, but a single user may act in several facti
   slug (table `dcis_faction`). The slug is set at creation and never changes, and no other faction reuses it. The
   default faction is configured (`dcis.catalog.default-faction`). The list of factions comes from the table. The seed
   faction `delphi-council` is a data import of `dcis-data-open` ({adr-047}); `dcis-data-test` holds synthetic
-  factions. A faction catalog in the Torg Codex follows later.
+  factions. The Torg Codex leads the content of the factions (see the next point).
+. **The Torg Codex leads the factions.** The factions are a catalog area of the Torg Codex with the slug, the name, the
+  description, the cosm, the system name, and the images. The XP account stays only in the DCIS.
+  * Both systems use the same ID, the same slug, and the same slug rule. The slug and the cosm are set at creation and
+    never change. A faction of the Torg Codex keeps the length limits of the DCIS.
+  * A faction is bound to products and follows the access rules of {adr-019} and the editorial scope of {adr-025}. The
+    default is `core-rulebook`. `aysle-light`, `aysle-darkness`, and `aysle-balance` belong to `sourcebook-aysle`.
+  * The initial stock of `codex-data-open` is the ten factions of `dcis-data-open` and the faction `aysle` of the High
+    Lord Uthorion, which `dcis-data-open` holds with the same ID.
+  * The systems share no code and no table for the factions ({adr-003}, {adr-033}).
+. **The DCIS takes the factions and the cosms over by event.** It subscribes to `torg-codex.faction.#` and
+  `torg-codex.cosm.#` ({adr-003}).
+  * The ID decides which faction or cosm an event means. An event with an older revision than the stored one changes
+    nothing. An event with the same revision changes only what differs. A new faction or cosm whose slug belongs to
+    another ID is refused and logged.
+  * A restricted faction hides its cosm, its system name, and its description. The DCIS then hides every value that it
+    got from the Torg Codex while the faction was free, and it keeps its own values. The same holds
+    for a description that the Torg Codex leaves out because it censors a part of it. The DCIS stores the source of
+    each of these fields (`DCIS`, `CODEX`, or `WITHHELD`) to tell the cases apart. The pages, the REST API, and the
+    history show a withheld value to nobody, `ADMIN` included. The next event of the free faction brings the values
+    back. A withheld or unpublished cosm is `unknown`, so a new restricted faction has the cosm `unknown` until the Torg
+    Codex publishes its cosm.
+  * The DCIS removes the markup of the Torg Codex from the description, because its readers would see raw tokens.
+  * The images follow after the texts, each on its own, through the import of {adr-042}. An image that cannot be loaded
+    is left out, and the next event of the faction tries it again. An unchanged address is not loaded again.
+  * A deleted faction that still has active operatives is only withdrawn: it stays readable, and nobody can choose it
+    any more. Without active operatives, it is soft deleted. Its XP account and the references to it stay.
+  * The history entries and the revisions of the change log name no user ({adr-053}, {adr-066}).
+  * The cosms live in the table `dcis_cosm`. `dcis-data-open` holds the initial stock with the IDs of the Torg Codex. A
+    deleted cosm stays readable, and nobody can choose it. The translated names of the cosms take precedence over the
+    names of the Torg Codex ({adr-044}).
+  * The DCIS has no page to create, change, or delete a faction. Only the XP balance is maintained there. The writing
+    operations of `/api/faction` are deprecated and end on 2027-07-31 ({adr-008}); the next event overwrites their
+    changes.
 . **The tenant does not appear in the URL.** The DCIS runs at the context path `/`. The UI lives at `/operative/...`
   and the REST API at `/api/operative/...`; the other data objects follow the same scheme. URLs stay clean and
   identify an object by its UUID. The one exception is the faction itself (see the
@@ -45,15 +78,15 @@ different factions must be separated, but a single user may act in several facti
     first request uses `dcis.catalog.default-faction`. The user chooses the faction in the select box and sends it
     with the button **Switch** next to it (`POST /faction`); the select box never sends itself on change (WCAG 3.2.2).
     The form works without JavaScript and returns to the list. The tenant does not appear in filters or tiles. The one exception is the form that
-    creates an operative: it carries the displayed faction as a hidden field, and the server answers 400 if the
-    field is missing or differs from the faction of the session.
+    creates an operative: its user chooses the faction there. The form presets the default faction, not the faction of
+    the session, and a request without a choice gets the default faction too.
 . **`POST /faction` is public and protected in other ways.** Anonymous visitors may switch the faction, so this one
   request is exempt from CSRF tokens. The server compensates:
   * It answers 403 for `Sec-Fetch-Site: cross-site` and for an `Origin` header whose host differs from the host of
     the request. Requests with neither header stay allowed.
   * The session cookie carries `SameSite=Lax` (`server.servlet.session.cookie.same-site`).
-  * The hidden field of the create form (see above) stops a foreign page from changing the faction between the form
-    display and the submission.
+  * The form that creates an operative names its faction itself (see above), so a foreign page cannot change it between
+    the form display and the submission.
 . **The faction resource addresses a faction by UUID or by slug.** `/api/faction/+{id}+` takes either value on the same
   path, with no `by-slug` segment.
   * The controller has two methods for each verb. A regular expression in the path variable tells them apart: the UUID
@@ -64,13 +97,12 @@ different factions must be separated, but a single user may act in several facti
   * A deleted faction is soft deleted. `DELETE` sets `deleted` and answers 409 while active operatives use the
     faction. An unknown or deleted faction answers 404. Creating a slug that exists, deleted ones included, answers
     409.
-  * `Orga` and `Admin` create, update, and delete factions. `PUT` changes the name and the description only, not the
-    slug. Reading is anonymous.
+  * `Orga` and `Admin` create, update, and delete factions through the deprecated operations. `PUT` changes the name and
+    the description only, not the slug. Reading is anonymous.
   * The history of a faction follows {adr-053}, with the owner type `FACTION`.
 . **Reserved slugs are never slugs.** A slug MUST NOT be a reserved slug. The only reserved slug is `new`.
-  * The UI uses `new` as an action path: `GET /factions/new` shows the empty form, and `POST /factions/new` creates
-    the faction, as `/operative/new` does for operatives. A faction with the slug `new` would have a detail page that
-    the form hides, so the slug rule excludes `new`.
+  * The UI uses `new` as an action path, as `/operative/new` does for operatives. A faction with the slug `new` would
+    clash with such a path, so the slug rule excludes `new`, also without a form for factions.
   * The slug pattern has a second negative lookahead that rejects the reserved slugs, and the `CHECK` constraint of the
     database holds the same rule. `/api/faction/new` and the paths below `/factions/new` therefore never address a
     faction.
@@ -87,6 +119,8 @@ different factions must be separated, but a single user may act in several facti
   (list, creation) or from the stored object (one object). An operative of another faction answers 404 when the
   request names a different faction, exactly like a missing one. The faction is set at creation and is immutable; a
   transfer workflow is a follow-up.
+. **The campaign is outside the tenant.** There is one campaign for all factions ({adr-062}). It names factions as
+  heroes and villains, but it belongs to none of them.
 . **Roles are global** (HANDLER/COMMANDER/ORGA/JUDGE/ADMIN, {adr-007}, {adr-056}); the tenant only separates data.
 . **Authentication per {adr-007}:** the UI uses `oauth2Login` (CSRF on), the API is a stateless OAuth2 resource server
   validating bearer JWTs (`/api/**`, CSRF off, fail-closed with 401 without issuer). Only tokens whose `aud` claim
@@ -140,8 +174,10 @@ different factions must be separated, but a single user may act in several facti
   into another faction.
 * The tenant of the UI is state of the HTTP session. Bookmarks of a list show the faction of the session, not the
   faction of the moment of the bookmark. Bookmarks of one object always work.
-* There is no asynchronous processing yet; once there is, the tenant and security context propagation rule of the
-  constitution (section II) applies.
+* The events of the Torg Codex arrive on the threads of the broker client. `torg-events` clears the security context
+  before and after each of them, so no user counts as the author ({adr-003}).
+* A faction can disappear from the choices while somebody works with it. Its operatives, missions, and reports stay
+  readable.
 * Images ({adr-042}), arbitrations ({adr-060}), and the reference lists are outside the tenant.
 * See the multi-tenancy concept for the operational rules.
 
@@ -153,6 +189,20 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| The profile list filters and sorts the commanders by their factions. It offers a withdrawn faction only while a commander
+  has it.
+| 2026-12-29
+| The DCIS hides the texts and the cosm that a faction had while it was free, as soon as the faction is bound to a restricted
+  publication.
+| 2026-12-29
+| The campaign is outside the tenant ({adr-062}).
+| 2026-12-29
+| The DCIS takes the factions and the cosms over from the events of the Torg Codex. The pages to maintain factions are
+  removed, and the writing operations of the REST API are deprecated. The form of a new operative offers the faction.
+| 2026-12-29
+| The Torg Codex leads the content of the factions as a product-bound catalog area. The XP account stays in the DCIS.
+  The faction `aysle` is new in both systems.
 | 2026-12-27
 | The notice of a signed-in user waits in the session instead of the address ({adr-024}).
 | 2026-12-27

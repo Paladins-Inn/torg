@@ -176,7 +176,13 @@ its own error handling.
     consumer accepts a type only with its own routing key. The queue binding MUST therefore be
     `torg-codex.cluster.#`.
   * The start offset of the subscription is the replay window of the library sync ({adr-023}), as an interval.
-  * Only `ClusterEventPort` sends: `torg.events.publisher.auto-forward` is `false`.
+  * `ClusterEventPort` sends the cluster events itself. The forwarding of local Spring events
+    (`torg.events.publisher.auto-forward`) serves the events of the factions and cosms. It never sends a cluster event a
+    second time, because a received event is not forwarded.
+. **Events of the factions and cosms.** The Torg Codex sends `torg-codex.faction.*` and `torg-codex.cosm.*` to other
+  systems. Their data is the state that an anonymous reader sees, not the full state ({adr-019}). A chief editor or an
+  administrator can send all of them again as `updated` ({adr-025}). The DCIS subscribes to them and keeps its factions
+  and cosms from them ({adr-043}).
 . **Rolling update of the Torg Codex.** During a rolling update, replicas of the previous release and of the new one
   run side by side for some minutes. A replica that misses the events of the other format would restart library sync
   runs that are still running elsewhere, would not forward cancel requests, and would lose toasts. So the release
@@ -238,6 +244,13 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| An admin of the DCIS sends the campaign and its data objects again. Their data has the optional field `ced` ({adr-062}).
+| 2026-12-29
+| The DCIS has its first subscription: the factions and cosms of the Torg Codex.
+| 2026-12-29
+| The Torg Codex sends events about its factions and cosms to other systems, with the state of an anonymous reader. The
+  forwarding of local Spring events is on in the Torg Codex.
 | 2026-12-27
 | A deleted (pseudonymized) operative keeps the UUID of its owner in its events. Receivers recognise the
   pseudonymization by the field `pseudonymized`, never by a missing owner ({adr-041}).

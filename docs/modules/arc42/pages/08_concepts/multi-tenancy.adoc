@@ -10,8 +10,11 @@ The decision is recorded in {adr-043}.
 * A faction is a data object with a UUID and a slug (table `dcis_faction`). The list of factions comes from this table.
   A faction has a cosm (the slug of a Torg Codex cosm) and an optional system name, which the UI shows instead of `DCIS`
   together with the cosm logo while the faction is selected.
-  The default faction is configured (`dcis.catalog.default-faction`). The Torg Codex faction entity follows later.
-* The faction is stored with every operative (`faction_slug`). It is set at creation from the tenant of the request and does not change;
+  The default faction is configured (`dcis.catalog.default-faction`). The Torg Codex leads the factions and sends each
+  change to the DCIS ({adr-043}).
+* A faction that the Torg Codex deleted while it had active operatives is withdrawn. It stays a tenant, so its objects
+  stay reachable, but no form and no select box offers it.
+* The faction is stored with every operative (`faction_slug`). Its user chooses it at creation, and it does not change;
   a transfer workflow is a follow-up.
 
 == Tenant Resolution
@@ -24,15 +27,16 @@ The tenant does not appear in the URL path ({adr-043}). The DCIS runs at the con
 
 | One object (UI or API) | The faction of the object | `/operative/+{id}+`, `/api/operative/+{id}+`
 | List, search, and creation (API) | Query parameter `faction`, default faction without it | `/api/operative?faction=<slug>`
-| List, search, and creation (UI) | The faction in the HTTP session, default faction at the start | `/operative`
+| List and search (UI) | The faction in the HTTP session, default faction at the start | `/operative`
+| Creation of an operative (UI) | The faction chosen in the form, default faction without a choice | `/operative/new`
 |===
 
 An unknown faction answers 404. For one object, a `faction` parameter that differs from the faction of the object also
 answers 404. A mission belongs to several factions: for one mission (`/api/mission/+{id}+`), a `faction` parameter that
 names a faction the mission is not assigned to answers 404. The faction list (`GET /api/factions`), the cosm list (`GET /api/cosms`), and images (`/images/**`) are
-outside the tenant. The faction does not appear in any filter or tile. The form that creates an operative carries it as a hidden field and
-the server rejects a different value with 400. The select box at the bottom of the
-sidebar sends the selection with `POST /faction` and leads to the list of the selected faction.
+outside the tenant. The faction does not appear in any filter or tile. The form that creates an operative offers the
+factions as a select box and presets the default faction. The select box at the bottom of the sidebar sends the
+selection with `POST /faction` and leads to the list of the selected faction.
 
 `POST /faction` is public and the only request without a CSRF token. The server rejects it with 403 if
 `Sec-Fetch-Site` is `cross-site` or if the host of the `Origin` header differs from the host of the request. The
@@ -44,8 +48,8 @@ session cookie has `SameSite=Lax`.
 * Every query is scoped by `faction_slug`.
 * An operative that belongs to another faction answers 404 when the request names a different faction, exactly like a
   missing one, so a request cannot cross into another tenant by mistake.
-* Saving checks that the tenant and the cosm slugs are known to the configured catalog; an existing operative keeps its
-  stored faction, a mismatch is "not found".
+* Saving checks that the tenant and the cosm slugs are choosable in the tables `dcis_faction` and `dcis_cosm`; an
+  existing operative keeps its stored faction, a mismatch is "not found".
 
 == Faction Rules of Campaign Objects
 
@@ -57,6 +61,8 @@ session cookie has `SameSite=Lax`.
 * A debrief inherits the faction of its briefing and has no faction of its own.
 * A decision point carries a set of one or more faction slugs, like a mission. It is reached by its ID, and its
   evaluation reads the data of all its factions together ({adr-062}).
+* The campaign is outside the tenant. It names the factions of the heroes and of the villains and carries the current
+  Core Earth Date for all of them ({adr-062}).
 * A request with a `faction` parameter that does not match the faction of the object answers like a missing object.
 
 == Roles

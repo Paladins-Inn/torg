@@ -86,7 +86,7 @@ Feature: Viewing a user profile
     And the owner, the judges, and the admins also see the tabs "Blacklist" and "API keys"
     And the tab "History" shows to every viewer who reads the history of the profile
     And the tabs "Missions" and "Reports" show only on a profile with the role commander, to the owner, the judges, the admins, and the orgas
-    And the tab "Commander factions" shows only on a profile with the role commander, to the owner, the judges, and the admins
+    And the tab "Commander factions" shows only on a profile with the role commander, to every viewer
     And a tab that the viewer does not see is missing, and its address answers like a missing profile
 
   Scenario: The former tab links

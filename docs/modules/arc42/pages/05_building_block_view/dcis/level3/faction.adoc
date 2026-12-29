@@ -2,8 +2,8 @@
 include::partial$config.adoc[]
 
 These features specify the faction management and the participation across factions.
-Orga users and admins create, edit, and delete factions, set their logo, favicon, and symbol image, and assign
-notes to one or more factions.
+The Torg Codex leads the factions, and the DCIS takes them over by event.
+Orga users and admins assign notes to one or more factions.
 Orga users, judges, and admins assign missions to one or more factions.
 Briefings and reports have one faction; debriefs inherit their briefing's faction.
 For a mission assigned to several factions, the commander must explicitly choose one for each briefing.
@@ -27,181 +27,107 @@ xref:08_concepts/multi-tenancy.adoc[Multi-Tenancy] concept.
 
 == Features
 
-=== Creating a faction
+=== Factions and cosms of the Torg Codex
 
 [quote]
 ____
-As an orga or admin
-I want to create a faction
-So that operatives and campaign activities can belong to it
+As a player
+I want to find the factions and cosms of the Torg Codex in the DCIS
+So that both systems name the same factions
 ____
 
-xref:attachment$bdd/dcis/faction-create.feature[Feature File]
+xref:attachment$bdd/dcis/faction-take-over.feature[Feature File]
 
-==== Creating a faction successfully
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/faction-create.feature[lines=7..19,indent=0]
-----
-
-==== Creating a faction without permission
+==== Taking a change over
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-create.feature[lines=22..25,indent=0]
+include::attachment$bdd/dcis/faction-take-over.feature[lines=7..17,indent=0]
 ----
 
-==== Creating a faction without a login
+==== Deleting a faction with active operatives
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-create.feature[lines=28..30,indent=0]
+include::attachment$bdd/dcis/faction-take-over.feature[lines=20..24,indent=0]
 ----
 
-==== Creating a faction with invalid or duplicate data
+==== A faction that must be bought
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-create.feature[lines=33..35,indent=0]
+include::attachment$bdd/dcis/faction-take-over.feature[lines=27..30,indent=0]
 ----
 
-==== Creating a faction when the system fails
+==== An older or a repeated event
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-create.feature[lines=38..40,indent=0]
+include::attachment$bdd/dcis/faction-take-over.feature[lines=33..35,indent=0]
 ----
 
-=== Editing a faction
-
-[quote]
-____
-As an orga or admin
-I want to modify a faction
-So that its information stays current
-____
-
-xref:attachment$bdd/dcis/faction-edit.feature[Feature File]
-
-==== Editing a faction successfully
+==== An image that cannot be loaded
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-edit.feature[lines=7..17,indent=0]
+include::attachment$bdd/dcis/faction-take-over.feature[lines=38..41,indent=0]
 ----
 
-==== Editing a faction without permission
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/faction-edit.feature[lines=20..23,indent=0]
-----
-
-==== Editing a faction without a login
+==== Nobody maintains factions in the DCIS
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-edit.feature[lines=26..28,indent=0]
+include::attachment$bdd/dcis/faction-take-over.feature[lines=44..47,indent=0]
 ----
 
-==== Editing a faction with invalid data
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/faction-edit.feature[lines=31..33,indent=0]
-----
-
-==== Editing a faction when the system fails
+==== A free faction becomes bound
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-edit.feature[lines=36..38,indent=0]
-----
-
-==== Editing a faction that another user changed in the meantime
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/faction-edit.feature[lines=41..47,indent=0]
+include::attachment$bdd/dcis/faction-take-over.feature[lines=50..53,indent=0]
 ----
 
 === Images of a faction
 
 [quote]
 ____
-As an orga or admin
-I want to give a faction a logo, a favicon, and a symbol image
+As a visitor
+I want to see the logo, the favicon, and the symbol image of a faction
 So that the DCIS shows the identity of the faction
 ____
 
 The images are copies in the shared image function ({adr-042}).
-An image given as URL of another website is downloaded once when it is saved; visitors never load it from there.
+The DCIS loads an image of the Torg Codex once; visitors never load it from there.
 Articles reference the images with the standard Markdown image syntax and own URL schemes ({adr-054}).
 
 xref:attachment$bdd/dcis/faction-images.feature[Feature File]
-
-==== Uploading the images of a faction
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/faction-images.feature[lines=7..17,indent=0]
-----
-
-==== Importing an image from another website
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/faction-images.feature[lines=20..24,indent=0]
-----
-
-==== Importing an image from an address that is not public
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/faction-images.feature[lines=27..30,indent=0]
-----
-
-==== An image that breaks the rules of the image function
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/faction-images.feature[lines=33..36,indent=0]
-----
-
-==== Changing the images without permission
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/faction-images.feature[lines=39..42,indent=0]
-----
 
 ==== The logo and the favicon of the selected faction
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-images.feature[lines=45..49,indent=0]
+include::attachment$bdd/dcis/faction-images.feature[lines=7..11,indent=0]
 ----
 
 ==== A faction without logo or favicon
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-images.feature[lines=52..54,indent=0]
+include::attachment$bdd/dcis/faction-images.feature[lines=14..16,indent=0]
 ----
 
 ==== Image references in articles
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-images.feature[lines=57..60,indent=0]
+include::attachment$bdd/dcis/faction-images.feature[lines=19..22,indent=0]
 ----
 
 ==== An image reference that cannot be resolved
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-images.feature[lines=63..65,indent=0]
+include::attachment$bdd/dcis/faction-images.feature[lines=25..27,indent=0]
 ----
 
 === Registering an operative with a faction

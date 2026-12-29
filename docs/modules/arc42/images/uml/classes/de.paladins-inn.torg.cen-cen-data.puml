@@ -42,7 +42,6 @@ class ArticleEntityMapperImpl {
 
 
 class ArticleVariantEmbeddable {
-	{field} +language : String
 	{field} +teaser : String
 	{field} +text : String
 	{field} +title : String
@@ -53,9 +52,37 @@ class ArticleVariantEmbeddable {
 }
 
 
+class CampaignEntity {
+	{field} +ced : LocalDate
+	{field} +slug : String
+	{field} +version : int
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+interface CampaignEntityMapper {
+	{method}  {abstract} +toDomain ( entity : CampaignEntity ) : Campaign
+}
+
+
+class CampaignEntityMapperImpl {
+	{method} +toDomain ( entity : CampaignEntity ) : Campaign
+}
+
+
 interface CenArticleRepository {
 	{field} {static} +FILTER : String
+	{field} {static} +FORMERLY_NAMING : String
 	{method}  {abstract} +countByState ( faction : String , states : Collection , kinds : Collection , notice : boolean ) : List
+	{method}  {abstract} +deleteFormerImages ( id : UUID ) : void
+	{method}  {abstract} +deleteFormerImagesNaming ( operative : UUID ) : void
+	{method}  {abstract} +deleteFormerStates ( id : UUID ) : void
+	{method}  {abstract} +deleteFormerStatesNaming ( operative : UUID ) : void
+	{method}  {abstract} +deleteFormerVariants ( id : UUID ) : void
+	{method}  {abstract} +deleteFormerVariantsNaming ( operative : UUID ) : void
 	{method}  {abstract} +deleteVersion ( id : UUID , version : int ) : int
 	{method}  {abstract} +findByFactionAndState ( faction : String , state : String ) : List
 	{method}  {abstract} +findBySourceKindAndSourceId ( sourceKind : String , sourceId : UUID ) : List
@@ -67,8 +94,15 @@ interface CenArticleRepository {
 }
 
 
+interface CenCampaignRepository {
+	{method}  {abstract} +advance ( slug : String , version : int , ced : LocalDate ) : int
+}
+
+
 class CenDataConfiguration {
-	{method} +cenArticlePersistenceAdapter ( repository : CenArticleRepository , mapper : ArticleEntityMapper ) : JpaArticlePersistenceAdapter
+	{method} +cenArticleHistoryAdapter ( changeLog : ChangeLog , mapper : ArticleEntityMapper ) : JpaArticleHistoryAdapter
+	{method} +cenArticlePersistenceAdapter ( repository : CenArticleRepository , mapper : ArticleEntityMapper , sources : CenSourceRepository , revisions : Revisions ) : JpaArticlePersistenceAdapter
+	{method} +cenCampaignPersistenceAdapter ( repository : CenCampaignRepository , mapper : CampaignEntityMapper ) : JpaCampaignPersistenceAdapter
 	{method} +cenSourcePersistenceAdapter ( repository : CenSourceRepository , mapper : SourceEntityMapper ) : JpaSourcePersistenceAdapter
 }
 
@@ -78,13 +112,23 @@ interface CenSourceRepository {
 	{method}  {abstract} +findByKeyIn ( keys : Collection ) : List
 	{method}  {abstract} +lockByKey ( key : SourceKey ) : Optional
 	{method}  {abstract} +lockByKeyIn ( keys : Collection ) : List
+	{method}  {abstract} +lockRemovedPersons ( operatives : Collection ) : List
 	{method}  {abstract} +searchLinkable ( text : String , factions : Collection , now : Instant , page : Pageable ) : List
 }
 
 
 annotation EnableCenData
 
+class JpaArticleHistoryAdapter {
+	{field} {static} -PARTS : Map
+	{field} -changeLog : ChangeLog
+	{method} +change ( article : UUID , revision : long ) : Optional
+	{method} +revisions ( article : UUID , page : int , size : int ) : Revisions
+}
+
+
 class JpaArticlePersistenceAdapter {
+	{field} -revisions : Revisions
 	{method} +countByState ( filter : ArticleFilter ) : Map
 	{method}  {static} -created ( article : Article ) : ArticleEntity
 	{method} +delete ( id : UUID , version : int ) : boolean
@@ -95,10 +139,18 @@ class JpaArticlePersistenceAdapter {
 	{method} +findPage ( filter : ArticleFilter , page : int , size : int ) : List
 	{method} +findUneditedDrafts () : List
 	{method} +findWithUnreadLinks () : List
+	{method} -forget ( id : UUID ) : void
+	{method} +forgetNaming ( operative : SourceRef ) : void
 	{method} +lockWithUnreadLinks ( id : UUID ) : Optional
 	{method}  {static} -names ( chosen : Enum , all : Enum[] ) : List
 	{method} +save ( article : Article ) : Article
 	{method}  {static} -unchanged ( stored : ArticleEntity , article : Article ) : ArticleEntity
+}
+
+
+class JpaCampaignPersistenceAdapter {
+	{method} +advance ( campaign : Campaign ) : boolean
+	{method} +find () : Optional
 }
 
 
@@ -116,6 +168,8 @@ class JpaSourcePersistenceAdapter {
 
 
 class SourceEntity {
+	{field} +ced : LocalDate
+	{field} +cedAssigned : boolean
 	{field} +consentEnded : Instant
 	{field} +created : Instant
 	{field} +dcisPublished : Boolean
@@ -176,8 +230,13 @@ interface StateCount {
 
 ArticleEntity "1" o-- "0..*"  ArticleVariantEmbeddable : variants
 ArticleEntityMapperImpl ..|>  ArticleEntityMapper
+CampaignEntityMapperImpl ..|>  CampaignEntityMapper
+JpaArticleHistoryAdapter *--  ArticleEntityMapper : mapper
 JpaArticlePersistenceAdapter *--  ArticleEntityMapper : mapper
 JpaArticlePersistenceAdapter *--  CenArticleRepository : repository
+JpaArticlePersistenceAdapter *--  CenSourceRepository : sources
+JpaCampaignPersistenceAdapter *--  CampaignEntityMapper : mapper
+JpaCampaignPersistenceAdapter *--  CenCampaignRepository : repository
 JpaSourcePersistenceAdapter *--  CenSourceRepository : repository
 JpaSourcePersistenceAdapter *--  SourceEntityMapper : mapper
 SourceEntity -->  SourceKey : key

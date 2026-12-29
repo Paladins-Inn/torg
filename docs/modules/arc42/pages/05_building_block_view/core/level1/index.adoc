@@ -37,6 +37,8 @@ images --> application
 notifications --> i18n
 security --> application
 security --> i18n
+security --> persistence
+persistence --> application
 
 bom ..> domain : manages version
 bom ..> application : manages version
@@ -142,7 +144,15 @@ The following table describes these modules.
   runs the use cases of an application in transactions that `UseCaseTransactionAttributeSource` decides from the driving
   port of each method: a `Query` port reads on the read-only database, a `Command` port reads and writes on the primary
   ({adr-049}).
-| Java 25, Spring Boot auto-configuration, `spring-jdbc`, HikariCP
+  The package `history` holds the `HistoryWriter`, which stores the history entries of every application after the commit
+  ({adr-053}), and the change log ({adr-066}): `TorgRevision` with its table `torg_revision`, the lookup `Revisions`, the
+  comparison `ChangeLog`, and the port `ActingProfile`, which `torg-security` implements.
+  `TorgHistoryAutoConfiguration` registers them. The package `history.web` holds the shared display of a history and of its
+  changed values.
+  The package `changelog` holds the overview of the database changes that Liquibase applied: the reader
+  `AppliedChangesets`, and the model `ChangelogView` and the texts `ChangelogTexts` of the shared JTE fragment
+  `torg/database/changelog.jte` ({adr-004}). `TorgChangelogAutoConfiguration` registers the reader.
+| Java 25, Spring Boot auto-configuration, `spring-jdbc`, HikariCP, Spring Data JPA, Hibernate Envers
 
 | **torg-notifications**
 | Notification delivery by email and Discord behind one API ({adr-055}).

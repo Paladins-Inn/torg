@@ -130,6 +130,12 @@ of Spring calls it for read-only transactions.
   suffixes `Command` and `Login`. The Torg Codex uses it for the use cases in `codex-application`: the ports with the
   suffix `Query` read only, and the editorial ports `EditorialCatalog` and `EditorialDisplayNames` read and write.
   The notification ports work in memory, so their suffix `Command` is not a read-write suffix there.
+. **History and change log in the same module.** `torg-persistence` also holds the writer of the history entries
+  ({adr-053}) and the change log ({adr-066}) in its package `history`. Only this package uses JPA and Hibernate Envers, and the
+  module ships the Liquibase changelog of its table `torg_revision`. The connection pools and the transactions of the use
+  cases stay free of JPA.
+. **Overview of the database changes in the same module.** The package `changelog` of `torg-persistence` reads the table of
+  Liquibase by JDBC, in a read-only transaction. {adr-004} defines this exception and its limits.
 . **Persistence adapters as the second layer.** The persistence adapters keep their read-only transactions
   (`@Transactional(readOnly = true)` on the class, read-write on the methods that write). They serve every caller that
   is not a use case, and they join the transaction of a use case, so that its read-write transaction wins.
@@ -185,6 +191,11 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| `torg-persistence` also reads the overview of the applied database changes by JDBC ({adr-004}).
+| 2026-12-28
+| `torg-persistence` also holds the writer of the history entries and the change log, with JPA only in the package
+  `history` ({adr-066}).
 | 2026-12-23
 | The Torg Codex runs its use cases in transactions as well. The controllers keep their read-only transactions around a
   page, and the transaction of a use case joins them.
@@ -212,6 +223,7 @@ database.
 
 * {adr-004}
 * {adr-047}
+* {adr-066}
 * {spring-lazy-connection}
 * {spring-routing-datasource}
 * {cnpg-services}

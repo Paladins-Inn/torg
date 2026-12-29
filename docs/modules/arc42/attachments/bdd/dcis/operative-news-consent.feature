@@ -368,3 +368,16 @@ Feature: Consenting to the naming of an operative in Core Earth News
       | an orga                     | refused     |
       | a judge                     | refused     |
       | a user without a login      | refused     |
+
+  Scenario: The declaration covers Discord
+    Given A user is logged in as the handler of the operative
+    When The user opens the form of the consent
+    Then The declaration says that Core Earth News may publish the articles in full on its website and on Discord
+    And The declaration says that Torganized Play can change or withdraw articles on Discord only while it has access to the channels
+
+  Scenario: A consent to an earlier declaration
+    Given The operative has a consent to the version 2026-12-28 of the declaration
+    When The handler of the operative opens its detail page
+    Then The page shows that the consent exists, with the version 2026-12-28
+    And The page offers to confirm the new declaration
+    And The consent stays valid for the content of its version, without the publication on Discord, until the handler confirms the new one

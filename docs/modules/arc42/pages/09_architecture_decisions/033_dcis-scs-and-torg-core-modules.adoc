@@ -108,7 +108,8 @@ its REST API or its events, never through a shared database ({adr-003}).
   `torg-observability` (`de.paladinsinn.torg.core.observability`) gives both systems the
   log field `sessionId` as a Spring Boot auto-configuration ({adr-022}); it depends on no logging backend, and its
   functions are tested only in the module. `torg-persistence` (`de.paladinsinn.torg.core.persistence`) adds the
-  read-only connection pool of {adr-049} as a Spring Boot auto-configuration. Images are a shared function ({adr-042}).
+  read-only connection pool of {adr-049} as a Spring Boot auto-configuration, the writer of the history entries
+  ({adr-053}), and the change log ({adr-066}). Images are a shared function ({adr-042}).
   `torg-security` (`de.paladinsinn.torg.core.security`) provides the user profiles, the role synchronisation with
   Keycloak, the API keys, and the field encryption to every application ({adr-064}). None of the core modules may
   depend on DCIS or the Torg Codex.

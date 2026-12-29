@@ -138,7 +138,8 @@ as a service or a shared table.
   * An external image has no framing and fills its box.
   * A form stores a framing only for the image that it previews: a new upload or the unchanged stored image.
 . **Images of the factions.** A faction of the DCIS has three optional images: a logo, a favicon, and a large symbol
-  image. Only `ORGA` and `ADMIN` change them, like the other fields of a faction ({adr-043}).
+  image. They come from the Torg Codex, which leads the factions ({adr-043}). `ORGA` and `ADMIN` change them only
+  through the deprecated operations of the REST API.
   * Each image is a copy in the image function, never a link: the faction stores the image id, the source URL, and an
     alternative text of at most 250 characters. An image is uploaded, attached from an own earlier upload, or given
     as `https` URL of another website.
@@ -164,6 +165,16 @@ as a service or a shared table.
     image, so it serves as the version of the favicon against browser caches.
   * A replaced or removed faction image is deleted when no data object uses it anymore, as above.
 
+. **Images of the factions of the Torg Codex.** A faction of the Torg Codex ({adr-043}) has the same three optional
+  images: a logo, a favicon, and an icon, the large symbol image. An editor changes them within the editorial scope
+  ({adr-025}).
+  * An image is an upload, because the Torg Codex does not enable the import from other websites. The faction stores
+    only the ID of the image. The alternative text consists of the kind of the image and the name of the faction.
+  * The favicon MUST be a square PNG image. All three images are shown whole, so their fields offer no framing.
+  * The images have a page of their own in the admin browser. If the faction refuses a new image, the Torg Codex deletes
+    the upload again.
+  * A replaced or removed image stays stored, because the DCIS may still have to read it from its address.
+
 == Consequences
 
 * A stored image is immutable and addressed by UUID, so it can be cached for a year.
@@ -179,6 +190,10 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| The images of the factions of the DCIS come from the Torg Codex, through the import from other websites.
+| 2026-12-29
+| The factions of the Torg Codex have a logo, a favicon, and an icon as uploads. A replaced image stays stored.
 | 2026-12-28
 | Every page of the DCIS shows the region of the framing, except for logos, favicons, and images in articles. The size
 and the framing of several images are read with one query.

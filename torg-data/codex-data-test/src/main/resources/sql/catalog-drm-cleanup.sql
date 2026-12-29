@@ -39,3 +39,5 @@ DELETE FROM torg_spell WHERE CAST(id AS text) LIKE 'd7a00000-%';
 DELETE FROM torg_spell_list WHERE CAST(id AS text) LIKE 'd7a00000-%';
 DELETE FROM torg_threat WHERE CAST(id AS text) LIKE 'd7a00000-%';
 DELETE FROM torg_vehicle WHERE CAST(id AS text) LIKE 'd7a00000-%';
+DELETE FROM torg_faction_products WHERE CAST(faction_id AS text) LIKE 'd7a00000-%';
+DELETE FROM torg_faction WHERE CAST(id AS text) LIKE 'd7a00000-%';

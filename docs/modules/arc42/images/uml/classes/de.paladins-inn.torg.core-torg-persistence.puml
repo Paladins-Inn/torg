@@ -1,5 +1,434 @@
 @startuml
 
+interface ActingProfile {
+	{method}  {abstract} +current () : Optional
+}
+
+
+class AppliedChangeset {
+	{field} -changeset : String
+	{field} -executed : Instant
+	{field} -order : int
+	{field} -tag : String
+	{field} -version : String
+	{method} +changeset () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +executed () : Instant
+	{method} +hashCode () : int
+	{method} +order () : int
+	{method} +tag () : String
+	{method} +toString () : String
+	{method} +version () : String
+}
+
+
+class AppliedChangesets {
+	{field} {static} ~EXISTS : String
+	{field} {static} ~SELECT : String
+	{field} -jdbc : JdbcOperations
+	{field} -transaction : TransactionTemplate
+	{method} +findAll () : Optional
+}
+
+
+enum ChangeKind {
+	{field} +CHANGED
+	{field} +CREATED
+	{field} +REMOVED
+}
+
+
+interface ChangeLabels {
+	{method}  {abstract} +field ( path : String ) : String
+	{method} +value ( path : String , value : Object ) : Optional
+}
+
+
+class ChangeLog {
+	{field} {static} -MODIFIED : int
+	{field} -entityManager : EntityManager
+	{method} +find ( type : Class , id : Object , revision : long ) : Optional
+	{method} +findEntities ( type : Class , id : Object , revision : long ) : Optional
+	{method} +findMembers ( type : Class , owner : String , ownerId : Object , member : String , revision : long ) : Optional
+	{method} +findRevisions ( type : Class , id : Object , page : int , size : int ) : RevisionPage
+	{method} +findState ( type : Class , id : Object , revision : long ) : Optional
+	{method}  {static} -membersAt ( reader : AuditReader , type : Class , owner : String , ownerId : Object , member : String , revision : long ) : Object
+	{method}  {static} -previous ( reader : AuditReader , type : Class , id : Object , revision : long ) : Object
+	{method} -reader () : AuditReader
+	{method}  {static} -revisionsOf ( reader : AuditReader , type : Class , id : Object ) : AuditQuery
+	{method}  {static} -toRevision ( row : Object[] ) : ObjectRevision
+}
+
+
+class ChangelogTexts {
+	{field} {static} +BUNDLE : String
+	{method}  {static} +forLocale ( locale : Locale ) : Function
+}
+
+
+class ChangelogView {
+	{field} -available : boolean
+	{method} +available () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method}  {static} +of ( changesets : Optional , dateTime : Function ) : ChangelogView
+	{method} +rows () : List
+	{method}  {static} -text ( value : String ) : String
+	{method} +toString () : String
+}
+
+
+class ChangesView {
+	{field} {static} +NOT_SHOWN : Object
+	{field} {static} +VIEW : String
+	{field} -previousKnown : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method}  {static} +of ( t : HistoryTexts , previousKnown : boolean , changes : List , labels : ChangeLabels , times : Function ) : ChangesView
+	{method} +previousKnown () : boolean
+	{method} +rows () : List
+	{method} +t () : HistoryTexts
+	{method} +toString () : String
+}
+
+
+class EntityChange {
+	{field} -after : Object
+	{field} -before : Object
+	{field} -fields : Set
+	{field} -previousKnown : boolean
+	{method} +after () : Object
+	{method} +before () : Object
+	{method} +equals ( o : Object ) : boolean
+	{method} +fields () : Set
+	{method} +hashCode () : int
+	{method} +previousKnown () : boolean
+	{method} +revision () : ObjectRevision
+	{method} +toString () : String
+}
+
+
+class Error {
+	{field} -input : String
+	{field} -message : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +input () : String
+	{method} +message () : String
+	{method} +toString () : String
+}
+
+
+class FieldChange {
+	{field} -field : String
+	{field} -newValue : Object
+	{field} -oldValue : Object
+	{method} +equals ( o : Object ) : boolean
+	{method} +field () : String
+	{method} +hashCode () : int
+	{method} +newValue () : Object
+	{method} +oldValue () : Object
+	{method} +toString () : String
+}
+
+
+class HistoryBoundary {
+	{field} -writer : Supplier
+	{method} +invoke ( invocation : MethodInvocation ) : Object
+}
+
+
+class HistoryFilter {
+	{field} -includeDeleted : boolean
+	{field} -mayIncludeDeleted : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +includeDeleted () : boolean
+	{method} +mayIncludeDeleted () : boolean
+	{method} +toString () : String
+	{method} +types () : List
+}
+
+
+class HistoryForm {
+	{field} {static} +DATA : String
+	{field} {static} +TYPE : String
+	{field} -csrfName : String
+	{field} -csrfToken : String
+	{field} -data : String
+	{field} -maxLength : int
+	{field} -typeName : String
+	{method}  {static} +builder () : HistoryFormBuilder
+	{method} +csrfName () : String
+	{method} +csrfToken () : String
+	{method} +data () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +error ( input : String ) : String
+	{method} +errors () : List
+	{method} +hashCode () : int
+	{method} +maxLength () : int
+	{method} +toString () : String
+	{method} +typeName () : String
+	{method} +types () : List
+}
+
+
+class HistoryFormBuilder {
+	{field} -csrfName : String
+	{field} -csrfToken : String
+	{field} -data : String
+	{field} -maxLength : int
+	{field} -typeName : String
+	{method} +build () : HistoryForm
+	{method} +csrfName ( csrfName : String ) : HistoryFormBuilder
+	{method} +csrfToken ( csrfToken : String ) : HistoryFormBuilder
+	{method} +data ( data : String ) : HistoryFormBuilder
+	{method} +errors ( errors : List ) : HistoryFormBuilder
+	{method} +maxLength ( maxLength : int ) : HistoryFormBuilder
+	{method} +toString () : String
+	{method} +typeName ( typeName : String ) : HistoryFormBuilder
+	{method} +types ( types : List ) : HistoryFormBuilder
+}
+
+
+class HistoryOption {
+	{field} -label : String
+	{field} -selected : boolean
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +label () : String
+	{method} +selected () : boolean
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+class HistoryPaging {
+	{field} -first : String
+	{field} -last : String
+	{field} -newer : String
+	{field} -older : String
+	{field} -page : int
+	{field} -pages : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +first () : String
+	{method} +hashCode () : int
+	{method} +last () : String
+	{method} +newer () : String
+	{method}  {static} +of ( page : int , pages : int , urls : IntFunction ) : HistoryPaging
+	{method} +older () : String
+	{method} +page () : int
+	{method} +pages () : int
+	{method} +toString () : String
+}
+
+
+class HistoryRow {
+	{field} -author : String
+	{field} -badge : String
+	{field} -changesUrl : String
+	{field} -date : String
+	{field} -deleted : boolean
+	{field} -type : String
+	{method} +author () : String
+	{method} +badge () : String
+	{method}  {static} +builder () : HistoryRowBuilder
+	{method} +changesUrl () : String
+	{method} +date () : String
+	{method} +deleted () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +parts () : List
+	{method} +toString () : String
+	{method} +type () : String
+}
+
+
+class HistoryRowBuilder {
+	{field} -author : String
+	{field} -badge : String
+	{field} -changesUrl : String
+	{field} -date : String
+	{field} -deleted : boolean
+	{field} -type : String
+	{method} +author ( author : String ) : HistoryRowBuilder
+	{method} +badge ( badge : String ) : HistoryRowBuilder
+	{method} +build () : HistoryRow
+	{method} +changesUrl ( changesUrl : String ) : HistoryRowBuilder
+	{method} +date ( date : String ) : HistoryRowBuilder
+	{method} +deleted ( deleted : boolean ) : HistoryRowBuilder
+	{method} +parts ( parts : List ) : HistoryRowBuilder
+	{method} +toString () : String
+	{method} +type ( type : String ) : HistoryRowBuilder
+}
+
+
+interface HistoryTask {
+	{method}  {abstract} +actor () : UUID
+	{method} +dropUserText () : List
+	{method}  {abstract} +lines () : List
+	{method}  {abstract} +occurredAt () : Instant
+	{method}  {abstract} +store ( time : Instant , revision : Long ) : void
+}
+
+
+class HistoryTexts {
+	{field} {static} +BUNDLE : String
+	{field} -locale : Locale
+	{field} -resources : ResourceBundle
+	{method}  {static} +forLocale ( locale : Locale ) : HistoryTexts
+	{method} +locale () : Locale
+	{method} +text ( key : String , args : Object[] ) : String
+}
+
+
+class HistoryView {
+	{field} {static} +VIEW : String
+	{field} -id : String
+	{field} -url : String
+	{method}  {static} +builder () : HistoryViewBuilder
+	{method} +equals ( o : Object ) : boolean
+	{method} +filter () : HistoryFilter
+	{method} +form () : HistoryForm
+	{method} +hashCode () : int
+	{method} +id () : String
+	{method}  {static} -key ( kind : ChangeKind ) : String
+	{method}  {static} +ofRevisions ( id : String , t : HistoryTexts , url : String , revisions : RevisionPage , page : int , size : int , times : Function , authors : Function ) : HistoryView
+	{method}  {static} +ofRevisions ( id : String , t : HistoryTexts , url : String , revisions : RevisionPage , page : int , size : int , times : Function , authors : Function , readable : LongPredicate ) : HistoryView
+	{method} +paging () : HistoryPaging
+	{method} +rows () : List
+	{method} +t () : HistoryTexts
+	{method} +toString () : String
+	{method} +url () : String
+}
+
+
+class HistoryViewBuilder {
+	{field} -id : String
+	{field} -url : String
+	{method} +build () : HistoryView
+	{method} +filter ( filter : HistoryFilter ) : HistoryViewBuilder
+	{method} +form ( form : HistoryForm ) : HistoryViewBuilder
+	{method} +id ( id : String ) : HistoryViewBuilder
+	{method} +paging ( paging : HistoryPaging ) : HistoryViewBuilder
+	{method} +rows ( rows : List ) : HistoryViewBuilder
+	{method} +t ( t : HistoryTexts ) : HistoryViewBuilder
+	{method} +toString () : String
+	{method} +url ( url : String ) : HistoryViewBuilder
+}
+
+
+class HistoryWriter {
+	{field} {static} ~ATTEMPTS : int
+	{field} {static} ~BUDGET : Duration
+	{field} {static} +DEFAULTED : String
+	{field} {static} ~INITIAL_PAUSE : Duration
+	{field} {static} +KIND : String
+	{field} {static} +MISSING : String
+	{field} {static} -NO_REVISION : Supplier
+	{field} {static} +REPEATED : String
+	{field} {static} +TOAST : String
+	{field} -committed : ThreadLocal
+	{field} -currentUser : Predicate
+	{field} -executor : Executor
+	{field} {static} -log : Logger
+	{field} -meters : MeterRegistry
+	{field} -nanoTime : LongSupplier
+	{field} -pause : Predicate
+	{field} -revisions : Supplier
+	{field} -toasts : Consumer
+	{field} -transactions : TransactionOperations
+	{method}  {static} -$default$revisions () : Supplier
+	{method}  {static} +builder () : HistoryWriterBuilder
+	{method} ~close () : void
+	{method} -committed ( task : Pending ) : void
+	{method} -counter ( name : String , kind : String ) : Counter
+	{method} -defaulted ( lines : List ) : void
+	{method} -handOver ( tasks : Collection ) : void
+	{method}  {static} -isDataError ( failure : RuntimeException ) : boolean
+	{method} -missing ( task : HistoryTask , failure : RuntimeException , attempts : int ) : void
+	{method} ~open () : boolean
+	{method} +register ( kind : String ) : void
+	{method} -store ( tasks : Collection ) : void
+	{method} -toast () : void
+	{method} +write ( task : HistoryTask ) : void
+}
+
+
+class HistoryWriterBuilder {
+	{field} -currentUser : Predicate
+	{field} -executor : Executor
+	{field} -meters : MeterRegistry
+	{field} -nanoTime : LongSupplier
+	{field} -pause : Predicate
+	{field} -revisions$set : boolean
+	{field} -revisions$value : Supplier
+	{field} -toasts : Consumer
+	{field} -transactions : TransactionOperations
+	{method} +build () : HistoryWriter
+	{method} +currentUser ( currentUser : Predicate ) : HistoryWriterBuilder
+	{method} +executor ( executor : Executor ) : HistoryWriterBuilder
+	{method} +meters ( meters : MeterRegistry ) : HistoryWriterBuilder
+	{method} +nanoTime ( nanoTime : LongSupplier ) : HistoryWriterBuilder
+	{method} +pause ( pause : Predicate ) : HistoryWriterBuilder
+	{method} +revisions ( revisions : Supplier ) : HistoryWriterBuilder
+	{method} +toString () : String
+	{method} +toasts ( toasts : Consumer ) : HistoryWriterBuilder
+	{method} +transactions ( transactions : TransactionOperations ) : HistoryWriterBuilder
+}
+
+
+class Line {
+	{field} -entry : String
+	{field} -kind : String
+	{field} -object : UUID
+	{method} +entry () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +kind () : String
+	{method} +object () : UUID
+	{method} +toString () : String
+}
+
+
+class ObjectChange {
+	{field} -previousKnown : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +fields () : List
+	{method} +hashCode () : int
+	{method} +previousKnown () : boolean
+	{method} +revision () : ObjectRevision
+	{method} +toString () : String
+}
+
+
+class ObjectRevision {
+	{field} -actor : UUID
+	{field} -created : Instant
+	{field} -revision : long
+	{method} +actor () : UUID
+	{method} +created () : Instant
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +kind () : ChangeKind
+	{method} +revision () : long
+	{method} +toString () : String
+}
+
+
+class Part {
+	{field} -text : String
+	{field} -url : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method}  {static} +plain ( text : String ) : List
+	{method} +text () : String
+	{method} +toString () : String
+	{method} +url () : String
+}
+
+
 class ReadOnlyDataSourceProperties {
 	{field} {static} +PREFIX : String
 	{field} -enabled : boolean
@@ -23,8 +452,97 @@ enum ReadOnlyTarget {
 }
 
 
+class RevisionActorListener {
+	{method} +nameActor ( revision : TorgRevision ) : void
+}
+
+
+class RevisionNumberGenerator {
+	{field} {static} ~SEQUENCE : String
+	{method} +allowAssignedIdentifiers () : boolean
+	{method} +configure ( context : GeneratorCreationContext , parameters : Properties ) : void
+	{method} +generate ( session : SharedSessionContractImplementor , owner : Object , currentValue : Object , eventType : EventType ) : Object
+}
+
+
+class RevisionPage {
+	{field} -total : long
+	{method} +content () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +total () : long
+}
+
+
+class Revisions {
+	{field} {static} -NONE : Supplier
+	{field} -entityManager : EntityManager
+	{field} {static} -log : Logger
+	{method} +afterAuditRows ( erasure : Runnable ) : void
+	{method} +current () : Supplier
+	{method} +removeActors ( profiles : Collection ) : int
+	{method} +reserved () : Long
+	{method} -revision () : TorgRevision
+}
+
+
+class Row {
+	{field} -changeset : String
+	{field} -executed : String
+	{field} -order : int
+	{field} -tag : String
+	{field} -timestamp : String
+	{field} -version : String
+	{method} +changeset () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +executed () : String
+	{method} +hashCode () : int
+	{method} +order () : int
+	{method} +tag () : String
+	{method} +timestamp () : String
+	{method} +toString () : String
+	{method} +version () : String
+}
+
+
+class Row {
+	{field} -after : List
+	{field} -before : List
+	{field} -field : String
+	{method} +after () : List
+	{method} +before () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +field () : String
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class TorgChangelogAutoConfiguration {
+	{method} ~torgAppliedChangesets ( dataSource : DataSource , transactions : PlatformTransactionManager ) : AppliedChangesets
+}
+
+
+class TorgHistoryAutoConfiguration {
+	{method} ~torgChangeLog ( factory : EntityManagerFactory ) : ChangeLog
+	{method} ~torgRevisions ( factory : EntityManagerFactory ) : Revisions
+}
+
+
 class TorgPersistenceAutoConfiguration {
 	{method}  {static} ~readOnlyDataSourcePostProcessor ( environment : Environment ) : ReadOnlyDataSourcePostProcessor
+}
+
+
+class TorgRevision {
+	{field} +actorProfileId : UUID
+	{field} +created : Instant
+	{field} +id : Long
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
 }
 
 
@@ -61,7 +579,33 @@ class UseCaseTransactionProperties {
 
 
 
+ChangelogView "1" o-- "0..*"  Row : rows
+ChangesView "1" o-- "0..*"  Row : rows
+ChangesView *--  HistoryTexts : t
+EntityChange *--  ObjectRevision : revision
+HistoryFilter "1" o-- "0..*"  HistoryOption : types
+HistoryForm "1" o-- "0..*"  Error : errors
+HistoryForm "1" o-- "0..*"  HistoryOption : types
+HistoryFormBuilder "1" o-- "0..*"  Error : errors
+HistoryFormBuilder "1" o-- "0..*"  HistoryOption : types
+HistoryRow "1" o-- "0..*"  Part : parts
+HistoryRowBuilder "1" o-- "0..*"  Part : parts
+HistoryView "1" o-- "0..*"  HistoryRow : rows
+HistoryView *--  HistoryFilter : filter
+HistoryView *--  HistoryForm : form
+HistoryView *--  HistoryPaging : paging
+HistoryView *--  HistoryTexts : t
+HistoryViewBuilder "1" o-- "0..*"  HistoryRow : rows
+HistoryViewBuilder -->  HistoryFilter : filter
+HistoryViewBuilder -->  HistoryForm : form
+HistoryViewBuilder -->  HistoryPaging : paging
+HistoryViewBuilder -->  HistoryTexts : t
+ObjectChange "1" o-- "0..*"  FieldChange : fields
+ObjectChange *--  ObjectRevision : revision
+ObjectRevision *--  ChangeKind : kind
 ReadOnlyDataSourceProperties *--  ReadOnlyTarget : target
+RevisionActorListener "1" o-- "0..*"  ActingProfile : actors
+RevisionPage "1" o-- "0..*"  ObjectRevision : content
 
 hide methods
 

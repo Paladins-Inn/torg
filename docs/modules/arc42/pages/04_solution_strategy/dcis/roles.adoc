@@ -516,12 +516,9 @@ a|
 * xref:attachment$bdd/dcis/report-list.feature[List Reports]
 
 a|
-* Manage factions and mission and note assignments
-* Set the logo, the favicon, and the symbol image of a faction
+* Assign missions and notes to factions
 |
-* xref:attachment$bdd/dcis/faction-create.feature[Create a Faction]
-* xref:attachment$bdd/dcis/faction-edit.feature[Edit a Faction]
-* xref:attachment$bdd/dcis/faction-images.feature[Set the Images of a Faction]
+* xref:attachment$bdd/dcis/faction-take-over.feature[Take the Factions over from the Torg Codex]
 * xref:attachment$bdd/dcis/faction-assign-mission.feature[Assign Missions to Factions]
 * xref:attachment$bdd/dcis/faction-assign-notes-to-operatives.feature[Assign Notes to Factions]
 
@@ -811,14 +808,10 @@ a|
 * xref:attachment$bdd/dcis/arbitration-create.feature[Create Arbitration and Challenge Decisions]
 
 a|
-* Create and modify factions
-* Set the logo, the favicon, and the symbol image of a faction
 * Assign missions to one or more factions
 * Assign notes to operatives to one or more factions
 |
-* xref:attachment$bdd/dcis/faction-create.feature[Create a Faction]
-* xref:attachment$bdd/dcis/faction-edit.feature[Edit a Faction]
-* xref:attachment$bdd/dcis/faction-images.feature[Set the Images of a Faction]
+* xref:attachment$bdd/dcis/faction-take-over.feature[Take the Factions over from the Torg Codex]
 * xref:attachment$bdd/dcis/faction-assign-mission.feature[Assign Mission Factions]
 * xref:attachment$bdd/dcis/faction-assign-notes-to-operatives.feature[Assign Note Factions]
 

@@ -41,6 +41,11 @@ The note MUST be active on the day of the report (see the data object note to op
 The faction of the report MUST be a faction of the note.
 The note MUST be visible to the commander.
 
+| CED |
+| Date
+| Core Earth Date, the day of the game world ({adr-062}). It has neither a time nor a time zone. A new object gets the
+  current CED of the campaign.
+
 | Date | {mand}
 | DateTime
 | Date of the report, stored in UTC.

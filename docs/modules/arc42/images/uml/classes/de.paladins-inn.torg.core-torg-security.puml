@@ -608,6 +608,36 @@ class BearerTokenProfileResolver {
 }
 
 
+class Change {
+	{field} -after : Object
+	{field} -before : Object
+	{field} -beforeHidden : boolean
+	{field} -field : String
+	{method} +after () : Object
+	{method} +before () : Object
+	{method} +beforeHidden () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +field () : String
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class Change {
+	{field} -after : Object
+	{field} -before : Object
+	{field} -beforeHidden : Boolean
+	{field} -field : String
+	{method} +after () : Object
+	{method} +before () : Object
+	{method} +beforeHidden () : Boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +field () : String
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class ChannelChoice {
 	{field} -invalid : boolean
 	{field} -warning : String
@@ -626,6 +656,17 @@ class Choice {
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +name () : String
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+class Choice {
+	{field} -label : String
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +label () : String
 	{method} +toString () : String
 	{method} +value () : String
 }
@@ -658,7 +699,9 @@ class Csrf {
 
 
 class CurrentProfile {
+	{method}  {static} +id () : Optional
 	{method}  {static} +is ( profileId : UUID ) : boolean
+	{method}  {static} -profiles () : Stream
 }
 
 
@@ -1143,121 +1186,10 @@ class History {
 }
 
 
-class HistoryBoundary {
-	{field} -writer : Supplier
-	{method} +invoke ( invocation : MethodInvocation ) : Object
-}
-
-
-class HistoryForm {
-	{field} -action : String
-	{field} -maxLength : int
-	{method} +action () : String
-	{method} +csrf () : Csrf
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +maxLength () : int
-	{method} +toString () : String
-	{method} +visibilities () : List
-}
-
-
-class HistoryRow {
-	{field} -byOther : boolean
-	{field} -created : String
-	{field} -data : String
-	{field} -type : String
-	{field} -visibility : String
-	{method} +byOther () : boolean
-	{method} +created () : String
-	{method} +data () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +toString () : String
-	{method} +type () : String
-	{method} +visibility () : String
-}
-
-
-interface HistoryTask {
-	{method}  {abstract} +actor () : UUID
-	{method} +dropUserText () : List
-	{method}  {abstract} +lines () : List
-	{method}  {abstract} +occurredAt () : Instant
-	{method}  {abstract} +store ( time : Instant ) : void
-}
-
-
-class HistoryView {
-	{field} -errors : List
-	{method} +equals ( o : Object ) : boolean
-	{method} +errors () : List
-	{method} +form () : HistoryForm
-	{method} +hashCode () : int
-	{method} +paging () : Paging
-	{method} +rows () : List
-	{method} +toString () : String
-}
-
-
 enum HistoryVisibility {
 	{field} +PRIVATE
 	{field} +PUBLIC
 	{field} +SECRET
-}
-
-
-class HistoryWriter {
-	{field} {static} ~ATTEMPTS : int
-	{field} {static} ~BUDGET : Duration
-	{field} {static} +DEFAULTED : String
-	{field} {static} ~INITIAL_PAUSE : Duration
-	{field} {static} +KIND : String
-	{field} {static} +MISSING : String
-	{field} {static} +REPEATED : String
-	{field} {static} +TOAST : String
-	{field} -committed : ThreadLocal
-	{field} -currentUser : Predicate
-	{field} -executor : Executor
-	{field} {static} -log : Logger
-	{field} -meters : MeterRegistry
-	{field} -nanoTime : LongSupplier
-	{field} -pause : Predicate
-	{field} -toasts : Consumer
-	{field} -transactions : TransactionOperations
-	{method}  {static} +builder () : HistoryWriterBuilder
-	{method} ~close () : void
-	{method} -committed ( task : HistoryTask ) : void
-	{method} -counter ( name : String , kind : String ) : Counter
-	{method} -defaulted ( lines : List ) : void
-	{method} -handOver ( tasks : Collection ) : void
-	{method}  {static} -isDataError ( failure : RuntimeException ) : boolean
-	{method} -missing ( task : HistoryTask , failure : RuntimeException , attempts : int ) : void
-	{method} ~open () : boolean
-	{method} +register ( kind : String ) : void
-	{method} -store ( tasks : Collection ) : void
-	{method} -toast () : void
-	{method} +write ( task : HistoryTask ) : void
-}
-
-
-class HistoryWriterBuilder {
-	{field} -currentUser : Predicate
-	{field} -executor : Executor
-	{field} -meters : MeterRegistry
-	{field} -nanoTime : LongSupplier
-	{field} -pause : Predicate
-	{field} -toasts : Consumer
-	{field} -transactions : TransactionOperations
-	{method} +build () : HistoryWriter
-	{method} +currentUser ( currentUser : Predicate ) : HistoryWriterBuilder
-	{method} +executor ( executor : Executor ) : HistoryWriterBuilder
-	{method} +meters ( meters : MeterRegistry ) : HistoryWriterBuilder
-	{method} +nanoTime ( nanoTime : LongSupplier ) : HistoryWriterBuilder
-	{method} +pause ( pause : Predicate ) : HistoryWriterBuilder
-	{method} +toString () : String
-	{method} +toasts ( toasts : Consumer ) : HistoryWriterBuilder
-	{method} +transactions ( transactions : TransactionOperations ) : HistoryWriterBuilder
 }
 
 
@@ -1374,9 +1306,18 @@ class JpaLinkCodePersistenceAdapter {
 }
 
 
+class JpaProfileChangeLogAdapter {
+	{field} {static} -PROFILE : Class
+	{field} -changeLog : ChangeLog
+	{method} +find ( profile : UUID , revision : long ) : Optional
+	{method} +wasPubliclyVisible ( profile : UUID , revision : long ) : boolean
+}
+
+
 class JpaProfileHistoryPersistenceAdapter {
 	{field} {static} -NEWEST_FIRST : Sort
 	{method} +append ( event : ProfileHistoryEvent ) : ProfileHistoryEvent
+	{method} +findById ( id : UUID ) : Optional
 	{method} +findByProfile ( profileId : UUID , request : PageRequest ) : Page
 	{method} +findByProfile ( profileId : UUID , visible : Set , privateCreator : UUID , request : PageRequest ) : Page
 	{method} +lockProfiles ( profiles : Set ) : Set
@@ -1389,7 +1330,9 @@ class JpaUserProfilePersistenceAdapter {
 	{field} {static} -BY_NAME : Sort
 	{field} {static} -ESCAPE : char
 	{field} {static} -log : Logger
+	{field} -revisions : Revisions
 	{method} +delete ( id : UUID ) : boolean
+	{method} -deleteWithTraces ( ids : List ) : int
 	{method} -encrypted ( plain : Map , stored : Map ) : Map
 	{method}  {static} -escaped ( text : String ) : String
 	{method} +find ( filter : UserProfileFilter , request : PageRequest ) : Page
@@ -1402,7 +1345,9 @@ class JpaUserProfilePersistenceAdapter {
 	{method} +lockAndReadRoles ( callerId : UUID , profileId : UUID ) : Set
 	{method} +lockIfPurgeDue ( id : UUID , now : Instant ) : boolean
 	{method}  {static} ~matching ( filter : UserProfileFilter ) : Specification
+	{method}  {static} -ofProfile ( key : ProfileListKey , link : Root , profile : Root , builder : CriteriaBuilder ) : Predicate
 	{method} +purge ( now : Instant ) : List
+	{method}  {static} -rank ( choice : ProfileListChoice , profile : Root , query : CriteriaQuery , builder : CriteriaBuilder ) : Subquery
 	{method} +recordRolesVerified ( id : UUID , verified : Instant ) : void
 	{method} +save ( profile : UserProfile ) : UserProfile
 	{method} -toDomain ( entity : TorgUserProfileEntity ) : UserProfile
@@ -1470,19 +1415,6 @@ class LandingPageSuccessHandler {
 }
 
 
-class Line {
-	{field} -entry : String
-	{field} -kind : String
-	{field} -object : UUID
-	{method} +entry () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +kind () : String
-	{method} +object () : UUID
-	{method} +toString () : String
-}
-
-
 class LinkCode {
 	{field} {static} +DISCORD : String
 	{field} -codeDigest : String
@@ -1538,6 +1470,20 @@ class LinkCodeSecret {
 }
 
 
+class ListKeyView {
+	{field} -label : String
+	{field} -parameter : String
+	{field} -sorted : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +label () : String
+	{method} +options () : List
+	{method} +parameter () : String
+	{method} +sorted () : boolean
+	{method} +toString () : String
+}
+
+
 class ListView {
 	{field} -action : String
 	{field} -idSearch : boolean
@@ -1555,6 +1501,7 @@ class ListView {
 	{method} +idSearch () : boolean
 	{method} +includeClosed () : boolean
 	{method} +includeLocked () : boolean
+	{method} +key () : ListKeyView
 	{method} +lean () : boolean
 	{method} +listUrl () : String
 	{method} +mayFilterState () : boolean
@@ -1806,6 +1753,7 @@ class ProfileAccess {
 	{method} +seesContactData ( caller : SecurityCaller , profile : UserProfile ) : boolean
 	{method} +seesCreator ( caller : SecurityCaller , profile : UserProfile , event : ProfileHistoryEvent ) : boolean
 	{method} +seesEntry ( caller : SecurityCaller , profile : UserProfile , event : ProfileHistoryEvent ) : boolean
+	{method} +viewer ( caller : SecurityCaller , profile : UserProfile ) : FragmentViewer
 	{method} +visibleHistory ( caller : SecurityCaller , profile : UserProfile ) : Set
 }
 
@@ -1842,6 +1790,13 @@ class ProfileAttributeDefinition {
 }
 
 
+interface ProfileChangeExtension {
+	{method}  {abstract} +changes ( profile : UUID , revision : long , viewer : FragmentViewer ) : List
+	{method}  {abstract} +label ( field : String ) : Optional
+	{method}  {abstract} +text ( field : String , value : Object , viewer : FragmentViewer ) : Optional
+}
+
+
 class ProfileChangeListener {
 	{field} -memories : List
 	{method} -forget ( profileId : UUID ) : void
@@ -1849,9 +1804,44 @@ class ProfileChangeListener {
 }
 
 
+interface ProfileChangeLogPort {
+	{method}  {abstract} +find ( profile : UUID , revision : long ) : Optional
+	{method}  {abstract} +wasPubliclyVisible ( profile : UUID , revision : long ) : boolean
+}
+
+
+class ProfileChanges {
+	{field} -created : boolean
+	{field} -entry : UUID
+	{field} -previousKnown : boolean
+	{method} +changes () : List
+	{method} +created () : boolean
+	{method} +entry () : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +previousKnown () : boolean
+	{method} +toString () : String
+}
+
+
+class ProfileChangesDto {
+	{field} -created : boolean
+	{field} -entry : UUID
+	{field} -previousKnown : boolean
+	{method} +changes () : List
+	{method} +created () : boolean
+	{method} +entry () : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +previousKnown () : boolean
+	{method} +toString () : String
+}
+
+
 interface ProfileExtension {
 	{method} +fragments () : List
 	{method} +fragments ( viewer : FragmentViewer ) : List
+	{method} +listKey () : Optional
 	{method}  {abstract} +violationsOf ( profile : UserProfile , definition : ProfileAttributeDefinition , value : String ) : List
 }
 
@@ -1885,6 +1875,24 @@ class ProfileFormInput {
 }
 
 
+interface ProfileHistoryChangeQuery {
+	{method}  {abstract} +changes ( profile : UUID , entry : UUID , caller : SecurityCaller ) : ProfileChanges
+}
+
+
+class ProfileHistoryChangeService {
+	{field} {static} -CONTACT : Set
+	{field} {static} -LEAN : Set
+	{field} {static} -LIFECYCLE : Set
+	{field} {static} -MANAGED : Set
+	{field} {static} -PUBLICLY_VISIBLE : String
+	{field} {static} -log : Logger
+	{method} +changes ( profile : UUID , entry : UUID , caller : SecurityCaller ) : ProfileChanges
+	{method}  {static} -publishes ( recorded : RecordedChange ) : boolean
+	{method} -sees ( field : String , profile : UserProfile , caller : SecurityCaller ) : boolean
+}
+
+
 interface ProfileHistoryEntityMapper {
 	{method}  {abstract} +toDomain ( entity : TorgUserProfileHistoryEntity ) : ProfileHistoryEvent
 	{method}  {abstract} +toEntity ( event : ProfileHistoryEvent ) : TorgUserProfileHistoryEntity
@@ -1897,6 +1905,11 @@ class ProfileHistoryEntityMapperImpl {
 }
 
 
+class ProfileHistoryEntryNotFoundException {
+	{field} {static} -serialVersionUID : long
+}
+
+
 class ProfileHistoryEvent {
 	{field} {static} +MAX_DATA_LENGTH : int
 	{field} -created : Instant
@@ -1904,6 +1917,7 @@ class ProfileHistoryEvent {
 	{field} -data : String
 	{field} -id : UUID
 	{field} -profileId : UUID
+	{field} -revision : Long
 	{method} +created () : Instant
 	{method} +creatorProfileId () : UUID
 	{method} +data () : String
@@ -1912,6 +1926,7 @@ class ProfileHistoryEvent {
 	{method} +id () : UUID
 	{method}  {static} +of ( id : UUID , profileId : UUID , creator : UUID , type : ProfileHistoryType , data : String , clock : Clock ) : ProfileHistoryEvent
 	{method} +profileId () : UUID
+	{method} +revision () : Long
 	{method} +toString () : String
 	{method} +type () : ProfileHistoryType
 	{method} +visibility () : HistoryVisibility
@@ -1921,12 +1936,14 @@ class ProfileHistoryEvent {
 
 class ProfileHistoryListener {
 	{field} {static} +KIND : String
+	{field} -writer : HistoryWriter
 	{method} +on ( event : UserProfileEvent ) : void
 }
 
 
 interface ProfileHistoryPersistencePort {
 	{method}  {abstract} +append ( event : ProfileHistoryEvent ) : ProfileHistoryEvent
+	{method}  {abstract} +findById ( id : UUID ) : Optional
 	{method} +findByProfile ( profileId : UUID , request : PageRequest ) : Page
 	{method}  {abstract} +findByProfile ( profileId : UUID , visible : Set , privateCreator : UUID , request : PageRequest ) : Page
 	{method}  {abstract} +lockProfiles ( profiles : Set ) : Set
@@ -1943,6 +1960,7 @@ class ProfileHistoryRecorder {
 	{method}  {static} ~names ( roles : Set ) : String
 	{method} -rolesEntry ( event : UserProfileRolesChanged ) : ProfileHistoryEvent
 	{method} +store ( entry : ProfileHistoryEvent , time : Instant ) : void
+	{method} +store ( entry : ProfileHistoryEvent , time : Instant , revision : Long ) : void
 }
 
 
@@ -1968,6 +1986,34 @@ enum ProfileHistoryType {
 	{field} +ROLE_RESIGNED
 	{field} +UNLOCKED
 	{field} +USER_NAME_CHANGED
+}
+
+
+class ProfileListChoice {
+	{field} {static} +SORT : String
+	{field} -order : List
+	{field} -sorted : boolean
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +key () : ProfileListKey
+	{method} +order () : List
+	{method} +sorted () : boolean
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+interface ProfileListKey {
+	{method}  {abstract} +allKey () : String
+	{method}  {abstract} +choices ( everyProfile : boolean , selected : String ) : List
+	{method}  {abstract} +entity () : Class
+	{method}  {abstract} +labelKey () : String
+	{method}  {abstract} +labels ( profiles : Collection ) : Map
+	{method}  {abstract} +parameter () : String
+	{method}  {abstract} +profileField () : String
+	{method}  {abstract} +role () : String
+	{method}  {abstract} +valueField () : String
 }
 
 
@@ -2070,6 +2116,18 @@ class ProfileUnavailableFilter {
 
 class PublicVisibility {
 	{field} +enabled : boolean
+}
+
+
+class RecordedChange {
+	{field} -created : boolean
+	{field} -previousKnown : boolean
+	{method} +changes () : List
+	{method} +created () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +previousKnown () : boolean
+	{method} +toString () : String
 }
 
 
@@ -2253,6 +2311,7 @@ class Row {
 	{field} -status : String
 	{field} -url : String
 	{field} -userName : String
+	{field} -values : List
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +id () : String
@@ -2262,6 +2321,7 @@ class Row {
 	{method} +toString () : String
 	{method} +url () : String
 	{method} +userName () : String
+	{method} +values () : List
 }
 
 
@@ -2466,7 +2526,8 @@ class TorgHistoryConfiguration {
 	{field} {static} ~TIMEOUT : int
 	{method}  {static} -newTransactions ( manager : ObjectProvider ) : TransactionOperations
 	{method}  {static} ~pause ( duration : Duration ) : boolean
-	{method} ~torgHistoryWriter ( transactionManager : ObjectProvider , meters : ObjectProvider , publisher : ApplicationEventPublisher ) : HistoryWriter
+	{method} ~torgActingProfile () : ActingProfile
+	{method} ~torgHistoryWriter ( transactionManager : ObjectProvider , meters : ObjectProvider , publisher : ApplicationEventPublisher , revisions : ObjectProvider ) : HistoryWriter
 	{method} ~torgProfileHistoryListener ( history : ProfileHistoryPersistencePort , writer : HistoryWriter ) : ProfileHistoryListener
 }
 
@@ -2501,6 +2562,7 @@ class TorgSecurityApiConfiguration {
 	{method} ~torgUserProfileApiController ( query : UserProfileQuery , command : UserProfileCommand , lifecycle : AccountLifecycle , access : ProfileAccess , mapper : UserProfileApiMapper , callers : SecurityCallerFactory , properties : ObjectProvider ) : UserProfileApiController
 	{method} ~torgUserProfileApiExceptionHandler () : UserProfileApiExceptionHandler
 	{method} ~torgUserProfileApiMapper () : UserProfileApiMapper
+	{method} ~torgUserProfileHistoryChangesApiController ( query : ProfileHistoryChangeQuery , access : ProfileAccess , mapper : UserProfileApiMapper , callers : SecurityCallerFactory ) : UserProfileHistoryChangesApiController
 }
 
 
@@ -2550,8 +2612,9 @@ class TorgSecurityKeycloakProperties {
 class TorgSecurityPersistenceConfiguration {
 	{method} ~torgApiKeyPersistenceAdapter ( repository : TorgApiKeyRepository ) : JpaApiKeyPersistenceAdapter
 	{method} ~torgLinkCodePersistenceAdapter ( repository : TorgLinkCodeRepository ) : JpaLinkCodePersistenceAdapter
+	{method} ~torgProfileChangeLogAdapter ( changeLog : ChangeLog ) : JpaProfileChangeLogAdapter
 	{method} ~torgProfileHistoryPersistenceAdapter ( repository : TorgUserProfileHistoryRepository ) : JpaProfileHistoryPersistenceAdapter
-	{method} ~torgUserProfilePersistenceAdapter ( repository : TorgUserProfileRepository , encryption : FieldEncryption , policy : UserProfilePolicy ) : JpaUserProfilePersistenceAdapter
+	{method} ~torgUserProfilePersistenceAdapter ( repository : TorgUserProfileRepository , encryption : FieldEncryption , policy : UserProfilePolicy , revisions : Revisions ) : JpaUserProfilePersistenceAdapter
 }
 
 
@@ -2577,6 +2640,7 @@ class TorgSecurityServiceConfiguration {
 	{method} ~torgAccountLifecycleService ( profiles : UserProfilePersistencePort , codes : LinkCodePersistencePort , access : ProfileAccess , properties : TorgSecurityProperties , clock : ObjectProvider , events : ObjectProvider , purgeHooks : ObjectProvider , historyWriter : HistoryWriter , beanFactory : BeanFactory ) : AccountLifecycleService
 	{method} ~torgApiKeyService ( persistence : ApiKeyPersistencePort , profiles : UserProfilePersistencePort , identityProvider : IdentityProviderRolePort , access : ProfileAccess , format : ApiKeyFormat , digest : SecretDigest , lifetime : ApiKeyLifetime , properties : TorgSecurityProperties , clock : ObjectProvider , events : ObjectProvider , historyWriter : HistoryWriter , beanFactory : BeanFactory ) : ApiKeyService
 	{method} ~torgDiscordLinkService ( profiles : UserProfilePersistencePort , codes : LinkCodePersistencePort , access : ProfileAccess , codeDigest : SecretDigest , discordIdDigest : SecretDigest , properties : TorgSecurityProperties , clock : ObjectProvider , events : ObjectProvider , historyWriter : HistoryWriter , beanFactory : BeanFactory ) : DiscordLinkService
+	{method} ~torgProfileHistoryChangeService ( profiles : UserProfilePersistencePort , history : ProfileHistoryPersistencePort , changeLog : ProfileChangeLogPort , access : ProfileAccess , extensions : ObjectProvider , historyWriter : HistoryWriter , beanFactory : BeanFactory ) : ProfileHistoryChangeService
 	{method} ~torgUserProfileService ( persistence : UserProfilePersistencePort , history : ProfileHistoryPersistencePort , identityProvider : IdentityProviderRolePort , policy : UserProfilePolicy , access : ProfileAccess , extensions : ObjectProvider , clock : ObjectProvider , events : ObjectProvider , historyWriter : HistoryWriter , beanFactory : BeanFactory ) : UserProfileService
 	{method}  {static} ~transactional ( service : Object , writer : HistoryWriter , beanFactory : BeanFactory ) : Object
 }
@@ -2626,6 +2690,7 @@ class TorgSecurityWebConfiguration {
 	{method} ~torgOwnProfiles ( callers : SecurityCallerFactory , query : UserProfileQuery ) : OwnProfiles
 	{method} ~torgProfileTimeZone ( profiles : OwnProfiles ) : UserTimeZoneProvider
 	{method} ~torgUserProfileApiKeyPagesController ( query : ApiKeyQuery , command : ApiKeyCommand , profiles : UserProfileQuery , access : ProfileAccess , callers : SecurityCallerFactory , views : UserProfileViews , settings : UserProfileWebSettings , time : UserTime ) : UserProfileApiKeyPagesController
+	{method} ~torgUserProfileHistoryChangesController ( query : ProfileHistoryChangeQuery , profiles : UserProfileQuery , access : ProfileAccess , callers : SecurityCallerFactory , time : UserTime , scopeNames : ObjectProvider , extensions : ObjectProvider ) : UserProfileHistoryChangesController
 	{method} ~torgUserProfilePagesController ( query : UserProfileQuery , command : UserProfileCommand , discord : DiscordLink , lifecycle : AccountLifecycle , access : ProfileAccess , callers : SecurityCallerFactory , views : UserProfileViews , settings : UserProfileWebSettings ) : UserProfilePagesController
 	{method} ~torgUserProfilePagesExceptionHandler ( settings : UserProfileWebSettings ) : UserProfilePagesExceptionHandler
 	{method} ~torgUserProfileToastListener ( publisher : ApplicationEventPublisher ) : UserProfileToastListener
@@ -2682,6 +2747,7 @@ class TorgUserProfileHistoryEntity {
 	{field} +data : String
 	{field} +id : UUID
 	{field} +profileId : UUID
+	{field} +revision : Long
 	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -2699,7 +2765,9 @@ interface TorgUserProfileHistoryRepository {
 
 
 interface TorgUserProfileRepository {
+	{method}  {abstract} +deleteAuditRows ( ids : Collection ) : int
 	{method}  {abstract} +deleteByIds ( ids : Collection ) : int
+	{method}  {abstract} +deleteRoleAuditRows ( ids : Collection ) : int
 	{method}  {abstract} +findByIssuerAndSubject ( issuer : String , subject : String ) : Optional
 	{method}  {abstract} +findByUserName ( userName : String ) : Optional
 	{method}  {abstract} +findFirstByDiscordIdDigestIn ( digests : Collection ) : Optional
@@ -2788,7 +2856,7 @@ class UserProfile {
 
 
 class UserProfileApiController {
-	{field} {static} -BY_ID : String
+	{field} {static} ~BY_ID : String
 	{field} {static} +DEFAULT_BASE_PATH : String
 	{field} {static} +DEFAULT_PAGE_SIZE : int
 	{field} {static} +MEDIA_TYPE : String
@@ -2799,7 +2867,7 @@ class UserProfileApiController {
 	{method} -detail ( profile : UserProfile , caller : SecurityCaller ) : UserProfileDetailDto
 	{method} +get ( id : UUID , authentication : Authentication ) : UserProfileDetailDto
 	{method} +history ( id : UUID , visibility : String , page : int , size : int , authentication : Authentication ) : UserProfileHistoryPageDto
-	{method} +list ( text : String , role : String , includeLocked : boolean , includeClosed : boolean , page : int , size : int , authentication : Authentication ) : UserProfilePageDto
+	{method} +list ( text : String , role : String , includeLocked : boolean , includeClosed : boolean , page : int , size : int , parameters : Map , authentication : Authentication ) : UserProfilePageDto
 	{method} +lock ( id : UUID , authentication : Authentication ) : UserProfileDetailDto
 	{method} +me ( authentication : Authentication ) : UserProfileDetailDto
 	{method} -reader ( authentication : Authentication ) : SecurityCaller
@@ -2817,6 +2885,7 @@ class UserProfileApiController {
 class UserProfileApiExceptionHandler {
 	{field} {static} ~BUNDLE : String
 	{method} +conflict ( exception : ConcurrentChangeException ) : ResponseEntity
+	{method} +entryNotFound ( exception : ProfileHistoryEntryNotFoundException ) : ResponseEntity
 	{method} +forbidden ( exception : ProfileAccessDeniedException ) : ResponseEntity
 	{method} +invalid ( exception : InvalidProfileException ) : ResponseEntity
 	{method}  {static} -lookup ( bundle : ResourceBundle , key : String , fallback : String ) : String
@@ -2852,9 +2921,12 @@ class UserProfileApiKeyPagesController {
 
 
 interface UserProfileApiMapper {
+	{method} -changeValue ( value : Object , channel : boolean ) : Object
 	{method} +channel ( channel : NotificationChannelPreference ) : String
 	{method} +status ( profile : UserProfile ) : String
 	{method} +timestamp ( value : Instant ) : String
+	{method} +toChange ( change : Change ) : Change
+	{method}  {abstract} +toChanges ( changes : ProfileChanges ) : ProfileChangesDto
 	{method} +toChanges ( body : UserProfileWriteDto ) : UserProfileChanges
 	{method} +toDetail ( profile : UserProfile , manages : boolean , admin : boolean , attributes : Map ) : UserProfileDetailDto
 	{method} +toDetail ( profile : UserProfile , manages : boolean , contact : boolean , admin : boolean , driveThruKey : boolean , attributes : Map ) : UserProfileDetailDto
@@ -2869,6 +2941,8 @@ interface UserProfileApiMapper {
 
 
 class UserProfileApiMapperImpl {
+	{method} #changeListToChangeList ( list : List ) : List
+	{method} +toChanges ( changes : ProfileChanges ) : ProfileChangesDto
 	{method} +toFullDetail ( profile : UserProfile ) : UserProfileDetailDto
 	{method} +toHistoryEntry ( event : ProfileHistoryEvent ) : UserProfileHistoryEntryDto
 	{method} +toSummary ( profile : UserProfile ) : UserProfileSummaryDto
@@ -3134,6 +3208,7 @@ class UserProfileFilter {
 	{field} -publicOnly : boolean
 	{field} -role : String
 	{field} -text : String
+	{method} +choice () : ProfileListChoice
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +includeClosed () : boolean
@@ -3148,10 +3223,22 @@ class UserProfileFilter {
 }
 
 
+class UserProfileHistoryChangesApiController {
+	{method} +changes ( id : UUID , entry : UUID , authentication : Authentication ) : ProfileChangesDto
+}
+
+
+class UserProfileHistoryChangesController {
+	{field} -time : UserTime
+	{method} +changes ( id : UUID , entry : UUID , authentication : Authentication , model : Model ) : String
+}
+
+
 class UserProfileHistoryEntryDto {
 	{field} -created : String
 	{field} -creator : UUID
 	{field} -data : String
+	{field} -hasChanges : boolean
 	{field} -id : UUID
 	{field} -type : String
 	{field} -visibility : String
@@ -3159,6 +3246,7 @@ class UserProfileHistoryEntryDto {
 	{method} +creator () : UUID
 	{method} +data () : String
 	{method} +equals ( o : Object ) : boolean
+	{method} +hasChanges () : boolean
 	{method} +hashCode () : int
 	{method} +id () : UUID
 	{method} +toString () : String
@@ -3277,7 +3365,7 @@ class UserProfilePagesController {
 	{method} +editForm ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +extensionTab ( id : UUID , tab : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +history ( id : UUID , page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
-	{method} -historyFragment ( model : Model , request : HttpServletRequest , id : UUID , page : int , caller : SecurityCaller , errors : List ) : String
+	{method} -historyFragment ( model : Model , request : HttpServletRequest , id : UUID , page : int , caller : SecurityCaller , data : String , violations : List ) : String
 	{method} +issueDiscordCode ( id : UUID , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +list ( text : String , role : String , includeLocked : boolean , includeClosed : boolean , page : int , htmx : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +lock ( id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
@@ -3354,6 +3442,7 @@ interface UserProfileQuery {
 	{method} +history ( id : UUID , request : PageRequest , caller : SecurityCaller ) : Page
 	{method}  {abstract} +history ( id : UUID , visibility : HistoryVisibility , request : PageRequest , caller : SecurityCaller ) : Page
 	{method}  {abstract} +list ( filter : UserProfileFilter , request : PageRequest , caller : SecurityCaller ) : Page
+	{method}  {abstract} +listChoice ( parameters : UnaryOperator , caller : SecurityCaller ) : ProfileListChoice
 	{method}  {abstract} +manualHistoryVisibilities ( id : UUID , caller : SecurityCaller ) : Set
 	{method}  {abstract} +visibleAttributes ( profile : UserProfile , caller : SecurityCaller ) : Map
 }
@@ -3454,6 +3543,7 @@ class UserProfileService {
 	{method}  {static} -isNewer ( identity : LoginIdentity , stored : UserProfile ) : boolean
 	{method}  {static} -limit ( value : String , maxLength : int ) : String
 	{method} +list ( filter : UserProfileFilter , request : PageRequest , caller : SecurityCaller ) : Page
+	{method} +listChoice ( parameters : UnaryOperator , caller : SecurityCaller ) : ProfileListChoice
 	{method} +lock ( id : UUID , requester : SecurityCaller ) : UserProfile
 	{method} +manualHistoryVisibilities ( id : UUID , caller : SecurityCaller ) : Set
 	{method}  {static} -reject ( id : UUID , violations : List ) : void
@@ -3535,12 +3625,15 @@ class UserProfileViewModels {
 
 
 class UserProfileViews {
+	{field} {static} ~CHANGES : String
 	{field} {static} -CHANNEL_TEXT : String
 	{field} {static} +EXTENSION_TABS : String
 	{field} {static} -FIELD_DESCRIPTION : String
 	{field} {static} -FIELD_EXPIRES : String
 	{field} {static} -FIELD_RATE_LIMIT : String
 	{field} {static} -FIELD_ROLES : String
+	{field} {static} -FIELD_VISIBILITY : String
+	{field} {static} -HISTORY_ID : String
 	{field} {static} -PREFERRED_CHANNEL : String
 	{field} {static} +TAB_API_KEYS : String
 	{field} {static} +TAB_CONNECTIONS : String
@@ -3548,6 +3641,7 @@ class UserProfileViews {
 	{field} {static} +TAB_HISTORY : String
 	{field} {static} +VIEW_PARAMETER : String
 	{field} {static} +VIEW_TILES : String
+	{field} {static} -VISIBILITY : String
 	{field} -clock : Clock
 	{field} -messages : MessageSource
 	{field} -time : UserTime
@@ -3576,7 +3670,9 @@ class UserProfileViews {
 	{method} +fragmentViewer ( profile : UserProfile , caller : SecurityCaller ) : FragmentViewer
 	{method} +fragments ( viewer : FragmentViewer ) : List
 	{method} +history ( request : HttpServletRequest , id : UUID , found : Page , t : UserProfileTexts ) : HistoryView
-	{method} +history ( request : HttpServletRequest , id : UUID , found : Page , visibilities : Set , errors : List , t : UserProfileTexts ) : HistoryView
+	{method} +history ( request : HttpServletRequest , id : UUID , found : Page , visibilities : Set , data : String , violations : List , t : UserProfileTexts ) : HistoryView
+	{method} -historyForm ( request : HttpServletRequest , visibilities : Set , data : String , violations : List , t : UserProfileTexts ) : HistoryForm
+	{method} -keyView ( key : ProfileListKey , filter : UserProfileFilter , caller : SecurityCaller , t : UserProfileTexts ) : ListKeyView
 	{method} -label ( key : String , t : UserProfileTexts ) : String
 	{method} +latestDay ( roles : Collection ) : LocalDate
 	{method} -lifecycle ( base : String , profile : UserProfile , caller : SecurityCaller , owner : boolean , admin : boolean ) : AdminActions
@@ -3773,11 +3869,6 @@ FormView *--  ChannelChoice : channel
 FormView *--  Csrf : csrf
 FragmentContext *--  Csrf : csrf
 FragmentContext *--  UserProfileTexts : texts
-HistoryForm "1" o-- "0..*"  Option : visibilities
-HistoryForm *--  Csrf : csrf
-HistoryView "1" o-- "0..*"  HistoryRow : rows
-HistoryView *--  HistoryForm : form
-HistoryView *--  Paging : paging
 HmacSecretDigest ..|>  SecretDigest
 InvalidApiKeyException "1" o-- "0..*"  Violation : violations
 InvalidProfileException "1" o-- "0..*"  Violation : violations
@@ -3788,6 +3879,7 @@ JpaApiKeyPersistenceAdapter ..|>  ApiKeyPersistencePort
 JpaLinkCodePersistenceAdapter *--  LinkCodeEntityMapper : mapper
 JpaLinkCodePersistenceAdapter *--  TorgLinkCodeRepository : repository
 JpaLinkCodePersistenceAdapter ..|>  LinkCodePersistencePort
+JpaProfileChangeLogAdapter ..|>  ProfileChangeLogPort
 JpaProfileHistoryPersistenceAdapter *--  ProfileHistoryEntityMapper : mapper
 JpaProfileHistoryPersistenceAdapter *--  TorgUserProfileHistoryRepository : repository
 JpaProfileHistoryPersistenceAdapter ..|>  ProfileHistoryPersistencePort
@@ -3799,8 +3891,10 @@ JpaUserProfilePersistenceAdapter ..|>  UserProfilePersistencePort
 KeycloakAdminRoleAdapter *--  RoleGroupMapping : mapping
 KeycloakAdminRoleAdapter ..|>  IdentityProviderRolePort
 LinkCodeEntityMapperImpl ..|>  LinkCodeEntityMapper
+ListKeyView "1" o-- "0..*"  Option : options
 ListView "1" o-- "0..*"  Option : roles
 ListView "1" o-- "0..*"  Row : rows
+ListView *--  ListKeyView : key
 ListView *--  Paging : paging
 LoginReturnToFilter *--  LoginReturnTo : pages
 Member *--  User : user
@@ -3818,22 +3912,32 @@ ProfileAccess *--  RolePolicy : policy
 ProfileAttributeDefinition *--  AttributeAccess : editableBy
 ProfileAttributeDefinition *--  AttributeAccess : visibility
 ProfileAttributeDefinition *--  AttributeType : type
+ProfileChanges "1" o-- "0..*"  Change : changes
+ProfileChangesDto "1" o-- "0..*"  Change : changes
 ProfileExtensions "1" o-- "0..*"  ProfileAttributeDefinition : definitions
 ProfileExtensions *--  ProfileExtensions : NONE
+ProfileHistoryChangeService "1" o-- "0..*"  ProfileChangeExtension : extensions
+ProfileHistoryChangeService *--  ProfileAccess : access
+ProfileHistoryChangeService *--  ProfileChangeLogPort : changeLog
+ProfileHistoryChangeService *--  ProfileHistoryPersistencePort : history
+ProfileHistoryChangeService *--  UserProfilePersistencePort : profiles
+ProfileHistoryChangeService ..|>  ProfileHistoryChangeQuery
 ProfileHistoryEntityMapperImpl ..|>  ProfileHistoryEntityMapper
 ProfileHistoryEvent *--  HistoryVisibility : visibility
 ProfileHistoryEvent *--  ProfileHistoryType : type
-ProfileHistoryListener *--  HistoryWriter : writer
 ProfileHistoryListener *--  ProfileHistoryRecorder : recorder
 ProfileHistoryRecorder "1" o-- "0..*"  ProfileHistoryType : ROLE_TYPES
 ProfileHistoryRecorder "1" o-- "0..*"  RoleChangeCause : ROLE_TYPES
 ProfileHistoryRecorder *--  ProfileHistoryPersistencePort : history
+ProfileListChoice *--  ProfileListChoice : NONE
+ProfileListChoice *--  ProfileListKey : key
 ProfilePurgeJob "1" o-- "0..*"  ProfilePurgeCleanup : cleanups
 ProfilePurgeJob *--  AccountLifecycle : accounts
 ProfileSessionState *--  RoleCatalogue : catalogue
 ProfileSessionState *--  SecurityCallerFactory : callers
 ProfileSessionState *--  UserProfileQuery : query
 ProfileSessionStateFilter *--  ProfileSessionState : state
+RecordedChange "1" o-- "0..*"  Change : changes
 RoleForm "1" o-- "0..*"  FamilyChoice : families
 RoleForm "1" o-- "0..*"  RoleChoice : fixed
 RoleForm "1" o-- "0..*"  RoleChoice : resign
@@ -3884,7 +3988,18 @@ UserProfileCreated ..|>  UserProfileEvent
 UserProfileDeleted ..|>  UserProfileEvent
 UserProfileEntityMapperImpl ..|>  UserProfileEntityMapper
 UserProfileEventPublisher *--  UserProfileEventPublisher : NONE
+UserProfileFilter *--  ProfileListChoice : choice
 UserProfileFilter *--  UserProfileFilter : ACTIVE
+UserProfileHistoryChangesApiController *--  ProfileAccess : access
+UserProfileHistoryChangesApiController *--  ProfileHistoryChangeQuery : query
+UserProfileHistoryChangesApiController *--  SecurityCallerFactory : callers
+UserProfileHistoryChangesApiController *--  UserProfileApiMapper : mapper
+UserProfileHistoryChangesController "1" o-- "0..*"  ProfileChangeExtension : extensions
+UserProfileHistoryChangesController *--  ProfileAccess : access
+UserProfileHistoryChangesController *--  ProfileHistoryChangeQuery : query
+UserProfileHistoryChangesController *--  RoleScopeNames : scopes
+UserProfileHistoryChangesController *--  SecurityCallerFactory : callers
+UserProfileHistoryChangesController *--  UserProfileQuery : profiles
 UserProfileHistoryPageDto "1" o-- "0..*"  UserProfileHistoryEntryDto : content
 UserProfileLocked ..|>  UserProfileEvent
 UserProfileLoginAuthoritiesMapper *--  LoginTimeZoneSource : browserTimeZone

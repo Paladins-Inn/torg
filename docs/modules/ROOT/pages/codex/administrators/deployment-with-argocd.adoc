@@ -524,6 +524,26 @@ and sets `TORG_CODEX_MESSAGING_PREFIX=torg-codex-dev` in `env`. The routing keys
 (`torg-codex.cluster.<event>`), so the binding of the dev queue MUST use the routing key `torg-codex.cluster.#`. Keep
 the binding `torg-codex-dev.cluster.#` until no replica of a release before the move to `torg-events` runs any more.
 
+[[catalog-events]]
+==== Events of the factions and cosms for other systems
+
+{codex} sends the changes of its factions and cosms to the same exchange. {codex} needs no further queue and no further
+binding. Prepare these parts:
+
+. Set `TORG_CODEX_PUBLIC_BASE_URL` in `env` to the public address of {codex}, for example `https://codex.example.org`.
+  Without it, {codex} sends no events of factions with images and logs a warning.
+. In the values of the receiving system, for example the DCIS, create a quorum queue such as `dcis.torg-codex-events`.
+  Bind it to the exchange `torg-codex.events` with the routing keys `torg-codex.faction.*` and `torg-codex.cosm.*`.
+. Allow the outbound HTTPS requests with which the receiving system loads the images from the public address.
+. After the first rollout and after each data load, open **Administration** → **Factions and cosms for other systems**,
+  and click **Send all factions and cosms again**. A data load sends no events.
+
+The dev instance sends to its own exchange `torg-codex-dev.events`. The queue of the receiving dev instance MUST bind
+that exchange with the same routing keys. The xref:arc42:08_concepts/events-catalogue.adoc#torg-codex-catalog[event
+catalogue] describes the data.
+
+==== Settings of the library sync
+
 If you change `DRIVETHRU_LIBRARY_SYNC_HEARTBEAT`, also set `DRIVETHRU_LIBRARY_SYNC_REPLAY_WINDOW` to four intervals
 in seconds, minutes, or hours, for example `80s`. A starting replica reads the cluster events of this window again.
 

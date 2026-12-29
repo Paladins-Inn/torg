@@ -1,0 +1,182 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Test data of DCIS (ADR-047): the cosms (ADR-043) that the tests can choose. The slugs and names are public
+# listings of the Torg Codex; the IDs c0500000-… are synthetic. It is applied after the schema, only to databases of tests.
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-29-101-test-data
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-test-4.1.1
+      comment: The cosms of the tests.
+      changes:
+        - insert:
+            tableName: dcis_cosm
+            columns:
+              - column: {name: id, value: "f56ffdc1-8637-4ebb-835f-4a39e24f21da"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: modified, valueComputed: now()}
+              - column: {name: slug, value: core-earth}
+              - column: {name: name, value: Core Earth}
+        - insert:
+            tableName: dcis_cosm
+            columns:
+              - column: {name: id, value: "6cf031c3-ab0a-4d12-9173-91d74f7c809f"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: modified, valueComputed: now()}
+              - column: {name: slug, value: aysle}
+              - column: {name: name, value: Aysle}
+        - insert:
+            tableName: dcis_cosm
+            columns:
+              - column: {name: id, value: "68e5839e-7687-4b9e-881f-efeb0a8aeed8"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: modified, valueComputed: now()}
+              - column: {name: slug, value: cyberpapacy}
+              - column: {name: name, value: Cyberpapacy}
+        - insert:
+            tableName: dcis_cosm
+            columns:
+              - column: {name: id, value: "07efcfee-4fb5-4b74-bb30-bf71c927e691"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: modified, valueComputed: now()}
+              - column: {name: slug, value: living-land}
+              - column: {name: name, value: Living Land}
+        - insert:
+            tableName: dcis_cosm
+            columns:
+              - column: {name: id, value: "db0a4833-3c91-46e3-b952-dca689018840"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: modified, valueComputed: now()}
+              - column: {name: slug, value: nile-empire}
+              - column: {name: name, value: Nile Empire}
+        - insert:
+            tableName: dcis_cosm
+            columns:
+              - column: {name: id, value: "af5b89f6-755a-4c5d-bc4b-f0d72251cdd1"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: modified, valueComputed: now()}
+              - column: {name: slug, value: orrorsh}
+              - column: {name: name, value: Orrorsh}
+        - insert:
+            tableName: dcis_cosm
+            columns:
+              - column: {name: id, value: "ac0f5890-cfe3-4a06-8b92-3b46d630544d"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: modified, valueComputed: now()}
+              - column: {name: slug, value: pan-pacifica}
+              - column: {name: name, value: Pan-Pacifica}
+        - insert:
+            tableName: dcis_cosm
+            columns:
+              - column: {name: id, value: "59e13c3d-c815-4c40-af50-8b788ecb43ff"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: modified, valueComputed: now()}
+              - column: {name: slug, value: tharkold}
+              - column: {name: name, value: Tharkold}
+        - insert:
+            tableName: dcis_cosm
+            columns:
+              - column: {name: id, value: "8f857f27-6fea-4c6d-b8c4-85fe5cf99e3a"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: modified, valueComputed: now()}
+              - column: {name: slug, value: universal}
+              - column: {name: name, value: Universal}
+        - insert:
+            tableName: dcis_cosm
+            columns:
+              - column: {name: id, value: "601c22b6-f14d-4dba-a072-0032c1e3c08e"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: modified, valueComputed: now()}
+              - column: {name: slug, value: unknown}
+              - column: {name: name, value: Unknown}
+        - insert:
+            tableName: dcis_cosm
+            columns:
+              - column: {name: id, value: "c0500000-0000-4000-8000-000000000007"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: modified, valueComputed: now()}
+              - column: {name: slug, value: akasha}
+              - column: {name: name, value: Akasha}
+        - insert:
+            tableName: dcis_cosm
+            columns:
+              - column: {name: id, value: "c0500000-0000-4000-8000-000000000009"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: modified, valueComputed: now()}
+              - column: {name: slug, value: mechopotamia}
+              - column: {name: name, value: Mechopotamia}
+        - insert:
+            tableName: dcis_cosm
+            columns:
+              - column: {name: id, value: "c0500000-0000-4000-8000-000000000003"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: modified, valueComputed: now()}
+              - column: {name: slug, value: ukhaan}
+              - column: {name: name, value: Ukhaan}
+        - insert:
+            tableName: dcis_cosm
+            columns:
+              - column: {name: id, value: "c0500000-0000-4000-8000-000000000002"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: modified, valueComputed: now()}
+              - column: {name: slug, value: the-dead-world}
+              - column: {name: name, value: The Dead World}
+        - insert:
+            tableName: dcis_cosm
+            columns:
+              - column: {name: id, value: "c0500000-0000-4000-8000-000000000001"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: modified, valueComputed: now()}
+              - column: {name: slug, value: tombspace}
+              - column: {name: name, value: Tombspace}
+        - insert:
+            tableName: dcis_cosm
+            columns:
+              - column: {name: id, value: "c0500000-0000-4000-8000-000000000004"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: modified, valueComputed: now()}
+              - column: {name: slug, value: waldeck}
+              - column: {name: name, value: Waldeck}
+        - insert:
+            tableName: dcis_cosm
+            columns:
+              - column: {name: id, value: "c0500000-0000-4000-8000-000000000008"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: modified, valueComputed: now()}
+              - column: {name: slug, value: elfame}
+              - column: {name: name, value: Elfame}
+        - insert:
+            tableName: dcis_cosm
+            columns:
+              - column: {name: id, value: "c0500000-0000-4000-8000-000000000006"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: modified, valueComputed: now()}
+              - column: {name: slug, value: fairy-tale-aysle}
+              - column: {name: name, value: Fairy Tale Aysle}
+        - insert:
+            tableName: dcis_cosm
+            columns:
+              - column: {name: id, value: "c0500000-0000-4000-8000-000000000005"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: modified, valueComputed: now()}
+              - column: {name: slug, value: aysle-tharkold}
+              - column: {name: name, value: Aysle/Tharkold Mixed Zone}

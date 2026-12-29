@@ -6,10 +6,6 @@ include::partial$wireframes/dcis/faction-list.adoc[]
 
 include::partial$wireframes/dcis/faction-details.adoc[]
 
-include::partial$wireframes/dcis/faction-edit.adoc[]
-
-include::partial$wireframes/dcis/faction-images.adoc[]
-
 [cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
 |===
 | Field | Mand. | Type | Description
@@ -39,16 +35,15 @@ The UI translates the names of known factions through the catalog bundles and sh
 | String
 | Slug of the cosm of the faction, as used in {codex}, for example `core-earth` for `delphi-council`.
 The cosm is an entity of {codex}; DCIS does not maintain it.
-The user chooses it when creating the faction from the cosms of {codex}, and it defaults to `core-earth`.
-A missing or blank value at creation also selects `core-earth`.
-The cosm never changes after the faction is created.
+It comes from the event of {codex}. If {codex} hides it, it is `unknown` until {codex} publishes it.
+Otherwise, the cosm never changes after the faction is created.
 
 | CosmId | {mand}
 | UUID
 | ID of the cosm in {codex}.
 The system sets it together with `Cosm` and never changes it, so slug and ID always belong together.
 It is the same ID that the open data of {codex} uses (for example `f56ffdc1-8637-4ebb-835f-4a39e24f21da` for
-`core-earth`), because a later asynchronous data link to {codex} needs it.
+`core-earth`), because the events of {codex} carry it.
 The default is the ID of `core-earth`. The UI and the REST API show it read-only.
 
 | SystemName |
@@ -94,6 +89,15 @@ or `![Alt](faction:<slug>:symbol)` for this faction ({adr-054}).
 | DateTime
 | Date and time of the deletion of the faction.
 Empty as long as the faction is not deleted.
+
+| Withdrawn |
+| DateTime
+| Date and time when {codex} deleted the faction while it still had active operatives.
+Nobody can choose a withdrawn faction any more.
+
+| CodexRevision |
+| Number
+| Revision of the last event of {codex}. Neither the UI nor the REST API shows it.
 
 | Version | {mand}
 | Number
@@ -144,20 +148,22 @@ An article image without its own alternative text uses this text.
 * The database table is `dcis_faction`. The seed faction `delphi-council` is a data import of `dcis-data-open`
   ({adr-047}), and `dcis-data-test` holds synthetic factions.
 * The REST resource `/api/faction/+{id}+` takes the UUID or the slug of the faction on the same path ({adr-043}).
-* The slug `new` is reserved ({adr-043}). The UI uses `/factions/new` as the path of the create form, so no faction
+* The slug `new` is reserved ({adr-043}). The UI reserves it for an action path, so no faction
   has this slug. Creating it answers 400 with the violation code `violation.reserved`, and the `CHECK` constraint of
   `dcis_faction` rejects it as well. The same rule applies to every data object with a slug.
-* `Orga` and `Admin` create, update, and delete factions and set their images. Everybody may read them.
-* An image is uploaded, attached from an own earlier upload (`POST /api/images`), or given as `https` URL. The system
-  downloads such a URL once, only from public servers: every resolved address and every redirect target is checked,
-  the connection is pinned to the checked address, redirects and time are limited, and the image passes the same
-  checks as an upload. The REST resource is `/api/faction/+{id}+/images/+{kind}+` (`PUT`, `DELETE`).
+* {codex} leads the factions, their images, and the cosms, and DCIS takes them over by event ({adr-043}). The UI has no
+  page to change them. The writing operations of the REST API are deprecated; only `Orga` and `Admin` may use them.
+  Everybody may read the factions.
+* DCIS downloads an image of {codex} once, only from public servers ({adr-042}). An image that cannot be loaded does not
+  prevent the change of the texts.
+* The cosms live in the table `dcis_cosm` with the ID, the slug, and the name of {codex}. A deleted cosm stays readable,
+  and nobody can choose it.
 * A replaced or removed image is deleted when no data object uses it anymore.
 * An update changes the name, the description, and the system name only. The slug, the cosm, and the cosm ID never
   change.
-* The cosm of a new faction comes from the cosms of {codex} that have an ID in the DCIS catalog (`dcis.catalog.cosm-ids`).
-  A cosm without such an ID answers 400 with the violation code `violation.unknown-cosm`.
-* A delete is a soft delete: it sets `Deleted`. It answers 409 while active operatives belong to the faction.
+* A cosm that DCIS does not know answers 400 with the violation code `violation.unknown-cosm`.
+* A delete is a soft delete: it sets `Deleted`. The REST API answers 409 while active operatives belong to the
+  faction; an event of {codex} then only withdraws the faction.
 * The history of the faction follows {adr-053}.
 * The XP balance changes by the rating of a decision point or by a direct change of `Judge`, `Orga`, or `Admin`; an
   update of the faction does not change it. The texts of the history entries are `Booked <xp> XP for world history

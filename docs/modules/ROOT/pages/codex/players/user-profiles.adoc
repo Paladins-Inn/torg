@@ -49,7 +49,8 @@ The profile contains:
 * your time zone, in which {codex} shows dates and times,
 * your preferred notification channel (see <<notification-channel>>),
 * your roles, which come from your groups at the single sign-on,
-* the history of the profile: changes of the name and the roles, API keys, locks, and Discord links.
+* the history of the profile: changes of the name and the roles, API keys, locks, and Discord links. Open **Changes** at an
+  entry to compare the values before and after it.
 
 Only you and admins see your profile in full. Chief editors see your name, your user name, and the roles of your
 profile, so that they can grant you publications. {codex} stores no password; the single sign-on checks it.

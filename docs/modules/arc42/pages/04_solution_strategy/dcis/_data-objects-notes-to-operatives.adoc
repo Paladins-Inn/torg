@@ -39,6 +39,11 @@ Signed-in users with the role `COMMANDER` see it as well.
 | Internal note for the `ORGA`, `JUDGE`, and `ADMIN`, at most 5000 characters.
 No other role sees it.
 
+| CED |
+| Date
+| Core Earth Date, the day of the game world ({adr-062}). It has neither a time nor a time zone. A new object gets the
+  current CED of the campaign.
+
 | PublishDate | {mand}
 | DateTime
 | Date when the rumour is published to the handlers and commanders, stored in UTC.

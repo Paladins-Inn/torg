@@ -10,6 +10,7 @@
 *** xref:dcis/game-masters/briefings.adoc[]
 *** xref:dcis/game-masters/reports.adoc[]
 ** Orga
+*** xref:dcis/orga/campaign.adoc[]
 *** xref:dcis/orga/missions.adoc[]
 *** xref:dcis/orga/notes-to-operatives.adoc[]
 *** xref:dcis/orga/decision-points.adoc[]

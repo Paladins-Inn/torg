@@ -65,7 +65,10 @@ how a change reaches the other one.
   user, so neither of them is a role of a profile.
   * Keycloak holds each role as a group with the name of the role in lower case: `handler`, `commander`, `orga`,
     `judge`, and `admin`.
-  * A group with one of these five names counts only at an exact path: `/<role>`, or `/<parent>/<role>` if the
+  * The groups `orga/<campaign-slug>` and `judge/<campaign-slug>` are roles too: orga and judge of one campaign
+    ({adr-062}). They exist and grant nothing yet. `dcis.campaign.slugs` is the closed list of their slugs ({adr-064}).
+    `ADMIN` grants and removes both, and `ORGA` grants and removes `judge/<campaign-slug>` of other users.
+  * A group with one of the five names counts only at an exact path: `/<role>`, or `/<parent>/<role>` if the
     property `kp.sso.role-group-parent` names a parent group. The property is empty by default. A nested group
     with one of the five names, such as `/some-team/admin`, grants no role. A group name without path, such as
     `admin`, grants no role either, because Keycloak sends a nested group without its path when the group mapper has
@@ -360,6 +363,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| The commander factions show to everybody who sees the profile, and the profile list filters and sorts by them.
+| 2026-12-29
+| The role groups `orga/<campaign-slug>` and `judge/<campaign-slug>` exist and grant nothing yet.
 | 2026-12-27
 | `ORGA` finds every profile by its complete UUID in the profile list, in the lean view, and every active handler as the
   new owner of an operative ({adr-041}, {adr-064}).

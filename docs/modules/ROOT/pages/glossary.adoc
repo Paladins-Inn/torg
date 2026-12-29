@@ -28,9 +28,18 @@ That way the wire protocol is not proprietary which enables cross-organization c
 [[B,B]]B [[C,C]]C
 [cols="<.<1,<.<3a",frame="topbot",grid="rows"]
 |===
+|[[campaign]]Campaign
+|The joint story of all factions of the Torganized Play. There is exactly one campaign in the DCIS ({adr-062}).
+It leads the current {gloss_ced}.
+
 |[[clean-code]]Clean Code
 |Clean Code has been promoted by several books by Robert C. Martin.
 A nice website to describe it is {cleancode}.
+
+|[[ced]]Core Earth Date (CED)
+|The day of the game world, for example `2018-03-31`. The Possibility Wars start on `2017-04-02`.
+A CED has neither a time nor a time zone, so nothing converts it. The {gloss_campaign} leads the current one.
+The DCIS and Core Earth News show it before the real dates.
 |===
 
 [[D,D]]D

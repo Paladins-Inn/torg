@@ -53,7 +53,8 @@ section <<codex-user-profiles>> apply to it as well, with the differences below.
 * API keys of the first version, stored as a plain SHA-256 hash without a key id, were not copied into `torg-security`.
   They are deleted with the former tables.
 * The blacklist and the commander factions of a profile stay tables of the DCIS and reference the profile in
-  `torg_user_profile`.
+  `torg_user_profile`. The commander factions are as visible as the profile itself ({adr-056}). The blacklist
+  shows only to the owner, `judge`, and `admin`.
 * Operatives, briefings, reports, history entries, and uploaded images reference the ID of the user profile, never the
   user name. For one release after the change of the owner of the images, an image MAY still hold a user name
   ({adr-042}); the purge removes it as well.
@@ -83,6 +84,22 @@ The user may check this logfile via Web UI.
 
 **Retention Time:** The audit log is preserved for the whole existence of an account.
 It will be deleted with the removal of the account.
+
+[[change-log, Change Log]]
+=== Change Log
+
+The change log ({adr-066}) keeps the values of a data object before and after each change, and the UUID of the user profile
+that made it.
+
+* **Content.** It holds the former names, roles, and settings of the user profiles and the former values of the DCIS data
+  objects. It never holds contact data, credentials, API keys, link codes, the identity of a user at the identity provider, or
+  the evidence of a consent.
+* **Access.** A reader sees of a former value at most what the reader may see on the data object.
+* **Erasure.** The purge of a user profile deletes its former values and removes its UUID from every other row of the change
+  log. The deletion of an operative replaces its former names by the pseudonym and removes its former descriptions and
+  portraits. Both happen in the transaction of the erasure, and tests check that no former value is left.
+* **Consent.** The withdrawal of a consent works for the future and removes nothing from the change log ({adr-041}).
+* **Retention Time.** The former values are kept as long as the data object.
 
 [[codex-user-profiles, User Profiles of the Torg Codex]]
 === User Profiles of the Torg Codex
@@ -437,6 +454,12 @@ its handler ({gdpr}, Article 6(1)(a)).
 * An assignment to another handler, the deletion of the operative, the closing of the account, and the purge of the user
   profile end it.
 * The consent covers the articles that are published while it exists. They stay after its end.
+* From the version `2026-12-29` of the declaration on, the consent covers the publication on the website and on Discord.
+  Torganized Play can change or withdraw articles on Discord only while it has access to the channels. An earlier consent
+  covers no publication on Discord.
+* Discord is a recipient of the articles that Core Earth News publishes there, with the name, the description, the
+  faction, the XP, and the link of the operatives that they name. The privacy policy MUST name Discord as this recipient.
+  There is no consent for the website only: a handler who does not want this gives no consent.
 * Without a consent, Core Earth News stores no name, no description, no XP, and no address of a portrait of the operative.
 * The copy of an operative stays while an article links to the operative or the consent exists. Every other copy without an
   article is deleted 90 days after the last event.

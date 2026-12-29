@@ -118,7 +118,7 @@ and enforces:
 | REST controllers live under `api.controller..`; classes named `*Adapter` in
   `codex-data` live under `data.adapter.out..`; DriveThruRPG client/security
   integration lives in `codex-application`; the domain-event bridge adapter and
-  all 17 catalog-area controllers are present at their expected locations.
+  all 18 catalog-area controllers are present at their expected locations.
 
 | `ModuleBoundaryArchitectureTest`
 | The reactor-wide module dependency direction described above.

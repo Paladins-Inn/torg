@@ -97,7 +97,7 @@ interface CloudEventSubject {
 annotation CloudEventType
 
 class CloudEventTypeRegistry {
-	{field} {static} -TYPE : Pattern
+	{field} {static} ~TYPE : Pattern
 	{method} +all () : List
 	{method} +byClass ( javaType : Class ) : Optional
 	{method} +byType ( type : String ) : Optional

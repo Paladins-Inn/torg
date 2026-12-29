@@ -111,7 +111,7 @@ xref:07_deployment_view.adoc[deployment view] lists the Kubernetes objects behin
 
 .2+h| Catalog collections | GET | /api/<resource>
 | Anonymous; product ownership controls censored content
-3+a| Lists items, miracle lists, perks, power lists, shards, spell lists, threats, or
+3+a| Lists factions, items, miracle lists, perks, power lists, shards, spell lists, threats, or
 vehicles. The optional `cosm=<slug>` query parameter matches every entry whose cosm set
 contains the exact slug. Unknown slugs and display names return an empty list.
 
@@ -136,7 +136,7 @@ for an outdated version.
 
 |===
 
-`resource` is one of `items`, `miracle-lists`, `perks`, `power-lists`, `shards`,
+`resource` is one of `factions`, `items`, `miracle-lists`, `perks`, `power-lists`, `shards`,
 `spell-lists`, `threats`, or `vehicles`. Status codes, media types, authentication, and
 authorization are unchanged by the multi-valued reference support.
 

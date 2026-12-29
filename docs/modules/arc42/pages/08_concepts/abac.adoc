@@ -45,7 +45,7 @@ Show the purchase teaser (id, name, type, required products)
 ----
 
 No role grants an implicit bypass: administrators, organisers and judges are subject to the same rule. The policy
-applies to the 14 product-bound catalog areas; publications and tags are public reference data and articles are
+applies to the 15 product-bound catalog areas; publications and tags are public reference data and articles are
 files shipped with the application ({adr-045}), whose in-text `<IF:…>` passages are nevertheless rendered with the
 same effective owned products. The resulting HTTP
 contract and the single ownership mechanism are described in xref:08_concepts/torg_data/role-mapping.adoc[].
@@ -59,7 +59,7 @@ Codex IDs of the caller's `ROLE_EDITOR_<codex-id>` roles, which come from the ex
 `/<parent>/editors/<codex-id>` (see xref:08_concepts/rbac.adoc#catalog-editorial-credentials[Catalog editorial
 credentials]). The resource attribute is the set of assigned and condition-referenced publications of a record. An
 editor reads and writes a record only if the subject attribute covers all of them; `ROLE_CHIEF_EDITOR` covers every
-record. `ROLE_ADMIN` covers no record by itself. Keycloak only holds the group memberships; it evaluates no resource
+record. The same rule decides the deletion of a faction, the only category that editors can delete. `ROLE_ADMIN` covers no record by itself. Keycloak only holds the group memberships; it evaluates no resource
 policies (no UMA).
 
 The reader policy and the editorial policy stay apart, although one security context holds both sign-ins

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # Builds the data images of DCIS (ADR-047) and pushes their snapshots to
-#   quay.io/paladinsinn/dcis-data-schema  (schema changelogs of dcis-data-schema, torg-content, and torg-security,
+#   quay.io/paladinsinn/dcis-data-schema  (schema changelogs of dcis-data-schema, torg-content, torg-persistence, and torg-security,
 #                                          /schema)
 #   quay.io/paladinsinn/dcis-data-open    (open master changelog and open data, /data)
 # tagged with the version from the POM of the module that builds the image: the schema image with the version of
@@ -25,12 +25,14 @@ on:
     branches: [ "main" ]
     paths:
       # Only the inputs of the images: the modules dcis-data-schema and dcis-data-open, the Liquibase changelogs
-      # of the core modules torg-content and torg-security, and the build setup of the reactor without the POMs
+      # of the core modules torg-content, torg-persistence, and torg-security, and the build setup of the reactor
+      # without the POMs
       # (ADR-036, ADR-048).
       # Other changes skip this build.
       - 'torg-data/dcis-data-schema/**'
       - 'torg-data/dcis-data-open/**'
       - 'core-root/torg-content/src/main/resources/db/**'
+      - 'core-root/torg-persistence/src/main/resources/db/**'
       - 'core-root/torg-security/src/main/resources/db/**'
       - '.mvn/**'
       - 'mvnw'
@@ -44,6 +46,7 @@ on:
       - 'torg-data/dcis-data-schema/**'
       - 'torg-data/dcis-data-open/**'
       - 'core-root/torg-content/src/main/resources/db/**'
+      - 'core-root/torg-persistence/src/main/resources/db/**'
       - 'core-root/torg-security/src/main/resources/db/**'
       - '.mvn/**'
       - 'mvnw'
@@ -297,21 +300,24 @@ jobs:
         FIRST=$(applied)
         echo "changesets applied by the first run: ${FIRST}"
         # schema: baseline, torg-images (2), 2026-12-21-001 to -007, 2026-12-21-010 to -013, 2026-12-22-001 and -002,
-        # 2026-12-23-001 and -002, eleven changesets of 2026-12-24, torg-system-information (2), torg-security (4),
+        # 2026-12-23-001 and -002, eleven changesets of 2026-12-24, torg-system-information (2), torg-security (7),
+        # torg-persistence (1, the revisions of the change log),
         # 2026-12-26-001 to -005 (the move to the shared user profiles), 2026-12-27-001 (the starter of an arbitration
         # may be empty after the purge of its profile), 2026-12-27-101 (the owner of the images), 2026-12-27-201
         # and -202 (since when the owner owns an operative), 2026-12-28-101 (the mark of the legal history entries),
         # 2026-12-28-201 to -203 (the consent to the naming of an operative, its evidences, and the repetitions),
-        # version tag of dcis-data-schema (49);
+        # 2026-12-28-301 to -303 (the change log),
+        # version tag of dcis-data-schema (56);
         # open data: 2026-12-21-001-migrate, 2026-12-21-002-migrate, 2026-12-27-001-migrate, 2026-12-27-002-migrate,
         # version tag of dcis-data-open (5) (ADR-047, ADR-059, ADR-064)
-        test "${FIRST}" = "54"
+        test "${FIRST}" = "61"
         test "$(psql -At -c "SELECT to_regclass('dcis.dcis_operative') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('dcis.torg_system_information') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('dcis.dcis_mission') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('dcis.torg_image') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('dcis.torg_user_profile') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('dcis.torg_api_key') IS NOT NULL")" = "t"
+        test "$(psql -At -c "SELECT to_regclass('dcis.dcis_operative_aud') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")" = "0"
         # The open data holds factions, but no operatives (ADR-047).
         test "$(psql -At -c "SELECT count(*) FROM dcis.dcis_operative")" = "0"

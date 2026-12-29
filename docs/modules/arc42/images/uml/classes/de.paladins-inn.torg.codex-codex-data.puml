@@ -168,6 +168,7 @@ interface EditorialAuditRepository {
 interface EditorialEntityMapper {
 	{method} +specialAbilities ( source : Threat , target : Threat ) : void
 	{method}  {abstract} +update ( source : Cosm , target : Cosm ) : void
+	{method}  {abstract} +update ( source : Faction , target : Faction ) : void
 	{method}  {abstract} +update ( source : Item , target : Item ) : void
 	{method}  {abstract} +update ( source : Miracle , target : Miracle ) : void
 	{method}  {abstract} +update ( source : MiracleList , target : MiracleList ) : void
@@ -188,6 +189,7 @@ interface EditorialEntityMapper {
 
 class EditorialEntityMapperImpl {
 	{method} +update ( source : Cosm , target : Cosm ) : void
+	{method} +update ( source : Faction , target : Faction ) : void
 	{method} +update ( source : Item , target : Item ) : void
 	{method} +update ( source : Miracle , target : Miracle ) : void
 	{method} +update ( source : MiracleList , target : MiracleList ) : void
@@ -203,7 +205,7 @@ class EditorialEntityMapperImpl {
 	{method} +update ( source : Tag , target : Tag ) : void
 	{method} +update ( source : Threat , target : Threat ) : void
 	{method} +update ( source : Vehicle , target : Vehicle ) : void
-	{method} #vehicleWeaponListToVehicleWeaponList ( list : List ) : List
+	{method} #vehicleWeaponListToVehicleWeaponSet ( list : List ) : Set
 }
 
 
@@ -227,6 +229,35 @@ class EntryTag {
 	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+}
+
+
+class Faction {
+	{field} +cosm : String
+	{field} +deleted : OffsetDateTime
+	{field} +favicon : UUID
+	{field} +icon : UUID
+	{field} +logo : UUID
+	{field} +products : Set
+	{field} +slug : String
+	{field} +systemName : String
+	{field} +text : String
+	{method} +getRawText () : String
+}
+
+
+interface FactionEntityMapper {
+	{method}  {abstract} +toDomain ( entity : Faction ) : Faction
+}
+
+
+class FactionEntityMapperImpl {
+	{method} +toDomain ( entity : Faction ) : Faction
+}
+
+
+interface FactionRepository {
+	{method}  {abstract} +findByCosm ( cosm : String ) : List
 }
 
 
@@ -305,16 +336,20 @@ class JpaEditorialAuditAdapter {
 
 class JpaEditorialCatalogWriter {
 	{field} {static} -CREATE_ACTION : String
+	{field} {static} -DELETE_ACTION : String
 	{field} {static} -ENTITY_TYPES : Map
 	{field} {static} -LOCK_NAMESPACE : long
 	{field} {static} -LOCK_PREFIX : long
 	{field} {static} -UPDATE_ACTION : String
+	{field} -clock : Clock
 	{field} -entities : EntityManager
+	{method} -advance ( area : CatalogArea , id : UUID , expectedRevision : long ) : Object
 	{method} -apply ( proposed : CatalogEntry , entity : Object ) : void
 	{method} -claimed ( area : CatalogArea , created : UUID ) : Set
 	{method} -commit ( step : Runnable ) : void
 	{method} +create ( area : CatalogArea , proposed : CatalogEntry , relations : Relations , actor : UUID ) : UUID
 	{method} -createTag ( name : String , actor : UUID ) : UUID
+	{method} +delete ( area : CatalogArea , id : UUID , expectedRevision : long , actor : UUID ) : long
 	{method}  {static} -entities () : Map
 	{method}  {static} ~entity ( area : CatalogArea ) : String
 	{method}  {static} -entity ( type : Class , constructor : Supplier ) : EntityType
@@ -324,9 +359,21 @@ class JpaEditorialCatalogWriter {
 	{method} -lock ( area : CatalogArea ) : void
 	{method} -relate ( entity : Object , relations : Relations , actor : UUID ) : void
 	{method} +revision ( area : CatalogArea , id : UUID ) : OptionalLong
+	{method} -slugTaken ( slug : String ) : boolean
 	{method} -tag ( area : CatalogArea , entry : UUID , tagging : Tagging , actor : UUID ) : void
 	{method}  {static} -type ( area : CatalogArea ) : Class
 	{method} +update ( area : CatalogArea , proposed : CatalogEntry , expectedRevision : long , relations : Relations , actor : UUID ) : long
+}
+
+
+class JpaEditorialHistoryAdapter {
+	{field} {static} -TYPES : Map
+	{field} -beans : BeanFactory
+	{field} -changeLog : ChangeLog
+	{method} +change ( area : CatalogArea , id : UUID , revision : long ) : Optional
+	{method} -change ( type : Type , id : UUID , revision : long ) : Optional
+	{method} +revisions ( area : CatalogArea , id : UUID , page : int , size : int ) : RevisionPage
+	{method}  {static} -type ( entity : Class , mapper : Class , conversion : Function ) : Type
 }
 
 
@@ -372,6 +419,13 @@ class JpaEntryTagAdapter {
 	{field} -entities : EntityManager
 	{method} ~replace ( area : CatalogArea , entry : UUID , tags : Set ) : void
 	{method} +tagsOf ( area : CatalogArea , entries : Collection ) : Map
+}
+
+
+class JpaFactionPersistenceAdapter {
+	{method} +findAll () : List
+	{method} +findByCosm ( cosm : String ) : List
+	{method} +findById ( id : UUID ) : Optional
 }
 
 
@@ -901,12 +955,12 @@ class Threat {
 	{field} +charisma : String
 	{field} +cosms : Set
 	{field} +dexterity : String
-	{field} +equipment : List
+	{field} +equipment : Set
 	{field} +mind : String
 	{field} +moveFly : String
 	{field} +moveSwim : String
 	{field} +moveWalk : String
-	{field} +perks : List
+	{field} +perks : Set
 	{field} +possibilities : String
 	{field} +products : Set
 	{field} +quote : String
@@ -1017,8 +1071,8 @@ interface VehicleEntityMapper {
 class VehicleEntityMapperImpl {
 	{method} +toDomain ( entity : Vehicle ) : Vehicle
 	{method} +toEntity ( model : Vehicle ) : Vehicle
-	{method} #vehicleWeaponListToVehicleWeaponList ( list : List ) : List
-	{method} #vehicleWeaponListToVehicleWeaponList1 ( list : List ) : List
+	{method} #vehicleWeaponListToVehicleWeaponSet ( list : List ) : Set
+	{method} #vehicleWeaponSetToVehicleWeaponList ( set : Set ) : List
 }
 
 
@@ -1038,6 +1092,9 @@ class VehicleWeapon {
 	{field} +ammo : String
 	{field} +amount : String
 	{field} +weaponId : UUID
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
 }
 
 
@@ -1052,6 +1109,9 @@ Deck "1" o-- "0..*"  DeckCardEmbeddable : cards
 DeckEntityMapperImpl ..|>  DeckEntityMapper
 EditorialEntityMapperImpl -->  ValueObjectMapper : valueObjectMapper
 EditorialEntityMapperImpl ..|>  EditorialEntityMapper
+Faction --|>  TorgEntity
+FactionEntityMapperImpl -->  ValueObjectMapper : valueObjectMapper
+FactionEntityMapperImpl ..|>  FactionEntityMapper
 Item --|>  TorgEntity
 ItemEntityMapperImpl -->  ValueObjectMapper : valueObjectMapper
 ItemEntityMapperImpl ..|>  ItemEntityMapper
@@ -1068,6 +1128,8 @@ JpaEditorialCatalogWriter *--  JpaEditorialAuditAdapter : audit
 JpaEditorialCatalogWriter *--  JpaEditorialRelationships : relationships
 JpaEditorialCatalogWriter *--  JpaEntryTagAdapter : tags
 JpaEditorialRelationships *--  JpaEditorialAuditAdapter : audit
+JpaFactionPersistenceAdapter *--  FactionEntityMapper : mapper
+JpaFactionPersistenceAdapter *--  FactionRepository : repository
 JpaItemPersistenceAdapter *--  ItemEntityMapper : mapper
 JpaItemPersistenceAdapter *--  ItemRepository : repository
 JpaMiracleListPersistenceAdapter *--  MiracleListEntityMapper : mapper

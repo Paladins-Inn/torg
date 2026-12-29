@@ -237,6 +237,18 @@ class CatalogEntryReference {
 }
 
 
+class CatalogEntryRepeated {
+	{field} {static} +TYPE : String
+	{field} -area : String
+	{field} -entry : UUID
+	{method} +area () : String
+	{method} +entry () : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class CatalogFilterCriteria {
 	{field} -cosms : Set
 	{field} -groupings : Map
@@ -338,6 +350,58 @@ class CatalogReferenceQueryService {
 }
 
 
+interface CatalogRepeatCommand {
+	{method}  {abstract} +repeatAll () : int
+}
+
+
+interface CatalogRepeatPermissionPort {
+	{method}  {abstract} +permittedCaller () : Optional
+}
+
+
+class CatalogRepeatService {
+	{field} -events : DomainEventPublisher
+	{field} {static} -log : Logger
+	{method} -repeat ( area : CatalogArea , entries : List ) : int
+	{method} +repeatAll () : int
+}
+
+
+class CatalogRepeated {
+	{field} {static} +TYPE : String
+	{field} -caller : UUID
+	{field} -entries : int
+	{method} +caller () : UUID
+	{method} +entries () : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+interface CatalogSnapshotQuery {
+	{method}  {abstract} +cosmIds () : List
+	{method}  {abstract} +factionIds () : List
+	{method}  {abstract} +findCosm ( id : UUID ) : Optional
+	{method}  {abstract} +findFaction ( id : UUID ) : Optional
+	{method}  {abstract} +lastStateOf ( faction : Faction ) : Optional
+}
+
+
+class CatalogSnapshotService {
+	{field} {static} -PAGE : int
+	{field} -policy : CatalogAccessPolicy
+	{method} +cosmIds () : List
+	{method} +factionIds () : List
+	{method} +findCosm ( id : UUID ) : Optional
+	{method} +findFaction ( id : UUID ) : Optional
+	{method}  {static} -ids ( search : Function ) : List
+	{method} +lastStateOf ( faction : Faction ) : Optional
+	{method} -snapshot ( area : CatalogArea , id : UUID , state : Object ) : Optional
+}
+
+
 interface CatalogUsageObserver {
 	{method}  {abstract} +categoryAccessed ( area : CatalogArea ) : void
 	{method}  {abstract} +cosmAccessed ( cosmSlug : String ) : void
@@ -359,12 +423,37 @@ class CategorySummary {
 
 
 class Change {
+	{field} -after : Object
+	{field} -before : Object
+	{method} +after () : Object
+	{method} +before () : Object
+	{method} +equals ( o : Object ) : boolean
+	{method} +field () : Field
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class Change {
 	{field} -values : Map
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +relationships () : Map
 	{method} +toString () : String
 	{method} +values () : Map
+}
+
+
+class Changes {
+	{field} -previousKnown : boolean
+	{field} -revision : long
+	{method} +changes () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +kind () : Kind
+	{method} +previousKnown () : boolean
+	{method} +revision () : long
+	{method} +toString () : String
 }
 
 
@@ -872,7 +961,9 @@ interface EditorialCatalog {
 	{field} {static} +MAX_PAGE_SIZE : int
 	{method}  {abstract} +choices ( area : String , query : ChoiceQuery ) : Page
 	{method}  {abstract} +create ( area : String , change : Change ) : Record
+	{method}  {abstract} +delete ( area : String , id : UUID , expectedRevision : long ) : void
 	{method}  {abstract} +fields ( area : String , record : UUID ) : List
+	{method}  {abstract} +initialValues ( area : String ) : Map
 	{method}  {abstract} +read ( area : String , id : UUID ) : Record
 	{method}  {abstract} +search ( area : String , query : String , offset : int , limit : int ) : Page
 	{method}  {abstract} +update ( area : String , id : UUID , expectedRevision : long , change : Change ) : Record
@@ -901,7 +992,10 @@ class EditorialCatalogService {
 	{method}  {static} -area ( area : String ) : CatalogArea
 	{method} +choices ( area : String , query : ChoiceQuery ) : Page
 	{method} +create ( area : String , change : Change ) : Record
+	{method} +delete ( area : String , id : UUID , expectedRevision : long ) : void
 	{method} +fields ( area : String , record : UUID ) : List
+	{method} -images ( saved : CatalogEntry , proposed : CatalogEntry , issues : List ) : void
+	{method} +initialValues ( area : String ) : Map
 	{method}  {static} -invalid ( field : String , code : String , message : String ) : EditorialCatalogException
 	{method} -key ( target : CatalogArea , id : UUID ) : Optional
 	{method} -links ( target : CatalogArea , query : ChoiceQuery ) : Page
@@ -925,12 +1019,14 @@ class EditorialCatalogService {
 	{method} +update ( area : String , id : UUID , expectedRevision : long , change : Change ) : Record
 	{method} +validate ( area : String , record : UUID , change : Change ) : void
 	{method} +withEvents ( events : DomainEventPublisher ) : EditorialCatalogService
+	{method} +withImages ( images : EditorialImagePort ) : EditorialCatalogService
 	{method} +withTags ( tags : EditorialTags ) : EditorialCatalogService
 }
 
 
 interface EditorialCatalogWritePort {
 	{method}  {abstract} +create ( area : CatalogArea , proposed : CatalogEntry , relations : Relations , actor : UUID ) : UUID
+	{method}  {abstract} +delete ( area : CatalogArea , id : UUID , expectedRevision : long , actor : UUID ) : long
 	{method}  {abstract} +revision ( area : CatalogArea , id : UUID ) : OptionalLong
 	{method}  {abstract} +update ( area : CatalogArea , proposed : CatalogEntry , expectedRevision : long , relations : Relations , actor : UUID ) : long
 }
@@ -954,6 +1050,22 @@ class EditorialDraftPreview {
 }
 
 
+class EditorialEntryDeleted {
+	{field} {static} +TYPE : String
+	{field} -area : String
+	{field} -editor : UUID
+	{field} -entry : CatalogEntry
+	{field} -revision : long
+	{method} +area () : String
+	{method} +editor () : UUID
+	{method} +entry () : CatalogEntry
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +toString () : String
+}
+
+
 class EditorialEntrySaved {
 	{field} {static} +TYPE : String
 	{field} -area : String
@@ -974,16 +1086,21 @@ class EditorialFields {
 	{field} {static} -CATEGORIES : Map
 	{field} {static} ~CLEARANCE : String
 	{field} {static} ~CODEX_ID : String
+	{field} {static} ~COSM : String
 	{field} {static} ~COSMS : String
+	{field} {static} ~FAVICON : String
 	{field} {static} ~GROUP : String
 	{field} {static} -IDENTIFIER : Pattern
 	{field} {static} ~LISTS : String
+	{field} {static} ~MAX_FACTION_NAME : int
+	{field} {static} ~MAX_FACTION_TEXT : int
 	{field} {static} -MAX_IDENTIFIER_LENGTH : int
 	{field} {static} ~NAME : String
 	{field} {static} -NEW_RECORD : UUID
 	{field} {static} ~PERKS : String
 	{field} {static} ~PUBLICATIONS : String
 	{field} {static} ~SLUG : String
+	{field} {static} ~SYSTEM_NAME : String
 	{field} {static} ~TEXT : String
 	{field} {static} ~UNLOCKING_PERKS : String
 	{method}  {static} -additions ( prop : Prop , parsed : Object , current : Object ) : Set
@@ -995,9 +1112,14 @@ class EditorialFields {
 	{method}  {static} -common ( productBound : boolean ) : List
 	{method}  {static} -cosm () : Category
 	{method}  {static} -cosms () : Prop
+	{method}  {static} -faction () : Category
+	{method}  {static} -factionRules ( values : Map , issues : List ) : void
 	{method}  {static} ~fields ( area : CatalogArea , create : boolean , chief : boolean ) : List
 	{method}  {static} -identifiers ( values : Map , issues : List ) : void
+	{method}  {static} ~images ( entry : CatalogEntry ) : Map
+	{method}  {static} ~initialValues ( area : CatalogArea ) : Map
 	{method}  {static} -item () : Category
+	{method}  {static} -length ( key : String , max : int , values : Map , issues : List ) : void
 	{method}  {static} -list ( members : Prop , unlocking : Function , text : Function , notes : Function , disableIf : Function ) : List
 	{method}  {static} ~location ( area : CatalogArea , textKey : String ) : String
 	{method}  {static} -markdown ( key : String , label : String , getter : Function ) : Prop
@@ -1035,6 +1157,35 @@ class EditorialFields {
 	{method}  {static} ~values ( entry : CatalogEntry ) : Map
 	{method}  {static} -vehicle () : Category
 	{method}  {static} ~withId ( entry : CatalogEntry , id : UUID ) : CatalogEntry
+}
+
+
+interface EditorialHistoryPort {
+	{method}  {abstract} +change ( area : CatalogArea , id : UUID , revision : long ) : Optional
+	{method}  {abstract} +revisions ( area : CatalogArea , id : UUID , page : int , size : int ) : RevisionPage
+}
+
+
+interface EditorialHistoryQuery {
+	{field} {static} +MAX_PAGE_SIZE : int
+	{method}  {abstract} +changes ( area : String , id : UUID , revision : long ) : Changes
+	{method}  {abstract} +revisions ( area : String , id : UUID , page : int , size : int ) : Revisions
+}
+
+
+class EditorialHistoryService {
+	{field} {static} ~KEYS : Map
+	{method} -authorized ( area : String , id : UUID ) : CatalogArea
+	{method} +changes ( area : String , id : UUID , revision : long ) : Changes
+	{method}  {static} -readable ( change : RecordedChange , grants : Grants ) : boolean
+	{method} +revisions ( area : String , id : UUID , page : int , size : int ) : Revisions
+	{method}  {static} -value ( field : Field , values : Map ) : Object
+	{method} -values ( entry : CatalogEntry , fields : List ) : Map
+}
+
+
+interface EditorialImagePort {
+	{method}  {abstract} +find ( image : UUID ) : Optional
 }
 
 
@@ -1349,11 +1500,19 @@ enum Kind {
 	{field} +BOOLEAN
 	{field} +DECIMAL
 	{field} +ENUM
+	{field} +IMAGE
 	{field} +INTEGER
 	{field} +MARKDOWN
 	{field} +RECORD
 	{field} +REFERENCE
 	{field} +TEXT
+}
+
+
+enum Kind {
+	{field} +CHANGED
+	{field} +CREATED
+	{field} +REMOVED
 }
 
 
@@ -1908,6 +2067,22 @@ class Record {
 }
 
 
+class RecordedChange {
+	{field} -after : CatalogEntry
+	{field} -before : CatalogEntry
+	{field} -fields : Set
+	{field} -previousKnown : boolean
+	{method} +after () : CatalogEntry
+	{method} +before () : CatalogEntry
+	{method} +equals ( o : Object ) : boolean
+	{method} +fields () : Set
+	{method} +hashCode () : int
+	{method} +kind () : Kind
+	{method} +previousKnown () : boolean
+	{method} +toString () : String
+}
+
+
 class ReferenceTeaser {
 	{field} -area : CatalogArea
 	{field} -id : UUID
@@ -2051,6 +2226,56 @@ class RestrictedTeaser {
 }
 
 
+class Revision {
+	{field} -actor : UUID
+	{field} -created : Instant
+	{field} -readable : boolean
+	{field} -revision : long
+	{method} +actor () : UUID
+	{method} +created () : Instant
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +kind () : Kind
+	{method} +readable () : boolean
+	{method} +revision () : long
+	{method} +toString () : String
+}
+
+
+class Revision {
+	{field} -actor : UUID
+	{field} -created : Instant
+	{field} -revision : long
+	{method} +actor () : UUID
+	{method} +created () : Instant
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +kind () : Kind
+	{method} +revision () : long
+	{method} +toString () : String
+}
+
+
+class RevisionPage {
+	{field} -total : long
+	{method} +content () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +total () : long
+}
+
+
+class Revisions {
+	{field} -total : long
+	{method} +content () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +total () : long
+}
+
+
 class Section {
 	{field} -html : String
 	{field} -label : String
@@ -2084,6 +2309,17 @@ class SessionChannel {
 }
 
 
+class Snapshot {
+	{field} -revision : long
+	{field} -state : Object
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +state () : Object
+	{method} +toString () : String
+}
+
+
 enum SortDirection {
 	{field} +ASC
 	{field} +DESC
@@ -2097,6 +2333,20 @@ class SpringDomainEventPublisherAdapter {
 
 
 class StaleRevisionException {
+}
+
+
+class StoredImage {
+	{field} -contentType : String
+	{field} -height : Integer
+	{field} -width : Integer
+	{method} +contentType () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +height () : Integer
+	{method} +squarePng () : boolean
+	{method} +toString () : String
+	{method} +width () : Integer
 }
 
 
@@ -2299,8 +2549,18 @@ CatalogQueryService ..|>  CatalogQuery
 CatalogReferenceQueryService *--  CatalogAccessObserver : observer
 CatalogReferenceQueryService *--  CatalogReferencePersistencePort : persistence
 CatalogReferenceQueryService ..|>  CatalogReferenceQuery
+CatalogRepeatService *--  CatalogRepeatPermissionPort : permission
+CatalogRepeatService *--  CatalogSnapshotQuery : snapshots
+CatalogRepeatService ..|>  CatalogRepeatCommand
+CatalogSnapshotService *--  EditorialCatalogWritePort : revisions
+CatalogSnapshotService *--  RestrictedCatalogQuery : cosms
+CatalogSnapshotService *--  RestrictedCatalogQuery : factions
+CatalogSnapshotService ..|>  CatalogSnapshotQuery
 CatalogUsageObserver *--  CatalogUsageObserver : NO_OP
 Change "1" o-- "0..*"  RelationDelta : relationships
+Change *--  Field : field
+Changes "1" o-- "0..*"  Change : changes
+Changes *--  Kind : kind
 ChoiceQuery *--  Purpose : purpose
 CodexHomeOverview "1" o-- "0..*"  CategorySummary : categories
 CodexOverviewService "1" o-- "0..*"  AreaSource : sources
@@ -2338,6 +2598,7 @@ EditorialCatalogException "1" o-- "0..*"  Issue : issues
 EditorialCatalogException *--  Reason : reason
 EditorialCatalogService *--  EditorialActorPort : actors
 EditorialCatalogService *--  EditorialCatalogWritePort : writer
+EditorialCatalogService *--  EditorialImagePort : images
 EditorialCatalogService *--  EditorialMarkupValidator : markupValidator
 EditorialCatalogService *--  EditorialPermissionsPort : permissions
 EditorialCatalogService *--  EditorialReferenceLookup : references
@@ -2348,6 +2609,12 @@ EditorialCatalogService ..|>  EditorialCatalog
 EditorialDraftPreview "1" o-- "0..*"  Visibility : VISIBILITY
 EditorialDraftPreview *--  EditorialCatalogService : catalog
 EditorialDraftPreview ..|>  EditorialPreview
+EditorialHistoryService *--  EditorialHistoryPort : history
+EditorialHistoryService *--  EditorialPermissionsPort : permissions
+EditorialHistoryService *--  EditorialRelationships : relationships
+EditorialHistoryService *--  EditorialSources : sources
+EditorialHistoryService ..|>  EditorialHistoryQuery
+EditorialImagePort *--  EditorialImagePort : NONE
 EditorialMarkupValidator *--  EditorialReferenceLookup : lookup
 EditorialPage "1" o-- "0..*"  EditorialSummary : items
 EditorialRelationships *--  EditorialCatalogWritePort : revisions
@@ -2412,6 +2679,7 @@ Publisher --|>  DriveThruResource
 Ready *--  DeckArchivePlan : plan
 Ready ..|>  DeckDownloadResult
 Record *--  Summary : summary
+RecordedChange *--  Kind : kind
 ReferenceTeaser "1" o-- "0..*"  RequiredProductRef : requiredProducts
 ReferenceTeaser ..|>  CatalogDetailResult
 ReferenceTeaser ..|>  RawLookupResult
@@ -2433,6 +2701,10 @@ RestrictedCatalogQueryService *--  EditorialPermissionsPort : editorialPermissio
 RestrictedCatalogQueryService ..|>  RestrictedCatalogQuery
 RestrictedTeaser "1" o-- "0..*"  RequiredProductRef : requiredProducts
 RestrictedTeaser ..|>  CatalogDetailResult
+Revision *--  Kind : kind
+Revision *--  Kind : kind
+RevisionPage "1" o-- "0..*"  Revision : content
+Revisions "1" o-- "0..*"  Revision : content
 Selected ..|>  PublicationSelection
 SessionChannel ..|>  NotificationTarget
 Teaser ..|>  RawLookupResult

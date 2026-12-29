@@ -24,6 +24,11 @@ A change that carries an outdated version fails with a conflict (`ConcurrentChan
 The debrief inherits the faction of the briefing and has no faction of its own.
 A briefing has at most one debrief.
 
+| CED |
+| Date
+| Core Earth Date, the day of the game world ({adr-062}). It has neither a time nor a time zone. A new debrief gets
+  the CED of its briefing.
+
 | Success | {mand}
 | Enum `SUCCESS`, `GOOD`, `OUTSTANDING`
 | The success level of the mission.

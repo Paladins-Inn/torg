@@ -3,8 +3,8 @@ include::partial$config.adoc[]
 :description: How to read the factions of the Delphi Council Information System (DCIS).
 
 A faction is a tenant of the DCIS, for example the Delphi Council. This page describes what every reader of the
-faction pages sees. xref:dcis/orga/factions.adoc[] describes how orga users and admins manage the factions and their
-images.
+faction pages sees. xref:dcis/orga/factions.adoc[] describes where the factions and their images
+come from.
 Technical background: {adr-042}, {adr-043}.
 
 == Reading the Factions
@@ -24,6 +24,8 @@ read the list and the detail page of a faction, and no login is needed.
   page show this name instead of `DCIS`, with the logo of the cosm of the faction. Without a system name, the page
   shows `DCIS`.
 * The detail page has a history of the changes.
+* A warning on the detail page says that the Torg Codex has deleted the faction. Its operatives stay, but nobody can
+  choose the faction any more.
 
 The list and the detail page also show the XP balance of each faction; see
 xref:dcis/orga/decision-points.adoc#xp-of-the-factions[XP of the Factions].

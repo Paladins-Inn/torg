@@ -109,7 +109,7 @@ Unknown types are left as plain text.
 
 _File:_ `src/main/java/.../markup/EntityType.java`
 
-An `enum` mapping 14 entity type tags to URL path segments.
+An `enum` mapping 15 entity type tags to URL path segments.
 Provides `fromTag(String)` returning `Optional<EntityType>` and a utility method `toDisplayName(String entityId)` that converts kebab-case IDs to title-cased display names.
 
 === RawHtmlProcessor

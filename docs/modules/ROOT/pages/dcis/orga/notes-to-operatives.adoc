@@ -13,6 +13,10 @@ Technical background: {adr-020}, {adr-021}, {adr-043}, {adr-053}.
 **ORGA** and **ADMIN** create (create button of the list), edit, delete, and restore notes.
 The publish date and the start are days without time: the note is published and starts at 00:00 of these days in the
 time zone of the editor.
+The field **Core Earth Date (CED)** holds the day of the game world. A new note starts with the current CED of the
+xref:dcis/orga/campaign.adoc[campaign], and you can change the day. If you leave the field empty, the DCIS uses
+that day. An empty field in a stored note keeps the day.
+
 A note can have a title image; see xref:dcis/players/missions-briefings.adoc#title-images[Title Images].
 The period is an ISO 8601 period, for example `P1M` for one month.
 On the detail page, **Assign** adds further factions without removing the existing ones.

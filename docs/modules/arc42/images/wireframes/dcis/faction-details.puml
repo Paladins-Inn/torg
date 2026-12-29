@@ -7,7 +7,7 @@
 '   dcis-root/dcis/src/main/jte/dcis/layout/{page,sidebar,footer}.jte
 '
 ' State shown: desktop (Bootstrap >= lg, sidebar always visible), signed in as ORGA/ADMIN.
-' Anonymous visitors and all other roles see the same page without the buttons Edit and Delete.
+' ORGA and ADMIN also see the note that the Torg Codex leads the factions.
 ' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
 @startsalt
 title DCIS - Faction Details (desktop, ORGA/ADMIN)
@@ -29,15 +29,11 @@ title DCIS - Faction Details (desktop, ORGA/ADMIN)
       Last modified | 2026-12-21 18:12
     }
     {
-      [<&pencil> Edit] | [<&trash> Delete]
-    }
-    {
       <b>Images</b>
       {+
         <&image> Logo | <&image> Favicon | <&image> Symbol image
         <i>alternative text</i> | . | <i>Imported from https://images.example.org/symbol.png</i>
       }
-      [<&image> Edit images]
     }
     {
       Description

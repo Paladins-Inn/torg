@@ -145,6 +145,9 @@ The comparison is case-sensitive and does not trim spaces, so `/dcis/Handler` or
 The web UI and the REST API ignore a role group at any other path, for example `/some-team/admin`, and a role group
 name without path, for example `admin`.
 Every other group grants no role, for example `/dcis/player`.
+The groups `/dcis/orga/<campaign-slug>` and `/dcis/judge/<campaign-slug>`, for example `/dcis/orga/delphi-council`, are
+known roles that grant nothing yet ({adr-056}). The DCIS creates them in Keycloak when an admin or orga grants them for
+the first time, or you create them by hand below `orga` and `judge`.
 
 . Open *Clients* > `dcis` > *Client scopes* > `dcis-dedicated`.
 . Select *Configure a new mapper* (or *Add mapper* > *By configuration*) > *Group Membership*.
@@ -205,7 +208,7 @@ unavailable.
 . Select the client roles `view-users`, `manage-users`, and `query-groups`, then select *Assign*.
 
 WARNING: Do not assign `manage-realm` or `realm-admin` to the service account.
-Create the five role groups yourself (Step 4); the DCIS never creates a group.
+Create the five role groups yourself (Step 4); the DCIS creates only a missing group of a campaign.
 The secret of the client can change the group memberships of every user in the realm: treat it like an admin
 password.
 

@@ -1,0 +1,97 @@
+= Maintaining Factions
+include::partial$config.adoc[]
+
+This page describes how an editor creates, changes, and deletes the factions of the Torg Codex.
+The Torg Codex leads the factions of the Possibility Wars.
+Readers find them at `/factions`, and the API delivers them at `/api/factions`.
+
+== Permissions
+
+A faction belongs to one or more publications.
+The role of an editor decides which factions the editor maintains.
+
+.Permissions for Factions
+[cols="<.<2,<.<5", options="header", frame="topbot", grid="rows"]
+|===
+| Role | Factions
+
+| Chief editor
+| Creates, changes, and deletes every faction.
+
+| Editor of a publication
+| Creates, changes, and deletes the factions whose publications all belong to the editor's roles.
+The editor does not see any other faction in the administration.
+
+|===
+
+A reader who owns none of the publications sees only the name of the faction and the publications that unlock it.
+
+== Creating a Faction
+
+. Open **Administration**, and select **Factions** in the sidebar.
+. Click **New entry**.
+. Enter the **Name** and the **Slug**.
+  The slug starts with a lower-case letter and has 2 to 63 lower-case letters, digits, and hyphens.
+. Check the **Publications**.
+  A new faction belongs to the core rulebook if you do not choose another publication.
+. Check the **Cosm**.
+  The default is Core Earth.
+. Enter the **System name** and the **Description** if you need them.
+. Click **Create**.
+
+NOTE: You cannot change the slug and the cosm later.
+Bookmarks and other systems refer to them.
+
+== Changing the Images
+
+A faction has three optional images: a logo, a favicon, and an icon.
+The icon is the large symbol image of the faction.
+
+. Open the faction in the administration.
+. Click **Change the images**.
+. Choose a PNG, JPEG, or WebP file of at most 1 MiB for each image that you want to change.
+  The favicon must be a square PNG image.
+. Select **Remove the image** for each image that the faction no longer has.
+. Click **Save the images**.
+
+WARNING: Everybody who knows the address of an image can see it, also without the publication.
+Never upload artwork that only owners of a publication may see.
+
+== Deleting a Faction
+
+. Open the faction in the administration.
+. Click **Delete**.
+. Read the question, and click **Delete** again.
+
+The faction disappears for readers and editors.
+Its slug stays taken, so no other faction can use it.
+The administration offers no way to restore a deleted faction.
+You can delete only factions; the entries of all other categories stay.
+
+== Other Systems
+
+Other systems, such as the DCIS, take over the factions and the cosms.
+Each change that you save reaches them on its own.
+They get only what a reader without any publication sees.
+
+.Values for Other Systems
+[cols="<.<2,<.<5", options="header", frame="topbot", grid="rows"]
+|===
+| Faction | Values
+
+| Belongs to the core rulebook
+| All values.
+A description with a passage for owners of another publication is left out completely.
+
+| Belongs to another publication only
+| The name, the slug, the publications, and the images.
+
+|===
+
+A chief editor or an administrator can send all factions and cosms again.
+This is necessary after a data load, after a fault of the message broker, or for a new system.
+
+. Open **Administration**, and select **Factions and cosms for other systems** in the sidebar.
+. Click **Send all factions and cosms again**.
+
+The factions and cosms themselves do not change.

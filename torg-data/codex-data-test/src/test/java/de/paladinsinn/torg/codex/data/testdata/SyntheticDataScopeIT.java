@@ -62,7 +62,7 @@ class SyntheticDataScopeIT {
             "torg_cosm, 4", "torg_item, 4", "torg_miracle, 4", "torg_miracle_list, 4", "torg_perk, 5",
             "torg_perk_group, 4", "torg_power, 4", "torg_power_list, 4", "torg_race, 4", "torg_shard, 4",
             "torg_spell, 4", "torg_spell_list, 4", "torg_threat, 4", "torg_vehicle, 4", "torg_deck, 5",
-            "torg_deck_card, 17"
+            "torg_deck_card, 17", "torg_faction, 4"
     })
     void everyAreaHoldsItsExpectedNumberOfRows(final String table, final int expected) {
         int rows = count("SELECT count(*) FROM " + table);
@@ -78,7 +78,8 @@ class SyntheticDataScopeIT {
             "torg_power, torg_power_products, power_id", "torg_power_list, torg_power_list_products, list_id",
             "torg_race, torg_race_products, race_id", "torg_shard, torg_shard_products, shard_id",
             "torg_spell, torg_spell_products, spell_id", "torg_spell_list, torg_spell_list_products, list_id",
-            "torg_threat, torg_threat_products, threat_id", "torg_vehicle, torg_vehicle_products, vehicle_id"
+            "torg_threat, torg_threat_products, threat_id", "torg_vehicle, torg_vehicle_products, vehicle_id",
+            "torg_faction, torg_faction_products, faction_id"
     })
     void everyProductBoundAreaCoversEveryCensoringCase(final String table, final String products,
                                                        final String owner) {
@@ -103,7 +104,8 @@ class SyntheticDataScopeIT {
             "torg_power, torg_power_products, power_id", "torg_power_list, torg_power_list_products, list_id",
             "torg_race, torg_race_products, race_id", "torg_shard, torg_shard_products, shard_id",
             "torg_spell, torg_spell_products, spell_id", "torg_spell_list, torg_spell_list_products, list_id",
-            "torg_threat, torg_threat_products, threat_id", "torg_vehicle, torg_vehicle_products, vehicle_id"
+            "torg_threat, torg_threat_products, threat_id", "torg_vehicle, torg_vehicle_products, vehicle_id",
+            "torg_faction, torg_faction_products, faction_id"
     })
     void onlyTheFailClosedEntriesLackProducts(final String table, final String products, final String owner) {
         List<String> withoutProducts = jdbc.queryForList("SELECT e.name FROM " + table + " e WHERE NOT EXISTS "
