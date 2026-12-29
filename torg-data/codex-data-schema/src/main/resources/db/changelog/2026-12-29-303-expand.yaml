@@ -1,0 +1,82 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The audit tables of the catalogue take every value of their catalogue table (ADR-066): 16 columns were narrower. Runs before
+# 2026-12-29-302-migrate, which copies the present state. Widening a column to text or to a longer varchar rewrites no row.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-29-303-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: codex-data-schema-3.0.3
+      comment: Widens the audit columns of the catalogue to the types of their catalogue tables (ADR-066).
+      preConditions:
+        - onFail: CONTINUE
+        - onFailMessage: torg_spell_aud is missing; the changeset runs later.
+        - tableExists:
+            tableName: torg_spell_aud
+      changes:
+        - modifyDataType:
+            tableName: torg_item_aud
+            columnName: ammo
+            newDataType: text
+        - modifyDataType:
+            tableName: torg_item_aud
+            columnName: range
+            newDataType: text
+        - modifyDataType:
+            tableName: torg_miracle_aud
+            columnName: casting_time
+            newDataType: text
+        - modifyDataType:
+            tableName: torg_miracle_aud
+            columnName: duration
+            newDataType: text
+        - modifyDataType:
+            tableName: torg_miracle_aud
+            columnName: range
+            newDataType: text
+        - modifyDataType:
+            tableName: torg_perk_aud
+            columnName: perk_group
+            newDataType: text
+        - modifyDataType:
+            tableName: torg_power_aud
+            columnName: casting_time
+            newDataType: text
+        - modifyDataType:
+            tableName: torg_power_aud
+            columnName: duration
+            newDataType: text
+        - modifyDataType:
+            tableName: torg_power_aud
+            columnName: range
+            newDataType: text
+        - modifyDataType:
+            tableName: torg_shard_aud
+            columnName: possibilities
+            newDataType: text
+        - modifyDataType:
+            tableName: torg_shard_aud
+            columnName: tapping_difficulty
+            newDataType: text
+        - modifyDataType:
+            tableName: torg_spell_aud
+            columnName: casting_time
+            newDataType: text
+        - modifyDataType:
+            tableName: torg_spell_aud
+            columnName: duration
+            newDataType: text
+        - modifyDataType:
+            tableName: torg_spell_aud
+            columnName: range
+            newDataType: text
+        - modifyDataType:
+            tableName: torg_threat_aud
+            columnName: possibilities
+            newDataType: text
+        - modifyDataType:
+            tableName: torg_vehicle_aud
+            columnName: passengers
+            newDataType: varchar(255)

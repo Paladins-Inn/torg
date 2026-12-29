@@ -38,6 +38,13 @@ class ChangeLogMigrationIT {
     private static final File TORG_PERSISTENCE = new File("../../core-root/torg-persistence/src/main/resources");
     private static final int AUDIT_TABLES = 57;
     private static final int ROWS = 5000;
+    /** The columns whose audit column does not take every value of the table (ADR-066). */
+    private static final String NARROW_AUDIT_COLUMNS = "SELECT b.table_name || '.' || b.column_name FROM information_schema.columns b"
+            + " JOIN information_schema.columns a ON a.table_schema = b.table_schema AND a.table_name = b.table_name || '_aud'"
+            + " AND a.column_name = b.column_name WHERE b.table_schema = current_schema()"
+            + " AND a.data_type <> 'text' AND (a.data_type <> b.data_type"
+            + " OR coalesce(a.character_maximum_length, 0) < coalesce(b.character_maximum_length, 0)"
+            + " OR coalesce(a.numeric_precision, 0) < coalesce(b.numeric_precision, 0)) ORDER BY 1";
 
     @Container
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:19-alpine");
@@ -54,6 +61,7 @@ class ChangeLogMigrationIT {
 
         List<String> tables = auditTables(jdbc);
         assertThat(tables).hasSize(AUDIT_TABLES);
+        assertThat(jdbc.queryForList(NARROW_AUDIT_COLUMNS, String.class)).isEmpty();
         for (String table : tables) {
             assertThat(count(jdbc, table)).as(table).isPositive().isEqualTo(count(jdbc, table.replace("_aud", ""))
                     - ("torg_threat_equipment_aud".equals(table) ? 2 : 0));
@@ -95,6 +103,9 @@ class ChangeLogMigrationIT {
             jdbc.update("INSERT INTO torg_" + type + " (id, name, " + required + ") VALUES (gen_random_uuid(), 'SYN', "
                     + value + ")");
         }
+        // The catalogue holds values that are longer than the usual ones.
+        jdbc.update("UPDATE torg_shard SET possibilities = repeat('SYN ', 40), tapping_difficulty = repeat('SYN ', 40)");
+        jdbc.update("UPDATE torg_vehicle SET passengers = repeat('SYN ', 40)");
         jdbc.update("INSERT INTO torg_publication (id, codex_id, name, primary_product_id) VALUES (gen_random_uuid(),"
                 + " 'syn-pub', 'SYN', 1)");
         jdbc.update("INSERT INTO torg_publication_product_ids (publication_id, product_id) SELECT id, 1"
