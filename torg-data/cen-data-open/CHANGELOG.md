@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.0.0](https://github.com/Paladins-Inn/torg/compare/cen-data-open/v0.1.0...cen-data-open/v1.0.0) (2026-12-29)
+
+
+### Features
+
+* **cen:** start the regular operation of Core Earth News with all update rules ([8f2ec0c](https://github.com/Paladins-Inn/torg/commit/8f2ec0c19822d061b9394dbc0be04cc29016ce46))
+* **codex-data-open,dcis-data-open,cen-data-open:** describe each system in four languages and link the source code ([95b6377](https://github.com/Paladins-Inn/torg/commit/95b637709c7e798ab4353efb33409aa81f3ac11c))
+* select page sizes, delete news articles, and show an icon on every action ([605df1b](https://github.com/Paladins-Inn/torg/commit/605df1b936c04dee59e7a05cf1b4d66b3dcba1c8))
+
+
+### Dependencies
+
+* use the new releases of the dependencies ([8abe4a8](https://github.com/Paladins-Inn/torg/commit/8abe4a8aab5270e42a2e7fa7604a37c7ac9d54b5))
+* use the new releases of the dependencies ([47f6402](https://github.com/Paladins-Inn/torg/commit/47f640288504e36f9811a59f89bd125db3728f65))
+
 ## [0.1.0](https://github.com/Paladins-Inn/torg/compare/cen-data-open/v0.1.0-SNAPSHOT...cen-data-open/v0.1.0) (2026-12-28)
 
 
