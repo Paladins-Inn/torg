@@ -47,8 +47,8 @@ with the reader UI stack ({adr-020}, {adr-021}).
 [cols="<.<3h,<.<9a", frame="topbot", grid="rows"]
 |===
 | `dcis-domain` | Framework-free domain model (`Operative`, `Faction`, `Mission`, `Briefing`, `Debrief`, `Report`,
-  `NoteToOperatives`, `HistoryEntry`) and DCIS rules (`OperativeClearance`, `OperativeNamingPolicy`, and the policies of
-  the other data objects). Package `de.paladinsinn.torg.dcis.domain`.
+  `NoteToOperatives`, `HistoryEntry`) and DCIS rules (`OperativeNamingPolicy` and the policies of the other
+  data objects). Package `de.paladinsinn.torg.dcis.domain`.
 | `dcis-application` | Framework-free driving ports (`OperativeQuery`, `OperativeCommand`), driven port
   (`OperativePersistencePort`), paging types and the use-case service `OperativeService`
   (`de.paladinsinn.torg.dcis.application`); the Keycloak integration (`KeycloakGroupAuthoritiesMapper`,
@@ -156,6 +156,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| The DCIS derives the clearance of an operative with `ClearanceLevel` of `torg-domain` and has no thresholds of its own.
 | 2026-12-29
 | Project owner decision: the XP thresholds of the clearance levels belong to the Torg rules kernel (`ClearanceLevel`)
 instead of DCIS.

@@ -8,13 +8,13 @@ package de.paladinsinn.torg.dcis.data.repository;
 import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
 import de.paladinsinn.torg.dcis.data.model.Operative;
-import de.paladinsinn.torg.dcis.domain.model.OperativeClearance;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.OptionalLong;
 
 /**
  * Builds the tenant-scoped operative search.
@@ -58,25 +58,15 @@ public final class OperativeSpecifications {
         return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
-    /** The lowest XP of the clearance (inclusive). */
+    /** The lowest XP of the clearance (inclusive); the lowest clearance has no lower limit, also not zero. */
     static long minXp(final ClearanceLevel level) {
-        return switch (level) {
-            case ALPHA -> Long.MIN_VALUE;
-            case BETA -> OperativeClearance.BETA_XP;
-            case GAMMA -> OperativeClearance.GAMMA_XP;
-            case DELTA -> OperativeClearance.DELTA_XP;
-            case OMEGA -> OperativeClearance.OMEGA_XP;
-        };
+        return level.ordinal() == 0 ? Long.MIN_VALUE : level.getXp();
     }
 
     /** The XP the next clearance starts at (exclusive upper bound); empty for the highest clearance. */
-    static java.util.OptionalLong maxXp(final ClearanceLevel level) {
-        return switch (level) {
-            case ALPHA -> java.util.OptionalLong.of(OperativeClearance.BETA_XP);
-            case BETA -> java.util.OptionalLong.of(OperativeClearance.GAMMA_XP);
-            case GAMMA -> java.util.OptionalLong.of(OperativeClearance.DELTA_XP);
-            case DELTA -> java.util.OptionalLong.of(OperativeClearance.OMEGA_XP);
-            case OMEGA -> java.util.OptionalLong.empty();
-        };
+    static OptionalLong maxXp(final ClearanceLevel level) {
+        ClearanceLevel[] levels = ClearanceLevel.values();
+        int next = level.ordinal() + 1;
+        return next < levels.length ? OptionalLong.of(levels[next].getXp()) : OptionalLong.empty();
     }
 }

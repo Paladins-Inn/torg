@@ -131,7 +131,7 @@ public class Operative {
      * @return the Delphi Council security clearance derived from the XP.
      */
     public ClearanceLevel getClearance() {
-        return OperativeClearance.forXp(xp);
+        return ClearanceLevel.fromXp(xp);
     }
 
     /**

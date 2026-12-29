@@ -81,10 +81,10 @@ The following table describes the DCIS aggregator, its bill of materials (BOM), 
 | **dcis-domain**
 | Framework-independent domain model: `Operative` (immutable; `retire(Clock)` returns a copy), `Faction`,
   `Mission`, `NoteToOperatives`, `Briefing` with `OperativeParticipant`, `Debrief` with `OperativeDebrief`, `Report`
-  with `OperativeReportDebrief`, `HistoryEntry`, and the DCIS rules `OperativeClearance` (XP to `ClearanceLevel`),
+  with `OperativeReportDebrief`, `HistoryEntry`, and the DCIS rules
   `OperativeNamingPolicy` (naming rules), and `OperativeProfilePolicy` (profile validation).
-  It uses `ClearanceLevel` and `SuccessState` from the Torg rules kernel in
-  `torg-domain` and no module of the Torg Codex ({adr-033}). An operative stores the cosm only as a slug.
+  It uses `ClearanceLevel`, which derives the clearance of an operative from the XP, and `SuccessState` from the Torg
+  rules kernel in `torg-domain` and no module of the Torg Codex ({adr-033}). An operative stores the cosm only as a slug.
   The user profile is the read model `UserProfile` with the roles `UserRole`; the shared profile, its roles, and its
   rules are owned by `torg-security` ({adr-056}, {adr-064}).
 | Java 25, Lombok

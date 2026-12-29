@@ -13,7 +13,8 @@ The following blocks implement the operative.
 | Block | Description
 
 | Domain
-| `Operative` and its policies `OperativeNamingPolicy`, `OperativeProfilePolicy`, and `OperativeClearance`.
+| `Operative` and its policies `OperativeNamingPolicy` and `OperativeProfilePolicy`. `ClearanceLevel` of `torg-domain`
+derives the clearance from the XP.
 
 | Ports
 | Driving ports `OperativeQuery`, `OperativeCommand`, `OperativeOwnerCommand`, and `OperativeOwnerQuery` (owner assignment), the rule class `OperativeVisibility`, `ActivityQuery` for the common list of the briefings and reports of an operative, and the driven port `OperativePersistencePort`.

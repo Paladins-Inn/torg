@@ -241,6 +241,20 @@ class DcisPersistenceIT extends DcisPersistenceTestSupport {
                 .hasSize(2);
     }
 
+    /** The search shows an operative under exactly the clearance that the operative has, also at each limit. */
+    @Test
+    void theSearchByClearanceFollowsTheLimitsOfTheLevels() {
+        List<Operative> stored = java.util.stream.LongStream.of(-1, 0, 49, 50, 199, 200, 499, 500, 999, 1000, 100_000)
+                .mapToObj(xp -> adapter.save(operative("delphi-council", "Limit " + xp, "aysle", xp))).toList();
+
+        for (ClearanceLevel level : ClearanceLevel.values()) {
+            assertThat(names(adapter.search("delphi-council", new OperativeFilter("Limit", null, level, false),
+                    new PageRequest(0, 50)))).as(level.name()).isNotEmpty().containsExactlyInAnyOrderElementsOf(
+                            stored.stream().filter(operative -> operative.getClearance() == level)
+                                    .map(Operative::getName).toList());
+        }
+    }
+
     @Test
     void updatesAndRetiresExistingOperatives() {
         Operative saved = adapter.save(Operative.newFor(PLAYER_A, CLOCK).toBuilder().name("Quin").build());

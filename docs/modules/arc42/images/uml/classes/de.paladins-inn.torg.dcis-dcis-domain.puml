@@ -1457,15 +1457,6 @@ class OperativeBuilder {
 }
 
 
-class OperativeClearance {
-	{field} {static} +BETA_XP : long
-	{field} {static} +DELTA_XP : long
-	{field} {static} +GAMMA_XP : long
-	{field} {static} +OMEGA_XP : long
-	{method}  {static} +forXp ( xp : long ) : ClearanceLevel
-}
-
-
 class OperativeDebrief {
 	{field} -description : String
 	{field} -operative : UUID
