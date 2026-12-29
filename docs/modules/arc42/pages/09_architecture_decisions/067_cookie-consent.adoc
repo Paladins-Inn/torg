@@ -59,12 +59,16 @@ applications work without them.
 . **Storage.** The decision lives only in the cookie `TORG_CONSENT` of the browser, as `<version>[.lang][.tz]`, for
   example `1.lang.tz`. The server stores and logs no decision, and the user profile does not contain it. An unknown
   version or value counts as no decision. Each application asks for itself, because the cookies are host-only.
+. **Switch of the language.** With the consent to the lasting language cookie, every switch by `?lang` sets the cookie.
+  Without it, only a switch on a page of the application sets it (`Sec-Fetch-Site: same-origin`, or no such header), for
+  the browser session. A link of another site and a bookmark then change the language of the one page. The parameter
+  `page-lang` never sets the cookie.
 . **Address.** `GET /torg/cookies` is the one address of the cookie settings. A user with a profile gets the tab
   *Cookie settings* of the own profile, which `torg-security` supplies through the interface `CookieSettingsPage`
   ({adr-064}). Everyone else gets the dialog on the page of the link. The footer of every page and the data protection
   article link to this address.
 . **Storing the choice.** `POST /torg/cookies` sets the consent cookie, removes `TORG_TZ` if it is not allowed, and
-  writes `TORG_LANG` again with its new lifetime. It returns only to a local page.
+  writes `TORG_LANG` again with its new lifetime. It returns to the referrer, and only to a local page.
 . **No CSRF token.** The applications MUST exempt `POST /torg/cookies` from the CSRF token, because the token would create
   a session for an anonymous visitor. The request changes only cookies of the visitor. The applications refuse a request
   that the browser marks as cross-site (`Sec-Fetch-Site`).

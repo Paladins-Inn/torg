@@ -41,7 +41,8 @@ Plain Spring Boot `MessageSource` and the JTE `LocalizationSupport`, packaged at
 
 == Locale Resolution
 
-. `?lang=<tag>` (`LocaleChangeInterceptor`); only supported tags are accepted, others are ignored.
+. `?lang=<tag>` (`LocaleChangeInterceptor`); only supported tags are accepted, others are ignored. A link of another
+  site sets the cookie only with the consent of the visitor ({adr-067}).
 . Cookie `TORG_LANG` (`CookieLocaleResolver`: SameSite=Lax, HttpOnly, no session, so anonymous browsing stays
   session-free). It ends with the browser session, or after one year with the consent of the visitor ({adr-067}).
 . `Accept-Language`, matched with `Locale.lookup` against the supported list.
@@ -156,6 +157,7 @@ Slugs and violation codes stay language-neutral. Cosm `name` fields and the `tit
 | `torg.i18n.consent-cookie-name` | `TORG_CONSENT`
 | `torg.i18n.consent-exempt-paths` | `/articles/imprint`, `/articles/data-protection`
 | `torg.i18n.param-name` | `lang`
+| `torg.i18n.page-param-name` | `page-lang`
 | `torg.i18n.alias-param-names` | `hl`
 | `torg.i18n.excluded-paths` | `/images/**, /webjars/**, /actuator/**`
 |===

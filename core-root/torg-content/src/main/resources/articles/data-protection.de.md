@@ -122,7 +122,7 @@ Du kannst sie nicht abschalten:
 
 * **Daten:** Cookie `TORG_LANG` mit der Sprache, die du ausgewählt hast\
   **Zweck:** Anzeige der Plattform in deiner Sprache.
-  Das Cookie entsteht, wenn du eine Sprache auswählst oder einen Link mit einer Sprachangabe öffnest.\
+  Das Cookie entsteht nur, wenn du selbst auf unserer Seite eine Sprache auswählst.\
   **Speicherdauer:** Bis du den Browser schließt; mit deiner Einwilligung länger, siehe unten.
 
 * **Daten:** Liste der letzten Meldungen des Torg Codex, des DCIS und von Core Earth News im Sitzungsspeicher deines
@@ -144,7 +144,8 @@ Ohne sie kannst du die Plattform uneingeschränkt nutzen; du siehst Zeiten dann 
 andere Zeitzone enthält:
 
 * **Daten:** Cookie `TORG_LANG` mit der Sprache, die du ausgewählt hast, über das Ende der Browsersitzung hinaus\
-  **Zweck:** Damit die Plattform bei deinem nächsten Besuch in deiner Sprache erscheint.\
+  **Zweck:** Damit die Plattform bei deinem nächsten Besuch in deiner Sprache erscheint.
+  Mit deiner Einwilligung merkt sich das Cookie auch die Sprache eines Links mit Sprachangabe, den du öffnest.\
   **Speicherdauer:** Ein Jahr, oder bis du deine Einwilligung widerrufst.
 
 * **Daten:** Cookie `TORG_TZ` des DCIS, des Torg Codex und von Core Earth News, künftig auch von Torgen, mit der

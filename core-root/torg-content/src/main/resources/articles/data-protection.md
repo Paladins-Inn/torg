@@ -116,7 +116,7 @@ You cannot switch them off:
 
 * **Data:** Cookie `TORG_LANG` with the language you have selected\
   **Purpose:** Showing the platform in your language.
-  The cookie is created when you select a language or open a link that names a language.\
+  The cookie is created only when you select a language yourself on our site.\
   **Storage period:** Until you close the browser; longer with your consent, see below.
 
 * **Data:** List of the last messages of the Torg Codex, the DCIS, and Core Earth News in the session storage of your
@@ -138,7 +138,8 @@ You can use the platform without restriction if you do not allow them; you then 
 profile contains another time zone:
 
 * **Data:** Cookie `TORG_LANG` with the language you have selected, beyond the end of the browser session\
-  **Purpose:** So that the platform appears in your language at your next visit.\
+  **Purpose:** So that the platform appears in your language at your next visit.
+  With your consent, the cookie also remembers the language of a link that names a language and that you open.\
   **Storage period:** One year, or until you withdraw your consent.
 
 * **Data:** Cookie `TORG_TZ` of the DCIS, the Torg Codex, and Core Earth News, in future also of Torgen, with the time
