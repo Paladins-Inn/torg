@@ -1,5 +1,22 @@
 # Changelog
 
+## [3.1.0](https://github.com/Paladins-Inn/torg/compare/codex-data-schema/v3.0.2...codex-data-schema/v3.1.0) (2026-12-29)
+
+
+### Features
+
+* **codex-data-schema:** add the factions and the change log of the catalogue ([1a0a9ca](https://github.com/Paladins-Inn/torg/commit/1a0a9cad2950d350bcff93d5b48d17e077b930db))
+
+
+### Bugfixes
+
+* **codex-data-schema:** let the audit tables take every value of the catalogue ([3269bb0](https://github.com/Paladins-Inn/torg/commit/3269bb0c8a614a225792c5b73ad6d3b84ece6696))
+
+
+### Dependencies
+
+* use the new releases of the dependencies ([47f6402](https://github.com/Paladins-Inn/torg/commit/47f640288504e36f9811a59f89bd125db3728f65))
+
 ## [3.0.2](https://github.com/Paladins-Inn/torg/compare/codex-data-schema/v3.0.1...codex-data-schema/v3.0.2) (2026-12-28)
 
 
