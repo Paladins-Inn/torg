@@ -1,5 +1,26 @@
 # Changelog
 
+## [3.1.0](https://github.com/Paladins-Inn/torg/compare/codex-data-open/v3.0.1...codex-data-open/v3.1.0) (2026-12-29)
+
+
+### Features
+
+* **codex-data-open,dcis-data-open,cen-data-open:** describe each system in four languages and link the source code ([95b6377](https://github.com/Paladins-Inn/torg/commit/95b637709c7e798ab4353efb33409aa81f3ac11c))
+* **codex-data-open,dcis-data-open:** keep the article about each system in the open data ([5eec9b4](https://github.com/Paladins-Inn/torg/commit/5eec9b45656cdedae84eb299a49bb77fb5f8fd74))
+* **codex-data-open:** add the eleven factions ([96b21e0](https://github.com/Paladins-Inn/torg/commit/96b21e0ae009897904b69f32798d9598f934e513))
+
+
+### Bugfixes
+
+* **codex-data-open:** include the wider audit tables of the catalogue ([da23686](https://github.com/Paladins-Inn/torg/commit/da236869b2a2c84c10cd8eb40943f367cd430792))
+
+
+### Dependencies
+
+* use the new releases of the dependencies ([859abd3](https://github.com/Paladins-Inn/torg/commit/859abd3eea45159b0990bba28f27f22f55237292))
+* use the new releases of the dependencies ([028a399](https://github.com/Paladins-Inn/torg/commit/028a399b61bacb55094a9d2903a33884e0ed66ae))
+* use the new releases of the dependencies ([47f6402](https://github.com/Paladins-Inn/torg/commit/47f640288504e36f9811a59f89bd125db3728f65))
+
 ## [3.0.1](https://github.com/Paladins-Inn/torg/compare/codex-data-open/v3.0.0...codex-data-open/v3.0.1) (2026-12-28)
 
 
