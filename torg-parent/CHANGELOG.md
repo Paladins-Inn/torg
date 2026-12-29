@@ -4,6 +4,14 @@ All notable changes of the build parent of `core-root`, `codex-root`, `dcis-root
 `torg-data-closed` (ADR-048). release-please writes the entries of each release from the Conventional Commits. The
 entries up to the first automated release were written by hand.
 
+## [2.0.2](https://github.com/Paladins-Inn/torg/compare/torg-parent/v2.0.1...torg-parent/v2.0.2) (2026-12-29)
+
+
+### Dependencies
+
+* Bump the maven-minor-and-patch group with 4 updates ([d84a33c](https://github.com/Paladins-Inn/torg/commit/d84a33c138237b6569956b2e5a8725efcaae0ab6))
+* merge the Dependabot pull request [#116](https://github.com/Paladins-Inn/torg/issues/116) ([6cb7a30](https://github.com/Paladins-Inn/torg/commit/6cb7a3035976af40b90e3aec678eee6940a504b4))
+
 ## [2.0.1](https://github.com/Paladins-Inn/torg/compare/torg-parent/v2.0.0...torg-parent/v2.0.1) (2026-12-26)
 
 
