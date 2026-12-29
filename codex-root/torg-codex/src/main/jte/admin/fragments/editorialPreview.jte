@@ -8,7 +8,7 @@
          data-announce="${"UNAVAILABLE".equals(preview.visibility()) ? "The draft cannot be previewed."
                  : "Preview updated."}">
     <div class="card-header d-flex align-items-center">
-        <i class="bi bi-eye me-2"></i>
+        <i class="bi bi-eye me-2" aria-hidden="true"></i>
         <h2 class="h6 mb-0" id="editorial-preview-title">Simulated reader</h2>
         <span class="badge text-bg-secondary ms-auto">Owns: ${String.join(", ", preview.products())}</span>
     </div>

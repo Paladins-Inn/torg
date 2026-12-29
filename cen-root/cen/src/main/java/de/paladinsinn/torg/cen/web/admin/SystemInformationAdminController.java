@@ -9,16 +9,18 @@ import de.paladinsinn.torg.cen.security.AdminRole;
 import de.paladinsinn.torg.cen.web.AccountMenus;
 import de.paladinsinn.torg.cen.web.CenFrame;
 import de.paladinsinn.torg.cen.web.CenFrames;
+import de.paladinsinn.torg.cen.web.ListPager;
+import de.paladinsinn.torg.cen.web.PageChoice;
 import de.paladinsinn.torg.cen.web.admin.SystemInformationPage.Tab;
 import de.paladinsinn.torg.core.application.message.UserToastRequested;
 import de.paladinsinn.torg.core.content.message.UserToasts;
 import de.paladinsinn.torg.core.content.systeminformation.SystemInformationToastListener;
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.application.systeminformation.InvalidSystemInformationException;
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationCaller;
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationCommand;
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationConflictException;
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationQuery;
-import de.paladinsinn.torg.core.content.paging.PagerLinks;
 import de.paladinsinn.torg.core.content.systeminformation.web.SystemInformationDetailView;
 import de.paladinsinn.torg.core.content.systeminformation.web.SystemInformationForm;
 import de.paladinsinn.torg.core.content.systeminformation.web.SystemInformationTexts;
@@ -46,7 +48,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -61,8 +65,6 @@ import java.util.function.Function;
 @RequestMapping(AccountMenus.SYSTEM_INFORMATION)
 @RequiredArgsConstructor
 public class SystemInformationAdminController {
-    /** The page size of the history. */
-    static final int PAGE_SIZE = 12;
     /** The template of the pages. */
     static final String VIEW = "cen/pages/systemInformation";
 
@@ -103,15 +105,26 @@ public class SystemInformationAdminController {
     @GetMapping("/history")
     public String history(@RequestParam(name = "page", defaultValue = "1") final int page,
                           final Authentication authentication, final HttpServletRequest request, final Model model) {
-        CenFrame frame = frame(request);
-        var found = query.findHistory(Math.max(page, 1) - 1, PAGE_SIZE, caller(authentication));
+        PageChoice choice = PageChoice.of(request, PageSize.HISTORY);
+        var found = query.findHistory(Math.max(page, 1) - 1, choice.size().limit(), caller(authentication));
+        CenFrame frame = historyFrame(request, choice, found.page() + 1);
         var rows = found.content().stream()
                 .map(message -> views.row(message, time::dateTime, url(frame, message), url(frame, message) + EDIT))
                 .toList();
         model.addAttribute(PAGE, new SystemInformationPage(frame, texts(), Tab.HISTORY, null, null, rows,
-                PagerLinks.of(found.page() + 1, found.totalPages(),
-                        number -> frame.ctx() + Tab.HISTORY.path() + "?page=" + number)));
+                ListPager.of(frame.ctx() + Tab.HISTORY.path(), Map.of(), choice, found.page() + 1, found.totalPages(),
+                        found.totalElements())));
         return VIEW;
+    }
+
+    /** The links of the language bar keep the page and its size. */
+    private CenFrame historyFrame(final HttpServletRequest request, final PageChoice choice, final int page) {
+        Map<String, String> parameters = new LinkedHashMap<>();
+        if (choice.requested()) {
+            parameters.put(PageSize.PARAMETER, choice.parameter());
+        }
+        parameters.put(PAGE, String.valueOf(page));
+        return titled(frames.frame(request, time.locale(), null, null, Tab.HISTORY.path(), parameters));
     }
 
     /**
@@ -243,7 +256,10 @@ public class SystemInformationAdminController {
     }
 
     private CenFrame frame(final HttpServletRequest request) {
-        CenFrame frame = frames.frame(request, time.locale(), null, null);
+        return titled(frames.frame(request, time.locale(), null, null));
+    }
+
+    private static CenFrame titled(final CenFrame frame) {
         return frame.withTitle(frame.t().text("system-information.title"));
     }
 

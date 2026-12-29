@@ -7,6 +7,7 @@ The change log covers every category that editors maintain.
 == Opening the History
 
 . Open the entry in the administration.
+  On the page of the entry for readers, select **Edit** to get there.
 . Select the tab **History**.
 . Open **Changes** at a line to compare the values before and after it.
 

@@ -14,9 +14,14 @@
     <section class="card border-warning shadow-sm my-4">
         <div class="card-header bg-warning-subtle d-flex justify-content-between align-items-center">
             <span class="fw-semibold">
-                <i class="bi bi-lock-fill me-2"></i>Purchase Required
+                <i class="bi bi-lock-fill me-2" aria-hidden="true"></i>Purchase Required
             </span>
-            <span class="badge text-bg-secondary">${model.area().singularName()}</span>
+            <span class="d-flex flex-wrap align-items-center gap-2">
+                @if(model.editUrl() != null)
+                    <a class="btn btn-sm btn-outline-secondary" href="${model.editUrl()}"><i class="bi bi-pencil me-1" aria-hidden="true"></i>Edit</a>
+                @endif
+                <span class="badge text-bg-secondary">${model.area().singularName()}</span>
+            </span>
         </div>
         <div class="card-body p-4">
             <h1 class="h3 mb-2">${model.entryName()}</h1>
@@ -34,7 +39,7 @@
                 <div class="alert alert-light border d-flex flex-wrap justify-content-between align-items-center gap-2 mb-0">
                     <span>Already own one of these publications on DriveThruRPG?</span>
                     <a href="/login" class="btn btn-sm btn-warning">
-                        <i class="bi bi-key-fill me-1"></i>Sign In to Unlock
+                        <i class="bi bi-key-fill me-1" aria-hidden="true"></i>Sign In to Unlock
                     </a>
                 </div>
             @endif

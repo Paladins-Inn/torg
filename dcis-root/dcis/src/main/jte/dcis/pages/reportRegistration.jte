@@ -61,7 +61,7 @@
                                 <label class="form-check-label" for="ack-${option.value()}">${t.text("reports.team.acknowledge")} @template.dcis.fragments.required(t = t)</label>
                             </div>
                         @endif
-                        <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text("reports.team.confirm")}<span class="visually-hidden"> ${option.label()}</span></button>
+                        <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check2-circle me-1" aria-hidden="true"></i>${t.text("reports.team.confirm")}<span class="visually-hidden"> ${option.label()}</span></button>
                     </form>
                     <form method="post" action="${view.teamUrl()}/${option.value()}/decline" class="mt-1">
                         @if(csrf != null)
@@ -91,5 +91,5 @@
         </ul>
     @endif
 
-    <a class="btn btn-outline-secondary" href="${view.listUrl()}">${t.text("action.back")}</a>
+    <a class="btn btn-outline-secondary" href="${view.listUrl()}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>${t.text("action.back")}</a>
 `)

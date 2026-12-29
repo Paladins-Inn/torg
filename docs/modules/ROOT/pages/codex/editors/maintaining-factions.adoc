@@ -26,6 +26,17 @@ The editor does not see any other faction in the administration.
 
 A reader who owns none of the publications sees only the name of the faction and the publications that unlock it.
 
+== Opening a Faction from the Reader Pages
+
+Every page of an entry for readers shows the button **Edit** to you if you have an editorial role.
+The purchase page of an entry that you do not own shows it as well.
+The button opens the entry in the administration.
+Card decks have no such button.
+
+The button depends only on your role.
+If the entry is outside your publications, the administration answers as if the entry did not exist.
+Other readers see neither the button nor the address behind it.
+
 == Creating a Faction
 
 . Open **Administration**, and select **Factions** in the sidebar.
@@ -46,13 +57,25 @@ Bookmarks and other systems refer to them.
 
 A faction has three optional images: a logo, a favicon, and an icon.
 The icon is the large symbol image of the faction.
+The images are part of the edit page of the faction.
+On a wide screen they stand in a column beside the texts, one below the other; on a narrow screen they follow the texts.
+A new faction has no image fields until you have created it.
 
 . Open the faction in the administration.
-. Click **Change the images**.
 . Choose a PNG, JPEG, or WebP file of at most 1 MiB for each image that you want to change.
   The favicon must be a square PNG image.
+  You can also drop a file on the field or paste an image.
 . Select **Remove the image** for each image that the faction no longer has.
-. Click **Save the images**.
+. Change the texts if you need to.
+. Click **Save**.
+
+One click on **Save** stores the texts and the images together.
+**Preview** and **Open preview in window** show the texts only and store no file.
+
+If the faction refuses the change, for example because the favicon is not square, the page keeps your texts and names the
+reason at the image.
+Your browser cannot keep the files that you chose, so choose them again.
+The refused files are not stored.
 
 WARNING: Everybody who knows the address of an image can see it, also without the publication.
 Never upload artwork that only owners of a publication may see.

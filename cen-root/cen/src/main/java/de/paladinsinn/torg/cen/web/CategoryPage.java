@@ -5,8 +5,6 @@
 
 package de.paladinsinn.torg.cen.web;
 
-import de.paladinsinn.torg.core.content.paging.PagerLinks;
-
 import java.util.List;
 
 /**
@@ -21,7 +19,7 @@ import java.util.List;
  * @param calendar the calendar, or {@code null} in the other views.
  */
 public record CategoryPage(CenFrame frame, CategoryLayout layout, List<ViewLink> views, List<TeaserView> teasers,
-                           PagerLinks paging, CalendarView calendar) {
+                           ListPager paging, CalendarView calendar) {
     /**
      * Copies the lists.
      */

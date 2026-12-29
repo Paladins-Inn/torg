@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.dcis.application.port.in.Activity;
 import de.paladinsinn.torg.dcis.application.port.in.ActivityQuery;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationQuery;
@@ -78,7 +79,7 @@ public class ActivityPagesController {
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
         var found = activities.activitiesOfOperative(id, faction, includeDeleted,
-                PageSupport.pageRequest(page, BriefingViewMapper.PAGE_SIZE), caller);
+                PageSizes.pageRequest(request, page, PageSize.LIST), caller);
         Frame frame = views.frame(request, caller, selection.current(request));
         // The button Request arbitration only where the use case allows it (ADR-060); never for anonymous readers.
         Set<ArbitrationSubject> startable = caller.isAnonymous() ? Set.of() : found.content().stream()
@@ -114,7 +115,7 @@ public class ActivityPagesController {
         String faction = selection.current(request);
         // A commander the viewer may not read looks like an unknown profile (404), not like a forbidden one.
         var found = HiddenProfiles.visible(id, caller, () -> activities.briefingsOfCommander(faction, id,
-                includeDeleted, PageSupport.pageRequest(page, BriefingViewMapper.PAGE_SIZE), caller));
+                includeDeleted, PageSizes.pageRequest(request, page, PageSize.LIST), caller));
         Frame frame = views.frame(request, caller, faction);
         HiddenProfiles.visible(id, caller, () -> activities.commanderName(id, caller))
                 .orElseThrow(() -> new UserProfileNotFoundException(id));
@@ -208,7 +209,7 @@ public class ActivityPagesController {
         OperativeCaller caller = callers.from(authentication);
         String faction = selection.current(request);
         var found = HiddenProfiles.visible(id, caller, () -> activities.reportsOfCommander(faction, id,
-                includeDeleted, PageSupport.pageRequest(page, BriefingViewMapper.PAGE_SIZE), caller));
+                includeDeleted, PageSizes.pageRequest(request, page, PageSize.LIST), caller));
         Frame frame = views.frame(request, caller, faction);
         HiddenProfiles.visible(id, caller, () -> activities.commanderName(id, caller))
                 .orElseThrow(() -> new UserProfileNotFoundException(id));

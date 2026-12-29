@@ -16,6 +16,7 @@ import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.CampaignPersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.DraftTemplates;
 import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
+import de.paladinsinn.torg.cen.application.service.ArticleDeletionService;
 import de.paladinsinn.torg.cen.application.service.ArticleEditorService;
 import de.paladinsinn.torg.cen.application.service.ArticleHistoryService;
 import de.paladinsinn.torg.cen.application.service.ArticleLinkService;
@@ -198,6 +199,17 @@ public class CenUseCaseConfiguration {
                                                  final ArticleEventPort events) {
         return new ArticleEditorService(articles, sources, factions, links, clock,
                 properties.getDrafts().getExpiry(), articleLinks, events);
+    }
+
+    /**
+     * @param articles  the articles.
+     * @param publisher the publisher of the local events.
+     * @return the use case that deletes whole articles.
+     */
+    @Bean
+    public ArticleDeletionService cenArticleDeletion(final ArticlePersistencePort articles,
+                                                     final ApplicationEventPublisher publisher) {
+        return new ArticleDeletionService(articles, publisher::publishEvent);
     }
 
     /**

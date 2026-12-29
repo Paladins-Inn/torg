@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.util.Locale;
+import java.util.Map;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -64,6 +65,16 @@ class ArticleWebIT {
         mockMvc.perform(get("/articles/imprint").locale(Locale.FRENCH))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Information conforming")));
+    }
+
+    @Test
+    void theArticleAboutIsPublicInEveryLanguage() throws Exception {
+        for (var title : Map.of(Locale.ENGLISH, "About the DCIS", Locale.GERMAN, "Über das DCIS",
+                Locale.FRENCH, "À propos du DCIS", Locale.forLanguageTag("es"), "Acerca del DCIS").entrySet()) {
+            mockMvc.perform(get("/articles/about").locale(title.getKey()))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("<h1 class=\"h2 mb-0\">" + title.getValue() + "</h1>")));
+        }
     }
 
     @Test

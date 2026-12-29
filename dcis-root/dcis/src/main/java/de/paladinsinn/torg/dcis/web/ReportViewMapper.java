@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
 import de.paladinsinn.torg.core.i18n.time.UserTime;
@@ -39,7 +40,6 @@ import de.paladinsinn.torg.dcis.web.model.ReportListView;
 import de.paladinsinn.torg.dcis.web.model.ReportRegistrationView;
 import de.paladinsinn.torg.dcis.web.model.ActivityView;
 import de.paladinsinn.torg.dcis.web.model.TeamMemberView;
-import de.paladinsinn.torg.dcis.web.model.Paging;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -61,8 +61,8 @@ import de.paladinsinn.torg.dcis.support.PortraitUrls;
  */
 @Component
 public class ReportViewMapper {
-    /** Reports per list page. */
-    public static final int PAGE_SIZE = 12;
+    /** Reports per list page without a choice of the reader (ADR-054). */
+    public static final int PAGE_SIZE = PageSize.LIST.limit();
 
     private final MessageLocalizer t;
     private final Factions factions;
@@ -154,7 +154,7 @@ public class ReportViewMapper {
                 BriefingVisibility.canCreate(caller), list + "/new", list,
                 page.content().stream().map(report -> new ReportEntry(tile(frame, report),
                         report.isDeleted() && ReportVisibility.canEdit(report, caller))).toList(),
-                Paging.of(page, number -> pageUrl(list, filter, number)));
+                PageSizes.paging(page, number -> pageUrl(list, filter, number)));
     }
 
     private String pageUrl(final String list, final ReportFilter filter, final int page) {
@@ -188,7 +188,7 @@ public class ReportViewMapper {
         return new NoteReportsView(t, url, frame.csrf(), includeDeleted, BriefingVisibility.canCreate(caller),
                 page.content().stream().map(report -> new ReportEntry(tile(frame, report),
                         report.isDeleted() && ReportVisibility.canEdit(report, caller))).toList(),
-                Paging.of(page, number -> url + "?page=" + number + suffix));
+                PageSizes.paging(page, number -> url + "?page=" + number + suffix));
     }
 
     /**

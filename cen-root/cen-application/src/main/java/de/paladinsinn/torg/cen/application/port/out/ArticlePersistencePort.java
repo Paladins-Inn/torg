@@ -10,6 +10,7 @@ import de.paladinsinn.torg.cen.domain.ArticleFilter;
 import de.paladinsinn.torg.cen.domain.ArticleState;
 import de.paladinsinn.torg.cen.domain.SourceRef;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -24,6 +25,12 @@ public interface ArticlePersistencePort {
      * @return the article.
      */
     Optional<Article> findById(UUID id);
+
+    /**
+     * @param ids the ids of articles.
+     * @return the articles that exist, in any order.
+     */
+    List<Article> findAll(Collection<UUID> ids);
 
     /**
      * @param source the key of a source object.

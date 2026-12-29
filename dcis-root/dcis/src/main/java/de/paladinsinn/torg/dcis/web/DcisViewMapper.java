@@ -10,6 +10,7 @@ import de.paladinsinn.torg.core.content.image.web.FramedImages;
 import de.paladinsinn.torg.core.content.systeminformation.SystemInformationBar;
 import de.paladinsinn.torg.core.content.systeminformation.SystemInformationBarView;
 import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.security.web.OwnProfiles;
 import de.paladinsinn.torg.core.persistence.history.web.HistoryFilter;
@@ -45,8 +46,8 @@ import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.Notice;
 import de.paladinsinn.torg.dcis.web.model.ListView;
 import de.paladinsinn.torg.dcis.web.model.Option;
-import de.paladinsinn.torg.dcis.web.model.OperativeTilesView;
 import de.paladinsinn.torg.dcis.web.model.Paging;
+import de.paladinsinn.torg.dcis.web.model.OperativeTilesView;
 import de.paladinsinn.torg.dcis.web.model.OperativeFormInput;
 import de.paladinsinn.torg.dcis.web.model.Tile;
 import jakarta.servlet.http.HttpServletRequest;
@@ -69,8 +70,8 @@ import java.util.function.UnaryOperator;
 @Component
 @RequiredArgsConstructor
 public class DcisViewMapper {
-    /** Operatives per list page. */
-    public static final int PAGE_SIZE = 12;
+    /** Operatives per list page without a choice of the reader (ADR-054). */
+    public static final int PAGE_SIZE = PageSize.LIST.limit();
 
     /** The id of the history fragment on every page of the DCIS. */
     private static final String HISTORY_ID = "dcis-history";
@@ -189,7 +190,7 @@ public class DcisViewMapper {
         List<Tile> tiles = page.content().stream().map(operative -> tile(frame, operative)).toList();
         // Every signed in user may register an operative in the selected faction (the handler of it).
         return new ListView(frame, filter.text(), cosms, clearances, filter.includeDeleted(), frame.signedIn(), tiles,
-                Paging.of(page, number -> pageUrl(frame, filter, number)));
+                PageSizes.paging(page, number -> pageUrl(frame, filter, number)));
     }
 
     /**
@@ -200,7 +201,7 @@ public class DcisViewMapper {
      */
     public OperativeTilesView handlerOperatives(final Frame frame, final String url, final Page<Operative> page) {
         return new OperativeTilesView(t, page.content().stream().map(operative -> tile(frame, operative)).toList(),
-                Paging.of(page, number -> UriComponentsBuilder.fromPath(url).queryParam("page", number).toUriString()));
+                PageSizes.paging(page, number -> UriComponentsBuilder.fromPath(url).queryParam("page", number).toUriString()));
     }
 
     private Tile tile(final Frame frame, final Operative operative) {
@@ -417,7 +418,9 @@ public class DcisViewMapper {
                 .filter(new HistoryFilter(types, DeletedEntries.mayInclude(caller), includeDeleted))
                 .form(addTypes.isEmpty() ? null : historyForm(request, addTypes, data, errors)).rows(rows)
                 .paging(HistoryPaging.of(entries.page() + 1, entries.totalPages(),
-                        number -> historyUrl(url, filter, includeDeleted, number))).build();
+                        number -> PageSizes.carry(historyUrl(url, filter, includeDeleted, number)))
+                        .withSizes(PageSizes.selector(entries,
+                                Paging.state(historyUrl(url, filter, includeDeleted, 1))))).build();
     }
 
     private HistoryForm historyForm(final HttpServletRequest request, final Set<HistoryType> types, final String data,

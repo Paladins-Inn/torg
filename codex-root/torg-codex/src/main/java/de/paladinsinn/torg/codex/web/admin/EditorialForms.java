@@ -34,8 +34,8 @@ import java.util.UUID;
  * members that are no longer selected are removed. Hidden members are never serialized, so they stay unchanged. The
  * explicit deltas ({@code .add} and {@code .remove}) are still
  * accepted. The search controls ({@code .q} and {@code .offset}) and the preview's ownership switches
- * ({@value #OWNED_FIELD}) are never part of a change. The images of an entry are changed on a page of their own
- * ({@link EditorialImageController}), so this form only shows them.
+ * ({@value #OWNED_FIELD}) are never part of a change. The images of an entry are part of the form of its edit page,
+ * but not of the change of its texts; {@link EditorialImageUploads} reads them.
  */
 final class EditorialForms {
     static final String VALUES = "values.";
@@ -240,8 +240,9 @@ final class EditorialForms {
                         : single(retained(draft, name, value instanceof Map<?, ?> map ? map.get("id") : value));
                 inputs.add(select(field, input, current, value, sources.get(field.key()), labels));
             } else if (field.kind() == Kind.IMAGE) {
-                // Shown only: the pages of EditorialImageController upload, replace, and remove the images.
-                inputs.add(input.kind("image").value(display(value)).build());
+                // The image field of the edit page uploads, replaces, and removes the image in the same save (ADR-042).
+                inputs.add(input.kind("image").value(display(value))
+                        .image(EditorialImageUploads.view(field, display(value))).build());
             } else if (field.repeated()) {
                 inputs.add(input.kind("list").values(repeated(draft, name, value)).build());
             } else {
@@ -524,7 +525,7 @@ final class EditorialForms {
         if (issues.isEmpty()) {
             return page;
         }
-        var controls = page.inputs().stream().filter(input -> !"readonly".equals(input.kind()) && !"image".equals(input.kind()))
+        var controls = page.inputs().stream().filter(input -> !"readonly".equals(input.kind()))
                 .map(input -> new Control(input.name(), input.id())).toList();
         var problems = problems(controls, issues);
         Map<String, String> links = new LinkedHashMap<>();

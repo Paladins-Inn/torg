@@ -26,6 +26,7 @@ import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.Prose;
 import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.ProseMap;
 import de.paladinsinn.torg.codex.domain.deck.DeckType;
 import de.paladinsinn.torg.codex.domain.markup.Censor;
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.content.article.ArticleLanguage;
 import de.paladinsinn.torg.core.domain.article.Article;
 import de.paladinsinn.torg.codex.domain.markup.EntityType;
@@ -72,6 +73,8 @@ public class CodexViewMapper {
 
     /** Number of page links on each side of the shown page in the pagination bar. */
     private static final int PAGE_WINDOW = 2;
+    /** The editorial pages of the entries (ADR-025). */
+    private static final String EDITORIAL_BASE = "/admin/catalog/";
 
     private final CurrentUserCensorFactory censorFactory;
 
@@ -138,8 +141,8 @@ public class CodexViewMapper {
     }
 
     /**
-     * Maps a browse result to a table view model. With more than {@link CatalogPageRequest#THRESHOLD} matching
-     * entries, only the requested page is mapped and the model carries a pagination bar; a page beyond the last page
+     * Maps a browse result to a table view model. With more matching entries than the smallest page size
+     * ({@link PageSize#isSelectable(long)}), only the requested page is mapped and the model carries a pagination bar; a page beyond the last page
      * shows the last page.
      *
      * @param result         sorted and filtered browse result
@@ -223,7 +226,7 @@ public class CodexViewMapper {
         List<ResolvedEntry> entries = result.entries();
         int matching = entries.size();
         PaginationViewModel pagination = null;
-        if (matching > CatalogPageRequest.THRESHOLD) {
+        if (PageSize.isSelectable(matching)) {
             int limit = pageRequest.limit(matching);
             int totalPages = (matching + limit - 1) / limit;
             int page = Math.min(pageRequest.page(), totalPages);
@@ -323,7 +326,22 @@ public class CodexViewMapper {
                 granted.canonicalSlug(),
                 granted.cosmLabels(),
                 granted.embeddedReferences(),
-                pubLinks).withTags(tagBadges(granted.area(), granted.tags()));
+                pubLinks).withTags(tagBadges(granted.area(), granted.tags()))
+                .withEditUrl(editUrl(granted.area(), granted.entry().id(), authentication));
+    }
+
+    /**
+     * The address of the editorial page of an entry for the button <strong>Edit</strong> (ADR-025). The button depends only
+     * on the role and reads no data; the editorial page checks the scope of the record. A card deck has no such page.
+     *
+     * @param area           the area of the entry
+     * @param id             the entry
+     * @param authentication the caller; may be {@code null}
+     * @return the address; {@code null} if the caller has no editorial role or the area is the card decks
+     */
+    private static String editUrl(final CatalogArea area, final UUID id, final Authentication authentication) {
+        return area == CatalogArea.DECK || !CodexSignIns.editorial(authentication)
+                ? null : EDITORIAL_BASE + area.slug() + "/" + id;
     }
 
     /** Tag badges of a readable entry, each linking to its category filtered by the tag (ADR-035). */
@@ -365,7 +383,8 @@ public class CodexViewMapper {
                 .withContentTiles(tiles)
                 .withThumbnail(publication != null ? toThumbnail(publication) : null)
                 .withDeckGroups(deckGroups)
-                .withTags(tagBadges(pubRef.area(), pubRef.tags()));
+                .withTags(tagBadges(pubRef.area(), pubRef.tags()))
+                .withEditUrl(editUrl(pubRef.area(), pubRef.entry().id(), authentication));
     }
 
     public TeaserViewModel toTeaserViewModel(
@@ -376,7 +395,8 @@ public class CodexViewMapper {
                 toNavContext(teaserResult.area(), authentication),
                 teaserResult.area(),
                 teaserResult.teaser().name(),
-                products);
+                products,
+                editUrl(teaserResult.area(), teaserResult.teaser().id(), authentication));
     }
 
     public TeaserViewModel toTeaserViewModel(
@@ -387,7 +407,8 @@ public class CodexViewMapper {
                 toNavContext(teaserResult.area(), authentication),
                 teaserResult.area(),
                 teaserResult.name(),
-                products);
+                products,
+                editUrl(teaserResult.area(), teaserResult.id(), authentication));
     }
 
     /**

@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileQuery;
@@ -56,7 +57,7 @@ public class HandlerPagesController {
         OperativeCaller caller = callers.from(authentication);
         HiddenProfiles.visible(profiles, id, caller);
         String faction = selection.current(request);
-        var found = operatives.findByOwner(faction, id, PageSupport.pageRequest(page, DcisViewMapper.PAGE_SIZE));
+        var found = operatives.findByOwner(faction, id, PageSizes.pageRequest(request, page, PageSize.LIST));
         Frame frame = views.frame(request, caller, faction);
         model.addAttribute("view", views.handlerOperatives(frame, frame.profileOperativesUrl(id), found));
         return FRAGMENT;

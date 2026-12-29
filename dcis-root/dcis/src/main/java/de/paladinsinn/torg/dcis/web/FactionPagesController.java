@@ -5,8 +5,8 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
-import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.FactionNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.FactionQuery;
 import de.paladinsinn.torg.dcis.application.port.in.FactionXpCommand;
@@ -83,7 +83,7 @@ public class FactionPagesController {
             final HttpServletRequest request,
             final HttpServletResponse response,
             final Model model) {
-        var found = query.list(new PageRequest(Math.max(page, 1) - 1, FactionViewMapper.PAGE_SIZE));
+        var found = query.list(PageSizes.pageRequest(request, page, PageSize.LIST));
         model.addAttribute("view", factions.list(frame(request, callers.from(authentication)), found, xp.balances()));
         HtmxRequests.vary(response);
         return HtmxRequests.partial(htmx, request) ? "dcis/fragments/factionResults" : "dcis/pages/factionList";

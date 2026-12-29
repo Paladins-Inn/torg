@@ -13,11 +13,9 @@ import java.util.List;
  * @param articles the articles of the page.
  * @param page     the shown page, starting at 1.
  * @param pages    the number of pages, at least 1.
+ * @param total    the number of articles of all pages.
  */
-public record CategoryView(List<ArticleTeaser> articles, int page, int pages) {
-    /** The number of articles of a page. */
-    public static final int PAGE_SIZE = 24;
-
+public record CategoryView(List<ArticleTeaser> articles, int page, int pages, long total) {
     /**
      * Copies the articles.
      */
@@ -28,11 +26,12 @@ public record CategoryView(List<ArticleTeaser> articles, int page, int pages) {
     /**
      * @param all       all articles in their order.
      * @param requested the wanted page; a page that does not exist becomes the nearest one.
+     * @param size      the largest number of articles of a page, at least 1.
      * @return the page.
      */
-    public static CategoryView of(final List<ArticleTeaser> all, final int requested) {
-        int pages = Math.max(1, Math.ceilDiv(all.size(), PAGE_SIZE));
+    public static CategoryView of(final List<ArticleTeaser> all, final int requested, final int size) {
+        int pages = Math.max(1, Math.ceilDiv(all.size(), size));
         int page = Math.clamp(requested, 1, pages);
-        return new CategoryView(all.stream().skip((page - 1L) * PAGE_SIZE).limit(PAGE_SIZE).toList(), page, pages);
+        return new CategoryView(all.stream().skip((page - 1L) * size).limit(size).toList(), page, pages, all.size());
     }
 }

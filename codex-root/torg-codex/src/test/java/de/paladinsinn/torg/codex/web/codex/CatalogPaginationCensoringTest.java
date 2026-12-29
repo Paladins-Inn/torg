@@ -60,9 +60,10 @@ class CatalogPaginationCensoringTest {
 
     @Test
     void theAnonymousReaderSeesAllFreeItemsOnOneTableWithoutPagination() {
-        TableViewModel table = table(ANONYMOUS, CatalogPageRequest.DEFAULT);
+        // The default page size is 100: a list of more than 100 entries has pages, so "all" shows one table.
+        TableViewModel table = table(ANONYMOUS, new CatalogPageRequest(1, CatalogPageRequest.ALL, true));
 
-        assertThat(table.pagination()).isNull();
+        assertThat(table.pagination().totalPages()).isEqualTo(1);
         assertThat(table.rows()).hasSize(245);
         assertThat(table.totalAccessibleCount()).isEqualTo(245);
     }

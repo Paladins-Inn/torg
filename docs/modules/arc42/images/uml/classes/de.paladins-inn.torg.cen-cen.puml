@@ -108,12 +108,16 @@ class ArticlePage {
 
 class ArticleToastListener {
 	{field} {static} -CODES : Map
+	{field} {static} ~DELETED : String
 	{field} {static} ~KEPT : String
+	{field} {static} ~NOTHING_SELECTED : String
 	{field} {static} -PREFIX : String
+	{field} {static} ~SKIPPED : String
 	{field} {static} ~UNSAVED : String
 	{field} -publisher : ApplicationEventPublisher
 	{field} -texts : MessageLocalizer
 	{method} +on ( event : ArticleChanged ) : void
+	{method} +on ( event : ArticlesDeleted ) : void
 	{method} +text ( code : String , arguments : List , locale : Locale ) : Optional
 }
 
@@ -200,7 +204,7 @@ class CategoryController {
 	{method} -articles ( kind : SourceKind , faction : String , layout : CategoryLayout , page : int , locale : Locale , request : HttpServletRequest ) : CategoryPage
 	{method} -calendar ( kind : SourceKind , faction : String , wanted : String , locale : Locale , request : HttpServletRequest ) : CategoryPage
 	{method} +category ( area : String , faction : String , view : String , page : String , month : String , locale : Locale , request : HttpServletRequest , model : Model ) : String
-	{method} -frame ( kind : SourceKind , faction : String , layout : CategoryLayout , position : String , value : String , locale : Locale , request : HttpServletRequest ) : CenFrame
+	{method} -frame ( kind : SourceKind , faction : String , layout : CategoryLayout , position : String , value : String , choice : PageChoice , locale : Locale , request : HttpServletRequest ) : CenFrame
 	{method}  {static} -notFound () : ResponseStatusException
 	{method}  {static} -number ( page : String ) : int
 }
@@ -229,13 +233,12 @@ class CategoryLink {
 
 
 class CategoryPage {
-	{field} -paging : PagerLinks
 	{method} +calendar () : CalendarView
 	{method} +equals ( o : Object ) : boolean
 	{method} +frame () : CenFrame
 	{method} +hashCode () : int
 	{method} +layout () : CategoryLayout
-	{method} +paging () : PagerLinks
+	{method} +paging () : ListPager
 	{method} +teasers () : List
 	{method} +toString () : String
 	{method} +views () : List
@@ -367,6 +370,7 @@ class CenSecurityConfig {
 
 class CenUseCaseConfiguration {
 	{field} {static} +DRAFT_BUNDLE : String
+	{method} +cenArticleDeletion ( articles : ArticlePersistencePort , publisher : ApplicationEventPublisher ) : ArticleDeletionService
 	{method} +cenArticleEditor ( articles : ArticlePersistencePort , sources : SourcePersistencePort , factions : FactionCatalogue , links : LinkPolicy , clock : Clock , properties : CenProperties , articleLinks : ArticleLinks , events : ArticleEventPort ) : ArticleEditorService
 	{method} +cenArticleEvents ( publisher : ApplicationEventPublisher ) : ArticleEventPort
 	{method} +cenArticleHistory ( articles : ArticlePersistencePort , history : ArticleHistoryPort ) : ArticleHistoryService
@@ -516,6 +520,25 @@ class DecisionPointUpdatedV1 {
 }
 
 
+class DeleteArticlesPage {
+	{field} -action : String
+	{field} -cancelUrl : String
+	{field} -missing : String
+	{field} -parameters : Map
+	{field} -published : String
+	{method} +action () : String
+	{method} +cancelUrl () : String
+	{method} +entries () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +frame () : EditorFrame
+	{method} +hashCode () : int
+	{method} +missing () : String
+	{method} +parameters () : Map
+	{method} +published () : String
+	{method} +toString () : String
+}
+
+
 class Deletion {
 	{field} -asked : boolean
 	{field} -question : String
@@ -643,6 +666,21 @@ class EditorCallerFactory {
 }
 
 
+class EditorDeletionController {
+	{field} {static} ~ARTICLE : String
+	{field} {static} ~CONFIRM : String
+	{field} {static} ~PATH : String
+	{field} {static} ~VIEW : String
+	{field} -articles : ArticleEditorQuery
+	{field} -deletion : ArticleDeletionCommand
+	{method}  {static} -back ( request : HttpServletRequest , query : WorkListQuery , code : String , arguments : Object[] ) : ModelAndView
+	{method} +delete ( authentication : Authentication , request : HttpServletRequest ) : ModelAndView
+	{method} -query ( caller : EditorCaller , request : HttpServletRequest ) : WorkListQuery
+	{method} +question ( authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
+	{method}  {static} -selection ( request : HttpServletRequest ) : List
+}
+
+
 class EditorFrame {
 	{field} -csrfName : String
 	{field} -csrfToken : String
@@ -661,7 +699,6 @@ class EditorFrame {
 class EditorHistoryController {
 	{field} {static} -ID : String
 	{field} {static} -MODEL : String
-	{field} {static} ~PAGE_SIZE : int
 	{field} -history : ArticleHistoryQuery
 	{field} -texts : MessageLocalizer
 	{field} -time : UserTime
@@ -683,6 +720,7 @@ class EditorImages {
 	{field} -remote : RemoteImageImport
 	{method} ~anyChanged ( framings : Map ) : boolean
 	{method} ~delete ( image : UUID , editor : String ) : void
+	{method} ~deleteAll ( deleted : Collection , editor : String ) : void
 	{method}  {static} -differ ( first : Double , second : Double ) : boolean
 	{method} -fetch ( url : String ) : byte[]
 	{method} ~frame ( article : UUID , framings : Map , editor : String ) : void
@@ -715,7 +753,8 @@ class EditorViews {
 	{method}  {static} -conflict ( t : MessageLocalizer , rendering : Rendering , otherText : boolean ) : String
 	{method} -date ( value : Instant ) : String
 	{method}  {static} -deletion ( t : MessageLocalizer , stored : ArticleVariant , asked : boolean ) : Deletion
-	{method} -entry ( frame : EditorFrame , article : EditorArticleSummary ) : Entry
+	{method} ~deletion ( frame : EditorFrame , query : WorkListQuery , found : List , missing : int ) : DeleteArticlesPage
+	{method} -entry ( frame : EditorFrame , query : WorkListQuery , article : EditorArticleSummary ) : Entry
 	{method}  {static} -error ( errors : List , field : String ) : String
 	{method}  {static} -fact ( facts : List , t : MessageLocalizer , key : String , value : String ) : void
 	{method} -facts ( t : MessageLocalizer , view : EditorArticleView ) : SourceFacts
@@ -728,20 +767,35 @@ class EditorViews {
 	{method}  {static} -storedText ( variant : ArticleVariant ) : StoredText
 	{method}  {static} -teaser ( t : MessageLocalizer , form : ArticleForm , errors : List ) : MarkdownEditorView
 	{method}  {static} -text ( t : MessageLocalizer , form : ArticleForm , errors : List ) : MarkdownEditorView
-	{method} ~workList ( frame : EditorFrame , factions : List , filter : ArticleFilter , found : WorkList , urlOf : IntFunction ) : WorkListPage
+	{method}  {static} -title ( t : MessageLocalizer , article : EditorArticleSummary ) : String
+	{method}  {static} -warning ( t : MessageLocalizer , articles : int , published : long ) : String
+	{method} ~workList ( frame : EditorFrame , factions : List , query : WorkListQuery , found : WorkList , pager : ListPager ) : WorkListPage
 }
 
 
 class EditorWorkListController {
-	{field} {static} ~PAGE : String
 	{field} {static} ~PATH : String
 	{field} {static} ~VIEW : String
 	{field} -articles : ArticleEditorQuery
-	{method}  {static} -filter ( faction : String , state : String , kind : String , notice : boolean ) : ArticleFilter
-	{method}  {static} -number ( page : String ) : int
-	{method}  {static} -query ( filter : ArticleFilter ) : Map
 	{method} +session () : ResponseEntity
-	{method} +workList ( faction : String , state : String , kind : String , notice : boolean , page : String , authentication : Authentication , locale : Locale , request : HttpServletRequest , model : Model ) : String
+	{method} +workList ( authentication : Authentication , locale : Locale , request : HttpServletRequest , model : Model ) : String
+}
+
+
+class Entry {
+	{field} -kind : String
+	{field} -notice : String
+	{field} -state : String
+	{field} -title : String
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +kind () : String
+	{method} +notice () : String
+	{method} +state () : String
+	{method} +title () : String
+	{method} +toString () : String
+	{method} +value () : String
 }
 
 
@@ -760,24 +814,30 @@ class Entry {
 
 class Entry {
 	{field} -ced : String
+	{field} -deleteHref : String
 	{field} -expiry : String
 	{field} -happened : String
 	{field} -href : String
+	{field} -id : String
 	{field} -kind : String
 	{field} -languages : String
 	{field} -modified : String
 	{field} -notice : String
+	{field} -state : String
 	{field} -title : String
 	{method} +ced () : String
+	{method} +deleteHref () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +expiry () : String
 	{method} +happened () : String
 	{method} +hashCode () : int
 	{method} +href () : String
+	{method} +id () : String
 	{method} +kind () : String
 	{method} +languages () : String
 	{method} +modified () : String
 	{method} +notice () : String
+	{method} +state () : String
 	{method} +title () : String
 	{method} +toString () : String
 }
@@ -829,18 +889,6 @@ class GonePage {
 	{method} +hashCode () : int
 	{method} +toString () : String
 	{method} +workListUrl () : String
-}
-
-
-class Group {
-	{field} -id : String
-	{field} -title : String
-	{method} +entries () : List
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +id () : String
-	{method} +title () : String
-	{method} +toString () : String
 }
 
 
@@ -909,17 +957,6 @@ class InfoArticlePage {
 }
 
 
-class Jump {
-	{field} -href : String
-	{field} -label : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +href () : String
-	{method} +label () : String
-	{method} +toString () : String
-}
-
-
 class LanguageLink {
 	{field} -current : boolean
 	{field} -flagUrl : String
@@ -977,6 +1014,25 @@ class LinkResults {
 }
 
 
+class ListPager {
+	{field} {static} +PAGE : String
+	{field} -action : String
+	{field} -links : PagerLinks
+	{field} -sizes : PageSizeSelector
+	{method} +action () : String
+	{method}  {static} -address ( action : String , parameters : Map , page : int ) : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +links () : PagerLinks
+	{method}  {static} +of ( action : String , parameters : Map , choice : PageChoice , page : int , pages : int , total : long ) : ListPager
+	{method} +options ( t : MessageLocalizer ) : Map
+	{method} +several () : boolean
+	{method} +sizes () : PageSizeSelector
+	{method} +state () : List
+	{method} +toString () : String
+}
+
+
 class MessageSourceDraftTemplates {
 	{field} {static} -DATE : DateTimeFormatter
 	{field} -messages : MessageSource
@@ -1029,6 +1085,7 @@ class NewsArticleView {
 	{field} -cedIso : String
 	{field} -date : String
 	{field} -dateIso : String
+	{field} -editHref : String
 	{field} -homeHref : String
 	{field} -kind : String
 	{field} -language : String
@@ -1040,6 +1097,7 @@ class NewsArticleView {
 	{method} +cedIso () : String
 	{method} +date () : String
 	{method} +dateIso () : String
+	{method} +editHref () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +homeHref () : String
@@ -1058,7 +1116,7 @@ class NewsController {
 	{field} {static} ~ARTICLE_TEMPLATE : String
 	{field} {static} ~HOME_TEMPLATE : String
 	{field} -news : NewsQuery
-	{method} +article ( id : UUID , faction : String , locale : Locale , request : HttpServletRequest , model : Model ) : String
+	{method} +article ( id : UUID , faction : String , authentication : Authentication , locale : Locale , request : HttpServletRequest , model : Model ) : String
 	{method} +home ( faction : String , locale : Locale , request : HttpServletRequest , model : Model ) : String
 }
 
@@ -1072,8 +1130,10 @@ class NewsViews {
 	{field} -renderer : ArticleRenderer
 	{field} -time : UserTime
 	{method} +article ( frame : CenFrame , article : ArticleDetailView ) : ArticlePage
-	{method} +category ( frame : CenFrame , kind : SourceKind , calendar : CalendarView ) : CategoryPage
-	{method} +category ( frame : CenFrame , kind : SourceKind , layout : CategoryLayout , found : CategoryView , urlOf : IntFunction ) : CategoryPage
+	{method} +article ( frame : CenFrame , article : ArticleDetailView , caller : EditorCaller ) : ArticlePage
+	{method} -article ( frame : CenFrame , article : ArticleDetailView , editHref : String ) : ArticlePage
+	{method} +category ( frame : CenFrame , kind : SourceKind , size : String , calendar : CalendarView ) : CategoryPage
+	{method} +category ( frame : CenFrame , kind : SourceKind , layout : CategoryLayout , found : CategoryView , size : String , pager : ListPager ) : CategoryPage
 	{method} -date ( value : Instant ) : String
 	{method}  {static} ~entry ( frame : CenFrame , teaser : ArticleTeaser ) : Entry
 	{method} +home ( frame : CenFrame , news : MainPageView ) : HomePage
@@ -1082,8 +1142,8 @@ class NewsViews {
 	{method}  {static} -image ( ctx : String , image : Image , alt : String ) : TitleImageView
 	{method}  {static} -iso ( value : Instant ) : String
 	{method}  {static} -kind ( t : MessageLocalizer , kind : SourceKind ) : String
-	{method}  {static} ~layoutUrl ( frame : CenFrame , kind : SourceKind , layout : CategoryLayout ) : String
-	{method}  {static} -layouts ( frame : CenFrame , kind : SourceKind , shown : CategoryLayout ) : List
+	{method}  {static} ~layoutUrl ( frame : CenFrame , kind : SourceKind , layout : CategoryLayout , size : String ) : String
+	{method}  {static} -layouts ( frame : CenFrame , kind : SourceKind , shown : CategoryLayout , size : String ) : List
 	{method}  {static} -more ( frame : CenFrame , kind : SourceKind , more : Set ) : Stream
 	{method}  {static} -section ( frame : CenFrame , kind : SourceKind , teasers : List , more : Set ) : SectionView
 	{method} +teaser ( frame : CenFrame , teaser : ArticleTeaser ) : TeaserView
@@ -1174,6 +1234,19 @@ class OwnAccountClosedInterceptor {
 	{field} -signedOut : LogoutSuccessHandler
 	{method}  {static} -closedOwn ( request : HttpServletRequest , user : Authentication ) : boolean
 	{method} +postHandle ( request : HttpServletRequest , response : HttpServletResponse , handler : Object , view : ModelAndView ) : void
+}
+
+
+class PageChoice {
+	{field} -requested : boolean
+	{field} -size : PageSize
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method}  {static} +of ( request : HttpServletRequest , fallback : PageSize ) : PageChoice
+	{method} +parameter () : String
+	{method} +requested () : boolean
+	{method} +size () : PageSize
+	{method} +toString () : String
 }
 
 
@@ -1284,7 +1357,6 @@ class SystemInformationAdminController {
 	{field} {static} -DELETE : String
 	{field} {static} -EDIT : String
 	{field} {static} -PAGE : String
-	{field} {static} ~PAGE_SIZE : int
 	{field} {static} ~VIEW : String
 	{field} -callers : SecurityCallerFactory
 	{field} -command : SystemInformationCommand
@@ -1305,9 +1377,11 @@ class SystemInformationAdminController {
 	{method} -form ( model : Model , frame : CenFrame , tab : Tab , action : String , cancel : String , form : SystemInformationForm , violations : List ) : String
 	{method} -frame ( request : HttpServletRequest ) : CenFrame
 	{method} +history ( page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} -historyFrame ( request : HttpServletRequest , choice : PageChoice , page : int ) : CenFrame
 	{method} +newForm ( request : HttpServletRequest , model : Model ) : String
 	{method} -show ( model : Model , frame : CenFrame , tab : Tab , detail : SystemInformationDetailView ) : String
 	{method} -texts () : Function
+	{method}  {static} -titled ( frame : CenFrame ) : CenFrame
 	{method}  {static} -url ( frame : CenFrame , message : SystemInformation ) : String
 }
 
@@ -1315,7 +1389,6 @@ class SystemInformationAdminController {
 class SystemInformationPage {
 	{field} -detail : SystemInformationDetailView
 	{field} -form : SystemInformationFormView
-	{field} -paging : PagerLinks
 	{field} -rows : List
 	{field} -text : Function
 	{method} +detail () : SystemInformationDetailView
@@ -1323,7 +1396,7 @@ class SystemInformationPage {
 	{method} +form () : SystemInformationFormView
 	{method} +frame () : CenFrame
 	{method} +hashCode () : int
-	{method} +paging () : PagerLinks
+	{method} +paging () : ListPager
 	{method} +rows () : List
 	{method} +tab () : Tab
 	{method} +text () : Function
@@ -1335,6 +1408,19 @@ enum Tab {
 	{field} +CURRENT
 	{field} +HISTORY
 	{field} +NEW
+}
+
+
+class Tab {
+	{field} -current : boolean
+	{field} -href : String
+	{field} -label : String
+	{method} +current () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +href () : String
+	{method} +label () : String
+	{method} +toString () : String
 }
 
 
@@ -1425,20 +1511,27 @@ class Week {
 
 
 class WorkListPage {
+	{field} -all : Map
 	{field} -count : String
+	{field} -deleteUrl : String
+	{field} -kept : Map
 	{field} -notice : boolean
-	{field} -paging : PagerLinks
+	{field} -published : boolean
+	{method} +all () : Map
 	{method} +count () : String
+	{method} +deleteUrl () : String
+	{method} +entries () : List
 	{method} +equals ( o : Object ) : boolean
 	{method} +factions () : List
 	{method} +frame () : EditorFrame
-	{method} +groups () : List
 	{method} +hashCode () : int
-	{method} +jumps () : List
+	{method} +kept () : Map
 	{method} +kinds () : List
 	{method} +notice () : boolean
-	{method} +paging () : PagerLinks
+	{method} +pager () : ListPager
+	{method} +published () : boolean
 	{method} +states () : List
+	{method} +tabs () : List
 	{method} +toString () : String
 }
 
@@ -1471,6 +1564,7 @@ CategoryPage "1" o-- "0..*"  ViewLink : views
 CategoryPage *--  CalendarView : calendar
 CategoryPage *--  CategoryLayout : layout
 CategoryPage *--  CenFrame : frame
+CategoryPage *--  ListPager : paging
 CenFrame "1" o-- "0..*"  CategoryLink : categories
 CenFrame "1" o-- "0..*"  LanguageLink : languages
 CenFrame *--  AccountMenu : account
@@ -1487,6 +1581,8 @@ DecisionPointDeletedV1 --|>  DecisionPointEvent
 DecisionPointEvent --|>  DcisObjectEvent
 DecisionPointRatedV1 --|>  DecisionPointEvent
 DecisionPointUpdatedV1 --|>  DecisionPointEvent
+DeleteArticlesPage "1" o-- "0..*"  Entry : entries
+DeleteArticlesPage *--  EditorFrame : frame
 EditArticlePage "1" o-- "0..*"  FieldError : errors
 EditArticlePage "1" o-- "0..*"  ImageItem : images
 EditArticlePage "1" o-- "0..*"  LanguageTab : languages
@@ -1504,6 +1600,10 @@ EditorArticleController *--  EditorCallerFactory : callers
 EditorArticleController *--  EditorImages : images
 EditorArticleController *--  EditorViews : views
 EditorArticleController *--  NewsViews : news
+EditorDeletionController *--  CenFrames : frames
+EditorDeletionController *--  EditorCallerFactory : callers
+EditorDeletionController *--  EditorImages : images
+EditorDeletionController *--  EditorViews : views
 EditorFrame *--  CenFrame : page
 EditorHistoryController *--  ChangeAuthors : authors
 EditorHistoryController *--  EditorCallerFactory : callers
@@ -1515,7 +1615,6 @@ EditorWorkListController *--  EditorCallerFactory : callers
 EditorWorkListController *--  EditorViews : views
 GonePage *--  ArticleForm : form
 GonePage *--  CenFrame : frame
-Group "1" o-- "0..*"  Entry : entries
 HomePage "1" o-- "0..*"  TickerEntry : ticker
 HomePage *--  CenFrame : frame
 HomePage *--  SectionView : activities
@@ -1532,6 +1631,7 @@ MissionPublishedV1 --|>  MissionEvent
 MissionUpdatedV1 --|>  MissionEvent
 NewsArticleView *--  TitleImageView : image
 NewsController *--  CenFrames : frames
+NewsController *--  EditorCallerFactory : callers
 NewsController *--  NewsViews : views
 NotFoundAdvice *--  CenFrames : frames
 NotFoundPage *--  CenFrame : frame
@@ -1555,15 +1655,17 @@ SectionView "1" o-- "0..*"  TeaserView : teasers
 SourceFacts "1" o-- "0..*"  Fact : facts
 SystemInformationAdminController *--  CenFrames : frames
 SystemInformationPage *--  CenFrame : frame
+SystemInformationPage *--  ListPager : paging
 SystemInformationPage *--  Tab : tab
 TeaserView *--  TitleImageView : image
 Week "1" o-- "0..*"  Day : days
 WorkListPage "1" o-- "0..*"  Choice : factions
 WorkListPage "1" o-- "0..*"  Choice : kinds
 WorkListPage "1" o-- "0..*"  Choice : states
-WorkListPage "1" o-- "0..*"  Group : groups
-WorkListPage "1" o-- "0..*"  Jump : jumps
+WorkListPage "1" o-- "0..*"  Entry : entries
+WorkListPage "1" o-- "0..*"  Tab : tabs
 WorkListPage *--  EditorFrame : frame
+WorkListPage *--  ListPager : pager
 
 hide methods
 

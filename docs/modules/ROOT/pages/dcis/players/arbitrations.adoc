@@ -18,7 +18,8 @@ Open **Arbitrations** in the sidebar.
 The list shows the active arbitrations that you may see, the newest first, as a table or as tiles.
 Tick **Include concluded arbitrations** to see the arbitrations with a judgment, too.
 ORGA, JUDGE, and ADMIN also have **Include deleted arbitrations**.
-See xref:codex/players/browsing-lists-and-filters.adoc[] for the pager and the views.
+See xref:dcis/players/missions-briefings.adoc#page-size[Page Size of the Lists] for the pager and the choice of
+the entries per page. The table and the tiles keep the choice.
 
 == Requesting an Arbitration
 

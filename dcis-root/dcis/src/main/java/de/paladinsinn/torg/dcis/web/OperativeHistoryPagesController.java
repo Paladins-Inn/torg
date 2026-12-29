@@ -5,10 +5,10 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.persistence.history.web.HistoryForm;
 import de.paladinsinn.torg.core.persistence.history.web.HistoryView;
-import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
@@ -46,8 +46,8 @@ import java.util.UUID;
 @Controller
 @RequiredArgsConstructor
 public class OperativeHistoryPagesController {
-    /** History entries per page of the fragment. */
-    public static final int PAGE_SIZE = 10;
+    /** History entries per page of the fragment without a choice of the reader (ADR-054). */
+    public static final int PAGE_SIZE = PageSize.HISTORY.limit();
     private static final String HISTORY = Frame.OPERATIVES + "/{id:[0-9a-fA-F-]{36}}/history";
     private static final String VIEW = HistoryView.VIEW;
 
@@ -136,7 +136,7 @@ public class OperativeHistoryPagesController {
             final String data,
             final List<HistoryForm.Error> errors) {
         HistoryOwner owner = HistoryOwner.of(operative);
-        var entries = query.history(owner, filter, includeDeleted, new PageRequest(Math.max(page, 1) - 1, PAGE_SIZE),
+        var entries = query.history(owner, filter, includeDeleted, PageSizes.pageRequest(request, page, PageSize.HISTORY),
                 caller);
         model.addAttribute("view", views.history(request, operative, caller, filter, includeDeleted, entries,
                 query.allowedTypes(caller), data, errors));

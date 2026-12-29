@@ -54,7 +54,7 @@
             @template.torg.messages.bell(text = texts)
             <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="offcanvas"
                     data-bs-target="#adminSidebar" aria-controls="adminSidebar" aria-label="Toggle navigation">
-                <i class="bi bi-list fs-4"></i>
+                <i class="bi bi-list fs-4" aria-hidden="true"></i>
             </button>
         </div>
     </div>

@@ -280,6 +280,16 @@ class SystemInformationControllerTest {
         verify(query).findHistory(eq(0), eq(20), any());
     }
 
+    /** The web pages show up to 500 old messages, the API at most 100 (ADR-054). */
+    @Test
+    void theHistoryOfTheApiHasAtMostOneHundredMessagesOnAPage() throws Exception {
+        when(query.findHistory(anyInt(), anyInt(), any())).thenReturn(new SystemInformationPage(List.of(), 0, 100, 0));
+
+        call(get(BASE + "/history").param("size", "500").accept(MEDIA_TYPE).principal(admin()), 200, null);
+
+        verify(query).findHistory(eq(0), eq(100), any());
+    }
+
     @Test
     void readsOneMessage() throws Exception {
         when(query.findById(eq(id), any())).thenReturn(Optional.of(message(SystemInformationStatus.ARCHIVED)));

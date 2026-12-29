@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.persistence.history.web.HistoryForm;
 import de.paladinsinn.torg.core.persistence.history.web.HistoryView;
@@ -293,7 +294,7 @@ public class DataObjectHistoryPagesController {
             final String data,
             final List<HistoryForm.Error> errors) {
         var entries = query.history(owner, filter, includeDeleted,
-                PageSupport.pageRequest(page, OperativeHistoryPagesController.PAGE_SIZE), caller);
+                PageSizes.pageRequest(request, page, PageSize.HISTORY), caller);
         model.addAttribute("view", views.history(request, request.getContextPath() + path + "/" + id + "/history",
                 caller, filter, includeDeleted, entries, query.allowedTypes(caller), data, errors));
     }

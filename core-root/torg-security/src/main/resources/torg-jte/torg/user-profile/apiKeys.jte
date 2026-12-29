@@ -11,7 +11,7 @@
 <div id="torg-up-api-keys">
     <p class="text-body-secondary" id="torg-up-api-keys-hint">${t.text("user-profile.api-key.hint")}</p>
     @if(view.newUrl() != null)
-        <p><a class="btn btn-primary" href="${view.newUrl()}"><i class="bi bi-key me-1" aria-hidden="true"></i>${t.text("user-profile.api-key.new")}</a></p>
+        <p><a class="btn btn-primary" href="${view.newUrl()}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>${t.text("user-profile.api-key.new")}</a></p>
     @endif
     @if(view.rows().isEmpty())
         <p class="text-body-secondary">${t.text("user-profile.api-key.empty")}</p>
@@ -61,7 +61,7 @@
         @for(var row : view.rows())
             @template.torg.user-profile.confirmModal(modalId = row.modalId(), action = row.revokeUrl(), csrf = view.csrf(),
                 title = t.text("user-profile.api-key.revoke.title", row.prefix()), text = t.text("user-profile.api-key.revoke.text"),
-                confirm = t.text("user-profile.api-key.revoke"), t = t)
+                confirm = t.text("user-profile.api-key.revoke"), icon = "bi-trash", t = t)
         @endfor
     @endif
 </div>

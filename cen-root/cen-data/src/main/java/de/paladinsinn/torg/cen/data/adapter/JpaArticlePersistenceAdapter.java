@@ -20,7 +20,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Arrays;
+import java.util.Collection;
+import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -29,7 +30,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * JPA adapter of the articles (ADR-065). A save flushes, so the returned article carries the new version for the next
@@ -62,6 +62,11 @@ public class JpaArticlePersistenceAdapter implements ArticlePersistencePort {
     }
 
     @Override
+    public List<Article> findAll(final Collection<UUID> ids) {
+        return repository.findAllById(ids).stream().map(mapper::toDomain).toList();
+    }
+
+    @Override
     public List<Article> findBySource(final SourceRef source) {
         return repository.findBySourceKindAndSourceId(source.kind().name(), source.id()).stream()
                 .map(mapper::toDomain).toList();
@@ -85,22 +90,26 @@ public class JpaArticlePersistenceAdapter implements ArticlePersistencePort {
 
     @Override
     public List<Article> findPage(final ArticleFilter filter, final int page, final int size) {
-        return repository.findPage(filter.faction(), names(filter.state(), ArticleState.values()),
-                names(filter.kind(), SourceKind.values()), filter.notice(), PageRequest.of(page - 1, size)).stream()
+        return repository.findPage(filter.faction(), names(filter.states()),
+                names(kinds(filter)), filter.notice(), PageRequest.of(page - 1, size)).stream()
                 .map(mapper::toDomain).toList();
     }
 
     @Override
     public Map<ArticleState, Long> countByState(final ArticleFilter filter) {
-        return repository.countByState(filter.faction(), names(filter.state(), ArticleState.values()),
-                names(filter.kind(), SourceKind.values()), filter.notice()).stream()
+        return repository.countByState(filter.faction(), names(filter.states()), names(kinds(filter)),
+                filter.notice()).stream()
                 .collect(Collectors.toMap(found -> ArticleState.valueOf(found.getState()),
                         CenArticleRepository.StateCount::getArticles));
     }
 
-    /** The name of the chosen value, or the names of all values without a choice. */
-    private static <E extends Enum<E>> List<String> names(final E chosen, final E[] all) {
-        return (chosen == null ? Arrays.stream(all) : Stream.of(chosen)).map(Enum::name).toList();
+    /** The chosen kind, or all kinds without a choice. */
+    private static Set<SourceKind> kinds(final ArticleFilter filter) {
+        return filter.kind() == null ? EnumSet.allOf(SourceKind.class) : EnumSet.of(filter.kind());
+    }
+
+    private static List<String> names(final Set<? extends Enum<?>> values) {
+        return values.stream().map(Enum::name).toList();
     }
 
     @Override

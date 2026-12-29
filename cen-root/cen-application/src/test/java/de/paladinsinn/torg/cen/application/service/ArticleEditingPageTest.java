@@ -129,7 +129,7 @@ class ArticleEditingPageTest {
         Article orphan = articles.put(Article.draft(UUID.randomUUID(), FACTION,
                 new SourceRef(SourceKind.DECISION_POINT, new UUID(0, 9)), DE, NOW.minusSeconds(5)));
 
-        assertThat(service.articles(EDITOR, new ArticleFilter(FACTION, null, null, false), 1).articles()).satisfiesExactly(
+        assertThat(service.articles(EDITOR, new ArticleFilter(FACTION, null, null, false), 1, 25).articles()).satisfiesExactly(
                 first -> {
                     assertThat(first.id()).isEqualTo(draft.id());
                     assertThat(first.happened()).isEqualTo(HAPPENED);

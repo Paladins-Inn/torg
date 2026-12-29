@@ -42,7 +42,8 @@ button shows the name of your profile, so a new name appears on the next page. T
 
 The profile contains:
 
-* your user name and your name from the single sign-on,
+* your name, which starts with your name at the single sign-on and which you can change,
+* your user name from the single sign-on, which you cannot change in {codex},
 * your email address from the single sign-on, stored encrypted,
 * your Discord ID, if you link Discord, stored encrypted,
 * your DriveThruRPG API key, if you store it, stored encrypted,
@@ -50,7 +51,8 @@ The profile contains:
 * your preferred notification channel (see <<notification-channel>>),
 * your roles, which come from your groups at the single sign-on,
 * the history of the profile: changes of the name and the roles, API keys, locks, and Discord links. Open **Changes** at an
-  entry to compare the values before and after it.
+  entry to compare the values before and after it. **Entries per page** below the history selects how many entries a page
+  shows.
 
 Only you and admins see your profile in full. Chief editors see your name, your user name, and the roles of your
 profile, so that they can grant you publications. {codex} stores no password; the single sign-on checks it.
@@ -127,7 +129,8 @@ the catalogue send the DriveThruRPG API key in the header `Authorization: ApiKey
 . Open your profile at `https://<codex-host>/user-profile/me`.
 . Open the API keys of the profile and create a new key.
 . Enter a description, choose the roles of the key from your own roles, and choose the last day on which the key works.
-. Copy the key from the page that follows.
+. On the page that follows, click **Copy to the clipboard**. If your browser refuses the copy, the page selects the key,
+  and you copy it with Ctrl+C.
 
 {codex} shows the key only once. It stores only a digest of the key, so nobody can read the key again, an
 admin included. If you lose the key, create a new one and revoke the old one.

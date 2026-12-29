@@ -66,6 +66,38 @@ We adopt **Bootstrap 5** as the CSS and UI component framework, paired with **Bo
 * A form that changes a set with rights, such as the roles of a user profile, sends back the entries that it showed as
   selected. Only the difference counts, so an open form does not grant again what somebody else revoked ({adr-064}).
 
+8. **Icons of Actions**: Every button and every button-like link that starts an action has an icon of Bootstrap Icons
+   before its text. The icon carries `aria-hidden="true"`, so the text alone is the accessible name. An action without a
+   visible text has a visually hidden text that names the action and its object. Tabs, page numbers, `btn-close`,
+   controls that only show or hide a region, and choices of a value need no icon. The same action has the same icon in
+   every application:
+
+.Icons of the actions
+[cols="<.<1a,<.<1m", options="header", frame="topbot", grid="rows"]
+|===
+| Action | Icon
+
+| Edit | pencil
+| Delete | trash
+| Save | check-lg
+| Cancel | x-lg
+| New, add | plus-lg
+| Search | search
+| Filter | funnel
+| Reset, restore | arrow-counterclockwise
+| Back | arrow-left
+| Preview | eye
+| Publish | send
+| Withdraw | eye-slash
+| History | clock-history
+| Upload | upload
+| Insert a link | link-45deg
+| Confirm, acknowledge | check2-circle
+| Copy | clipboard
+| Log in | key-fill
+| Log out | box-arrow-right
+|===
+
 == Benefits for {system}
 
 * **First-Class Tabular and Reference Components**: Bootstrap 5 ships production-tested, accessible styles for responsive data tables, multi-column filter panels, badges, cards, and collapsible navigation—matching the exact UI primitives needed for a tabletop rules codex.
@@ -128,6 +160,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| Every action has an icon, the same one in every application.
 | 2026-12-29
 | Pages and forms carry no technical version, except the form of the system information.
 | 2026-12-28

@@ -119,7 +119,7 @@
                                             <label class="form-check-label" for="ack-${member.operativeId()}">${t.text("briefing.confirm.acknowledge", member.tile().factionLabel(), view.faction())} @template.dcis.fragments.required(t = t)</label>
                                         </div>
                                     @endif
-                                    <button type="submit" class="btn btn-sm btn-success w-100"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text("briefing.action.confirm")}</button>
+                                    <button type="submit" class="btn btn-sm btn-success w-100"><i class="bi bi-check2-circle me-1" aria-hidden="true"></i>${t.text("briefing.action.confirm")}</button>
                                 </form>
                             @endif
                             @if(member.canDecline())
@@ -206,6 +206,6 @@
     @if(view.canEdit() && !view.deleted())
         @template.dcis.fragments.confirmModal(modalId = "dcis-delete-modal", action = view.url() + "/delete", csrf = csrf,
             title = t.text("briefing.confirm.delete.title"), text = t.text("briefing.confirm.delete.text"),
-            confirm = t.text("action.delete"), cancel = t.text("action.cancel"), danger = true)
+            confirm = t.text("action.delete"), icon = "trash", cancel = t.text("action.cancel"), danger = true)
     @endif
 `)

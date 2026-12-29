@@ -86,6 +86,7 @@ class SecurityPortsTest {
         PageRequest request = new PageRequest(-1, 500);
         assertThat(request.page()).isZero();
         assertThat(request.size()).isEqualTo(PageRequest.MAX_SIZE);
+        assertThat(new PageRequest(0, 501).size()).isEqualTo(500);
         assertThat(new PageRequest(2, 0).size()).isEqualTo(1);
         assertThat(new PageRequest(2, 10).offset()).isEqualTo(20);
         Page<Integer> page = new Page<>(List.of(1, 2), 0, 2, 5);

@@ -13,6 +13,11 @@ head = @`
     <%-- The shared accessible searchable select boxes of torg-content (A11Y-32), created by editorial-editor.js; the
          English texts of the script apply, like the rest of the Torg Codex UI (ADR-044). --%>
     <script src="/torg/js/searchable-selects.js" data-auto="false"></script>
+    @if(page.uploadsImages())
+        <%-- The shared image fields of torg-content: drag-and-drop, paste, and a preview of the chosen file; without the
+             script the file inputs work alone (ADR-042). --%>
+        <script src="/torg/js/image-field.js"></script>
+    @endif
     <script src="/themes/admin/editorial-editor.js"></script>
 `, content = @`
     <nav aria-label="breadcrumb">
@@ -55,26 +60,24 @@ head = @`
     </div>
     <div class="editorial-actions d-flex flex-wrap align-items-center gap-2 mb-3">
         <button id="editorial-save" class="btn btn-primary" type="submit" form="editorial-form">
-            <i class="bi bi-save me-1"></i>${page.creating() ? "Create" : "Save"}
+            <i class="bi bi-check-lg me-1" aria-hidden="true"></i>${page.creating() ? "Create" : "Save"}
         </button>
+        <%-- The preview sends the texts only, never the chosen image files: nothing is uploaded or stored. --%>
         <button id="editorial-preview-button" class="btn btn-outline-info" type="submit" form="editorial-form"
-                formaction="${page.previewPath()}" hx-post="${page.previewPath()}" hx-include="#editorial-form"
+                formaction="${page.previewPath()}" formenctype="application/x-www-form-urlencoded"
+                hx-post="${page.previewPath()}" hx-encoding="application/x-www-form-urlencoded" hx-include="#editorial-form"
                 hx-target="#editorial-preview" hx-swap="innerHTML" hx-sync="#editorial-form:replace"
                 hx-status:403="swap:innerHTML" hx-status:409="swap:innerHTML" hx-status:422="swap:innerHTML">
-            <i class="bi bi-eye me-1"></i>Preview
+            <i class="bi bi-eye me-1" aria-hidden="true"></i>Preview
         </button>
         <button id="editorial-preview-window" class="btn btn-outline-info" type="submit" form="editorial-form"
-                formaction="${page.previewWindowPath()}" formtarget="editorial-preview-window" data-preview-window>
-            <i class="bi bi-box-arrow-up-right me-1"></i>Open preview in window
+                formaction="${page.previewWindowPath()}" formenctype="application/x-www-form-urlencoded"
+                formtarget="editorial-preview-window" data-preview-window>
+            <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>Open preview in window
         </button>
         <a id="editorial-discard" class="btn btn-outline-secondary" href="${page.discardPath()}" data-editorial-discard>
-            Discard changes
+            <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Discard changes
         </a>
-        @if(page.imagesPath() != null)
-            <a id="editorial-images" class="btn btn-outline-secondary" href="${page.imagesPath()}">
-                <i class="bi bi-image me-1" aria-hidden="true"></i>Change the images
-            </a>
-        @endif
         @if(page.deletePath() != null)
             <a id="editorial-delete" class="btn btn-outline-danger" href="${page.deletePath()}">
                 <i class="bi bi-trash me-1" aria-hidden="true"></i>Delete
@@ -86,14 +89,14 @@ head = @`
             <button class="nav-link${page.previewActive() ? "" : " active"}" id="editorial-tab-edit" type="button"
                     role="tab" data-bs-toggle="tab" data-bs-target="#editorial-edit-pane"
                     aria-controls="editorial-edit-pane" aria-selected="${!page.previewActive()}">
-                <i class="bi bi-pencil me-1"></i>Edit
+                <i class="bi bi-pencil me-1" aria-hidden="true"></i>Edit
             </button>
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link${page.previewActive() ? " active" : ""}" id="editorial-tab-preview" type="button"
                     role="tab" data-bs-toggle="tab" data-bs-target="#editorial-preview-pane"
                     aria-controls="editorial-preview-pane" aria-selected="${page.previewActive()}">
-                <i class="bi bi-eye me-1"></i>Preview
+                <i class="bi bi-eye me-1" aria-hidden="true"></i>Preview
             </button>
         </li>
         @if(page.historyPath() != null)
@@ -102,7 +105,7 @@ head = @`
                         data-bs-target="#editorial-history-pane" aria-controls="editorial-history-pane"
                         aria-selected="false" hx-get="${page.historyPath()}" hx-trigger="shown.bs.tab once"
                         hx-target="#editorial-history-slot" hx-swap="innerHTML">
-                    <i class="bi bi-clock me-1" aria-hidden="true"></i>History
+                    <i class="bi bi-clock-history me-1" aria-hidden="true"></i>History
                 </button>
             </li>
         @endif
@@ -112,9 +115,16 @@ head = @`
              aria-labelledby="editorial-tab-edit" tabindex="0">
             <%-- novalidate: the server checks the fields and names the errors at them; required marks the fields that
                  need a value (A11Y-16). --%>
-            <form id="editorial-form" method="post" action="${page.path()}" data-editorial-form novalidate>
+            <form id="editorial-form" method="post" action="${page.path()}"
+                  enctype="${page.uploadsImages() ? "multipart/form-data" : null}" data-editorial-form novalidate>
                 @if(page.chrome().csrf() != null)
                     <input type="hidden" name="${page.chrome().csrf().parameterName()}" value="${page.chrome().csrf().token()}">
+                @endif
+                @if(page.hasImages())
+                    <%-- The texts take two thirds and the images one third; below the breakpoint the images follow the
+                         texts. A record without images uses the full width. --%>
+                    <div class="row g-4">
+                    <div class="col-12 col-lg-8">
                 @endif
                 @for(var input : page.inputs())
                     @if("readonly".equals(input.kind()))
@@ -123,14 +133,7 @@ head = @`
                             <div class="form-control-plaintext" id="${input.id()}">${input.value()}</div>
                         </div>
                     @elseif("image".equals(input.kind()))
-                        <div class="mb-3" id="${input.id()}">
-                            <span class="form-label d-block">${input.label()}</span>
-                            @if(input.value().isEmpty())
-                                <p class="form-text">${page.creating() ? "Create the entry first, then add its images." : "No image."}</p>
-                            @else
-                                <img class="codex-image-preview" src="${input.value()}" alt="${input.label()} of ${page.name()}">
-                            @endif
-                        </div>
+                        <%-- The images stand in the column beside the texts, below. --%>
                     @elseif("markdown".equals(input.kind()))
                         @template.admin.fragments.markdownEditor(input = input)
                     @elseif("relationship".equals(input.kind()))
@@ -252,6 +255,30 @@ head = @`
                         </div>
                     @endif
                 @endfor
+                @if(page.hasImages())
+                    </div>
+                    <div class="col-12 col-lg-4" id="editorial-image-column">
+                        @for(var input : page.inputs())
+                            @if("image".equals(input.kind()))
+                                <fieldset class="mb-4" id="${input.id()}">
+                                    <legend class="form-label fs-6">${input.label()}</legend>
+                                    @if(page.creating())
+                                        <p class="form-text">Create the entry first, then add its images.</p>
+                                    @else
+                                        @template.torg.images.imageField(view = input.imageView(page.name()),
+                                            text = de.paladinsinn.torg.core.content.image.web.ImageFieldTexts.forLocale(java.util.Locale.UK))
+                                    @endif
+                                </fieldset>
+                            @endif
+                        @endfor
+                        @if(!page.creating())
+                            <p class="form-text">Every image is public for everyone who knows its address, also for readers
+                                without the publication. Use PNG, JPEG, or WebP files of at most 1 MiB. The favicon must be a
+                                square PNG image.</p>
+                        @endif
+                    </div>
+                    </div>
+                @endif
             </form>
         </div>
         <div class="tab-pane fade${page.previewActive() ? " show active" : ""}" id="editorial-preview-pane"

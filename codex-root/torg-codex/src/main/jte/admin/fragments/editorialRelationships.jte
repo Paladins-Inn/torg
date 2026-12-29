@@ -15,12 +15,12 @@
                    value="${relation.query()}" autocomplete="off">
             <button class="btn btn-outline-secondary" type="submit" id="${input.id()}-search"
                     formaction="${relation.fallbackPath()}" formnovalidate name="${input.name()}.offset" value="0">
-                <i class="bi bi-search me-1"></i>Search
+                <i class="bi bi-search me-1" aria-hidden="true"></i>Search
             </button>
             @if(relation.nextOffset() != null)
                 <button class="btn btn-outline-secondary" type="submit" formaction="${relation.fallbackPath()}"
                         formnovalidate name="${input.name()}.offset" value="${relation.nextOffset()}"
-                        id="${input.id()}-more">More results</button>
+                        id="${input.id()}-more"><i class="bi bi-arrow-down-circle me-1" aria-hidden="true"></i>More results</button>
             @endif
         </div>
     </div>

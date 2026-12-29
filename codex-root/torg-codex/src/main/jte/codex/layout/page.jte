@@ -54,7 +54,7 @@
         @endif
         <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="offcanvas"
                 data-bs-target="#codexSidebar" aria-controls="codexSidebar" aria-label="Toggle navigation">
-            <i class="bi bi-list fs-4"></i>
+            <i class="bi bi-list fs-4" aria-hidden="true"></i>
         </button>
     </div>
 </div>
@@ -79,6 +79,7 @@
 <script src="/webjars/htmx.org/dist/htmx.min.js"></script>
 <script src="/torg/js/time-zone.js" defer></script>
 <script src="/torg/js/csrf.js"></script>
+<script src="/torg/js/copy.js" defer></script>
 <script src="/torg/js/messages.js"></script>
 <script src="/js/notifications.js"></script>
 <script>

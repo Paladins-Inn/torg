@@ -77,5 +77,9 @@
             </table>
         </div>
     @endif
+    @if(view.paging().sizes() != null && view.paging().sizes().requested())
+        <%-- The filter form stands outside these results; so it keeps the page size of the shown results. --%>
+        <input type="hidden" form="torg-up-filter" name="size" value="${view.paging().sizes().size().value()}">
+    @endif
     @template.torg.user-profile.pager(paging = view.paging(), hxTarget = "#torg-up-results", t = t)
 </div>

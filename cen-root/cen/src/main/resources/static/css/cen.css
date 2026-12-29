@@ -816,6 +816,11 @@ html:has(.cen-system-information) {
 }
 
 /* The detail page in the shared article fragment of torg-content (ADR-054). */
+.cen-article-edit {
+    margin-bottom: 0.75rem;
+    text-align: end;
+}
+
 .cen-article .torg-article-title h1 {
     font-family: var(--cen-headline-font);
     overflow-wrap: anywhere;
@@ -935,6 +940,10 @@ html:has(.cen-system-information) {
     white-space: normal;
 }
 
+.cen-body a.btn {
+    text-decoration: none;
+}
+
 .cen-body .cen-button-primary,
 .cen-body .cen-button:hover,
 .cen-body .torg-image-framing .btn:hover {
@@ -1006,7 +1015,6 @@ html:has(.cen-system-information) {
     min-width: min(100%, 12rem);
 }
 
-.cen-work-list,
 .cen-image-list,
 .cen-link-options,
 .cen-source-links,
@@ -1016,22 +1024,124 @@ html:has(.cen-system-information) {
     padding: 0;
 }
 
-.cen-work-jumps {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1.25rem;
+.cen-tabs {
+    --bs-nav-tabs-border-color: var(--cen-rule);
+    margin-bottom: 1rem;
+}
+
+.cen-body .cen-tabs .nav-link {
+    color: var(--cen-link);
+    text-decoration: none;
+}
+
+.cen-body .cen-tabs .nav-link:hover {
+    border-color: var(--cen-rule);
+    text-decoration: underline;
+}
+
+/* The shown tab is marked by the frame, the bar, and the weight, not by a hue alone. */
+.cen-body .cen-tabs .nav-link.active {
+    border-color: var(--cen-rule) var(--cen-rule) var(--cen-background);
+    background: var(--cen-background);
+    color: var(--cen-heading);
+    font-weight: 700;
+    box-shadow: inset 0 3px 0 var(--cen-accent);
+}
+
+.cen-work-table {
+    margin-bottom: 1rem;
+}
+
+.cen-work-table .table {
+    --bs-table-color: var(--cen-text);
+    --bs-table-bg: var(--cen-background);
+    --bs-table-border-color: var(--cen-rule);
+    margin-bottom: 0;
+}
+
+.cen-work-table thead th {
+    background: var(--cen-surface);
+    color: var(--cen-muted);
+    font-weight: 600;
+}
+
+.cen-work-title {
+    min-width: 13rem;
+    overflow-wrap: anywhere;
+}
+
+.cen-work-ced {
+    font-weight: 700;
+}
+
+.cen-work-date {
+    min-width: 7rem;
+}
+
+.cen-work-select {
+    width: 2.5rem;
+}
+
+.cen-work-select .form-check-input {
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0;
+}
+
+.cen-work-bar {
+    margin-bottom: 0.75rem;
+}
+
+/* The question before a deletion. */
+.cen-delete-list {
     list-style: none;
     margin: 0 0 1rem;
     padding: 0;
+    border-top: 1px solid var(--cen-rule);
 }
 
-.cen-work-group {
-    margin-bottom: 1.5rem;
-}
-
-.cen-work-entry {
-    padding: 0.75rem 0;
+.cen-delete-list > li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    padding: 0.5rem 0;
     border-bottom: 1px solid var(--cen-rule);
+    overflow-wrap: anywhere;
+}
+
+.cen-delete-title {
+    flex: 1 1 16rem;
+    font-weight: 700;
+}
+
+.cen-delete-facts {
+    color: var(--cen-muted);
+}
+
+.cen-delete-list .cen-notice {
+    flex-basis: 100%;
+}
+
+/* Where the table scrolls sideways anyway, its long texts get room, so the rows stay low. */
+@media (max-width: 61.98rem) {
+    .cen-work-expiry {
+        min-width: 14rem;
+    }
+
+    .cen-work-actions::before {
+        position: absolute;
+        inset: 0 auto 0 0;
+        border-left: 1px solid var(--cen-rule);
+        content: "";
+    }
+}
+
+/* The actions stay visible while the table scrolls sideways on a narrow screen. */
+.cen-work-actions {
+    position: sticky;
+    right: 0;
+    text-align: end;
+    white-space: nowrap;
 }
 
 .cen-notice {
@@ -1127,17 +1237,36 @@ html:has(.cen-system-information) {
     background: var(--cen-surface);
 }
 
-/* The links stand below the source facts, as a box of the same kind. */
+/* The links and the upload of a new image stand below the source facts, as boxes of the same kind. */
 .cen-editor-side {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 1.5rem;
 }
 
-.cen-editor-side .cen-links {
+.cen-editor-side .cen-links,
+.cen-new-image {
+    min-width: 0;
     padding: 1rem;
     border: 1px solid var(--cen-rule);
     margin-bottom: 0;
+}
+
+/* The heading of the box stands inside its border, like the headings of the boxes above it. */
+.cen-new-image > legend {
+    float: left;
+    width: 100%;
+    font-size: 1.25rem;
+    font-weight: 500;
+}
+
+.cen-new-image > legend + * {
+    clear: both;
+}
+
+/* The column is narrow on a wide screen too, so the four sides of a frame stand in two rows. */
+.cen-new-image .torg-image-framing .col-md-3 {
+    width: 50%;
 }
 
 .cen-source h2,
@@ -1172,8 +1301,7 @@ html:has(.cen-system-information) {
     margin-bottom: 1rem;
 }
 
-.cen-image-item,
-.cen-new-image {
+.cen-image-item {
     min-width: 0;
     padding: 1rem;
     border: 1px solid var(--cen-rule);
@@ -1207,6 +1335,11 @@ html:has(.cen-system-information) {
 .cen-input-row {
     display: flex;
     gap: 0.5rem;
+}
+
+/* A flexible button would break between its icon and its text. */
+.cen-input-row > .btn {
+    flex: none;
 }
 
 .cen-button-row {
@@ -1279,6 +1412,7 @@ html:has(.cen-system-information) {
  * pager of Bootstrap, which get the look of the buttons of the editor area.
  */
 .cen-admin .btn,
+.cen-pager .btn,
 .cen-admin .page-link,
 .cen-pager .page-link {
     border: 2px solid var(--cen-accent);
@@ -1289,6 +1423,7 @@ html:has(.cen-system-information) {
 
 .cen-admin .btn-primary,
 .cen-admin .btn:hover,
+.cen-pager .btn:hover,
 .cen-admin .page-link:hover,
 .cen-admin .active > .page-link,
 .cen-pager a.page-link:hover,

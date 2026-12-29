@@ -5,3 +5,44 @@ Core Earth News (CEN) presents the happenings of the campaign as articles; its m
 describes the modules, the data, and the pages. The following page specifies a single function in detail:
 
 * xref:05_building_block_view/cen/operative-consent.adoc[]
+
+[[cen-lists-and-deletion, Lists and the Deletion of Articles]]
+== Lists and the Deletion of Articles
+
+The following table lists the building blocks of the lists with pages and of the deletion of articles ({adr-054}, {adr-065}).
+
+.Building blocks of the lists and the deletion
+[cols="<.<2m,<.<1m,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Building Block | Module | Responsibility
+
+| WorkListTab
+| cen-application
+| The two tabs of the work list with the states of their articles.
+| ArticleEditorQuery
+| cen-application
+| Reads a page of the work list with the number of articles for each state, and the articles of a selection. It takes the page
+  size as a number.
+| ArticleDeletionCommand
+| cen-application
+| Deletes articles in one transaction. It checks the faction, the shown state, and the shown notice of each article, and returns
+  the deleted articles, the skipped articles, and the images of the deleted ones.
+| ArticlesDeleted
+| cen-domain
+| The one event of a deletion with the number of the deleted articles. It stays inside CEN.
+| PageChoice
+| cen
+| The page size of a request, and its storage in the session of a signed-in user. A reader gets no session.
+| ListPager
+| cen
+| The model of the pager with the page sizes, for the category pages, the work list, and the history of the system information.
+  It uses the class `PageSizeSelector` of `torg-application`.
+| WorkListQuery
+| cen
+| The checked parameters of the work list. The pages of the deletion build the way back from them, so no request names an address
+  to return to.
+| EditorDeletionController
+| cen
+| The question before a deletion and the deletion. It deletes the images after the transaction; a failure for one image is logged
+  and does not stop the others.
+|===

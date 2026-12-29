@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.core.security.web;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.persistence.history.web.HistoryView;
 import de.paladinsinn.torg.core.security.application.port.in.AccountLifecycle;
 import de.paladinsinn.torg.core.security.application.port.in.DiscordLink;
@@ -27,6 +28,7 @@ import de.paladinsinn.torg.core.security.security.SecurityCallerFactory;
 import de.paladinsinn.torg.core.security.web.UserProfileViews.ProfileFormInput;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.HttpHeaders;
@@ -94,7 +96,7 @@ public class UserProfilePagesController {
      * @param authentication the viewer.
      * @param request        the request.
      * @param model          the model.
-     * @return the list page or, for HTMX, the result fragment.
+     * @return the list page or, for HTMX, the result fragment; the parameter {@code size} selects the page size.
      */
     @GetMapping({"", "/"})
     @SuppressWarnings("java:S107") // a list handler takes its filter parameters and the servlet objects
@@ -111,7 +113,8 @@ public class UserProfilePagesController {
         SecurityCaller caller = callers.from(authentication);
         UserProfileFilter filter = new UserProfileFilter(role == null || role.isBlank() ? null : role.strip(), text,
                 includeLocked, includeClosed, query.listChoice(request::getParameter, caller));
-        var found = query.list(filter, new PageRequest(Math.max(page, 1) - 1, settings.pageSize()), caller);
+        var found = query.list(filter, new PageRequest(Math.max(page, 1) - 1,
+                pageSize(request, caller, settings.listPageSize())), caller);
         UserProfileTexts t = texts();
         var view = views.list(request, filter, found, caller, t);
         if (htmx != null && request.getHeader("HX-History-Restore-Request") == null) {
@@ -482,7 +485,7 @@ public class UserProfilePagesController {
      * @param authentication the owner or an admin.
      * @param request        the request.
      * @param model          the model.
-     * @return the fragment of the history tab.
+     * @return the fragment of the history tab; the parameter {@code size} selects the page size.
      */
     @GetMapping(BY_ID + "/" + UserProfileViews.TAB_HISTORY)
     public String history(
@@ -532,7 +535,7 @@ public class UserProfilePagesController {
                                    final int page, final SecurityCaller caller, final String data,
                                    final List<Violation> violations) {
         model.addAttribute("view", views.history(request, id,
-                query.history(id, new PageRequest(page, settings.pageSize()), caller),
+                query.history(id, new PageRequest(page, pageSize(request, caller, PageSize.HISTORY)), caller),
                 query.manualHistoryVisibilities(id, caller), data, violations, texts()));
         return VIEW_HISTORY;
     }
@@ -622,6 +625,22 @@ public class UserProfilePagesController {
                         final UserProfileTexts t, final UserProfileFieldErrors errors) {
         model.addAttribute(UserProfilePage.MODEL, new UserProfilePage(title, kind, view, t, errors));
         return settings.layoutView();
+    }
+
+    /**
+     * The page size of the request, else the one that the session keeps for all lists, else the one without a choice
+     * (ADR-054). The session keeps a new choice of a signed-in viewer only, so an anonymous reader gets no session.
+     */
+    private static int pageSize(final HttpServletRequest request, final SecurityCaller caller, final PageSize fallback) {
+        String requested = request.getParameter(PageSize.PARAMETER);
+        HttpSession session = request.getSession(false);
+        String stored = session != null && session.getAttribute(PageSize.SESSION_ATTRIBUTE) instanceof String value
+                ? value : null;
+        if (!caller.isAnonymous()) {
+            PageSize.of(requested).map(PageSize::value).filter(value -> !value.equals(stored))
+                    .ifPresent(value -> request.getSession().setAttribute(PageSize.SESSION_ATTRIBUTE, value));
+        }
+        return PageSize.resolve(requested, stored, fallback).limit();
     }
 
     private static UserProfileTexts texts() {

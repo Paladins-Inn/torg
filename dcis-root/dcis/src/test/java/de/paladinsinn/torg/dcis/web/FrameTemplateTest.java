@@ -99,6 +99,14 @@ class FrameTemplateTest {
                 .contains("System Status<span class=\"visually-hidden\"> (opens in a new tab)</span></a>");
     }
 
+    /** Every application has the same order (ADR-054). */
+    @Test
+    void theLinksOfTheFooterHaveTheSharedOrder() {
+        assertThat(footer(frameWithStatus("https://status.example.test/synthetic"))).containsSubsequence(
+                "/articles/imprint", "/articles/terms-of-service", "/articles/data-protection", "ookie",
+                "/articles/about", "/articles/changelog", "https://status.example.test/synthetic");
+    }
+
     @Test
     void theFooterShowsNoStatusLinkWithoutAnAddress() {
         for (String blank : new String[] {null, "", "   "}) {
@@ -138,7 +146,8 @@ class FrameTemplateTest {
         String form = sidebar.substring(sidebar.indexOf("id=\"dcis-faction\""), sidebar.indexOf("dcis-user-block"));
 
         assertThat(form).contains("<button type=\"submit\" class=\"btn btn-sm btn-outline-light flex-shrink-0\""
-                + " id=\"dcis-faction-switch\">Switch</button>");
+                + " id=\"dcis-faction-switch\"><i class=\"bi bi-arrow-left-right me-1\" aria-hidden=\"true\"></i>"
+                + "Switch</button>");
         assertThat(sidebar).doesNotContain("data-autosubmit", "<noscript>");
     }
 

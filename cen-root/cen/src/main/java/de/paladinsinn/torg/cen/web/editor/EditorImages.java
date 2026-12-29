@@ -24,6 +24,7 @@ import org.springframework.web.multipart.MultipartHttpServletRequest;
 import org.springframework.web.util.WebUtils;
 
 import java.io.IOException;
+import java.util.Collection;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -197,5 +198,22 @@ public class EditorImages {
      */
     void delete(final UUID image, final String editor) {
         command.delete(image, new ImageCaller(editor, true));
+    }
+
+    /**
+     * Deletes the images of deleted articles. A failure for one image never stops the others: the articles are gone already,
+     * so the image only stays without an article.
+     *
+     * @param deleted the ids of the images.
+     * @param editor  the ID of the user profile of the editor; {@code null} without a profile.
+     */
+    void deleteAll(final Collection<UUID> deleted, final String editor) {
+        for (UUID image : deleted) {
+            try {
+                delete(image, editor);
+            } catch (RuntimeException failure) {
+                log.warn("Image of a deleted article stays. image={}", image, failure);
+            }
+        }
     }
 }

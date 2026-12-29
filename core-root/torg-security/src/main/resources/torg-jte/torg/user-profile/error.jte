@@ -14,6 +14,6 @@
     <h1 class="h5">${view.title()}</h1>
     <p class="mb-0">${view.message()}</p>
     @if(view.backUrl() != null)
-        <a class="btn btn-sm btn-outline-secondary mt-3" href="${view.backUrl()}">${t.text("user-profile.action.back")}</a>
+        <a class="btn btn-sm btn-outline-secondary mt-3" href="${view.backUrl()}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>${t.text("user-profile.action.back")}</a>
     @endif
 </div>

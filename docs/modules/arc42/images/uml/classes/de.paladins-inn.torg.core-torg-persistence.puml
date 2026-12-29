@@ -211,6 +211,7 @@ class HistoryPaging {
 	{field} -older : String
 	{field} -page : int
 	{field} -pages : int
+	{field} -sizes : PageSizeSelector
 	{method} +equals ( o : Object ) : boolean
 	{method} +first () : String
 	{method} +hashCode () : int
@@ -220,7 +221,9 @@ class HistoryPaging {
 	{method} +older () : String
 	{method} +page () : int
 	{method} +pages () : int
+	{method} +sizes () : PageSizeSelector
 	{method} +toString () : String
+	{method} +withSizes ( selector : PageSizeSelector ) : HistoryPaging
 }
 
 
@@ -296,6 +299,8 @@ class HistoryView {
 	{method}  {static} -key ( kind : ChangeKind ) : String
 	{method}  {static} +ofRevisions ( id : String , t : HistoryTexts , url : String , revisions : RevisionPage , page : int , size : int , times : Function , authors : Function ) : HistoryView
 	{method}  {static} +ofRevisions ( id : String , t : HistoryTexts , url : String , revisions : RevisionPage , page : int , size : int , times : Function , authors : Function , readable : LongPredicate ) : HistoryView
+	{method}  {static} +ofRevisions ( id : String , t : HistoryTexts , url : String , revisions : RevisionPage , page : int , size : PageSize , requested : boolean , times : Function , authors : Function , readable : LongPredicate ) : HistoryView
+	{method}  {static} -ofRevisions ( id : String , t : HistoryTexts , url : String , revisions : RevisionPage , page : int , size : int , sizes : PageSizeSelector , times : Function , authors : Function , readable : LongPredicate ) : HistoryView
 	{method} +paging () : HistoryPaging
 	{method} +rows () : List
 	{method} +t () : HistoryTexts

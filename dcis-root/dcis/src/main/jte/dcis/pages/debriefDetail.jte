@@ -84,6 +84,6 @@
     @if(view.canEdit() && !view.deleted())
         @template.dcis.fragments.confirmModal(modalId = "dcis-delete-modal", action = view.url() + "/delete", csrf = csrf,
             title = t.text("debrief.confirm.delete.title"), text = t.text("debrief.confirm.delete.text"),
-            confirm = t.text("action.delete"), cancel = t.text("action.cancel"), danger = true)
+            confirm = t.text("action.delete"), icon = "trash", cancel = t.text("action.cancel"), danger = true)
     @endif
 `)

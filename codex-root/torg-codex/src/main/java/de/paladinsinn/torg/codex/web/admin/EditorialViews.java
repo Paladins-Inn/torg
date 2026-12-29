@@ -151,12 +151,14 @@ public final class EditorialViews {
      * @param creatable whether new values may be typed in, such as new tags (ADR-035)
      * @param required whether the field needs a value; the label shows "(required)" and the control carries
      *                 {@code required} (A11Y-16)
+     * @param image the shared image field of an {@code image} control, or {@code null} (ADR-042)
      */
     @lombok.Builder(toBuilder = true)
     public record Input(String kind, String name, String id, String label, String value, List<String> choices,
                         List<Row> rows, List<Column> columns, List<String> values, List<Option> options,
                         Relation relation, List<Option> markers, List<Option> links, List<String> problems,
-                        boolean multiple, String remote, boolean creatable, boolean required) {
+                        boolean multiple, String remote, boolean creatable, boolean required,
+                        ImageFieldView image) {
         public Input {
             value = value == null ? "" : value;
             choices = choices == null ? List.of() : List.copyOf(choices);
@@ -167,6 +169,15 @@ public final class EditorialViews {
             markers = markers == null ? List.of() : List.copyOf(markers);
             links = links == null ? List.of() : List.copyOf(links);
             problems = problems == null ? List.of() : List.copyOf(problems);
+        }
+
+        /**
+         * @param record the name of the record, for the alternative text of the image
+         * @return the shared image field of an {@code image} control with the reasons that a refused save gave for it
+         */
+        public ImageFieldView imageView(String record) {
+            return image.toBuilder().alt(label + " of " + record)
+                    .error(invalid() ? String.join(" ", problems) : null).build();
         }
 
         /** Whether the control is marked invalid. */
@@ -319,36 +330,6 @@ public final class EditorialViews {
     }
 
     /**
-     * The page that changes the images of a record (ADR-042).
-     * @param chrome page chrome
-     * @param area area path segment
-     * @param areaLabel area display name
-     * @param id record UUID
-     * @param name record name
-     * @param images the image fields with their labels
-     * @param message why the last change failed, or {@code null}
-     */
-    public record ImagesPage(Chrome chrome, String area, String areaLabel, UUID id, String name,
-                             List<ImageInput> images, String message) {
-        public ImagesPage {
-            images = List.copyOf(images);
-        }
-
-        /** The edit page of the record. */
-        public String recordPath() {
-            return "/admin/catalog/" + area + "/" + id;
-        }
-    }
-
-    /**
-     * An image field of a record.
-     * @param label label of the field, such as "Logo"
-     * @param view view of the shared image field of torg-content
-     */
-    public record ImageInput(String label, ImageFieldView view) {
-    }
-
-    /**
      * The page that confirms the deletion of a record.
      * @param chrome page chrome
      * @param area area path segment
@@ -399,10 +380,14 @@ public final class EditorialViews {
             return id == null ? "/admin/catalog/" + area + "/new" : path();
         }
 
-        /** The page that changes the images of the record, or {@code null} for a category without images. */
-        public String imagesPath() {
-            return creating() || inputs.stream().noneMatch(input -> "image".equals(input.kind())) ? null
-                    : path() + "/images";
+        /** Whether the record has image fields. */
+        public boolean hasImages() {
+            return inputs.stream().anyMatch(input -> "image".equals(input.kind()));
+        }
+
+        /** Whether the form uploads files: the images of a record change on its edit page, those of a new one later. */
+        public boolean uploadsImages() {
+            return !creating() && hasImages();
         }
 
         /** The page that confirms the deletion of the record, or {@code null} where nobody can delete a record. */

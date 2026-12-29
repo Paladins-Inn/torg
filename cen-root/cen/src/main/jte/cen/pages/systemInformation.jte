@@ -23,14 +23,9 @@
         @elseif(page.form() != null)
             @template.torg.system-information.form(form = page.form(), text = text)
         @elseif(page.rows() != null)
-            !{var paging = page.paging();}
             @template.torg.system-information.history(rows = page.rows(), text = text, pager = @`
-                @template.torg.paging.pager(page = paging.page(), pages = paging.pages(), links = paging.links(),
-                    firstUrl = paging.firstUrl(), previousUrl = paging.previousUrl(), nextUrl = paging.nextUrl(),
-                    lastUrl = paging.lastUrl(), summary = @`${t.text("list.page-of", paging.page(), paging.pages())}`,
-                    navigation = paging.pages() > 1, label = t.text("list.paging"), firstLabel = t.text("list.first"),
-                    previousLabel = t.text("list.previous"), nextLabel = t.text("list.next"),
-                    lastLabel = t.text("list.last"), pageLabel = t.text("list.page-of", "{0}", "{1}"))
+                @template.cen.fragments.pager(t = t, pager = page.paging(),
+                    cssClass = "card-footer d-flex flex-wrap justify-content-between align-items-center gap-2 py-2")
             `)
         @else
             <p>${text.apply("system-information.empty.current")}</p>

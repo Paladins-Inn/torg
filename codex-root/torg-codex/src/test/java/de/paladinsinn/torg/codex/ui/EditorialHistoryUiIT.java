@@ -45,7 +45,7 @@ class EditorialHistoryUiIT extends CodexUiTestSupport {
         page.fill("#field-name", NAME);
         page.fill("#field-slug", "syn-ui-history-" + device.name().toLowerCase(java.util.Locale.ROOT));
         page.click("#editorial-save");
-        page.waitForSelector("#editorial-images");
+        page.waitForSelector("#image-logo-file");
         page.fill("#field-systemName", "SYN-UI archive");
         page.click("#editorial-save");
         page.waitForFunction("() => document.readyState === 'complete' && window.htmx"

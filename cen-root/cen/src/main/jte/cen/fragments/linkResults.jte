@@ -11,7 +11,7 @@
             <li>
                 <span class="cen-kind">${option.kind()}</span>
                 <span class="cen-link-name">${option.name()}</span>
-                <button type="button" class="btn btn-sm cen-button" data-cen-insert-markdown="${option.markdown()}" hidden>${option.insert()}</button>
+                <button type="button" class="btn btn-sm cen-button" data-cen-insert-markdown="${option.markdown()}" hidden><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>${option.insert()}</button>
                 <code class="cen-code">${option.markdown()}</code>
             </li>
         @endfor

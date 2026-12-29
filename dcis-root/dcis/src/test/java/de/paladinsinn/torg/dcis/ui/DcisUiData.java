@@ -31,7 +31,7 @@ import java.util.stream.IntStream;
  * <p>Content: one faction; one user profile per persona of {@link DcisPersonas} with the roles of its groups; two
  * operatives of handler A and one of handler B, whose profile is not publicly visible; one mission with a briefing of
  * the commander, its debrief, and a report of the commander, each with one operative of handler A; history entries of
- * the types {@code PUBLIC}, {@code PRIVATE}, and {@code SECRET} on that operative and on the report; twelve further
+ * the types {@code PUBLIC}, {@code PRIVATE}, and {@code SECRET} on that operative and on the report; 26 further
  * operatives of handler A with names of {@value #LONG_NAME_LENGTH} characters for the list pages; and
  * {@value #LASTING_NOTES} notes to operatives that are active for a century plus one that is active on
  * {@value #DATED_NOTE_DAY} only, so that the note select box of the report form has more than 20 entries and becomes
@@ -73,7 +73,7 @@ public final class DcisUiData {
     /** The name of {@link #OPERATIVE_B1}. */
     public static final String OPERATIVE_B1_NAME = "SYN-UI-B1 Cedar Holt";
     /** The number of the operatives of handler A with long names. */
-    public static final int LONG_NAME_OPERATIVES = 12;
+    public static final int LONG_NAME_OPERATIVES = 26;
     /** The length of the long names. */
     public static final int LONG_NAME_LENGTH = 60;
 

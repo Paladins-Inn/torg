@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.core.security.application.port.in;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
+
 /**
  * A requested page.
  *
@@ -12,8 +14,8 @@ package de.paladinsinn.torg.core.security.application.port.in;
  * @param size the size of the page, between one and {@value #MAX_SIZE}.
  */
 public record PageRequest(int page, int size) {
-    /** The largest page. */
-    public static final int MAX_SIZE = 100;
+    /** The largest page, as the web pages select it (ADR-054); the REST API has a smaller limit. */
+    public static final int MAX_SIZE = PageSize.MAX_LIMIT;
 
     /**
      * Normalizes the request.

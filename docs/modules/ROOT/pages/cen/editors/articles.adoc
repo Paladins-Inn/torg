@@ -44,25 +44,63 @@ in.
 [[work-list, Work List]]
 == Work List
 
-The work list shows the articles of one faction in four groups: **Drafts**, **Articles in work**, **Released
-articles**, and **Withdrawn articles**. The latest change comes first. Each article shows the following facts.
+The work list shows the articles of one faction in a table. Two tabs divide them, and each tab shows its number of
+articles.
 
+* **Unpublished** shows the drafts, the articles in work, and the withdrawn articles, in this order.
+* **Published** shows the released articles.
+
+Within a state, the latest change comes first. Each row shows the following facts.
+
+* The title, with a notice if the source changed or was deleted in the DCIS after an editor worked on the article, or if
+  the data of a person was removed.
+* The state of an unpublished article.
 * The kind of the source, its {gloss_ced}, and its real date.
 * The last change and the languages of the article.
-* The expiry of a draft. A draft that no editor changes is deleted after 30 days. Drafts of decision points never
-  expire.
-* A notice if the source changed or was deleted in the DCIS after an editor worked on the article, or if the data of a
-  person was removed.
+* The expiry of an unpublished article. A draft that no editor changes is deleted after 30 days. Drafts of turning points
+  never expire.
 
-The filters above the list choose the faction, the state, the kind of the source, and only the articles with a notice.
+The pencil at the end of a row opens the editing page, and the bin <<delete-articles,deletes the article>>. On a narrow
+screen, the table scrolls sideways, and these two buttons stay visible.
 
-A page of the list shows 25 articles, and the pager below the list leads to the other pages. The filters and the pager
-work together: every page keeps the filters, and new filters start at the first page. The number in the heading of a
-group counts the articles of all pages. A group that began on an earlier page has the addition **continued**. If the
-list has several pages, the links above the list lead to the first article of each group.
+The filters above the table choose the faction, the state, the kind of the source, and only the articles with a notice. The
+tab **Published** has no filter for the state.
+
+A page of the list shows 25 articles, and the pager below the table leads to the other pages. **Entries per page** offers 10,
+25, 50, 75, 100, 150, and all entries; click **Apply** after your choice. **All** shows at most 500 articles on a page. Core
+Earth News keeps your choice for all lists until you sign out, also for the history of an article.
+
+The tabs, the filters, and the pager work together: every page and every tab keeps the filters, and new filters start at the
+first page.
+
+An event of the DCIS creates a draft only if no article about its source exists. If your faction has no draft, another faction
+may have an article about the same source.
 
 .Work list of an editor
-image::cen/editor/work-list-editor-desktop.png[The work list with the filters above the drafts of a faction, on a desktop screen, as seen by an editor]
+image::cen/editor/work-list-editor-desktop.png[The work list with the two tabs, the filters, and the table of the unpublished articles of a faction with their check boxes and actions, on a desktop screen, as seen by an editor]
+
+[[delete-articles, Deleting Articles]]
+=== Deleting Articles
+
+You can delete articles of your faction in every state, published articles included.
+
+. Click the bin of one article, or tick the check boxes of several articles and click **Delete the selected articles**. The
+  check box in the header of the table selects all articles of the shown page.
+. Read the page with the question. It lists each article with its state and warns you about published articles.
+. Click **Delete for good**. **Cancel** leaves everything as it is.
+
+You then return to the list with the same tab, filters, and page. Mind the following rules.
+
+* The deletion removes the texts in all languages and the images. Nothing can restore them.
+* A later change of the source creates no new draft for a deleted article. There is one exception: if the handler of an
+  operative withdraws the consent to the naming and gives it again, a new draft appears.
+* An article stays if its state or its notice changed after you opened the question. A message shows how many articles stayed.
+  Check them in the list, and repeat the deletion if you still want it.
+
+To delete only one language, see <<delete-language>>.
+
+.Question before a deletion
+image::cen/editor/delete-editor-desktop.png[The question before the deletion of a published article with its title, its state, and the warning, on a desktop screen]
 
 [[core-earth-date, Core Earth Date of a Source]]
 === Core Earth Date of a Source
@@ -75,9 +113,10 @@ Core Earth Date first and the real date in brackets.
 [[write, Writing an Article]]
 == Writing an Article
 
-The title of an article in the work list opens the editing page. The facts of the source stand beside the text, with
-the links below them; on a phone and a tablet, both stand below the text and the images. The buttons to save, preview,
-and release stay visible at the bottom of the screen.
+The pencil of an article in the work list opens the editing page. So does the button **Edit this article** on the public page
+of an article; only the editors of its faction see this button. The facts of the source stand beside the text, with the links
+and the area **Add an image** below them. On a phone and a tablet, all three stand below the text and the images. The buttons to
+save, preview, and release stay visible at the bottom of the screen.
 
 . Choose the language above the form with its flag. Each flag shows whether its text is complete, incomplete, or not yet written.
   A draft starts in English. For another language, the English text stands beside the form.
@@ -131,7 +170,7 @@ An image is a PNG, JPEG, or WebP file of at most 1 MiB. There are three ways to 
 
 * Drop an image file on the Markdown editor, or paste it there. The image is uploaded and inserted at the cursor. The
   cursor then waits between the square brackets: type the alternative text of the image.
-* Choose, drop, or paste a file in the area **Add an image**, and click **Add the image**.
+* Choose, drop, or paste a file in the area **Add an image** below the links, and click **Add the image**.
 * Enter the address of an image on another website in the same area. The server copies the image once.
 
 Each image of the article has the following controls.

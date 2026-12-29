@@ -14,6 +14,8 @@ The link **User profiles** in the banner opens the list at `https://<cen-host>/u
 
 * The field **Name or user name** and the select box **Role** filter the list.
 * **Include locked profiles** and **Include closed accounts** add the inactive profiles.
+* **Entries per page** below the list shows 10, 25, 50, 75, 100, 150, or all profiles on a page. "All" shows at most
+  500 profiles on a page.
 * The name of a profile opens its page.
 
 There is no button to create a profile: Core Earth News creates it at the first login of the user.

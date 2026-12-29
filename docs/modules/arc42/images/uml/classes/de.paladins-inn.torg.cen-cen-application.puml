@@ -1,5 +1,34 @@
 @startuml
 
+class ArticleDeletion {
+	{field} -deleted : List
+	{field} -images : List
+	{field} -skipped : List
+	{method} +deleted () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +images () : List
+	{method} +skipped () : List
+	{method} +toString () : String
+}
+
+
+interface ArticleDeletionCommand {
+	{method}  {abstract} +delete ( caller : EditorCaller , seen : Map ) : ArticleDeletion
+}
+
+
+interface ArticleDeletionEventPort {
+	{method}  {abstract} +publish ( event : ArticlesDeleted ) : void
+}
+
+
+class ArticleDeletionService {
+	{field} {static} -log : Logger
+	{method} +delete ( caller : EditorCaller , seen : Map ) : ArticleDeletion
+}
+
+
 class ArticleDetailView {
 	{field} -articleFaction : String
 	{field} -articleId : UUID
@@ -55,13 +84,14 @@ interface ArticleEditorCommand {
 
 interface ArticleEditorQuery {
 	{method}  {abstract} +article ( caller : EditorCaller , article : UUID ) : Optional
-	{method}  {abstract} +articles ( caller : EditorCaller , filter : ArticleFilter , page : int ) : WorkList
+	{method}  {abstract} +articles ( caller : EditorCaller , filter : ArticleFilter , page : int , size : int ) : WorkList
 	{method}  {abstract} +dcisLinks ( caller : EditorCaller , text : String , limit : int ) : List
 	{method}  {abstract} +dcisUrl ( source : SourceRef ) : String
 	{method}  {abstract} +editableFactions ( caller : EditorCaller ) : List
 	{method}  {abstract} +isCodexLink ( url : String ) : boolean
 	{method}  {abstract} +linkedOperatives ( variant : ArticleVariant ) : Set
 	{method}  {abstract} +preview ( caller : EditorCaller , article : UUID , variant : ArticleVariant , titleImage : UUID ) : Optional
+	{method}  {abstract} +summaries ( caller : EditorCaller , articles : Collection ) : List
 }
 
 
@@ -75,7 +105,7 @@ class ArticleEditorService {
 	{field} -reader : OperativeLinkReader
 	{method} +acknowledgeNotice ( caller : EditorCaller , article : UUID , seen : SeenArticle ) : Article
 	{method} +article ( caller : EditorCaller , article : UUID ) : Optional
-	{method} +articles ( caller : EditorCaller , filter : ArticleFilter , page : int ) : WorkList
+	{method} +articles ( caller : EditorCaller , filter : ArticleFilter , page : int , size : int ) : WorkList
 	{method} +attachImage ( caller : EditorCaller , article : UUID , seen : SeenArticle , image : UUID ) : Article
 	{method} -change ( change : Change , caller : EditorCaller , id : UUID , command : BiFunction ) : Article
 	{method} -changeSeen ( change : Change , caller : EditorCaller , id : UUID , seen : SeenArticle , command : BiFunction ) : Article
@@ -94,6 +124,8 @@ class ArticleEditorService {
 	{method} +saveContent ( caller : EditorCaller , article : UUID , seen : SeenArticle , variant : ArticleVariant , titleImage : UUID ) : Article
 	{method} +saveVariant ( caller : EditorCaller , article : UUID , seen : SeenArticle , variant : ArticleVariant ) : Article
 	{method} +setTitleImage ( caller : EditorCaller , article : UUID , seen : SeenArticle , image : UUID ) : Article
+	{method} -summaries ( found : List ) : List
+	{method} +summaries ( caller : EditorCaller , ids : Collection ) : List
 	{method} -summary ( article : Article , source : SourceObject ) : EditorArticleSummary
 	{method} +withdraw ( caller : EditorCaller , article : UUID ) : Article
 	{method} -withoutNewNames ( before : Article , after : Article ) : Article
@@ -156,6 +188,7 @@ class ArticleNotFoundException {
 interface ArticlePersistencePort {
 	{method}  {abstract} +countByState ( filter : ArticleFilter ) : Map
 	{method}  {abstract} +delete ( id : UUID , version : int ) : boolean
+	{method}  {abstract} +findAll ( ids : Collection ) : List
 	{method}  {abstract} +findByFactionAndState ( faction : String , state : ArticleState ) : List
 	{method}  {abstract} +findById ( id : UUID ) : Optional
 	{method}  {abstract} +findBySource ( source : SourceRef ) : List
@@ -229,16 +262,17 @@ interface CampaignPersistencePort {
 
 
 class CategoryView {
-	{field} {static} +PAGE_SIZE : int
 	{field} -page : int
 	{field} -pages : int
+	{field} -total : long
 	{method} +articles () : List
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
-	{method}  {static} +of ( all : List , requested : int ) : CategoryView
+	{method}  {static} +of ( all : List , requested : int , size : int ) : CategoryView
 	{method} +page () : int
 	{method} +pages () : int
 	{method} +toString () : String
+	{method} +total () : long
 }
 
 
@@ -411,7 +445,7 @@ class MainPageView {
 interface NewsQuery {
 	{method}  {abstract} +article ( article : UUID , faction : String , language : String ) : Optional
 	{method}  {abstract} +calendar ( faction : String , kind : SourceKind , language : String , from : LocalDate , to : LocalDate ) : Optional
-	{method}  {abstract} +category ( faction : String , kind : SourceKind , language : String , page : int ) : Optional
+	{method}  {abstract} +category ( faction : String , kind : SourceKind , language : String , page : int , size : int ) : Optional
 	{method}  {abstract} +currentCed () : LocalDate
 	{method}  {abstract} +factions () : List
 	{method}  {abstract} +mainPage ( faction : String , language : String ) : Optional
@@ -430,7 +464,7 @@ class NewsQueryService {
 	{field} -tickerSize : int
 	{method} +article ( id : UUID , faction : String , language : String ) : Optional
 	{method} +calendar ( faction : String , kind : SourceKind , language : String , from : LocalDate , to : LocalDate ) : Optional
-	{method} +category ( faction : String , kind : SourceKind , language : String , page : int ) : Optional
+	{method} +category ( faction : String , kind : SourceKind , language : String , page : int , size : int ) : Optional
 	{method} +currentCed () : LocalDate
 	{method} +factions () : List
 	{method}  {static} -isDecisionPoint ( article : Article ) : boolean
@@ -560,25 +594,34 @@ class TickerItem {
 
 
 class WorkList {
-	{field} {static} +PAGE_SIZE : int
 	{field} -counts : Map
 	{field} -page : int
+	{field} -pages : int
+	{field} -total : long
 	{method} +articles () : List
-	{method} +count ( state : ArticleState ) : long
+	{method} +count ( states : Set ) : long
+	{method}  {static} +count ( counts : Map , states : Set ) : long
 	{method} +counts () : Map
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +page () : int
-	{method} +pageOf ( state : ArticleState ) : int
 	{method} +pages () : int
-	{method}  {static} +pages ( counts : Map ) : int
 	{method} +toString () : String
 	{method} +total () : long
 }
 
 
+enum WorkListTab {
+	{field} +PUBLISHED
+	{field} +UNPUBLISHED
+}
 
 
+
+
+ArticleDeletionService *--  ArticleDeletionEventPort : events
+ArticleDeletionService *--  ArticlePersistencePort : articles
+ArticleDeletionService ..|>  ArticleDeletionCommand
 ArticleEditorService *--  ArticleEventPort : events
 ArticleEditorService *--  ArticlePersistencePort : articles
 ArticleEditorService *--  SourcePersistencePort : sources

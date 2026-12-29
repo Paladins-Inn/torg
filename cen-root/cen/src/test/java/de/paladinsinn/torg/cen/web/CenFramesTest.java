@@ -78,7 +78,7 @@ class CenFramesTest {
         assertThat(frame.title()).isEqualTo("Titel");
         assertThat(frame.withTitle("Other").title()).isEqualTo("Other");
         assertThat(frame.categories()).extracting(CategoryLink::label).containsExactly("Gerüchte",
-                "Entscheidungspunkte", "Missionen", "Berichte", "Heldenhafte Agenten");
+                "Wendepunkte", "Missionen", "Berichte", "Heldenhafte Agenten");
         assertThat(frame.categories()).extracting(CategoryLink::href).containsExactly(
                 "/cen/category/note-to-operatives?faction=synthetic-faction",
                 "/cen/category/decision-point?faction=synthetic-faction",

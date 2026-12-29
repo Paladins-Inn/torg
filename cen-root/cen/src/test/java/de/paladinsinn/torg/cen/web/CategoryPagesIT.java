@@ -7,8 +7,8 @@ package de.paladinsinn.torg.cen.web;
 
 import de.paladinsinn.torg.cen.CenNewsData;
 import de.paladinsinn.torg.cen.TestcontainersConfiguration;
-import de.paladinsinn.torg.cen.application.port.in.CategoryView;
 import de.paladinsinn.torg.cen.domain.SourceKind;
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,13 +21,19 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -40,7 +46,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(TestcontainersConfiguration.class)
 class CategoryPagesIT {
     /** The further operatives, so the category has two pages together with the one of {@link CenNewsData}. */
-    private static final int OPERATIVES = CategoryView.PAGE_SIZE + 1;
+    private static final int OPERATIVES = PageSize.LIST.limit() + 1;
     private static final Pattern TILE = Pattern.compile("<article class=\"cen-teaser ");
 
     @Autowired
@@ -122,7 +128,7 @@ class CategoryPagesIT {
                     "view=" + view + "&amp;page=" + shown + "&amp;lang=fr\"",
                     "href=\"/category/operative?faction=delphi-council&amp;view=" + view + "&amp;page="
                             + (3 - shown) + "\"");
-            assertThat(tiles(html)).isEqualTo(shown == 1 ? CategoryView.PAGE_SIZE : OPERATIVES + 1 - CategoryView.PAGE_SIZE);
+            assertThat(tiles(html)).isEqualTo(shown == 1 ? PageSize.LIST.limit() : OPERATIVES + 1 - PageSize.LIST.limit());
         }
     }
 
@@ -158,5 +164,91 @@ class CategoryPagesIT {
                 "href=\"/news/" + CenNewsData.LEAD + "?faction=synthetic-faction\"");
         assertThat(page("briefing", "faction", "other-faction"))
                 .contains("No articles of this kind have been released yet.").doesNotContain("cen-tiles");
+    }
+
+    private MvcResult category(final RequestPostProcessor user, final MockHttpSession session, final String... parameters)
+            throws Exception {
+        var request = get("/category/operative").header("Accept-Language", "en-GB");
+        for (int index = 0; index < parameters.length; index += 2) {
+            request.param(parameters[index], parameters[index + 1]);
+        }
+        if (session != null) {
+            request.session(session);
+        }
+        return mvc.perform(request.with(user)).andExpect(status().isOk()).andReturn();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"10", "25", "50", "75", "100", "150", "all"})
+    void aReaderChoosesThePageSizeInTheAddressOnly(final String size) throws Exception {
+        for (String view : new String[] {"tiles", "list"}) {
+            MvcResult result = category(anonymous(), null, "view", view, "size", size);
+            String html = result.getResponse().getContentAsString();
+
+            assertThat(tiles(html)).isEqualTo(Math.min(OPERATIVES + 1, PageSize.of(size).orElseThrow().limit()));
+            assertThat(html).contains("<option value=\"" + size + "\" selected>", "<label for=\"page-size\"",
+                    "action=\"/category/operative\"", "<input type=\"hidden\" name=\"view\" value=\"" + view + "\">",
+                    "<input type=\"hidden\" name=\"faction\" value=\"delphi-council\">",
+                    "view=" + view + "&amp;size=" + size + "&amp;page=1&amp;lang=de\"",
+                    "href=\"/category/operative?faction=delphi-council&amp;view=calendar&amp;size=" + size + "\"")
+                    .doesNotContain("A page has at most");
+            assertThat(result.getRequest().getSession(false)).as("no session for a reader").isNull();
+            assertThat(result.getResponse().getHeader("Set-Cookie")).isNull();
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"24", "0", "-1", "500", "1000", "abc", ""})
+    void anotherPageSizeCountsAsNoChoice(final String size) throws Exception {
+        String html = page("operative", "size", size);
+
+        assertThat(tiles(html)).isEqualTo(PageSize.LIST.limit());
+        assertThat(html).contains("<option value=\"25\" selected>",
+                "href=\"/category/operative?faction=delphi-council&amp;view=tiles&amp;page=2\"");
+    }
+
+    @Test
+    void thePagesKeepTheSizeOfTheAddressAndTheCalendarKeepsItForTheWayBack() throws Exception {
+        assertThat(page("operative", "size", "10", "page", "2")).contains("Page 2 of 3",
+                "href=\"/category/operative?faction=delphi-council&amp;view=tiles&amp;size=10&amp;page=3\"");
+        assertThat(page("operative", "size", "10", "view", "calendar", "month", "2018-12")).contains(
+                "href=\"/category/operative?faction=delphi-council&amp;view=calendar&amp;size=10&amp;month=2018-11\"",
+                "href=\"/category/operative?faction=delphi-council&amp;view=list&amp;size=10\"",
+                "view=calendar&amp;size=10&amp;month=2018-12&amp;lang=de\"");
+    }
+
+    @Test
+    void theSessionOfASignedInUserKeepsThePageSizeForAllLists() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        category(user("syn-user"), session, "size", "10");
+        assertThat(session.getAttribute(PageSize.SESSION_ATTRIBUTE)).isEqualTo("10");
+
+        String html = category(user("syn-user"), session).getResponse().getContentAsString();
+
+        assertThat(tiles(html)).isEqualTo(10);
+        assertThat(html).contains("<option value=\"10\" selected>",
+                "href=\"/category/operative?faction=delphi-council&amp;view=tiles&amp;page=2\"");
+        category(user("syn-user"), session, "size", "unknown");
+        assertThat(session.getAttribute(PageSize.SESSION_ATTRIBUTE)).isEqualTo("10");
+    }
+
+    /** A short list has no choice, because it always fits on the smallest page. */
+    @Test
+    void aShortListHasNoPageSize() throws Exception {
+        assertThat(page("mission", "size", "all")).doesNotContain("page-size");
+    }
+
+    @Test
+    @Transactional
+    void allMeansAtMostTheLargestPageOfADatabase(@Autowired final JdbcTemplate jdbc) throws Exception {
+        CenNewsData.remove(jdbc);
+        CenNewsData.insert(jdbc);
+        CenNewsData.fill(jdbc, "OPERATIVE", PageSize.MAX_LIMIT);
+
+        String html = page("operative", "size", "all");
+
+        assertThat(tiles(html)).isEqualTo(PageSize.MAX_LIMIT);
+        assertThat(html).contains("Page 1 of 2", "A page has at most 500 entries.",
+                "href=\"/category/operative?faction=delphi-council&amp;view=tiles&amp;size=all&amp;page=2\"");
     }
 }

@@ -28,6 +28,8 @@ import java.util.Map;
  * @param deckGroups       deck-type groups of a publication's deck contributions (ADR-032)
  * @param tags             tag badges of the entry (ADR-035)
  * @param members          member table of a list detail page ({@code null} for other entries)
+ * @param editUrl          the address of the editorial page for the button "Edit"; {@code null} for a
+ *                         caller without an editorial role and for a card deck (ADR-025)
  */
 public record DetailViewModel(
         NavContextViewModel nav,
@@ -42,7 +44,8 @@ public record DetailViewModel(
         List<GallerySectionViewModel> gallerySections,
         List<PublicationDeckGroupViewModel> deckGroups,
         List<TagBadgeViewModel> tags,
-        TableViewModel members) {
+        TableViewModel members,
+        String editUrl) {
 
     public DetailViewModel {
         tags = tags == null ? List.of() : List.copyOf(tags);
@@ -64,7 +67,7 @@ public record DetailViewModel(
             final List<PublicationDeckGroupViewModel> deckGroups,
             final List<TagBadgeViewModel> tags) {
         this(nav, area, header, attributeGroups, proseSections, embeddedGroups, publications, contentTiles, thumbnail,
-                gallerySections, deckGroups, tags, null);
+                gallerySections, deckGroups, tags, null, null);
     }
 
     public DetailViewModel(
@@ -79,32 +82,63 @@ public record DetailViewModel(
                 List.of(), null, List.of(), List.of(), List.of(), null);
     }
 
+    /** Creates the page of a list entry with its member table and without an edit button. */
+    @SuppressWarnings("java:S107") // mirrors the record components
+    public DetailViewModel(
+            final NavContextViewModel nav,
+            final CatalogArea area,
+            final DetailHeader header,
+            final List<AttributeGroupViewModel> attributeGroups,
+            final List<RenderedProseSection> proseSections,
+            final Map<String, List<LinkedEntryViewModel>> embeddedGroups,
+            final List<PublicationLinkViewModel> publications,
+            final List<PublicationContentTile> contentTiles,
+            final PublicationThumbnailViewModel thumbnail,
+            final List<GallerySectionViewModel> gallerySections,
+            final List<PublicationDeckGroupViewModel> deckGroups,
+            final List<TagBadgeViewModel> tags,
+            final TableViewModel members) {
+        this(nav, area, header, attributeGroups, proseSections, embeddedGroups, publications, contentTiles, thumbnail,
+                gallerySections, deckGroups, tags, members, null);
+    }
+
+    /**
+     * This page with the button <strong>Edit</strong> of an editorial role (ADR-025).
+     *
+     * @param url the address of the editorial page of the entry; {@code null} for no button
+     * @return the page with the button
+     */
+    public DetailViewModel withEditUrl(final String url) {
+        return new DetailViewModel(nav, area, header, attributeGroups, proseSections, embeddedGroups,
+                publications, contentTiles, thumbnail, gallerySections, deckGroups, tags, members, url);
+    }
+
     public DetailViewModel withContentTiles(final List<PublicationContentTile> tiles) {
         return new DetailViewModel(nav, area, header, attributeGroups, proseSections, embeddedGroups,
-                publications, tiles, thumbnail, gallerySections, deckGroups, tags, members);
+                publications, tiles, thumbnail, gallerySections, deckGroups, tags, members, editUrl);
     }
 
     public DetailViewModel withThumbnail(final PublicationThumbnailViewModel pubThumbnail) {
         return new DetailViewModel(nav, area, header, attributeGroups, proseSections, embeddedGroups,
-                publications, contentTiles, pubThumbnail, gallerySections, deckGroups, tags, members);
+                publications, contentTiles, pubThumbnail, gallerySections, deckGroups, tags, members, editUrl);
     }
 
     public DetailViewModel withGallerySections(final List<GallerySectionViewModel> sections) {
         return new DetailViewModel(nav, area, header, attributeGroups, proseSections, embeddedGroups,
                 publications, contentTiles, thumbnail, sections == null ? List.of() : sections, deckGroups, tags,
-                members);
+                members, editUrl);
     }
 
     public DetailViewModel withDeckGroups(final List<PublicationDeckGroupViewModel> groups) {
         return new DetailViewModel(nav, area, header, attributeGroups, proseSections, embeddedGroups,
                 publications, contentTiles, thumbnail, gallerySections, groups == null ? List.of() : groups, tags,
-                members);
+                members, editUrl);
     }
 
     /** This page with the entry's tag badges (ADR-035). */
     public DetailViewModel withTags(final List<TagBadgeViewModel> badges) {
         return new DetailViewModel(nav, area, header, attributeGroups, proseSections, embeddedGroups,
-                publications, contentTiles, thumbnail, gallerySections, deckGroups, badges, members);
+                publications, contentTiles, thumbnail, gallerySections, deckGroups, badges, members, editUrl);
     }
 
     /**
@@ -122,7 +156,7 @@ public record DetailViewModel(
             }
         });
         return new DetailViewModel(nav, area, header, attributeGroups, proseSections, Map.copyOf(others),
-                publications, contentTiles, thumbnail, gallerySections, deckGroups, tags, table);
+                publications, contentTiles, thumbnail, gallerySections, deckGroups, tags, table, editUrl);
     }
 
     public String thumbnailUrl() {

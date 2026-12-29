@@ -8,7 +8,7 @@
             <div class="card border-0 shadow-sm">
                 <div class="card-header codex-banner py-3">
                     <h1 class="h5 mb-0">
-                        <i class="bi bi-box-arrow-right me-2 text-warning"></i>Sign Out of Torg Codex
+                        <i class="bi bi-box-arrow-right me-2 text-warning" aria-hidden="true"></i>Sign Out of Torg Codex
                     </h1>
                 </div>
                 <div class="card-body p-4">
@@ -22,9 +22,9 @@
                                 <input type="hidden" name="${model.csrf().parameterName()}" value="${model.csrf().token()}">
                             @endif
                             <button type="submit" class="btn btn-danger">
-                                <i class="bi bi-box-arrow-right me-1"></i>Sign Out
+                                <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>Sign Out
                             </button>
-                            <a href="/" class="btn btn-outline-secondary">Cancel and Return to Codex</a>
+                            <a href="/" class="btn btn-outline-secondary"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>Cancel and Return to Codex</a>
                         </form>
                     @else
                         <p class="text-muted mb-4">
@@ -32,9 +32,9 @@
                         </p>
                         <div class="d-grid gap-2">
                             <a href="/login" class="btn btn-warning">
-                                <i class="bi bi-key-fill me-1"></i>Sign In
+                                <i class="bi bi-key-fill me-1" aria-hidden="true"></i>Sign In
                             </a>
-                            <a href="/" class="btn btn-outline-secondary">Return to Codex Home</a>
+                            <a href="/" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Return to Codex Home</a>
                         </div>
                     @endif
                 </div>

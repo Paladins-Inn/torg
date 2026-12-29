@@ -17,7 +17,6 @@ import de.paladinsinn.torg.dcis.web.model.CalendarView;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.HomeBriefingsView;
 import de.paladinsinn.torg.dcis.web.model.NoteTile;
-import de.paladinsinn.torg.dcis.web.model.Paging;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -79,7 +78,7 @@ public class HomeViewMapper {
         String url = frame.homeUrl();
         return new HomeBriefingsView(BRIEFINGS_ID, t, url, url + BriefingViewMapper.CALENDAR_VIEW,
                 page.content().stream().map(teaser -> tile(frame, teaser)).toList(),
-                Paging.of(page, number -> url + "?page=" + number));
+                PageSizes.paging(page, number -> url + "?page=" + number));
     }
 
     /**

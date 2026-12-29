@@ -10,8 +10,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Pagination bar below a catalog table with more than {@link CatalogPageRequest#THRESHOLD} matching entries
- * (ADR-021). All URLs keep the filters, the search, the sort, and the publication of the table.
+ * Pagination bar below a catalog table with more matching entries than the smallest page size
+ * ({@link de.paladinsinn.torg.core.application.paging.PageSize#isSelectable(long)}, ADR-021, ADR-054). A table with
+ * one page shows the page-size selector without the page navigation. All URLs keep the filters, the search, the sort,
+ * and the publication of the table.
  *
  * @param from         number of the first shown entry, starting at {@code 1}
  * @param to           number of the last shown entry

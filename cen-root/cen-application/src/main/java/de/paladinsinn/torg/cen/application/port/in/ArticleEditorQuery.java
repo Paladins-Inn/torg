@@ -10,6 +10,7 @@ import de.paladinsinn.torg.cen.domain.ArticleVariant;
 import de.paladinsinn.torg.cen.domain.EditorCaller;
 import de.paladinsinn.torg.cen.domain.SourceRef;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -30,9 +31,17 @@ public interface ArticleEditorQuery {
      * @param caller the editor.
      * @param filter the faction and the filter of the work list.
      * @param page   the page, starting at 1; a page outside the list counts as the first or the last one.
+     * @param size   the largest number of articles of a page, at least 1.
      * @return the page of the work list; an empty list if the editor does not edit the faction.
      */
-    WorkList articles(EditorCaller caller, ArticleFilter filter, int page);
+    WorkList articles(EditorCaller caller, ArticleFilter filter, int page, int size);
+
+    /**
+     * @param caller   the editor.
+     * @param articles the ids of articles, for example of a selection in the work list.
+     * @return the articles that exist and that the editor edits, in the given order.
+     */
+    List<EditorArticleSummary> summaries(EditorCaller caller, Collection<UUID> articles);
 
     /**
      * @param caller  the editor.

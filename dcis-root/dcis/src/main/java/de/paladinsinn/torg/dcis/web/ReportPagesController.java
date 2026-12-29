@@ -5,8 +5,8 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
-import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.ActivityQuery;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingVisibility;
 import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
@@ -136,7 +136,7 @@ public class ReportPagesController {
         ReportFilter filter = new ReportFilter(selected.map(UserProfile::getId).orElse(null),
                 reports.time().startOfDay(from).value().orElse(null),
                 reports.time().endOfDay(to).value().orElse(null), includeDeleted);
-        var found = query.search(faction, filter, new PageRequest(Math.max(page, 1) - 1, ReportViewMapper.PAGE_SIZE),
+        var found = query.search(faction, filter, PageSizes.pageRequest(request, page, PageSize.LIST),
                 caller);
         List<Option> commanderOptions = manager
                 ? commanders.options(selected.orElse(null), caller, t.text("reports.filter.commander.all"))

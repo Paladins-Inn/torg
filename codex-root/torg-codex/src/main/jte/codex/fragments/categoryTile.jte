@@ -10,7 +10,7 @@
         <div class="card-body d-flex flex-column">
             <div class="d-flex justify-content-between align-items-start mb-2">
                 <h3 class="h6 card-title mb-0">
-                    <i class="bi ${area.icon()} me-2 text-primary"></i>${area.displayName()}
+                    <i class="bi ${area.icon()} me-2 text-primary" aria-hidden="true"></i>${area.displayName()}
                 </h3>
                 <span class="badge rounded-pill text-bg-light border">${count}</span>
             </div>

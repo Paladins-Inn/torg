@@ -48,7 +48,7 @@ class DcisUiDataTest {
     void longNamesHaveTheirLength() {
         assertThat(DcisUiData.longName(1)).hasSize(DcisUiData.LONG_NAME_LENGTH).startsWith("SYN-UI-L01 ");
         assertThat(DcisUiData.longName(DcisUiData.LONG_NAME_OPERATIVES))
-                .hasSize(DcisUiData.LONG_NAME_LENGTH).startsWith("SYN-UI-L12 ");
+                .hasSize(DcisUiData.LONG_NAME_LENGTH).startsWith("SYN-UI-L26 ");
     }
 
     @Test

@@ -154,7 +154,7 @@
                             <button type="button" class="btn btn-outline-secondary" data-aspect="${aspect.replace(':', '/')}" disabled>${aspect}</button>
                         @endfor
                     </div>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-framing-reset disabled>${text.apply("images.framing.reset")}</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-framing-reset disabled><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>${text.apply("images.framing.reset")}</button>
                 </div>
             </div>
         </fieldset>

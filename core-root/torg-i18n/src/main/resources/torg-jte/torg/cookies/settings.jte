@@ -45,8 +45,8 @@
         </ul>
     </div>
     <div class="torg-cookies-actions">
-        <button class="torg-cookies-button torg-cookies-button-main" type="submit" name="choice" value="necessary">${text.apply("action.necessary")}</button>
-        <button class="torg-cookies-button" type="submit" name="choice" value="selection">${text.apply("action.selection")}</button>
-        <button class="torg-cookies-button torg-cookies-button-main" type="submit" name="choice" value="all">${text.apply("action.all")}</button>
+        <button class="torg-cookies-button torg-cookies-button-main" type="submit" name="choice" value="necessary"><i class="bi bi-shield-check me-1" aria-hidden="true"></i>${text.apply("action.necessary")}</button>
+        <button class="torg-cookies-button" type="submit" name="choice" value="selection"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${text.apply("action.selection")}</button>
+        <button class="torg-cookies-button torg-cookies-button-main" type="submit" name="choice" value="all"><i class="bi bi-check2-all me-1" aria-hidden="true"></i>${text.apply("action.all")}</button>
     </div>
 </form>

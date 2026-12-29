@@ -23,6 +23,6 @@
         <button id="editorial-delete-confirm" class="btn btn-danger" type="submit">
             <i class="bi bi-trash me-1" aria-hidden="true"></i>Delete
         </button>
-        <a class="btn btn-outline-secondary" href="${page.recordPath()}">Cancel</a>
+        <a class="btn btn-outline-secondary" href="${page.recordPath()}"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>Cancel</a>
     </form>
 `)

@@ -166,7 +166,7 @@
                                         </fieldset>
                                     @endfor
                                     <div class="form-text mb-2">${t.text("user-profile.roles.hint")}</div>
-                                    <button type="submit" class="btn btn-primary"><i class="bi bi-shield-check me-1" aria-hidden="true"></i>${t.text("user-profile.roles.submit")}</button>
+                                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text("user-profile.roles.submit")}</button>
                                 </form>
                             @endif
                             @if(view.roleForm().resigns())
@@ -179,7 +179,7 @@
                                                     <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
                                                 @endif
                                                 <input type="hidden" name="role" value="${choice.value()}">
-                                                <button type="submit" class="btn btn-outline-danger"><i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>${t.text("user-profile.roles.resign", choice.label())}</button>
+                                                <button type="submit" class="btn btn-outline-danger"><i class="bi bi-person-dash me-1" aria-hidden="true"></i>${t.text("user-profile.roles.resign", choice.label())}</button>
                                             </form>
                                         @endfor
                                     </div>
@@ -215,7 +215,7 @@
                                         @if(csrf != null)
                                             <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
                                         @endif
-                                        <button type="submit" class="btn btn-primary"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>${t.text("user-profile.discord.issue")}</button>
+                                        <button type="submit" class="btn btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>${t.text("user-profile.discord.issue")}</button>
                                     </form>
                                 @endif
                                 @if(view.discord().unlinkAction() != null)
@@ -223,7 +223,7 @@
                                         @if(csrf != null)
                                             <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
                                         @endif
-                                        <button type="submit" class="btn btn-outline-danger"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>${t.text("user-profile.discord.unlink")}</button>
+                                        <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash me-1" aria-hidden="true"></i>${t.text("user-profile.discord.unlink")}</button>
                                     </form>
                                 @endif
                             </div>
@@ -271,15 +271,15 @@
 @if(view.admin() != null && view.admin().lockAction() != null)
     @template.torg.user-profile.confirmModal(modalId = "torg-up-lock-modal", action = view.admin().lockAction(), csrf = csrf,
         title = t.text("user-profile.confirm.lock.title"), text = t.text("user-profile.confirm.lock.text"),
-        confirm = t.text("user-profile.action.lock"), t = t)
+        confirm = t.text("user-profile.action.lock"), icon = "bi-lock", t = t)
 @endif
 @if(view.closeOwn() != null)
     @template.torg.user-profile.confirmModal(modalId = "torg-up-close-own-modal", action = view.closeOwn(), csrf = csrf,
         title = t.text("user-profile.confirm.closeOwn.title"), text = t.text("user-profile.confirm.closeOwn.text"),
-        confirm = t.text("user-profile.action.closeOwn"), t = t)
+        confirm = t.text("user-profile.action.closeOwn"), icon = "bi-person-x", t = t)
 @endif
 @if(view.admin() != null && view.admin().closeAction() != null)
     @template.torg.user-profile.confirmModal(modalId = "torg-up-close-modal", action = view.admin().closeAction(), csrf = csrf,
         title = t.text("user-profile.confirm.close.title"), text = t.text("user-profile.confirm.close.text"),
-        confirm = t.text("user-profile.action.close"), t = t)
+        confirm = t.text("user-profile.action.close"), icon = "bi-person-x", t = t)
 @endif

@@ -126,9 +126,9 @@ public class NewsQueryService implements NewsQuery {
 
     @Override
     public Optional<CategoryView> category(final String faction, final SourceKind kind, final String language,
-                                           final int page) {
+                                           final int page, final int size) {
         return factions.contains(faction)
-                ? Optional.of(CategoryView.of(released(faction, kind, language), page)) : Optional.empty();
+                ? Optional.of(CategoryView.of(released(faction, kind, language), page, size)) : Optional.empty();
     }
 
     @Override

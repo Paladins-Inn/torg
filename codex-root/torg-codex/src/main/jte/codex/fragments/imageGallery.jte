@@ -10,11 +10,12 @@
             @for(int i = 0; i < section.images().size(); i++)
                 !{var image = section.images().get(i);}
                 <div class="col">
-                    <button type="button" class="btn p-0 border-0 w-100 image-gallery-item"
+                    <button type="button" class="btn p-0 border-0 w-100 position-relative image-gallery-item"
                             data-bs-toggle="modal" data-bs-target="#imageLightbox-${galleryId}"
                             data-gallery-index="${i}">
                         <img src="${image.url()}" alt="${image.altText()}" loading="lazy"
                              class="img-fluid rounded image-gallery-thumb">
+                        <i class="bi bi-zoom-in image-gallery-zoom" aria-hidden="true"></i>
                     </button>
                 </div>
             @endfor

@@ -161,11 +161,11 @@
     @if(view.canManage() && !view.deleted())
         @template.dcis.fragments.confirmModal(modalId = "dcis-delete-modal", action = view.url() + "/delete", csrf = csrf,
             title = t.text("decision-point.confirm.delete.title"), text = t.text("decision-point.confirm.delete.text"),
-            confirm = t.text("action.delete"), cancel = t.text("action.cancel"), danger = true)
+            confirm = t.text("action.delete"), icon = "trash", cancel = t.text("action.cancel"), danger = true)
     @endif
     @if(view.canManage() && view.deleted())
         @template.dcis.fragments.confirmModal(modalId = "dcis-restore-modal", action = view.url() + "/restore", csrf = csrf,
             title = t.text("decision-point.confirm.restore.title"), text = t.text("decision-point.confirm.restore.text"),
-            confirm = t.text("action.restore"), cancel = t.text("action.cancel"), danger = false)
+            confirm = t.text("action.restore"), icon = "arrow-counterclockwise", cancel = t.text("action.cancel"), danger = false)
     @endif
 `)

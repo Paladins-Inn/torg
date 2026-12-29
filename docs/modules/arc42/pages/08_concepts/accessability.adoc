@@ -356,7 +356,6 @@ before the `h1` in both.
 * All: toasts lie outside every landmark.
 * Torg Codex: the button **Toggle navigation** has no `aria-expanded`. The opened sidebar is a named dialog, and Escape
   returns the focus to the button.
-* Torg Codex: up to 36 icons per page have no `aria-hidden="true"`; DCIS: up to three on the pages of an operative.
 |Effect |Lists of landmarks hold unclear entries, and the state of the menu button is not told.
 |Reproduce |Open `/articles/imprint` and list the landmarks.
 |Recommendation |Name the second bar "Language of the article", and take the labels from the resource bundles. Not planned.
@@ -634,7 +633,8 @@ focus, and the profile pages of `torg-security`. Its layout and its scripts are 
 
 * Every page of the DCIS has one global live region in the shared layout. All messages that appear without a page
   change use this region, so a screen reader announces them in one place. A page MUST NOT add a private status area
-  of its own.
+  of its own. The only exception is the page of a new API key: the result of its copy button stands in a visible
+  `role="status"` below the key, because the hint for the copy by hand belongs to the field ({adr-064}).
 * The global live region announces politely. Toasts have no live role of their own; the layout announces each toast
   once through the global live region (A11Y-12).
 * Notifications are always toasts: the result of an action, an error of a request that updates part of a page, and a
@@ -677,6 +677,8 @@ focus, and the profile pages of `torg-security`. Its layout and its scripts are 
   example the portrait of an operative with the name of the operative, taken from the language bundle. A decorative
   image, such as a tile image next to its title, has an empty `alt`.
 * Icons that only decorate a text carry `aria-hidden="true"`. An icon without a text has an accessible name.
+* Every action has an icon before its text ({adr-020}). An action in a table row that shows only an icon has a visually
+  hidden text that names the action and the object of the row, for example "Delete: <title>".
 * An alt text is a text of the language bundles ({adr-044}), so it follows the language of the user.
 
 === Searchable Select Boxes

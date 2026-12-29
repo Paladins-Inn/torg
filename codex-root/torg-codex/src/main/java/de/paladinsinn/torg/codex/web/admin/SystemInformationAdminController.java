@@ -7,7 +7,10 @@ package de.paladinsinn.torg.codex.web.admin;
 
 import de.paladinsinn.torg.codex.application.port.in.NotificationSeverity;
 import de.paladinsinn.torg.codex.systeminformation.CodexSystemInformationCallers;
+import de.paladinsinn.torg.codex.web.paging.PageSizeChoice;
 import de.paladinsinn.torg.codex.web.notification.WebNotificationSupport;
+import de.paladinsinn.torg.core.application.paging.PageSize;
+import de.paladinsinn.torg.core.application.paging.PageSizeSelector;
 import de.paladinsinn.torg.core.application.systeminformation.InvalidSystemInformationException;
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationAccessDeniedException;
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationCaller;
@@ -58,7 +61,6 @@ import java.util.function.Function;
 @ConditionalOnProperty(prefix = "torg.system-information", name = "enabled", havingValue = "true")
 class SystemInformationAdminController {
     static final String PATH = "/admin/system-information";
-    static final int PAGE_SIZE = 20;
     private static final String MODEL = "page";
     private static final String ID = "/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}";
     private static final String TITLE = "System information";
@@ -101,11 +103,12 @@ class SystemInformationAdminController {
     String history(@RequestParam(defaultValue = "1") final int page, final Model model,
                    final HttpServletRequest request) {
         var caller = admin();
-        var result = query.findHistory(Math.max(page, 1) - 1, PAGE_SIZE, caller);
+        var choice = PageSizeChoice.of(request, PageSize.LIST);
+        var result = query.findHistory(Math.max(page, 1) - 1, choice.size().limit(), caller);
         var rows = result.content().stream()
                 .map(message -> views.row(message, time::dateTime, PATH + "/" + message.getId(), edit(message)))
                 .toList();
-        model.addAttribute(MODEL, new SystemInformationPages.History(chrome(request), text, rows, pager(result)));
+        model.addAttribute(MODEL, new SystemInformationPages.History(chrome(request), text, rows, pager(result, choice)));
         return "admin/pages/systemInformationHistory";
     }
 
@@ -252,17 +255,19 @@ class SystemInformationAdminController {
         return chrome.csrf() == null ? null : chrome.csrf().token();
     }
 
-    private static SystemInformationPages.Pager pager(final SystemInformationPage result) {
-        PagerLinks links = PagerLinks.of(result.page() + 1, result.totalPages(),
-                SystemInformationAdminController::link);
+    private static SystemInformationPages.Pager pager(final SystemInformationPage result, final PageSizeChoice choice) {
+        PagerLinks links = PagerLinks.of(result.page() + 1, result.totalPages(), page -> link(page, choice));
         long first = (long) result.page() * result.size() + 1;
         long last = Math.min(result.totalElements(), first + result.size() - 1);
+        var sizes = new PageSizeSelector(choice.size(), choice.explicit(), result.totalElements(), Map.of());
         return new SystemInformationPages.Pager(links.page(), links.pages(), links.links(), links.firstUrl(),
                 links.previousUrl(), links.nextUrl(), links.lastUrl(),
-                result.totalElements() == 0 ? "" : "Showing " + first + "–" + last + " of " + result.totalElements());
+                result.totalElements() == 0 ? "" : "Showing " + first + "–" + last + " of " + result.totalElements(),
+                sizes, PageSizeChoice.options(), sizes.isCut() ? "All shows at most " + PageSize.MAX_LIMIT
+                        + " messages on a page. Use the page links for the rest." : null);
     }
 
-    private static String link(final int page) {
-        return PATH + "/history?page=" + page;
+    private static String link(final int page, final PageSizeChoice choice) {
+        return PATH + "/history?page=" + page + choice.linkParameter();
     }
 }

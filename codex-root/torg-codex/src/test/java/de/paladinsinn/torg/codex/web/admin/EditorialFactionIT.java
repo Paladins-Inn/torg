@@ -155,37 +155,103 @@ class EditorialFactionIT extends EditorialTestSupport {
                 .contains("syn-it-gated").doesNotContain("syn-it-aysle");
     }
 
+    private long audits() {
+        return jdbc.queryForObject("SELECT count(*) FROM torg_editorial_audit WHERE target_category = 'faction'",
+                Long.class);
+    }
+
+    private long storedImages() {
+        return jdbc.queryForObject("SELECT count(*) FROM torg_image", Long.class);
+    }
+
     @Test
-    void theImagesOfAFactionAreUploadedShownAndRemoved() throws Exception {
+    void theImagesAndTheTextsOfAFactionAreSavedTogetherOnItsEditPage() throws Exception {
         var session = chief("images");
         UUID id = create(session, "syn-it-images");
-        String page = BASE + "/" + id + "/images";
-        assertThat(perform(get(page).session(session)).getContentAsString()).contains("name=\"logoFile\"")
-                .contains("name=\"faviconFile\"").contains("name=\"iconFile\"").contains("multipart/form-data");
+        String page = BASE + "/" + id;
+        String form = perform(get(page).session(session)).getContentAsString();
+        assertThat(form).contains("name=\"logoFile\"").contains("name=\"faviconFile\"").contains("name=\"iconFile\"")
+                .contains("enctype=\"multipart/form-data\"").contains("col-lg-8").contains("col-lg-4")
+                .contains("/torg/js/image-field.js").doesNotContain("Change the images").doesNotContain("/images\"");
+        assertThat(perform(get(page + "/images").session(session)).getStatus()).isEqualTo(404);
 
+        long changes = audits();
         var saved = mvc.perform(multipart(page).file(new MockMultipartFile("logoFile", png(8, 4)))
-                .file(new MockMultipartFile("faviconFile", png(8, 8))).session(session)
-                .with(csrf())).andReturn().getResponse();
+                .file(new MockMultipartFile("faviconFile", png(8, 8))).param("values.name", "SYN IT renamed")
+                .session(session).with(csrf())).andReturn().getResponse();
         assertThat(saved.getStatus()).as(saved.getContentAsString()).isEqualTo(303);
+        assertThat(audits()).as("one change for the texts and the images").isEqualTo(changes + 1);
         String body = perform(get("/api/factions/" + id)).getContentAsString();
         assertThat(body).containsPattern("\"logoUrl\":\"/images/[0-9a-f-]{36}\"")
-                .containsPattern("\"faviconUrl\":\"/images/[0-9a-f-]{36}\"").contains("\"iconUrl\":null");
+                .containsPattern("\"faviconUrl\":\"/images/[0-9a-f-]{36}\"").contains("\"iconUrl\":null")
+                .contains("\"name\":\"SYN IT renamed\"");
         assertThat(perform(get("/factions/syn-it-images")).getContentAsString())
-                .contains("alt=\"Logo of SYN IT syn-it-images\"");
-        assertThat(perform(get(BASE + "/" + id).session(session)).getContentAsString())
-                .contains("id=\"editorial-images\"").contains("alt=\"Logo of SYN IT syn-it-images\"");
+                .contains("alt=\"Logo of SYN IT renamed\"");
+        assertThat(perform(get(page).session(session)).getContentAsString())
+                .contains("alt=\"Logo of SYN IT renamed\"");
 
-        long before = jdbc.queryForObject("SELECT count(*) FROM torg_image", Long.class);
-        var wide = mvc.perform(multipart(page).file(new MockMultipartFile("faviconFile", png(8, 4)))
+        var removed = mvc.perform(multipart(page).param("logoRemove", "true").param("values.name", "SYN IT again")
                 .session(session).with(csrf())).andReturn().getResponse();
+        assertThat(removed.getStatus()).isEqualTo(303);
+        assertThat(perform(get("/api/factions/" + id)).getContentAsString()).contains("\"logoUrl\":null")
+                .contains("\"name\":\"SYN IT again\"").containsPattern("\"faviconUrl\":\"/images/[0-9a-f-]{36}\"");
+    }
+
+    @Test
+    void aRefusedFormKeepsTheTextsStoresNoImageAndSaysThatTheFilesAreLost() throws Exception {
+        var session = chief("refused");
+        UUID id = create(session, "syn-it-refused");
+        String page = BASE + "/" + id;
+        long before = storedImages();
+        long changes = audits();
+
+        var wide = mvc.perform(multipart(page).file(new MockMultipartFile("faviconFile", png(8, 4)))
+                .file(new MockMultipartFile("logoFile", png(8, 4))).param("values.name", "SYN IT kept text")
+                .session(session).with(csrf())).andReturn().getResponse();
+
         assertThat(wide.getStatus()).isEqualTo(422);
         assertThat(wide.getContentAsString()).contains("The favicon must be a square PNG image.")
-                .contains("id=\"image-favicon-error\"");
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM torg_image", Long.class)).isEqualTo(before);
+                .contains("id=\"image-favicon-error\"").contains("value=\"SYN IT kept text\"")
+                .contains("Your browser cannot keep the chosen image files. Choose them again.")
+                .contains("data-error-field=\"field-favicon\"");
+        assertThat(storedImages()).as("the new logo is deleted again").isEqualTo(before);
+        assertThat(audits()).isEqualTo(changes);
+        assertThat(perform(get("/api/factions/" + id)).getContentAsString()).contains("\"name\":\"SYN IT syn-it-refused\"")
+                .contains("\"logoUrl\":null");
+    }
 
-        assertThat(mvc.perform(multipart(page).param("logoRemove", "true").session(session)
-                .with(csrf())).andReturn().getResponse().getStatus()).isEqualTo(303);
-        assertThat(perform(get("/api/factions/" + id)).getContentAsString()).contains("\"logoUrl\":null");
+    @Test
+    void thePreviewStoresNoImage() throws Exception {
+        var session = chief("preview");
+        UUID id = create(session, "syn-it-preview");
+        long before = storedImages();
+
+        var preview = mvc.perform(multipart(BASE + "/" + id + "/preview").file(new MockMultipartFile("logoFile", png(8, 4)))
+                .param("values.name", "SYN IT preview").session(session).with(csrf())).andReturn().getResponse();
+        var window = mvc.perform(multipart(BASE + "/" + id + "/preview/window")
+                .file(new MockMultipartFile("logoFile", png(8, 4))).param("values.name", "SYN IT preview")
+                .session(session).with(csrf())).andReturn().getResponse();
+
+        assertThat(preview.getStatus()).isEqualTo(200);
+        assertThat(window.getStatus()).isEqualTo(200);
+        assertThat(storedImages()).isEqualTo(before);
+    }
+
+    @Test
+    void anImageUploadNeedsTheCsrfTokenAndTheScopeOfTheRecord() throws Exception {
+        var chief = chief("scope");
+        UUID foreign = create(chief, "syn-it-scope");
+        long before = storedImages();
+        var editor = browserLogin(mvc, "factions-scope-editor", List.of(editorRole(AYSLE)));
+
+        var withoutToken = mvc.perform(multipart(BASE + "/" + foreign).file(new MockMultipartFile("logoFile", png(8, 4)))
+                .session(chief)).andReturn().getResponse();
+        var outside = mvc.perform(multipart(BASE + "/" + foreign).file(new MockMultipartFile("logoFile", png(8, 4)))
+                .session(editor).with(csrf())).andReturn().getResponse();
+
+        assertThat(withoutToken.getStatus()).isEqualTo(403);
+        assertThat(outside.getStatus()).isEqualTo(404);
+        assertThat(storedImages()).as("a record outside the scope stores nothing").isEqualTo(before);
     }
 
     @Test

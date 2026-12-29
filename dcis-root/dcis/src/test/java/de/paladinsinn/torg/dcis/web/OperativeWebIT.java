@@ -199,7 +199,7 @@ class OperativeWebIT {
     @Test
     void theListIsPagedAndKeepsTheFilter() throws Exception {
         String prefix = "Page" + UUID.randomUUID().toString().substring(0, 6);
-        for (int i = 0; i < 13; i++) {
+        for (int i = 0; i < 26; i++) {
             persist(alice, prefix + "-" + i);
         }
 
@@ -207,7 +207,7 @@ class OperativeWebIT {
                         .queryParam("clearance", "alpha").queryParam("includeDeleted", "true"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Page 1 of 2")))
-                .andExpect(content().string(containsString("13 operatives found")))
+                .andExpect(content().string(containsString("26 operatives found")))
                 .andExpect(content().string(containsString("q=" + prefix + "&amp;cosm=core-earth&amp;clearance=alpha"
                         + "&amp;includeDeleted=true&amp;page=2")));
         mvc.perform(get(LIST).queryParam("q", prefix).queryParam("page", "2"))

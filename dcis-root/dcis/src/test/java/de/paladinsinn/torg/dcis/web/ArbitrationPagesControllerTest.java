@@ -131,7 +131,7 @@ class ArbitrationPagesControllerTest {
 
         assertThat(page).isEqualTo("dcis/pages/arbitrationList");
         assertThat(fragment).isEqualTo("dcis/fragments/arbitrationResults");
-        verify(query).search(eq(new ArbitrationFilter(true, false)), eq(PageSupport.pageRequest(1, 12)), any());
+        verify(query).search(eq(new ArbitrationFilter(true, false)), eq(PageSupport.pageRequest(1, 25)), any());
         verify(mapper).list(any(), eq(new ArbitrationFilter(true, false)), eq(true), any(), any());
     }
 

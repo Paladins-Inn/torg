@@ -11,6 +11,7 @@ import de.paladinsinn.torg.codex.application.port.in.EditorialCatalog.Kind;
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalogException;
 import de.paladinsinn.torg.codex.application.port.in.EditorialHistoryQuery;
 import de.paladinsinn.torg.codex.application.port.in.EditorialHistoryQuery.Change;
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.i18n.time.UserTime;
 import de.paladinsinn.torg.core.persistence.history.web.ChangesView;
 import de.paladinsinn.torg.core.persistence.history.web.HistoryView;
@@ -31,6 +32,9 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /** The fragments of the history in the editor use the labels of its fields and keep no answer in a cache (ADR-066). */
@@ -79,11 +83,67 @@ class EditorialHistoryControllerTest {
 
     @Test
     void theFirstPageShowsForAPageOutOfRange() {
-        when(history.revisions("spells", ID, 0, EditorialHistoryController.PAGE_SIZE))
+        when(history.revisions("spells", ID, 0, PageSize.HISTORY.limit()))
                 .thenReturn(new EditorialHistoryQuery.Revisions(List.of(), 0));
 
         assertThat(controller.revisions("spells", ID, -3, null, model, request, response)).isEqualTo(HistoryView.VIEW);
         assertThat(((HistoryView) model.get("view")).rows()).isEmpty();
+    }
+
+    @Test
+    void aLargePageAsksTheUseCaseForEqualPartsOfAtMostTheLimitOfTheRestApi() {
+        request.setParameter("size", "all");
+        when(history.revisions(any(), any(), anyInt(), anyInt())).thenAnswer(call ->
+                new EditorialHistoryQuery.Revisions(List.of(revision(call.<Integer>getArgument(2))), 1000));
+
+        assertThat(controller.revisions("spells", ID, 2, null, model, request, response)).isEqualTo(HistoryView.VIEW);
+
+        for (int part = 5; part < 10; part++) {
+            verify(history).revisions("spells", ID, part, 100);
+        }
+        assertThat(((HistoryView) model.get("view")).rows()).hasSize(5);
+        assertThat(((HistoryView) model.get("view")).paging().pages()).isEqualTo(2);
+    }
+
+    @Test
+    void aPageOfOneHundredFiftyUsesTwoPartsAndStopsAtTheEndOfTheHistory() {
+        request.setParameter("size", "150");
+        when(history.revisions(any(), any(), anyInt(), anyInt())).thenAnswer(call ->
+                new EditorialHistoryQuery.Revisions(List.of(revision(call.<Integer>getArgument(2))), 60));
+
+        controller.revisions("spells", ID, 1, null, model, request, response);
+
+        verify(history).revisions("spells", ID, 0, 75);
+        verify(history, never()).revisions("spells", ID, 1, 75);
+        assertThat(((HistoryView) model.get("view")).rows()).hasSize(1);
+    }
+
+    @Test
+    void aLongHistoryFillsAllPartsOfAPage() {
+        request.setParameter("size", "150");
+        when(history.revisions(any(), any(), anyInt(), anyInt())).thenAnswer(call ->
+                new EditorialHistoryQuery.Revisions(List.of(revision(call.<Integer>getArgument(2))), 400));
+
+        controller.revisions("spells", ID, 1, null, model, request, response);
+
+        verify(history).revisions("spells", ID, 0, 75);
+        verify(history).revisions("spells", ID, 1, 75);
+        assertThat(((HistoryView) model.get("view")).rows()).hasSize(2);
+    }
+
+    @Test
+    void aSizeUpToTheLimitOfTheRestApiIsOnePart() {
+        request.setParameter("size", "100");
+        when(history.revisions("spells", ID, 0, 100)).thenReturn(new EditorialHistoryQuery.Revisions(List.of(), 0));
+
+        controller.revisions("spells", ID, 1, null, model, request, response);
+
+        verify(history, times(1)).revisions(any(), any(), anyInt(), anyInt());
+    }
+
+    private static EditorialHistoryQuery.Revision revision(final long number) {
+        return new EditorialHistoryQuery.Revision(number, java.time.Instant.parse("2026-12-24T12:00:00Z"), null,
+                EditorialHistoryQuery.Kind.CHANGED, false);
     }
 
     @Test

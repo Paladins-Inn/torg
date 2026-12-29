@@ -10,7 +10,7 @@
 @endif
 @for(var link : links.options())
     <button class="list-group-item list-group-item-action py-1 small" type="button" data-codex-link="${link.value()}">
-        ${link.label()} <code class="ms-1">${link.value()}</code>
+        <i class="bi bi-link-45deg me-1" aria-hidden="true"></i>${link.label()} <code class="ms-1">${link.value()}</code>
     </button>
 @endfor
 @if(links.more())

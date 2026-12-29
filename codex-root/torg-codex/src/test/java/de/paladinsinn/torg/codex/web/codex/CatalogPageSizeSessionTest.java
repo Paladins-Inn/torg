@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.codex.web.codex;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -64,14 +65,14 @@ class CatalogPageSizeSessionTest {
     void sizeChoiceIsKeptInTheSessionForAllCategories() throws Exception {
         MockHttpSession session = new MockHttpSession();
 
-        mockMvc.perform(get("/perks").param("size", "500").session(session)).andExpect(status().isOk());
-        assertThat(session.getAttribute(CatalogPaging.SESSION_ATTRIBUTE)).isEqualTo("500");
+        mockMvc.perform(get("/perks").param("size", "150").session(session)).andExpect(status().isOk());
+        assertThat(session.getAttribute(PageSize.SESSION_ATTRIBUTE)).isEqualTo("150");
 
         mockMvc.perform(get("/spells").session(session)).andExpect(status().isOk());
         mockMvc.perform(get("/publications").param("size", "17").session(session)).andExpect(status().isOk());
-        assertThat(session.getAttribute(CatalogPaging.SESSION_ATTRIBUTE)).isEqualTo("500");
+        assertThat(session.getAttribute(PageSize.SESSION_ATTRIBUTE)).isEqualTo("150");
 
         mockMvc.perform(get("/spells").param("size", "all").session(session)).andExpect(status().isOk());
-        assertThat(session.getAttribute(CatalogPaging.SESSION_ATTRIBUTE)).isEqualTo("all");
+        assertThat(session.getAttribute(PageSize.SESSION_ATTRIBUTE)).isEqualTo("all");
     }
 }

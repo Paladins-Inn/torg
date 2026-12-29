@@ -94,6 +94,16 @@ class CodexStatusTest {
                 .contains("System Status<span class=\"visually-hidden\"> (opens in a new tab)</span>");
     }
 
+    /** Every application has the same order (ADR-054). */
+    @Test
+    void theLinksOfTheFooterHaveTheSharedOrder() {
+        request(ADDRESS);
+
+        assertThat(footer()).containsSubsequence(
+                "/articles/imprint", "/articles/terms-of-service", "/articles/data-protection", "ookie",
+                "/articles/about", "/articles/changelog", ADDRESS);
+    }
+
     @Test
     void theFooterShowsNoStatusLinkWithoutAnAddress() {
         request("");

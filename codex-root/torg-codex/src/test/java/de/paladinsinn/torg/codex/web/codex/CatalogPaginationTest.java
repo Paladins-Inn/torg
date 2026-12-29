@@ -28,6 +28,7 @@ import de.paladinsinn.torg.codex.domain.model.Publication;
 import de.paladinsinn.torg.codex.web.codex.mapper.CodexViewMapper;
 import de.paladinsinn.torg.codex.web.codex.model.CatalogPageRequest;
 import de.paladinsinn.torg.codex.web.codex.model.PaginationViewModel;
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.codex.web.codex.model.TableViewModel;
 import gg.jte.ContentType;
 import gg.jte.TemplateEngine;
@@ -86,20 +87,20 @@ class CatalogPaginationTest {
     }
 
     @Test
-    void tableWithTwoHundredFiftyEntriesShowsAllWithoutBar() {
-        perkCount = CatalogPageRequest.THRESHOLD;
+    void tableWithTenEntriesShowsAllWithoutBar() {
+        perkCount = 10;
 
         Page page = browse("/perks", null);
 
         assertThat(page.html()).doesNotContain(BAR, "catalog-page-size")
-                .contains("data-announce=\"Showing 250 of 250 accessible perks.\"");
-        assertThat(count(ROW_LINK, page.html())).isEqualTo(250);
+                .contains("data-announce=\"Showing 10 of 10 accessible perks.\"");
+        assertThat(count(ROW_LINK, page.html())).isEqualTo(10);
         assertThat(page.model().pagination()).isNull();
     }
 
     @Test
     void tableWithTwoHundredFiftyOneEntriesShowsTheFirstPageOfTheDefaultSize() {
-        perkCount = CatalogPageRequest.THRESHOLD + 1;
+        perkCount = 251;
 
         Page page = browse("/perks", null);
 
@@ -126,7 +127,7 @@ class CatalogPaginationTest {
 
         Page page = browse("/perks", null, "size", "50", "page", "2");
 
-        assertThat(page.request().getSession(false).getAttribute(CatalogPaging.SESSION_ATTRIBUTE)).isEqualTo("50");
+        assertThat(page.request().getSession(false).getAttribute(PageSize.SESSION_ATTRIBUTE)).isEqualTo("50");
         PaginationViewModel bar = page.model().pagination();
         assertThat(bar.from()).isEqualTo(51);
         assertThat(bar.to()).isEqualTo(100);
@@ -143,17 +144,17 @@ class CatalogPaginationTest {
         publicationCount = 600;
         MockHttpSession session = new MockHttpSession();
 
-        browse("/perks", session, "size", "250");
+        browse("/perks", session, "size", "150");
         Page publications = browse("/publications", session);
 
         PaginationViewModel bar = publications.model().pagination();
-        assertThat(bar.to()).isEqualTo(250);
-        assertThat(bar.totalPages()).isEqualTo(3);
+        assertThat(bar.to()).isEqualTo(150);
+        assertThat(bar.totalPages()).isEqualTo(4);
         assertThat(bar.nextUrl()).as("a stored size is not repeated").isEqualTo("/publications?sort=name&dir=asc&page=2");
-        assertThat(publications.model().publicationCards()).hasSize(250);
-        assertThat(count(PUBLICATION_TILE, publications.html())).isEqualTo(250);
-        assertThat(publications.html()).contains(BAR, "<option value=\"250\" selected>250</option>",
-                "data-announce=\"Showing 1 to 250 of 600 accessible publications.\"");
+        assertThat(publications.model().publicationCards()).hasSize(150);
+        assertThat(count(PUBLICATION_TILE, publications.html())).isEqualTo(150);
+        assertThat(publications.html()).contains(BAR, "<option value=\"150\" selected>150</option>",
+                "data-announce=\"Showing 1 to 150 of 600 accessible publications.\"");
     }
 
     @ParameterizedTest
@@ -171,12 +172,12 @@ class CatalogPaginationTest {
     void invalidSizeKeepsTheStoredChoice() {
         perkCount = 600;
         MockHttpSession session = new MockHttpSession();
-        session.setAttribute(CatalogPaging.SESSION_ATTRIBUTE, "500");
+        session.setAttribute(PageSize.SESSION_ATTRIBUTE, "150");
 
         Page page = browse("/perks", session, "size", "17");
 
-        assertThat(session.getAttribute(CatalogPaging.SESSION_ATTRIBUTE)).isEqualTo("500");
-        assertThat(page.model().pagination().to()).isEqualTo(500);
+        assertThat(session.getAttribute(PageSize.SESSION_ATTRIBUTE)).isEqualTo("150");
+        assertThat(page.model().pagination().to()).isEqualTo(150);
     }
 
     @ParameterizedTest
@@ -184,7 +185,7 @@ class CatalogPaginationTest {
     void unknownStoredValueFallsBackToTheDefaultSize(final String stored) {
         perkCount = 300;
         MockHttpSession session = new MockHttpSession();
-        session.setAttribute(CatalogPaging.SESSION_ATTRIBUTE, stored);
+        session.setAttribute(PageSize.SESSION_ATTRIBUTE, stored);
 
         assertThat(browse("/perks", session).model().pagination().to()).isEqualTo(100);
     }
@@ -193,7 +194,7 @@ class CatalogPaginationTest {
     void storedValueOfAnotherTypeIsIgnored() {
         perkCount = 300;
         MockHttpSession session = new MockHttpSession();
-        session.setAttribute(CatalogPaging.SESSION_ATTRIBUTE, 50);
+        session.setAttribute(PageSize.SESSION_ATTRIBUTE, 50);
 
         assertThat(browse("/perks", session).model().pagination().to()).isEqualTo(100);
     }
@@ -210,7 +211,8 @@ class CatalogPaginationTest {
         assertThat(bar.totalPages()).isEqualTo(1);
         assertThat(bar.nextUrl()).isNull();
         assertThat(bar.lastUrl()).isNull();
-        assertThat(page.html()).contains(BAR, "<option value=\"all\" selected>All</option>");
+        assertThat(page.html()).contains("id=\"catalog-pagination\"", "<option value=\"all\" selected>All</option>")
+                .doesNotContain(BAR);
         assertThat(count(ROW_LINK, page.html())).isEqualTo(300);
     }
 
@@ -302,6 +304,63 @@ class CatalogPaginationTest {
     }
 
     @Test
+    void tableWithElevenEntriesShowsTheSelectorOfTheSizeWithoutThePageNavigation() {
+        perkCount = 11;
+
+        Page page = browse("/perks", null);
+
+        assertThat(page.html()).contains("<label for=\"catalog-page-size\"", "<option value=\"100\" selected>100</option>",
+                "<option value=\"10\">10</option>", "<option value=\"150\">150</option>")
+                .doesNotContain(BAR, "<option value=\"250\"", "<option value=\"500\"", "<option value=\"1000\"");
+        assertThat(count(ROW_LINK, page.html())).isEqualTo(11);
+        assertThat(page.model().pagination().totalPages()).isEqualTo(1);
+    }
+
+    @Test
+    void sizeTenSplitsAListOfElevenIntoTwoPages() {
+        perkCount = 11;
+
+        Page page = browse("/perks", null, "size", "10");
+
+        assertThat(page.html()).contains(BAR);
+        assertThat(count(ROW_LINK, page.html())).isEqualTo(10);
+        assertThat(page.model().pagination().totalPages()).isEqualTo(2);
+        assertThat(page.model().pagination().nextUrl()).isEqualTo("/perks?sort=name&dir=asc&page=2&size=10");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"10", "25", "50", "75", "100", "150"})
+    void everySelectableSizeSlicesThePage(final String size) {
+        perkCount = 400;
+
+        Page page = browse("/perks", null, "size", size);
+
+        assertThat(page.model().pagination().to()).isEqualTo(Integer.parseInt(size));
+        assertThat(count(ROW_LINK, page.html())).isEqualTo(Integer.parseInt(size));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"250", "500", "1000"})
+    void theFormerSizesAreNoLongerSelectable(final String size) {
+        perkCount = 400;
+
+        Page page = browse("/perks", null, "size", size);
+
+        assertThat(page.request().getSession(false)).isNull();
+        assertThat(page.model().pagination().to()).isEqualTo(100);
+    }
+
+    @Test
+    void sizeAllShowsEveryEntryOfALongListWithoutACut() {
+        perkCount = 1200;
+
+        Page page = browse("/perks", null, "size", "all");
+
+        assertThat(page.model().pagination().to()).isEqualTo(1200);
+        assertThat(count(ROW_LINK, page.html())).isEqualTo(1200);
+    }
+
+    @Test
     void pageRequestNormalisesItsValues() {
         CatalogPageRequest request = new CatalogPageRequest(-1, "13", true);
 
@@ -309,7 +368,7 @@ class CatalogPaginationTest {
         assertThat(request.size()).isEqualTo(CatalogPageRequest.DEFAULT_SIZE);
         assertThat(request.explicitSize()).isFalse();
         assertThat(CatalogPageRequest.isValidSize(null)).isFalse();
-        assertThat(new CatalogPageRequest(2, "500", true).limit(900)).isEqualTo(500);
+        assertThat(new CatalogPageRequest(2, "150", true).limit(900)).isEqualTo(150);
         assertThat(new CatalogPageRequest(2, CatalogPageRequest.ALL, true).limit(900)).isEqualTo(900);
     }
 

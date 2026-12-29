@@ -98,7 +98,7 @@ public final class EditorNewsData {
      * @param total the number of drafts.
      */
     public void fillDrafts(final SourceKind kind, final long total) {
-        long existing = articles.countByState(new ArticleFilter(FACTION, ArticleState.DRAFT, kind, false))
+        long existing = articles.countByState(new ArticleFilter(FACTION, Set.of(ArticleState.DRAFT), kind, false))
                 .getOrDefault(ArticleState.DRAFT, 0L);
         for (long number = existing; number < total; number++) {
             draft(kind, "SYN-ED Paged");

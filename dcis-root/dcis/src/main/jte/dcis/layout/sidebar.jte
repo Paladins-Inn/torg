@@ -65,7 +65,7 @@
                             <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
                         @endfor
                     </select>
-                    <button type="submit" class="btn btn-sm btn-outline-light flex-shrink-0" id="dcis-faction-switch">${t.text("nav.switch")}</button>
+                    <button type="submit" class="btn btn-sm btn-outline-light flex-shrink-0" id="dcis-faction-switch"><i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i>${t.text("nav.switch")}</button>
                 </div>
             </form>
 

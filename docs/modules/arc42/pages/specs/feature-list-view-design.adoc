@@ -91,11 +91,11 @@ approaches that were considered.
 === Pagination
 
 * A table with `250` entries or fewer shows all entries without pagination.
-* A table with more than `250` entries shows one page. The page sizes are `50`, `100`, `250`, `500`, `1000`, and
+* A table with more than `10` entries shows one page. The page sizes are `10`, `25`, `50`, `75`, `100`, `150`, and
   **All**. The default is `100`.
 * The URL parameters are `page` (starting at `1`) and `size`. Sorting, filtering, and searching return to page `1` and
   keep the size.
-* A valid `size` is stored in the HTTP session as the attribute `torg.codex.catalog.pageSize`. Without `size`, the
+* A valid `size` is stored in the HTTP session as the attribute `torg.pageSize`. Without `size`, the
   table uses the stored value, otherwise `100`. Reading without a size choice creates no session.
 * A page number beyond the last page shows the last page.
 * The web adapter slices the sorted and filtered entries. The application layer returns all matching entries, as

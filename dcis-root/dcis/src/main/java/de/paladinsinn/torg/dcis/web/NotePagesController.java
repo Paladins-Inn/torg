@@ -5,9 +5,9 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.i18n.time.FormResult;
-import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.DeletedEntries;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidNoteToOperativesException;
@@ -107,7 +107,7 @@ public class NotePagesController {
         OperativeCaller caller = callers.from(authentication);
         String faction = selection.current(request);
         NoteToOperativesFilter filter = new NoteToOperativesFilter(blankToNull(q), includeDeleted);
-        var found = query.search(faction, filter, new PageRequest(Math.max(page, 1) - 1, NoteViewMapper.PAGE_SIZE),
+        var found = query.search(faction, filter, PageSizes.pageRequest(request, page, PageSize.LIST),
                 caller);
         model.addAttribute("view", notes.list(views.frame(request, caller, faction), filter, caller, found));
         HtmxRequests.vary(response);
@@ -158,7 +158,7 @@ public class NotePagesController {
         OperativeCaller caller = callers.from(authentication);
         NoteToOperatives note = require(id, faction, caller);
         var found = query.reportsOfNote(note.getId(), faction, includeDeleted,
-                new PageRequest(Math.max(page, 1) - 1, NoteViewMapper.PAGE_SIZE), caller);
+                PageSizes.pageRequest(request, page, PageSize.LIST), caller);
         model.addAttribute("view", this.reports.noteReports(
                 views.frame(request, caller, selection.current(request)),
                 request.getContextPath() + LIST_PATH + "/" + id + "/reports", includeDeleted, caller, found));

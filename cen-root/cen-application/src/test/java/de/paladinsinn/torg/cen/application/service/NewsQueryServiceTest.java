@@ -40,6 +40,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * decision points, the ticker of public unprocessed objects, the detail page, and that drafts and source fields never reach readers.
  */
 class NewsQueryServiceTest {
+    /** The page size of a category. */
+    private static final int SIZE = 25;
     private static final Instant NOW = Instant.parse("2026-12-27T12:00:00Z");
     private static final String SYNTHETIC = "synthetic-faction";
     private static final String DELPHI = FactionCatalogue.DEFAULT;
@@ -141,7 +143,7 @@ class NewsQueryServiceTest {
         // missions and reports together, the latest release first
         assertThat(ids(page.activities())).containsExactly(report.id(), olderMission.id());
         assertThat(page.more()).containsExactly(SourceKind.DECISION_POINT);
-        assertThat(ids(service.category(SYNTHETIC, SourceKind.DECISION_POINT, "en", 1).orElseThrow().articles()))
+        assertThat(ids(service.category(SYNTHETIC, SourceKind.DECISION_POINT, "en", 1, SIZE).orElseThrow().articles()))
                 .contains(ownP2.id());
         assertThat(page.briefings()).isFalse();
         assertThat(page.lead()).satisfies(teaser -> {
@@ -223,29 +225,34 @@ class NewsQueryServiceTest {
     @Test
     void aCategoryHasPagesWithTheLatestReleaseFirst() {
         released(SourceKind.REPORT, 1, 0);
-        int count = CategoryView.PAGE_SIZE + 3;
+        int count = SIZE + 3;
         List<UUID> all = released(SourceKind.MISSION, count, 1);
         // articles of the same release keep a fixed order
         List<UUID> sameTime = IntStream.range(0, 2).mapToObj(index -> released(SYNTHETIC,
                 source(SourceKind.MISSION, days(1), true), days(500)).id()).sorted().toList();
 
-        CategoryView first = service.category(SYNTHETIC, SourceKind.MISSION, "en", 1).orElseThrow();
-        CategoryView second = service.category(SYNTHETIC, SourceKind.MISSION, "en", 2).orElseThrow();
+        CategoryView first = service.category(SYNTHETIC, SourceKind.MISSION, "en", 1, SIZE).orElseThrow();
+        CategoryView second = service.category(SYNTHETIC, SourceKind.MISSION, "en", 2, SIZE).orElseThrow();
 
-        assertThat(ids(first.articles())).isEqualTo(all.subList(0, CategoryView.PAGE_SIZE));
+        assertThat(ids(first.articles())).isEqualTo(all.subList(0, SIZE));
         assertThat(ids(second.articles())).startsWith(all.get(count - 3)).endsWith(sameTime.get(0), sameTime.get(1));
         assertThat(first.page()).isEqualTo(1);
         assertThat(first.pages()).isEqualTo(2);
+        assertThat(first.total()).isEqualTo(count + 2);
+        assertThat(service.category(SYNTHETIC, SourceKind.MISSION, "en", 3, 10)).get().satisfies(third -> {
+            assertThat(third.pages()).isEqualTo(3);
+            assertThat(third.articles()).hasSize(count + 2 - 20);
+        });
         for (int below : new int[] {0, -1, Integer.MIN_VALUE}) {
-            assertThat(service.category(SYNTHETIC, SourceKind.MISSION, "en", below)).contains(first);
+            assertThat(service.category(SYNTHETIC, SourceKind.MISSION, "en", below, SIZE)).contains(first);
         }
-        assertThat(service.category(SYNTHETIC, SourceKind.MISSION, "en", Integer.MAX_VALUE)).contains(second);
-        assertThat(service.category(SYNTHETIC, SourceKind.BRIEFING, "en", 2)).get().satisfies(empty -> {
+        assertThat(service.category(SYNTHETIC, SourceKind.MISSION, "en", Integer.MAX_VALUE, SIZE)).contains(second);
+        assertThat(service.category(SYNTHETIC, SourceKind.BRIEFING, "en", 2, SIZE)).get().satisfies(empty -> {
             assertThat(empty.articles()).isEmpty();
             assertThat(empty.page()).isEqualTo(1);
             assertThat(empty.pages()).isEqualTo(1);
         });
-        assertThat(service.category("unknown-faction", SourceKind.MISSION, "en", 1)).isEmpty();
+        assertThat(service.category("unknown-faction", SourceKind.MISSION, "en", 1, SIZE)).isEmpty();
     }
 
     @Test
@@ -256,10 +263,10 @@ class NewsQueryServiceTest {
         Article fallback = released(DELPHI, source(SourceKind.DECISION_POINT, days(2), true), days(2));
         released(DELPHI, source(SourceKind.MISSION, days(1), true), days(1));
 
-        assertThat(ids(service.category(SYNTHETIC, SourceKind.DECISION_POINT, "en", 1).orElseThrow().articles()))
+        assertThat(ids(service.category(SYNTHETIC, SourceKind.DECISION_POINT, "en", 1, SIZE).orElseThrow().articles()))
                 .containsExactly(ownArticle.id(), fallback.id());
-        assertThat(service.category(SYNTHETIC, SourceKind.MISSION, "en", 1).orElseThrow().articles()).isEmpty();
-        assertThat(service.category(DELPHI, SourceKind.DECISION_POINT, "en", 1).orElseThrow().articles()).hasSize(2);
+        assertThat(service.category(SYNTHETIC, SourceKind.MISSION, "en", 1, SIZE).orElseThrow().articles()).isEmpty();
+        assertThat(service.category(DELPHI, SourceKind.DECISION_POINT, "en", 1, SIZE).orElseThrow().articles()).hasSize(2);
     }
 
     private SourceRef dated(final SourceKind kind, final LocalDate ced, final Instant happened) {
@@ -411,7 +418,7 @@ class NewsQueryServiceTest {
             assertThat(view.happened()).isNull();
             assertThat(view.fallbackLanguage()).isFalse();
         });
-        assertThat(service.category(SYNTHETIC, SourceKind.BRIEFING, "de", 1).orElseThrow().articles())
+        assertThat(service.category(SYNTHETIC, SourceKind.BRIEFING, "de", 1, SIZE).orElseThrow().articles())
                 .extracting(ArticleTeaser::happened).containsOnlyNulls();
     }
 }

@@ -34,6 +34,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -169,5 +170,17 @@ class EditorImagesTest {
         assertThat(events).isEmpty();
         assertThat(List.of(images.framing(ID), images(null, null).framing(ID)))
                 .containsExactly(STORED, ImageFraming.CENTRE);
+    }
+
+    /** The articles are gone, so a failure for one image must not keep the others. */
+    @Test
+    void aFailureForOneImageOfADeletedArticleDoesNotStopTheOthers() {
+        UUID broken = new UUID(0, 3);
+        doThrow(new IllegalStateException("SYN")).when(command).delete(broken, new ImageCaller("syn", true));
+
+        images(null, null).deleteAll(List.of(broken, ID), "syn");
+
+        verify(command).delete(broken, new ImageCaller("syn", true));
+        verify(command).delete(ID, new ImageCaller("syn", true));
     }
 }

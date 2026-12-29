@@ -223,6 +223,20 @@ class UserProfileApiControllerTest {
         assertThat(request.getValue()).isEqualTo(new PageRequest(1, 3));
     }
 
+    /** The web pages show up to 500 entries, the API at most 100 (ADR-054). */
+    @Test
+    void theApiHasAtMostOneHundredEntriesOnAPage() throws Exception {
+        when(query.list(any(), any(), any())).thenReturn(new Page<>(List.of(), 0, 100, 0));
+        when(query.history(any(), any(PageRequest.class), any())).thenReturn(new Page<>(List.of(), 0, 100, 0));
+
+        call(get(BASE).param("size", "500").accept(MEDIA_TYPE).principal(admin()), 200, null);
+        call(get(BASE + "/" + OTHER_ID + "/history").param("size", "101").accept(MEDIA_TYPE).principal(admin()), 200,
+                null);
+
+        verify(query).list(any(), eq(new PageRequest(0, 100)), any());
+        verify(query).history(eq(OTHER_ID), eq(new PageRequest(0, 100)), any());
+    }
+
     /** The additional key of the application has the same parameters as in the web UI (ADR-064). */
     @Test
     void theListTakesTheKeyOfTheApplication() throws Exception {

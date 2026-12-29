@@ -37,9 +37,10 @@ public interface NewsQuery {
      * @param kind     the kind.
      * @param language the language of the reader.
      * @param page     the page, starting at 1; a page that does not exist becomes the nearest one.
+     * @param size     the largest number of articles of a page, at least 1.
      * @return the articles of the page; empty for an unknown faction.
      */
-    Optional<CategoryView> category(String faction, SourceKind kind, String language, int page);
+    Optional<CategoryView> category(String faction, SourceKind kind, String language, int page, int size);
 
     /**
      * Reads the released articles of a kind whose Core Earth Date (CED) lies in a period, the earliest first.

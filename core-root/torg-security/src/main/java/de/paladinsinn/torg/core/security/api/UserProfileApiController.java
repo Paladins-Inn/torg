@@ -59,6 +59,8 @@ public class UserProfileApiController {
     public static final String MEDIA_TYPE = "application/vnd.1.3.6.1.4.1.33132.1.v1+json";
     /** The default page size. */
     public static final int DEFAULT_PAGE_SIZE = 20;
+    /** The largest page size; the web pages allow larger pages. */
+    public static final int MAX_PAGE_SIZE = 100;
     static final String BY_ID = "/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}";
 
     private final UserProfileQuery query;
@@ -133,7 +135,7 @@ public class UserProfileApiController {
             final Authentication authentication) {
         SecurityCaller caller = reader(authentication);
         return mapper.toPage(query.list(new UserProfileFilter(role == null || role.isBlank() ? null : role, text,
-                includeLocked, includeClosed, query.listChoice(parameters::get, caller)), new PageRequest(page, size),
+                includeLocked, includeClosed, query.listChoice(parameters::get, caller)), pageOf(page, size),
                 caller));
     }
 
@@ -294,7 +296,7 @@ public class UserProfileApiController {
                                              @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) final int size,
                                              final Authentication authentication) {
         SecurityCaller caller = reader(authentication);
-        PageRequest request = new PageRequest(page, size);
+        PageRequest request = pageOf(page, size);
         return mapper.toHistoryPage(visibility == null ? query.history(id, request, caller)
                 : query.history(id, visibilityOf(visibility), request, caller));
     }
@@ -315,6 +317,10 @@ public class UserProfileApiController {
         SecurityCaller caller = signedIn(authentication);
         HistoryVisibility visibility = body.visibility() == null ? null : visibilityOf(body.visibility());
         return mapper.toHistoryEntry(command.addHistoryEntry(id, visibility, body.data(), caller));
+    }
+
+    private static PageRequest pageOf(final int page, final int size) {
+        return new PageRequest(page, Math.min(size, MAX_PAGE_SIZE));
     }
 
     private static HistoryVisibility visibilityOf(final String slug) {

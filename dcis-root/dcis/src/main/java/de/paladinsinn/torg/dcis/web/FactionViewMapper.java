@@ -21,7 +21,6 @@ import de.paladinsinn.torg.dcis.web.model.FactionListView;
 import de.paladinsinn.torg.dcis.web.model.FactionRow;
 import de.paladinsinn.torg.dcis.web.model.FactionXpView;
 import de.paladinsinn.torg.dcis.web.model.Frame;
-import de.paladinsinn.torg.dcis.web.model.Paging;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -38,9 +37,6 @@ import java.util.Set;
 @Component
 @RequiredArgsConstructor
 public class FactionViewMapper {
-    /** Factions per list page. */
-    public static final int PAGE_SIZE = 20;
-
     private final MessageLocalizer t;
     private final Factions factions;
 
@@ -99,7 +95,7 @@ public class FactionViewMapper {
                         : number(balances.containsKey(faction.getSlug())
                         ? balances.get(faction.getSlug()).getBalance() : 0)))
                 .toList();
-        return new FactionListView(frame, rows, Paging.of(page, number -> pageUrl(frame, number)));
+        return new FactionListView(frame, rows, PageSizes.paging(page, number -> pageUrl(frame, number)));
     }
 
     private static String pageUrl(final Frame frame, final int page) {

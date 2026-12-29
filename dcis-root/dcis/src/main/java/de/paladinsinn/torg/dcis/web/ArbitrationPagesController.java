@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationCommand;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationFilter;
@@ -110,7 +111,7 @@ public class ArbitrationPagesController {
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
         ArbitrationFilter filter = new ArbitrationFilter(includeConcluded, includeDeleted);
-        var found = query.search(filter, PageSupport.pageRequest(page, ArbitrationViewMapper.PAGE_SIZE), caller);
+        var found = query.search(filter, PageSizes.pageRequest(request, page, PageSize.LIST), caller);
         model.addAttribute(MODEL_VIEW, arbitrations.list(frame(request, caller), filter, "tiles".equals(view), found,
                 caller));
         HtmxRequests.vary(response);

@@ -14,7 +14,7 @@
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal"
                         data-bs-target="#dcis-history-modal" hx-get="${view.historyUrl()}"
                         hx-target="#dcis-history-modal-body" hx-swap="innerHTML">
-                    <i class="bi bi-clock me-1" aria-hidden="true"></i>${t.text("history.heading")}
+                    <i class="bi bi-clock-history me-1" aria-hidden="true"></i>${t.text("history.heading")}
                 </button>
             @endif
         </div>
@@ -151,7 +151,7 @@
         </div>
         <div class="d-flex flex-wrap gap-2">
             <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text("action.save")}</button>
-            <a class="btn btn-outline-secondary" href="${view.cancelUrl()}">${t.text("action.cancel")}</a>
+            <a class="btn btn-outline-secondary" href="${view.cancelUrl()}"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>${t.text("action.cancel")}</a>
         </div>
     </form>
 
@@ -166,7 +166,7 @@
                     </div>
                     <div class="modal-body" id="dcis-history-modal-body" aria-live="polite"></div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">${t.text("action.close")}</button>
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>${t.text("action.close")}</button>
                     </div>
                 </div>
             </div>

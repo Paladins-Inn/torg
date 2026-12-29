@@ -54,7 +54,7 @@
         @endif
         <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="offcanvas"
                 data-bs-target="#dcisSidebar" aria-controls="dcisSidebar" aria-label="${t.text("nav.toggle")}">
-            <i class="bi bi-list fs-4"></i>
+            <i class="bi bi-list fs-4" aria-hidden="true"></i>
         </button>
     </div>
 </div>
@@ -96,6 +96,8 @@
 <%-- The time zone of the browser for anonymous visitors and for the first login (torg-i18n, ADR-044). --%>
 <script src="${frame.ctx()}/torg/js/time-zone.js" defer></script>
 <script src="${frame.ctx()}/torg/js/csrf.js"></script>
+<%-- The copy button of one-time secrets, for example a new API key (torg-security, ADR-064). --%>
+<script src="${frame.ctx()}/torg/js/copy.js" defer></script>
 <%-- Drag-and-drop, paste, and a preview for the shared image field (torg-content, ADR-042); its status messages reach
      the live region through the event torg:announce, which dcis.js passes on. --%>
 <script src="${frame.ctx()}/torg/js/image-field.js" defer></script>

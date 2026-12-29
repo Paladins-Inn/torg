@@ -185,9 +185,14 @@ class CenPersistenceIT {
         assertThat(articles.findPage(all, 3, 5)).containsExactlyElementsOf(expected.subList(10, 12));
         assertThat(articles.countByState(all)).hasSize(4).allSatisfy((state, count) -> assertThat(count).isEqualTo(3));
 
-        ArticleFilter filtered = new ArticleFilter("synthetic", ArticleState.IN_EDIT, SourceKind.MISSION, true);
+        ArticleFilter filtered = new ArticleFilter("synthetic", Set.of(ArticleState.IN_EDIT), SourceKind.MISSION, true);
         assertThat(articles.findPage(filtered, 1, 5)).containsExactly(expected.get(5));
         assertThat(articles.countByState(filtered)).containsExactly(Map.entry(ArticleState.IN_EDIT, 1L));
+        ArticleFilter unpublished = new ArticleFilter("synthetic", Set.of(ArticleState.WITHDRAWN, ArticleState.DRAFT,
+                ArticleState.IN_EDIT), null, false);
+        assertThat(articles.findPage(unpublished, 1, 20)).containsExactlyElementsOf(expected.stream()
+                .filter(article -> article.state() != ArticleState.RELEASED).toList());
+        assertThat(articles.countByState(unpublished)).hasSize(3).doesNotContainKey(ArticleState.RELEASED);
         assertThat(articles.countByState(new ArticleFilter("synthetic", null, SourceKind.REPORT, true))).isEmpty();
         assertThat(articles.countByState(new ArticleFilter("synthetic", null, SourceKind.REPORT, false))).hasSize(4);
         assertThat(articles.countByState(new ArticleFilter("unknown", null, null, false))).isEmpty();
@@ -386,5 +391,19 @@ class CenPersistenceIT {
         assertThat(campaigns.advance(new Campaign(Campaign.ONLY_SLUG, 3, march.plusDays(1)))).isTrue();
         assertThat(campaigns.currentCed()).isEqualTo("2018-04-01");
         jdbc.update("DELETE FROM cen_campaign");
+    }
+
+    @Test
+    void severalArticlesAreReadByTheirIds() {
+        SourceObject source = source(SourceKind.MISSION, "SYN Mission");
+        sources.save(new SourceRecord(source, NOW));
+        ArticleVariant variant = new ArticleVariant("en", "SYN", "SYN", "SYN");
+        Article first = articles.save(Article.draft(UUID.randomUUID(), "delphi-council", source.ref(), variant, NOW));
+        Article second = articles.save(Article.draft(UUID.randomUUID(), "synthetic", source.ref(), variant, NOW));
+        articles.save(Article.draft(UUID.randomUUID(), "other", source.ref(), variant, NOW));
+
+        assertThat(articles.findAll(List.of(first.id(), UUID.randomUUID(), second.id())))
+                .containsExactlyInAnyOrder(first, second);
+        assertThat(articles.findAll(List.of())).isEmpty();
     }
 }

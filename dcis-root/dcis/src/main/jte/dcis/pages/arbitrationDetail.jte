@@ -233,6 +233,6 @@
     @if(actions.deleteUrl() != null)
         @template.dcis.fragments.confirmModal(modalId = "dcis-delete-modal", action = actions.deleteUrl(), csrf = csrf,
             title = t.text("arbitration.confirm.delete.title"), text = t.text("arbitration.confirm.delete.text"),
-            confirm = t.text("action.delete"), cancel = t.text("action.cancel"), danger = true)
+            confirm = t.text("action.delete"), icon = "trash", cancel = t.text("action.cancel"), danger = true)
     @endif
 `)

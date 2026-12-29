@@ -99,7 +99,7 @@ class UserProfileFieldErrorsTest {
                 "<a class=\"alert-link\" href=\"#torg-up-name\" data-torg-error-field=\"torg-up-name\">Name is required.</a>",
                 "href=\"#torg-up-time-zone\"", "href=\"#torg-up-channel\"",
                 "href=\"#torg-up-attribute-pronouns\"",
-                "aria-invalid=\"true\" aria-describedby=\"torg-up-name-error\"",
+                "aria-invalid=\"true\" aria-describedby=\"torg-up-name-hint torg-up-name-error\"",
                 "id=\"torg-up-name-error\">Name is required.</div>",
                 "aria-describedby=\"torg-up-time-zone-hint torg-up-time-zone-error\"",
                 "aria-describedby=\"torg-up-channel-hint torg-up-channel-error\"",

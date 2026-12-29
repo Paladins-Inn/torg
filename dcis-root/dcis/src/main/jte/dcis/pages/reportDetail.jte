@@ -134,7 +134,7 @@
                                         <label class="form-check-label" for="ack-${member.id()}">${t.text("reports.team.acknowledge")}</label>
                                     </div>
                                 @endif
-                                <button type="submit" class="btn btn-sm btn-success w-100"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text("reports.team.confirm")}<span class="visually-hidden"> ${member.tile().name()}</span></button>
+                                <button type="submit" class="btn btn-sm btn-success w-100"><i class="bi bi-check2-circle me-1" aria-hidden="true"></i>${t.text("reports.team.confirm")}<span class="visually-hidden"> ${member.tile().name()}</span></button>
                             </form>
                         @endif
                         @if(member.canDecline())
@@ -179,7 +179,7 @@
                                 </select>
                             </div>
                             <div class="col-12 col-md-auto">
-                                <button type="submit" class="btn btn-primary">${t.text("reports.team.debrief.save")}</button>
+                                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text("reports.team.debrief.save")}</button>
                             </div>
                         </div>
                     </form>
@@ -204,6 +204,6 @@
     @if(view.canEdit() && view.deleted() == null)
         @template.dcis.fragments.confirmModal(modalId = "dcis-delete-modal", action = view.deleteUrl(), csrf = csrf,
             title = t.text("reports.confirm.delete.title"), text = t.text("reports.confirm.delete.text"),
-            confirm = t.text("action.delete"), cancel = t.text("action.cancel"), danger = true)
+            confirm = t.text("action.delete"), icon = "trash", cancel = t.text("action.cancel"), danger = true)
     @endif
 `)

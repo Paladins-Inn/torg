@@ -309,7 +309,7 @@ class UserProfilePagesControllerTest {
         assertThat(view.driveThru()).isNull();
         assertThat(view.admin()).isNull();
         assertThat(view.facts()).extracting(UserProfileViewModels.Fact::label)
-                .containsExactly("User name", "Status");
+                .containsExactly("Name", "User name", "Status");
         assertThat(view.facts()).extracting(UserProfileViewModels.Fact::value).contains("Locked");
         assertThat(view.roleForm().fixed()).isEmpty();
         assertThat(view.roleForm().families()).hasSize(1);

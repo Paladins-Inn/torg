@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.application.article.ArticleQuery;
 import de.paladinsinn.torg.core.content.article.ArticleRenderer;
 import de.paladinsinn.torg.dcis.application.port.in.BulletinBoardQuery;
@@ -142,7 +143,7 @@ public class HomePagesController {
                     months.start(shown), PageSupport.pageRequest(1, CALENDAR_LIMIT), caller).content());
         } else {
             list = mapper.briefingList(frame, board.openBriefings(faction, null,
-                    PageSupport.pageRequest(page, BriefingViewMapper.PAGE_SIZE), caller));
+                    PageSizes.pageRequest(request, page, PageSize.LIST), caller));
         }
         // The same URL answers with the whole page or the briefings alone; caches must keep both apart.
         response.setHeader(HttpHeaders.VARY, HX_REQUEST);

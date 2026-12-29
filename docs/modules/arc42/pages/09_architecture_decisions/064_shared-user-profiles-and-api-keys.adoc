@@ -334,7 +334,8 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   of the application, at most one list for each family. A scope outside the list is no role: its group grants nothing,
   and a stored role with it counts as unknown. The role form offers every scope of a closed list as a choice; only an
   open family has a text field for a new scope. The profile pages show the name of a scope if the application names it
-  with a bean `RoleScopeNames`, else the scope itself.
+  with a bean `RoleScopeNames`, else the scope itself. `torg-security` ships the texts of the scoped groups of every
+  application, so a role such as `judge/<campaign-slug>` shows as a text with the name of the campaign.
 . **Fixed role and scoped group of the same name.** A fixed group and a scoped group MAY have the same name if the
   authority prefix of the scoped group is the authority of the fixed group followed by `_`. Core Earth News has the
   fixed groups `admin` (`/cen/admin`, `ROLE_ADMIN`) and `editor` (`/cen/editor`, `ROLE_EDITOR`) and the scoped group `editor` with the prefix `ROLE_EDITOR_`,
@@ -661,6 +662,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| A button copies a new API key. The profile page names the changeable name beside the user name, and the roles of a
+  campaign have texts.
 | 2026-12-29
 | The SSO client needs the client scope `kc-admin-api` as a default client scope, because the Admin REST API requires it
   from Keycloak 26.8.2.

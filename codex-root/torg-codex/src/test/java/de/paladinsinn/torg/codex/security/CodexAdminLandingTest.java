@@ -52,7 +52,7 @@ class CodexAdminLandingTest {
 
     @Test
     void anAdminGoesToTheProfilesAndAnEditorToTheCatalog() {
-        var controller = new EditorialCatalogController(null, null, null);
+        var controller = new EditorialCatalogController(null, null, null, null);
 
         assertThat(controller.home(oidc(CodexRoles.ADMIN), PROFILES)).isEqualTo("redirect:" + PROFILES);
         assertThat(controller.home(oidc(CodexRoles.CHIEF_EDITOR), PROFILES))
@@ -83,7 +83,7 @@ class CodexAdminLandingTest {
     static class WebMvc {
         @Bean
         EditorialCatalogController controller() {
-            return new EditorialCatalogController(null, null, null);
+            return new EditorialCatalogController(null, null, null, null);
         }
     }
 }

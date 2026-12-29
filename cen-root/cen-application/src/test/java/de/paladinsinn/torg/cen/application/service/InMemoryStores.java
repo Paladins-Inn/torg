@@ -104,6 +104,11 @@ final class InMemoryStores {
         }
 
         @Override
+        public List<Article> findAll(final Collection<UUID> ids) {
+            return articles.values().stream().filter(article -> ids.contains(article.id())).toList();
+        }
+
+        @Override
         public List<Article> findBySource(final SourceRef source) {
             return articles.values().stream().filter(article -> article.source().equals(source)).toList();
         }
@@ -137,14 +142,14 @@ final class InMemoryStores {
 
         private Stream<Article> found(final ArticleFilter filter) {
             return articles.values().stream().filter(article -> article.faction().equals(filter.faction())
-                    && (filter.state() == null || filter.state() == article.state())
+                    && filter.states().contains(article.state())
                     && (filter.kind() == null || filter.kind() == article.source().kind())
                     && (!filter.notice() || article.notice() != null));
         }
 
         @Override
         public List<Article> findByFactionAndState(final String faction, final ArticleState state) {
-            return found(new ArticleFilter(faction, state, null, false)).toList();
+            return found(new ArticleFilter(faction, Set.of(state), null, false)).toList();
         }
 
         @Override

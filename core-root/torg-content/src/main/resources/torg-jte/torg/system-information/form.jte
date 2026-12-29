@@ -70,6 +70,6 @@
         <button type="submit" class="btn btn-primary">
             <i class="bi bi-check-lg" aria-hidden="true"></i> ${text.apply("system-information.action.save")}
         </button>
-        <a class="btn btn-outline-secondary" href="${form.cancelUrl()}">${text.apply("system-information.action.cancel")}</a>
+        <a class="btn btn-outline-secondary" href="${form.cancelUrl()}"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>${text.apply("system-information.action.cancel")}</a>
     </div>
 </form>

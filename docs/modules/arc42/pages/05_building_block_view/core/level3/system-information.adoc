@@ -23,6 +23,7 @@ The following table lists the building blocks of the function.
 | `SystemInformationService` (`torg-application`)
 | The use cases behind the driving ports `SystemInformationQuery` and `SystemInformationCommand`: at most one current
   message, old messages that stay stored, the reactivation of an old message, and the check of the admin caller.
+  A page of the old messages has at most 500 entries ({adr-054}).
 
 | `JpaSystemInformationPersistenceAdapter` (`torg-content`)
 | Stores the messages in `torg_system_information` and `torg_system_information_text`, and turns a stale version or a
@@ -36,7 +37,8 @@ The following table lists the building blocks of the function.
   each language once with the `ArticleRenderer`.
 
 | `SystemInformationController` (`torg-content`)
-| The REST API for administrators below `torg.system-information.api-path`, in UTC.
+| The REST API for administrators below `torg.system-information.api-path`, in UTC. A page of the old messages has at
+  most 100 entries.
 
 | `SystemInformationViews` and the fragments `torg/system-information/*.jte` (`torg-content`)
 | The view models and the JTE template sources of the bar, the admin form, the history list, and the detail view.

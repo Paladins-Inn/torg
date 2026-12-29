@@ -7,7 +7,7 @@
 !{var csrf = view.frame().csrf();}
 @template.dcis.layout.page(frame = view.frame(), title = view.name(), content = @`
     <div class="d-flex flex-wrap align-items-baseline gap-3 mb-4">
-        <h1 class="h4 mb-0"><i class="bi bi-person me-2"></i>${t.text("detail.heading")}</h1>
+        <h1 class="h4 mb-0"><i class="bi bi-person me-2" aria-hidden="true"></i>${t.text("detail.heading")}</h1>
         <span class="dcis-id"><span class="text-muted">${t.text("operative.id")}</span> <code>${view.id()}</code></span>
     </div>
 
@@ -55,7 +55,7 @@
             </dl>
             <div class="d-flex flex-wrap gap-2">
                 @if(view.canEdit())
-                    <a class="btn btn-primary" href="${view.editUrl()}"><i class="bi bi-pencil me-1"></i>${t.text("action.edit")}</a>
+                    <a class="btn btn-primary" href="${view.editUrl()}"><i class="bi bi-pencil me-1" aria-hidden="true"></i>${t.text("action.edit")}</a>
                 @endif
                 @if(view.canReactivate())
                     <form method="post" action="${view.reactivateUrl()}">
@@ -131,6 +131,6 @@
     @if(view.canDelete())
         @template.dcis.fragments.confirmModal(modalId = "dcis-pseudonymize-modal", action = view.deleteUrl(), csrf = csrf,
             title = t.text("confirm.pseudonymize.title"), text = t.text("confirm.pseudonymize.text"),
-            confirm = t.text("action.pseudonymize"), cancel = t.text("action.cancel"), danger = true)
+            confirm = t.text("action.pseudonymize"), icon = "person-x", cancel = t.text("action.cancel"), danger = true)
     @endif
 `)

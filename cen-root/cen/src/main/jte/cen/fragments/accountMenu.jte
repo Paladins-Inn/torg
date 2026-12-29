@@ -14,5 +14,5 @@
 @endif
 <form method="post" action="${account.logoutUrl()}">
     <input type="hidden" name="${account.csrfName()}" value="${account.csrfToken()}">
-    <button type="submit" class="cen-banner-link">${t.text("editor.nav.sign-out")}</button>
+    <button type="submit" class="cen-banner-link"><i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>${t.text("editor.nav.sign-out")}</button>
 </form>

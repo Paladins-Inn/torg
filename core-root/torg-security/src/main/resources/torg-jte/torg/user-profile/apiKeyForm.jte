@@ -74,7 +74,7 @@
         </div>
     @endif
     <div class="d-flex flex-wrap gap-2">
-        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${view.isNew() ? t.text("user-profile.api-key.create") : t.text("user-profile.action.save")}</button>
-        <a class="btn btn-outline-secondary" href="${view.cancelUrl()}">${t.text("user-profile.action.cancel")}</a>
+        <button type="submit" class="btn btn-primary"><i class="bi ${view.isNew() ? "bi-plus-lg" : "bi-check-lg"} me-1" aria-hidden="true"></i>${view.isNew() ? t.text("user-profile.api-key.create") : t.text("user-profile.action.save")}</button>
+        <a class="btn btn-outline-secondary" href="${view.cancelUrl()}"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>${t.text("user-profile.action.cancel")}</a>
     </div>
 </form>

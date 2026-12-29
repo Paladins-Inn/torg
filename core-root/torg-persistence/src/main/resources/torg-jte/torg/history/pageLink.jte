@@ -16,5 +16,5 @@
 @if(url != null)
     <li class="page-item"><a class="page-link" id="${id}" href="${url}" hx-get="${url}" hx-target="${target}" hx-swap="outerHTML" aria-label="${label}"><i class="bi ${icon}" aria-hidden="true"></i></a></li>
 @else
-    <li class="page-item disabled"><span class="page-link" aria-hidden="true"><i class="bi ${icon}"></i></span></li>
+    <li class="page-item disabled"><span class="page-link" aria-hidden="true"><i class="bi ${icon}" aria-hidden="true"></i></span></li>
 @endif

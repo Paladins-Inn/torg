@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingQuery;
@@ -109,7 +110,7 @@ public class DebriefPagesController {
         OperativeCaller caller = callers.from(authentication);
         String faction = selection.current(request);
         var found = debriefs.search(faction, new DebriefFilter(null, includeDeleted),
-                PageSupport.pageRequest(page, BriefingViewMapper.PAGE_SIZE), caller);
+                PageSizes.pageRequest(request, page, PageSize.LIST), caller);
         Map<UUID, Briefing> byId = new HashMap<>();
         Map<UUID, String> names = new HashMap<>();
         found.content().forEach(debrief -> briefings

@@ -11,7 +11,7 @@
               hx-get="${view.url()}" hx-target="#dcis-note-reports" hx-swap="outerHTML">
             <input class="form-check-input" id="note-reports-deleted" name="includeDeleted" type="checkbox" value="true" checked="${view.includeDeleted()}">
             <label class="form-check-label" for="note-reports-deleted">${t.text("list.filter.deleted")}</label>
-            <button type="submit" class="btn btn-sm btn-outline-secondary ms-2">${t.text("history.filter.apply")}</button>
+            <button type="submit" class="btn btn-sm btn-outline-secondary ms-2"><i class="bi bi-funnel me-1" aria-hidden="true"></i>${t.text("history.filter.apply")}</button>
         </form>
     @endif
     @if(view.tiles().isEmpty())

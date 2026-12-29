@@ -29,6 +29,6 @@
                 <li>@template.cen.fragments.teaser(t = t, teaser = teaser, variant = list ? "cen-teaser-entry" : "cen-teaser-compact", media = !list)</li>
             @endfor
         </ul>
-        @template.cen.fragments.pager(t = t, paging = page.paging())
+        @template.cen.fragments.pager(t = t, pager = page.paging())
     @endif
 `)

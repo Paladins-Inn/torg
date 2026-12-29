@@ -15,9 +15,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.ui.Model;
 
 /**
- * The parts that the pages of single actions on a record share: the images ({@link EditorialImageController}) and the
- * deletion ({@link EditorialDeletionController}). A failure without a page of its own shows the same page as in the
- * editor and never echoes a draft.
+ * The parts that the pages of single actions on a record share, such as the deletion
+ * ({@link EditorialDeletionController}) and the history. A failure without a page of its own shows the same page as in
+ * the editor and never echoes a draft.
  */
 @Component
 @RequiredArgsConstructor

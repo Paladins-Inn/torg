@@ -26,7 +26,7 @@
     <h1 class="h4 mb-4"><i class="bi bi-people me-2" aria-hidden="true"></i>${t.text("user-profile.list.title")}</h1>
 @endif
 
-<form method="get" action="${view.action()}" class="row g-2 align-items-end mb-4" role="search"
+<form method="get" action="${view.action()}" id="torg-up-filter" class="row g-2 align-items-end mb-4" role="search"
       hx-get="${view.action()}" hx-target="#torg-up-results" hx-swap="outerHTML" hx-push-url="true">
     @if(view.tiles())
         <input type="hidden" name="view" value="tiles">

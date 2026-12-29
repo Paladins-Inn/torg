@@ -88,8 +88,18 @@ All lists and tab fragments use one pager, the fragment `torg/paging/pager.jte` 
 the Bootstrap pagination component with the look of the catalog pager of the Torg Codex: first, previous, a window of
 two page numbers on each side, next, last, the summary "Page x of y", `aria-label`, `aria-current="page"`, and optional
 HTMX attributes (target, swap, push URL). Its parameters are JDK types only. The Torg Codex uses the same fragment for
-its catalog tables, with a page-size form; the DCIS lists have a fixed page size and pass no page sizes. The month
-navigation of the briefing calendar is no pager.
+its catalog tables. Every DCIS list and tab passes the page-size form as well, for tables and for tiles, with the sizes
+of `PageSize` in `torg-application`: 10, 25, 50, 75, 100, 150, and all.
+
+The class `PageSizes` of the package `de.paladinsinn.torg.dcis.web` decides the size in one place. The request
+parameter `size` wins. A signed-in reader keeps it in the session for all lists, and a visitor without a login keeps it
+only in the links of the pagers, because the DCIS creates no session for visitors. Without a choice, a list shows 25
+entries and a history 10. The controllers ask `PageSizes` for the page request. The view mappers build the `Paging`
+record through `PageSizes`, which adds the `PageSizeSelector` with the list state that the form repeats, and the
+pager shows the selector for every list with more than 10 entries, also for a single page. The choice "all" is cut at
+`PageSize.MAX_LIMIT` entries, and the pager shows a note then. The histories get the selector through
+`HistoryPaging.withSizes`. The calendar views have no pages and no selector. The REST API does not use `PageSizes` and
+keeps its limit of 100 entries per page. The month navigation of the briefing calendar is no pager.
 
 === Faction Switch
 

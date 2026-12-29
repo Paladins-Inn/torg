@@ -12,6 +12,7 @@ import de.paladinsinn.torg.cen.application.port.in.MainPageView;
 import de.paladinsinn.torg.cen.application.port.in.TickerItem;
 import de.paladinsinn.torg.cen.domain.SourceKind;
 import de.paladinsinn.torg.core.application.image.ImageQuery;
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.content.article.ArticleRenderer;
 import de.paladinsinn.torg.core.domain.image.Image;
 import de.paladinsinn.torg.core.domain.image.ImageFraming;
@@ -121,7 +122,7 @@ class NewsViewsTest {
 
         assertThat(view.notice()).isEqualTo(
                 "Dieser Artikel ist nicht auf Deutsch verfügbar. Stattdessen wird er auf Englisch angezeigt.");
-        assertThat(view.kind()).isEqualTo("Entscheidungspunkt");
+        assertThat(view.kind()).isEqualTo("Wendepunkt");
         assertThat(view.teaserHtml()).contains("<strong>Teaser</strong>");
         assertThat(view.textHtml()).contains("<img src=\"/images/" + OWN + "\" alt=\"own\"", "foreign")
                 .doesNotContain("/images/" + FOREIGN, "<iframe");
@@ -175,7 +176,7 @@ class NewsViewsTest {
                     "/cen/category/note-to-operatives?faction=delphi-council"));
         });
         assertThat(page.decisionPoints()).satisfies(section -> {
-            assertThat(section.title()).isEqualTo("Decision points");
+            assertThat(section.title()).isEqualTo("Turning points");
             assertThat(section.teasers()).hasSize(2);
             assertThat(section.more()).isEmpty();
         });
@@ -231,16 +232,16 @@ class NewsViewsTest {
 
         CategoryPage page = tiles.category(frame, SourceKind.MISSION, CategoryLayout.LIST,
                 new CategoryView(List.of(teaser("en", false, OWN, RELEASED), teaser("en", false, FOREIGN, RELEASED)),
-                        2, 3), number -> "/page/" + number);
+                        2, 3, 52), "25", ListPager.of("/page", Map.of(), new PageChoice(PageSize.LIST, true), 2, 3, 52));
 
         assertThat(page.layout()).isEqualTo(CategoryLayout.LIST);
         assertThat(page.teasers()).hasSize(2);
-        assertThat(page.paging().previousUrl()).isEqualTo("/page/1");
-        assertThat(page.paging().nextUrl()).isEqualTo("/page/3");
+        assertThat(page.paging().links().previousUrl()).isEqualTo("/page?size=25&page=1");
+        assertThat(page.paging().links().nextUrl()).isEqualTo("/page?size=25&page=3");
         assertThat(page.calendar()).isNull();
         assertThat(page.views()).extracting(CategoryPage.ViewLink::label).containsExactly("Tiles", "List", "Calendar");
         assertThat(page.views()).filteredOn(CategoryPage.ViewLink::current).extracting(CategoryPage.ViewLink::href)
-                .containsExactly("/cen/category/mission?faction=delphi-council&view=list");
+                .containsExactly("/cen/category/mission?faction=delphi-council&view=list&size=25");
         assertThat(page.views()).extracting(CategoryPage.ViewLink::icon).doesNotHaveDuplicates();
         verify(images).findAllDetails(Set.of(OWN, FOREIGN));
         verifyNoMoreInteractions(images);

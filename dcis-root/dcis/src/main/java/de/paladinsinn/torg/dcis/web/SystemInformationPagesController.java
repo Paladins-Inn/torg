@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.application.systeminformation.InvalidSystemInformationException;
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationAccessDeniedException;
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationCaller;
@@ -60,8 +61,8 @@ import java.util.function.Function;
 @RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "torg.system-information", name = "enabled", havingValue = "true")
 public class SystemInformationPagesController {
-    /** The page size of the history. */
-    static final int PAGE_SIZE = 12;
+    /** The page size of the history without a choice of the reader (ADR-054). */
+    static final int PAGE_SIZE = PageSize.HISTORY.limit();
     private static final String BASE = Frame.SYSTEM_INFORMATION;
     private static final String HISTORY = BASE + "/history";
     private static final String NEW = BASE + "/new";
@@ -107,12 +108,13 @@ public class SystemInformationPagesController {
     public String history(@RequestParam(defaultValue = "1") final int page, final Authentication authentication,
                           final HttpServletRequest request, final Model model) {
         var caller = admin(authentication);
-        SystemInformationPage found = query.findHistory(Math.max(page, 1) - 1, PAGE_SIZE, systemCaller(caller));
+        SystemInformationPage found = query.findHistory(Math.max(page, 1) - 1, PageSizes.resolve(request).size(PageSize.HISTORY).limit(),
+                systemCaller(caller));
         var rows = found.content().stream()
                 .map(message -> views.row(message, userTime::dateTime, BASE + "/" + message.getId(),
                         BASE + "/" + message.getId() + "/edit"))
                 .toList();
-        var paging = Paging.of(found.page() + 1, found.totalPages(), found.totalElements(),
+        var paging = PageSizes.paging(found.page() + 1, found.totalPages(), found.totalElements(), found.size(),
                 number -> HISTORY + "?page=" + number);
         model.addAttribute("view", page(frame(request, caller), "history", null, null, rows, paging));
         return VIEW;

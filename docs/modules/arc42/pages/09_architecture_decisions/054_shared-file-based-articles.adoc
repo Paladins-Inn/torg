@@ -115,13 +115,29 @@ drift apart, and so would the templates that show an article.
   `changelog-path` in `.github/release-please/<system>-config.json` points release-please to it ({adr-048}). Nobody edits the entries by
   hand. The application shows the page at `/articles/changelog` and links it in the footer. The text is English like
   the commit messages. A new application, such as Torgen, does the same. The build needs no copy step.
+. **Order of the footer links.** Every application shows the links of its footer in the same order: the imprint, the terms
+  of service, the data protection policy, the cookie settings, the article `about`, the changelog, and the page with the
+  state of the system. An application leaves out a link that it does not have.
 . **One pager.** `torg-content` also ships the fragment `torg/paging/pager.jte`, with the same template source
   and copy step as the article fragment. It has the markup of the catalog pager of the Torg Codex: a summary, the
   Bootstrap pagination component (first, previous, a window of page numbers, next, and last, with `aria-label` and
   `aria-current`), and an optional page-size form. The texts, the URLs, the HTMX attributes (target, swap, and push
   URL), and the page sizes are parameters of JDK types, so every application calls it with its own view model. The
-  page-size form shows only when the caller passes page sizes. Both applications use it: the Torg Codex for its catalog
-  tables, with its page-size selector, and the DCIS for all lists and tab fragments, with a fixed page size.
+  page-size form shows only when the caller passes page sizes. Every application uses it.
+. **Selectable page sizes.** Every list with pages offers the page sizes 10, 25, 50, 75, 100, 150, and all, as a table
+  and as tiles. The class `PageSize` of `torg-application` holds these values, so `torg-security` uses them for its own
+  pager too.
+  * The parameter `size` selects the page size. A choice keeps the filters, the sorting, and the view, and it leads to
+    the first page. An invalid value counts as no choice.
+  * The selector shows as soon as the list has more entries than the smallest page size, also if all of them fit on the
+    page.
+  * The session of a signed-in user keeps the choice for all lists of the application. The DCIS and Core Earth News start
+    no session for it, so for an anonymous reader the choice stands only in the URL. The Torg Codex keeps it in the
+    session for every reader ({adr-021}).
+  * Without a choice, a list has 25 entries on a page, a history 10, and a catalog table of the Torg Codex 100.
+  * "All" shows at most 500 entries of a list that the database cuts, and the pager leads to the rest. This limit
+    protects the public pages. The catalog of the Torg Codex is in memory and has no limit.
+  * The REST APIs keep their own limits.
 . **Dependency rules.** `torg-content` MUST NOT depend on any `codex*` or `dcis-*` module. The applications MUST NOT
   copy the shared code or the shared template source; the build step above is no copy in the repository.
 
@@ -143,6 +159,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| Every list with pages offers the same selectable page sizes. The footer links have the same order in every application,
+  and every application has an article `about`.
 | 2026-12-27
 | The sanitizer of the article renderer keeps a valid BCP 47 `lang` on `span`, `div`, `p`, `blockquote`, and `q`.
 | 2026-12-27

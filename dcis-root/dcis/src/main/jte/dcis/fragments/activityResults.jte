@@ -12,7 +12,7 @@
             @if(view.mayIncludeDeleted())
                 <a class="btn btn-sm btn-outline-secondary" id="${view.id()}-deleted" href="${view.url() + "?includeDeleted=" + !view.includeDeleted()}"
                    hx-get="${view.url() + "?includeDeleted=" + !view.includeDeleted()}" hx-target="#${view.id()}" hx-swap="outerHTML">
-                    ${view.includeDeleted() ? t.text("filter.hide-deleted") : t.text("filter.include-deleted")}
+                    <i class="bi bi-trash me-1" aria-hidden="true"></i>${view.includeDeleted() ? t.text("filter.hide-deleted") : t.text("filter.include-deleted")}
                 </a>
             @endif
             @if(view.calendarUrl() != null)

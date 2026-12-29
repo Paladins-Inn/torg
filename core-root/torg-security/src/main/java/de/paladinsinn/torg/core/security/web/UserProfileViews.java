@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.core.security.web;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
+import de.paladinsinn.torg.core.application.paging.PageSizeSelector;
 import de.paladinsinn.torg.core.i18n.consent.CookieConsentController;
 import de.paladinsinn.torg.core.i18n.time.TimeZones;
 import de.paladinsinn.torg.core.i18n.time.UserTime;
@@ -225,13 +227,17 @@ public class UserProfileViews {
                 profile.getName(), profile.getUserName(), roleLabels(profile.getRoles(), t), status(profile, t),
                 access.sees(caller, profile) ? profile(request, profile.getId()) : null, values.getOrDefault(profile.getId(), List.of()))).toList();
         boolean tiles = settings.viewSwitch() && VIEW_TILES.equals(request.getParameter(VIEW_PARAMETER));
-        IntFunction<String> pageUrl = page -> filtered(action, filter, tiles).queryParam("page", page).encode()
-                .build().toUriString();
-        String listUrl = settings.viewSwitch() ? filtered(action, filter, false).encode().build().toUriString() : null;
-        String tilesUrl = settings.viewSwitch() ? filtered(action, filter, true).encode().build().toUriString() : null;
+        Optional<String> size = requestedSize(request);
+        IntFunction<String> pageUrl = page -> filtered(action, filter, tiles)
+                .queryParamIfPresent(PageSize.PARAMETER, size).queryParam("page", page).encode().build().toUriString();
+        String listUrl = settings.viewSwitch() ? filtered(action, filter, false)
+                .queryParamIfPresent(PageSize.PARAMETER, size).encode().build().toUriString() : null;
+        String tilesUrl = settings.viewSwitch() ? filtered(action, filter, true)
+                .queryParamIfPresent(PageSize.PARAMETER, size).encode().build().toUriString() : null;
+        Map<String, String> state = filtered(action, filter, tiles).build().getQueryParams().toSingleValueMap();
         return new ListView(action, filter.text() == null ? "" : filter.text(), roles, admin,
-                filter.includeLocked(), filter.includeClosed(), rows, paging(found, pageUrl), lean, tiles, listUrl,
-                tilesUrl, idSearch, keyView(key, filter, caller, t));
+                filter.includeLocked(), filter.includeClosed(), rows, paging(found, pageUrl, action, selector(request, found, state)),
+                lean, tiles, listUrl, tilesUrl, idSearch, keyView(key, filter, caller, t));
     }
 
     private ListKeyView keyView(final ProfileListKey key, final UserProfileFilter filter, final SecurityCaller caller,
@@ -266,11 +272,24 @@ public class UserProfileViews {
                 .queryParamIfPresent(VIEW_PARAMETER, tiles ? Optional.of(VIEW_TILES) : Optional.empty());
     }
 
-    private static Paging paging(final Page<?> page, final IntFunction<String> url) {
+    /** The page size that the request selects; only then the links of a list carry it (ADR-054). */
+    private static Optional<String> requestedSize(final HttpServletRequest request) {
+        return PageSize.of(request.getParameter(PageSize.PARAMETER)).map(PageSize::value);
+    }
+
+    /** The selector of the page size; {@code null} for a page with a size that nobody can select. */
+    private static PageSizeSelector selector(final HttpServletRequest request, final Page<?> page,
+                                             final Map<String, String> state) {
+        return PageSize.ofLimit(page.size()).map(size -> new PageSizeSelector(size, requestedSize(request).isPresent(),
+                page.totalElements(), state)).orElse(null);
+    }
+
+    private static Paging paging(final Page<?> page, final IntFunction<String> url, final String action,
+                                 final PageSizeSelector sizes) {
         int shown = page.page() + 1;
         int pages = page.totalPages();
         return new Paging(shown, pages, page.totalElements(), shown > 1 ? url.apply(shown - 1) : null,
-                shown < pages ? url.apply(shown + 1) : null);
+                shown < pages ? url.apply(shown + 1) : null, action, sizes);
     }
 
     // ---- detail ----
@@ -298,6 +317,7 @@ public class UserProfileViews {
         String base = profile(request, id);
 
         List<Fact> facts = new ArrayList<>();
+        facts.add(new Fact(t.text("user-profile.field.name"), profile.getName(), false));
         facts.add(new Fact(t.text("user-profile.field.userName"), profile.getUserName(), true));
         facts.add(new Fact(t.text("user-profile.field.status"), status(profile, t), false));
         if (contact) {
@@ -630,6 +650,7 @@ public class UserProfileViews {
                                final Set<HistoryVisibility> visibilities, final String data,
                                final List<Violation> violations, final UserProfileTexts t) {
         String url = profile(request, id) + "/" + TAB_HISTORY;
+        String size = requestedSize(request).map(value -> "&" + PageSize.PARAMETER + "=" + value).orElse("");
         boolean labels = !visibilities.isEmpty() || access.policy().rules().publicProfiles();
         return HistoryView.builder().id(HISTORY_ID).t(HistoryTexts.forLocale(t.locale())).url(url)
                 .form(visibilities.isEmpty() ? null : historyForm(request, visibilities, data, violations, t))
@@ -641,7 +662,8 @@ public class UserProfileViews {
                         .parts(event.data() == null ? List.of() : HistoryRow.Part.plain(event.data()))
                         .changesUrl(event.revision() == null ? null : url + "/" + event.id() + "/" + CHANGES).build())
                         .toList())
-                .paging(HistoryPaging.of(found.page() + 1, found.totalPages(), page -> url + "?page=" + page)).build();
+                .paging(HistoryPaging.of(found.page() + 1, found.totalPages(), page -> url + "?page=" + page + size)
+                        .withSizes(selector(request, found, Map.of()))).build();
     }
 
     private HistoryForm historyForm(final HttpServletRequest request, final Set<HistoryVisibility> visibilities,

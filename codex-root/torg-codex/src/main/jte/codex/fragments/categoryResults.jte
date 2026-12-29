@@ -39,14 +39,14 @@
                 @if(model.filterPanel().clearPublicationUrl() != null)
                     <a href="${model.filterPanel().clearPublicationUrl()}" data-clear-publication
                        class="text-decoration-none">
-                        <i class="bi bi-x-circle me-1"></i>Clear publication
+                        <i class="bi bi-x-circle me-1" aria-hidden="true"></i>Clear publication
                     </a>
                 @endif
             @endif
         </div>
         @if(model.filterPanel().hasActiveFilters())
             <a href="${model.basePath()}" class="small text-decoration-none">
-                <i class="bi bi-x-circle me-1"></i>Clear active filters
+                <i class="bi bi-x-circle me-1" aria-hidden="true"></i>Clear active filters
             </a>
         @endif
     </div>
@@ -55,10 +55,10 @@
         <div class="card-body">
             @if(model.publicationCards().isEmpty())
                 <div class="text-center py-5 text-muted">
-                    <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+                    <i class="bi bi-inbox fs-3 d-block mb-2" aria-hidden="true"></i>
                     <p class="mb-2">No matching entries found for the selected criteria.</p>
                     <a href="${model.basePath()}" class="btn btn-sm btn-outline-secondary">
-                        Reset filters
+                        <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Reset filters
                     </a>
                 </div>
             @else
@@ -103,10 +103,10 @@
                 @if(model.rows().isEmpty())
                     <tr>
                         <td colspan="${model.headers().size()}" class="text-center py-5 text-muted">
-                            <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+                            <i class="bi bi-inbox fs-3 d-block mb-2" aria-hidden="true"></i>
                             <p class="mb-2">No matching entries found for the selected criteria.</p>
                             <a href="${model.basePath()}" class="btn btn-sm btn-outline-secondary">
-                                Reset filters
+                                <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Reset filters
                             </a>
                         </td>
                     </tr>
@@ -148,10 +148,10 @@
                                         @if(!cell.href().isEmpty())
                                             <a href="${cell.href()}" download
                                                class="btn btn-sm btn-outline-secondary py-0 px-2">
-                                                <i class="bi bi-download me-1"></i>${cell.text()}
+                                                <i class="bi bi-download me-1" aria-hidden="true"></i>${cell.text()}
                                             </a>
                                         @else
-                                            <span class="text-muted small"><i class="bi bi-lock-fill me-1"></i>Locked</span>
+                                            <span class="text-muted small"><i class="bi bi-lock-fill me-1" aria-hidden="true"></i>Locked</span>
                                         @endif
                                     @else
                                         ${cell.text()}

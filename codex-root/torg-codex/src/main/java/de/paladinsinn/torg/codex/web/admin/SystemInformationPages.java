@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.codex.web.admin;
 
+import de.paladinsinn.torg.core.application.paging.PageSizeSelector;
 import de.paladinsinn.torg.core.content.systeminformation.web.SystemInformationDetailView;
 import de.paladinsinn.torg.core.content.systeminformation.web.SystemInformationFormView;
 import de.paladinsinn.torg.core.content.systeminformation.web.SystemInformationRow;
@@ -82,8 +83,21 @@ public final class SystemInformationPages {
      * @param nextUrl     the URL of the next page; {@code null} on the last page.
      * @param lastUrl     the URL of the last page; {@code null} on the last page.
      * @param summary     the summary beside the navigation.
+     * @param sizes       the page size of the list and the number of its messages (ADR-054).
+     * @param sizeOptions the page sizes of the selector as value and label.
+     * @param sizeNote    the note beside the selector that "All" does not show every message; {@code null} for none.
      */
     public record Pager(int page, int pages, Map<Integer, String> links, String firstUrl, String previousUrl,
-                        String nextUrl, String lastUrl, String summary) {
+                        String nextUrl, String lastUrl, String summary, PageSizeSelector sizes,
+                        Map<String, String> sizeOptions, String sizeNote) {
+        /** @return the value of the active page size */
+        public String selectedSize() {
+            return sizes.size().value();
+        }
+
+        /** @return whether the pager shows the selector of the page size, also for a list with one page. */
+        public boolean selectable() {
+            return sizes.isShown();
+        }
     }
 }

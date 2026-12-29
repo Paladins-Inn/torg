@@ -23,7 +23,7 @@
         <div class="row g-3 align-items-end">
             <div class="col-12 col-md-6 col-lg-5">
                 <label for="filter-q" class="form-label small fw-semibold mb-1">
-                    <i class="bi bi-search me-1"></i>Search by Name
+                    <i class="bi bi-search me-1" aria-hidden="true"></i>Search by Name
                 </label>
                 <input id="filter-q"
                        type="search"
@@ -43,10 +43,10 @@
                 <span id="catalog-loading" class="htmx-indicator spinner-border spinner-border-sm text-primary"
                       role="status" aria-label="Loading"></span>
                 <noscript>
-                    <button type="submit" class="btn btn-sm btn-primary">Apply</button>
+                    <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1" aria-hidden="true"></i>Apply</button>
                 </noscript>
                 <a href="${filter.actionPath()}" class="btn btn-sm btn-outline-secondary">
-                    <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+                    <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Reset
                 </a>
             </div>
         </div>

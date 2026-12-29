@@ -2,7 +2,7 @@
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 <%-- The history of an object (ADR-053, ADR-066), shared by all applications: a fragment without sidebar, header, and footer,
      loaded with HTMX into a tab or a modal. It shows the filter, the form of a manual entry, the entries, the changed
-     values of an entry on request, and the paging. The filter and the form are optional. The controls have ids, so htmx
+     values of an entry on request, and the paging. The filter, the form, and the selector of the page size (ADR-054) are optional. The controls have ids, so htmx
      keeps the focus on them when the fragment is swapped (A11Y-18). A native details element opens the changed values, so
      the keyboard and the assistive technology need no script. The page loads /torg/css/history.css. --%>
 @param de.paladinsinn.torg.core.persistence.history.web.HistoryView view
@@ -49,7 +49,10 @@
             </div>
         @endif
         <div>
-            <button type="submit" class="btn btn-sm btn-outline-secondary" id="${id}-apply">${t.text("history.filter.apply")}</button>
+            @if(view.paging().sizes() != null && view.paging().sizes().requested())
+                <input type="hidden" name="size" value="${view.paging().sizes().size().value()}">
+            @endif
+            <button type="submit" class="btn btn-sm btn-outline-secondary" id="${id}-apply"><i class="bi bi-funnel me-1" aria-hidden="true"></i>${t.text("history.filter.apply")}</button>
         </div>
     </form>
     @endif
@@ -84,7 +87,7 @@
                 @endif
             </div>
             <div>
-                <button type="submit" class="btn btn-sm btn-primary" id="${id}-add-submit">${t.text("history.add.submit")}</button>
+                <button type="submit" class="btn btn-sm btn-primary" id="${id}-add-submit"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>${t.text("history.add.submit")}</button>
             </div>
         </form>
     @endif
@@ -120,6 +123,7 @@
     @endif
 
     !{var paging = view.paging();}
+    !{var sizes = paging.sizes();}
     @if(paging.pages() > 1)
         <nav class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3" aria-label="${t.text("history.heading")}">
             <span class="small text-body-secondary">${t.text("history.page-of", paging.page(), paging.pages())}</span>
@@ -130,5 +134,25 @@
                 @template.torg.history.pageLink(url = paging.last(), id = id + "-pager-last", target = target, label = t.text("history.last"), icon = "bi-chevron-double-right")
             </ul>
         </nav>
+    @endif
+    !{var sizeId = id + "-pager-size";}
+    @if(sizes != null && sizes.isShown())
+        <form class="d-flex flex-wrap align-items-center gap-2 mt-3" method="get" action="${view.url()}"
+              hx-get="${view.url()}" hx-target="${target}" hx-swap="outerHTML"
+              hx-trigger="change">
+            @for(var parameter : sizes.state().entrySet())
+                <input type="hidden" name="${parameter.getKey()}" value="${parameter.getValue()}">
+            @endfor
+            <label class="small text-body-secondary" for="${sizeId}">${t.text("history.pager.size")}</label>
+            <select class="form-select form-select-sm w-auto" id="${sizeId}" name="size" aria-describedby="${sizes.isCut() ? sizeId + "-note" : null}">
+                @for(var value : de.paladinsinn.torg.core.application.paging.PageSize.VALUES)
+                    <option value="${value}" selected="${value.equals(sizes.size().value())}">${value.equals("all") ? t.text("history.pager.all") : value}</option>
+                @endfor
+            </select>
+            <noscript><button type="submit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text("history.filter.apply")}</button></noscript>
+            @if(sizes.isCut())
+                <span class="small text-body-secondary" id="${sizeId}-note">${t.text("history.pager.cut", de.paladinsinn.torg.core.application.paging.PageSize.MAX_LIMIT)}</span>
+            @endif
+        </form>
     @endif
 </section>

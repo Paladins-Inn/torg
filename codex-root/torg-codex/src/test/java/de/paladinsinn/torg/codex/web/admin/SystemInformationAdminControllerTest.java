@@ -204,8 +204,8 @@ class SystemInformationAdminControllerTest {
 
     @Test
     void theHistoryListsTheOldMessagesWithTheirLinks() {
-        when(query.findHistory(0, SystemInformationAdminController.PAGE_SIZE, ADMIN)).thenReturn(
-                new SystemInformationPage(List.of(message(SystemInformationStatus.ARCHIVED)), 0, 20, 1));
+        when(query.findHistory(0, 25, ADMIN)).thenReturn(
+                new SystemInformationPage(List.of(message(SystemInformationStatus.ARCHIVED)), 0, 25, 1));
 
         assertThat(controller.history(0, model, request)).isEqualTo("admin/pages/systemInformationHistory");
 
@@ -223,33 +223,80 @@ class SystemInformationAdminControllerTest {
     }
 
     @Test
+    void theHistoryOffersTheSizesAndKeepsAChosenSizeInThePageLinks() {
+        request.setParameter("size", "10");
+        when(query.findHistory(0, 10, ADMIN)).thenReturn(new SystemInformationPage(List.of(), 0, 10, 31));
+
+        controller.history(1, model, request);
+
+        SystemInformationPages.Pager pager = this.<SystemInformationPages.History>page().pager();
+        assertThat(pager.selectable()).isTrue();
+        assertThat(pager.selectedSize()).isEqualTo("10");
+        assertThat(pager.sizeOptions()).containsKeys("10", "25", "50", "75", "100", "150", "all");
+        assertThat(pager.nextUrl()).isEqualTo("/admin/system-information/history?page=2&size=10");
+        assertThat(pager.sizeNote()).isNull();
+    }
+
+    @Test
+    void aShortHistoryOffersNoSizeSelector() {
+        when(query.findHistory(0, 25, ADMIN)).thenReturn(new SystemInformationPage(List.of(), 0, 25, 10));
+
+        controller.history(1, model, request);
+
+        assertThat(this.<SystemInformationPages.History>page().pager().selectable()).isFalse();
+        assertThat(this.<SystemInformationPages.History>page().pager().selectedSize()).isEqualTo("25");
+    }
+
+    @Test
+    void allIsCutAtTheLargestPageAndThePagerSaysSo() {
+        request.setParameter("size", "all");
+        when(query.findHistory(0, 500, ADMIN)).thenReturn(new SystemInformationPage(List.of(), 0, 500, 650));
+
+        controller.history(1, model, request);
+
+        assertThat(this.<SystemInformationPages.History>page().pager().sizeNote())
+                .isEqualTo("All shows at most 500 messages on a page. Use the page links for the rest.");
+        assertThat(this.<SystemInformationPages.History>page().pager().selectedSize()).isEqualTo("all");
+    }
+
+    @Test
+    void allWithoutACutHasNoNote() {
+        request.setParameter("size", "all");
+        when(query.findHistory(0, 500, ADMIN)).thenReturn(new SystemInformationPage(List.of(), 0, 500, 40));
+
+        controller.history(1, model, request);
+
+        assertThat(this.<SystemInformationPages.History>page().pager().sizeNote()).isNull();
+    }
+
+    @Test
     void theHistoryOfAMiddlePageLinksThePagesAround() {
-        when(query.findHistory(4, 20, ADMIN)).thenReturn(new SystemInformationPage(List.of(), 4, 20, 190));
+        when(query.findHistory(4, 25, ADMIN)).thenReturn(new SystemInformationPage(List.of(), 4, 25, 190));
 
         controller.history(5, model, request);
 
         SystemInformationPages.History page = page();
         assertThat(page.pager().page()).isEqualTo(5);
-        assertThat(page.pager().pages()).isEqualTo(10);
+        assertThat(page.pager().pages()).isEqualTo(8);
         assertThat(page.pager().links()).containsOnlyKeys(3, 4, 5, 6, 7);
         assertThat(page.pager().firstUrl()).isEqualTo("/admin/system-information/history?page=1");
         assertThat(page.pager().previousUrl()).isEqualTo("/admin/system-information/history?page=4");
         assertThat(page.pager().nextUrl()).isEqualTo("/admin/system-information/history?page=6");
-        assertThat(page.pager().lastUrl()).isEqualTo("/admin/system-information/history?page=10");
-        assertThat(page.pager().summary()).isEqualTo("Showing 81–100 of 190");
+        assertThat(page.pager().lastUrl()).isEqualTo("/admin/system-information/history?page=8");
+        assertThat(page.pager().summary()).isEqualTo("Showing 101–125 of 190");
     }
 
     @Test
     void anEmptyHistoryHasNoSummaryAndTheLastPageNoNextLink() {
-        when(query.findHistory(anyInt(), eq(20), eq(ADMIN))).thenReturn(new SystemInformationPage(List.of(), 0, 20, 0));
+        when(query.findHistory(anyInt(), eq(25), eq(ADMIN))).thenReturn(new SystemInformationPage(List.of(), 0, 25, 0));
 
         controller.history(-3, model, request);
 
         SystemInformationPages.History page = page();
         assertThat(page.pager().summary()).isEmpty();
-        verify(query).findHistory(0, 20, ADMIN);
+        verify(query).findHistory(0, 25, ADMIN);
 
-        when(query.findHistory(1, 20, ADMIN)).thenReturn(new SystemInformationPage(List.of(), 1, 20, 25));
+        when(query.findHistory(1, 25, ADMIN)).thenReturn(new SystemInformationPage(List.of(), 1, 25, 50));
         controller.history(2, model, request);
         SystemInformationPages.History last = page();
         assertThat(last.pager().nextUrl()).isNull();

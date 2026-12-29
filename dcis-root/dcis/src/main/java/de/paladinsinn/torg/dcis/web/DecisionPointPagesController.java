@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
@@ -145,7 +146,7 @@ public class DecisionPointPagesController {
         DecisionPointState chosen = state(state);
         String spanned = factions.isKnown(faction) ? faction : null;
         Page<DecisionPoint> found = query.search(new DecisionPointFilter(text, spanned, chosen, includeDeleted),
-                PageSupport.pageRequest(page, DecisionPointViewMapper.PAGE_SIZE), caller);
+                PageSizes.pageRequest(request, page, PageSize.LIST), caller);
         model.addAttribute("view", mapper.list(frame(request, caller), text, spanned, chosen, includeDeleted, found,
                 query::state, caller));
         return "dcis/pages/decisionPointList";
@@ -217,7 +218,7 @@ public class DecisionPointPagesController {
             return renderDetail(request, model, caller, point, tab, page, filter, List.of());
         }
         Frame frame = frame(request, caller);
-        PageRequest wanted = PageSupport.pageRequest(page, DecisionPointViewMapper.TAB_PAGE_SIZE);
+        PageRequest wanted = PageSizes.pageRequest(request, page, PageSize.LIST);
         Object view = switch (tab) {
             case "missions" -> mapper.missions(frame, id, evaluation.missions(id, wanted, caller));
             case "reports" -> mapper.reports(frame, id, evaluation.reports(id, wanted, caller));
@@ -526,8 +527,8 @@ public class DecisionPointPagesController {
         UUID id = point.getId();
         boolean readsAll = DecisionPointVisibility.canSeeAssignments(caller);
         String active = !readsAll && SECRET_TABS.contains(tab) ? TAB_DETAILS : tab;
-        PageRequest first = PageSupport.pageRequest(1, DecisionPointViewMapper.TAB_PAGE_SIZE);
-        PageRequest wanted = PageSupport.pageRequest(page, DecisionPointViewMapper.TAB_PAGE_SIZE);
+        PageRequest first = PageSizes.pageRequest(request, 1, PageSize.LIST);
+        PageRequest wanted = PageSizes.pageRequest(request, page, PageSize.LIST);
         var missions = mapper.missions(frame, id, evaluation.missions(id, "missions".equals(active) ? wanted : first,
                 caller));
         DecisionPointViewMapper.DetailParts parts;

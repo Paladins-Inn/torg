@@ -157,6 +157,14 @@ class CodexArticleControllerTest {
     }
 
     @Test
+    void theArticleAboutHasAnEnglishAndAGermanText() throws Exception {
+        assertThat(mockMvc.perform(get("/articles/about")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).contains("About the Torg Codex</h1>");
+        assertThat(mockMvc.perform(get("/articles/about").param("lang", "de")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).contains("Über den Torg Codex</h1>");
+    }
+
+    @Test
     void theFooterLinksTheLegalPagesAndTheChangelogButNoCatalogPages() throws Exception {
         String html = mockMvc.perform(get("/articles/changelog")).andReturn().getResponse().getContentAsString();
         String footer = html.substring(html.indexOf("<footer"), html.indexOf("</footer>"));

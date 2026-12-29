@@ -5,9 +5,9 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
-import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
@@ -130,7 +130,7 @@ public class OperativePagesController {
         String faction = selection.current(request);
         OperativeFilter filter = new OperativeFilter(blankToNull(q), blankToNull(cosm), level(clearance),
                 includeDeleted);
-        var found = query.search(faction, filter, new PageRequest(Math.max(page, 1) - 1, DcisViewMapper.PAGE_SIZE));
+        var found = query.search(faction, filter, PageSizes.pageRequest(request, page, PageSize.LIST));
         model.addAttribute("view", views.list(
                 views.frame(request, callers.from(authentication), faction), filter, found));
         HtmxRequests.vary(response);

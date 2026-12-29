@@ -9,13 +9,14 @@ import de.paladinsinn.torg.cen.application.port.in.ArticleDetailView;
 import de.paladinsinn.torg.cen.application.port.in.ArticleTeaser;
 import de.paladinsinn.torg.cen.application.port.in.CategoryView;
 import de.paladinsinn.torg.cen.application.port.in.MainPageView;
+import de.paladinsinn.torg.cen.domain.EditorCaller;
 import de.paladinsinn.torg.cen.domain.SourceKind;
 import de.paladinsinn.torg.core.application.image.ImageQuery;
 import de.paladinsinn.torg.core.application.image.ImageUrls;
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.content.article.ArticleRenderContext;
 import de.paladinsinn.torg.core.content.article.ArticleRenderer;
 import de.paladinsinn.torg.core.content.image.web.ImageRendition;
-import de.paladinsinn.torg.core.content.paging.PagerLinks;
 import de.paladinsinn.torg.core.domain.image.Image;
 import de.paladinsinn.torg.core.domain.image.ImageFraming;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
@@ -34,7 +35,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
-import java.util.function.IntFunction;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -129,32 +129,34 @@ public class NewsViews {
      * @param kind   the kind of the category.
      * @param layout the shown view.
      * @param found  the articles of the page.
-     * @param urlOf  the address of a page.
+     * @param size   the page size of the request, or {@code null}; the switch between the views keeps it.
+     * @param pager  the pager.
      * @return the model of the category page.
      */
     public CategoryPage category(final CenFrame frame, final SourceKind kind, final CategoryLayout layout,
-                                 final CategoryView found, final IntFunction<String> urlOf) {
+                                 final CategoryView found, final String size, final ListPager pager) {
         Function<ArticleTeaser, TeaserView> tile = tiles(frame, found.articles().stream());
-        return new CategoryPage(frame, layout, layouts(frame, kind, layout),
-                found.articles().stream().map(tile).toList(),
-                PagerLinks.of(found.page(), found.pages(), urlOf), null);
+        return new CategoryPage(frame, layout, layouts(frame, kind, layout, size),
+                found.articles().stream().map(tile).toList(), pager, null);
     }
 
     /**
      * @param frame    the page frame.
      * @param kind     the kind of the category.
+     * @param size     the page size of the request, or {@code null}; the switch between the views keeps it.
      * @param calendar the calendar.
      * @return the model of the category page with the calendar.
      */
-    public CategoryPage category(final CenFrame frame, final SourceKind kind, final CalendarView calendar) {
-        return new CategoryPage(frame, CategoryLayout.CALENDAR, layouts(frame, kind, CategoryLayout.CALENDAR),
+    public CategoryPage category(final CenFrame frame, final SourceKind kind, final String size,
+                                 final CalendarView calendar) {
+        return new CategoryPage(frame, CategoryLayout.CALENDAR, layouts(frame, kind, CategoryLayout.CALENDAR, size),
                 List.of(), null, calendar);
     }
 
     private static List<CategoryPage.ViewLink> layouts(final CenFrame frame, final SourceKind kind,
-                                                       final CategoryLayout shown) {
+                                                       final CategoryLayout shown, final String size) {
         return Arrays.stream(CategoryLayout.values()).map(layout -> new CategoryPage.ViewLink(
-                frame.t().text("view." + layout.value()), layout.icon(), layoutUrl(frame, kind, layout),
+                frame.t().text("view." + layout.value()), layout.icon(), layoutUrl(frame, kind, layout, size),
                 layout == shown)).toList();
     }
 
@@ -162,18 +164,37 @@ public class NewsViews {
      * @param frame  the page frame.
      * @param kind   the kind of the category.
      * @param layout a view.
+     * @param size   the page size, or {@code null} for none in the address.
      * @return the category page in the view.
      */
-    static String layoutUrl(final CenFrame frame, final SourceKind kind, final CategoryLayout layout) {
-        return frame.categoryUrl(kind.area()) + "&" + CategoryController.VIEW + "=" + layout.value();
+    static String layoutUrl(final CenFrame frame, final SourceKind kind, final CategoryLayout layout,
+                            final String size) {
+        return frame.categoryUrl(kind.area()) + "&" + CategoryController.VIEW + "=" + layout.value()
+                + (size == null ? "" : "&" + PageSize.PARAMETER + "=" + size);
+    }
+
+    /**
+     * @param frame   the page frame.
+     * @param article the article.
+     * @return the model of the detail page without a link to the editing page, for the preview.
+     */
+    public ArticlePage article(final CenFrame frame, final ArticleDetailView article) {
+        return article(frame, article, (String) null);
     }
 
     /**
      * @param frame   the page frame.
      * @param article the released article.
+     * @param caller  the reader with the editor roles of the login. The faction of the article decides, not the one of the
+     *                page: they differ for the default article of a decision point.
      * @return the model of the detail page.
      */
-    public ArticlePage article(final CenFrame frame, final ArticleDetailView article) {
+    public ArticlePage article(final CenFrame frame, final ArticleDetailView article, final EditorCaller caller) {
+        return article(frame, article, caller.mayEdit(article.articleFaction())
+                ? frame.ctx() + "/editor/articles/" + article.articleId() + "?language=" + article.language() : null);
+    }
+
+    private ArticlePage article(final CenFrame frame, final ArticleDetailView article, final String editHref) {
         MessageLocalizer t = frame.t();
         Locale reader = t.locale();
         String notice = article.fallbackLanguage()
@@ -188,7 +209,7 @@ public class NewsViews {
                 html(article.text(), CenArticleImageResolver.IMAGES, article.images(), ctx),
                 CoreEarthDates.label(time, article.ced()), CoreEarthDates.iso(article.ced()),
                 date(article.released()), iso(article.released()),
-                frame.homeUrl()));
+                frame.homeUrl(), editHref));
     }
 
     /**

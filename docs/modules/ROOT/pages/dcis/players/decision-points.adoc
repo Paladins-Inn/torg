@@ -70,7 +70,8 @@ The detail page has tabs:
   The filter **Success of the operative** uses the success level of the operative, not the result of the debrief or
   report.
 
-The lists of the tabs have a pager.
+The lists of the tabs have a pager with the choice **Entries per page**; see
+xref:dcis/players/missions-briefings.adoc#page-size[Page Size of the Lists]. The choice applies to all tabs.
 With JavaScript, the pager and the filters change the list in place; without JavaScript, they reload the page with the
 tab open.
 

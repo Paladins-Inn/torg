@@ -8,6 +8,7 @@
      title    the title.
      text     the question.
      confirm  the label of the confirming button.
+     icon     the icon class of the confirming button, the icon of the button that opens the dialog.
      t        the texts. --%>
 @param String modalId
 @param String action
@@ -15,6 +16,7 @@
 @param String title
 @param String text
 @param String confirm
+@param String icon
 @param de.paladinsinn.torg.core.security.web.UserProfileTexts t
 
 <div class="modal fade" id="${modalId}" tabindex="-1" aria-labelledby="${modalId}-title" aria-hidden="true">
@@ -29,8 +31,8 @@
             </div>
             <div class="modal-body">${text}</div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">${t.text("user-profile.action.cancel")}</button>
-                <button type="submit" class="btn btn-danger">${confirm}</button>
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>${t.text("user-profile.action.cancel")}</button>
+                <button type="submit" class="btn btn-danger"><i class="bi ${icon} me-1" aria-hidden="true"></i>${confirm}</button>
             </div>
         </form>
     </div>

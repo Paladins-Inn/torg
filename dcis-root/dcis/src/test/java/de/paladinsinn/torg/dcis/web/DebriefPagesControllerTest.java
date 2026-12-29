@@ -197,7 +197,7 @@ class DebriefPagesControllerTest {
 
         controller.list(true, 0, authentication, request, model);
 
-        verify(debriefs).search(eq(FACTION), eq(new DebriefFilter(null, true)), eq(new PageRequest(0, 12)),
+        verify(debriefs).search(eq(FACTION), eq(new DebriefFilter(null, true)), eq(new PageRequest(0, 25)),
                 eq(manager));
         @SuppressWarnings("unchecked")
         ArgumentCaptor<Map<UUID, Briefing>> byId = ArgumentCaptor.forClass(Map.class);

@@ -114,6 +114,13 @@ maintain the catalog. Reader enforcement from ADR-019 must remain unchanged.
   ** The slug of a deleted faction stays taken, because the DCIS keeps references to it.
   ** `DELETE /api/admin/catalog/factions/+{id}+` needs no precondition. A request for any other category answers `405`, and a
      deleted faction `404`. The admin browser asks for a confirmation on a page of its own, which works without JavaScript.
+* The reader pages of an entry, its teaser included, show a button **Edit** to every caller with an editorial role. Card
+  decks have no such button.
+  ** The button depends only on the role and reads no data. It says nothing about the scope of the editor.
+  ** The editorial page behind it checks the scope of the record as for every request, and answers a record outside the
+     scope like a missing one (`404`).
+  ** The button changes neither the censoring nor the reader ownership. The reader pages carry the ID of the entry only
+     in the link of this button, so other readers do not get it.
 * Only the admin browser UI renders reader previews of authorized drafts. It
   uses the existing reader policy and sanitized render pipeline as described in
   ADR-026 and Constitution Principle V. The REST API validates without rendering.
@@ -148,6 +155,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| The reader pages of an entry link its editorial page for callers with an editorial role.
 | 2026-12-29
 | The revision of a record leaves the pages and the admin API. The last save wins.
 | 2026-12-29

@@ -19,10 +19,14 @@ import java.util.List;
  * @param area             entry catalog area
  * @param entryName        entry display name
  * @param requiredProducts sorted required products that unlock this entry
+ * @param editUrl          the address of the editorial page for the button "Edit"; {@code null} for a
+ *                         caller without an editorial role and for a card deck (ADR-025). It is the only place that
+ *                         carries the ID of the entry, so other readers do not get it
  */
 public record TeaserViewModel(
         NavContextViewModel nav,
         CatalogArea area,
         String entryName,
-        List<HomeViewModel.PublicationCard> requiredProducts) {
+        List<HomeViewModel.PublicationCard> requiredProducts,
+        String editUrl) {
 }

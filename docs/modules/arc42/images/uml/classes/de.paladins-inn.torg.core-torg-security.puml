@@ -1705,17 +1705,21 @@ class PageRequest {
 
 
 class Paging {
+	{field} -action : String
 	{field} -nextUrl : String
 	{field} -page : int
 	{field} -pages : int
 	{field} -previousUrl : String
+	{field} -sizes : PageSizeSelector
 	{field} -total : long
+	{method} +action () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +nextUrl () : String
 	{method} +page () : int
 	{method} +pages () : int
 	{method} +previousUrl () : String
+	{method} +sizes () : PageSizeSelector
 	{method} +toString () : String
 	{method} +total () : long
 }
@@ -2855,6 +2859,7 @@ class UserProfileApiController {
 	{field} {static} ~BY_ID : String
 	{field} {static} +DEFAULT_BASE_PATH : String
 	{field} {static} +DEFAULT_PAGE_SIZE : int
+	{field} {static} +MAX_PAGE_SIZE : int
 	{field} {static} +MEDIA_TYPE : String
 	{field} -driveThruKey : boolean
 	{method} +addHistoryEntry ( id : UUID , body : UserProfileHistoryWriteDto , authentication : Authentication ) : UserProfileHistoryEntryDto
@@ -2866,6 +2871,7 @@ class UserProfileApiController {
 	{method} +list ( text : String , role : String , includeLocked : boolean , includeClosed : boolean , page : int , size : int , parameters : Map , authentication : Authentication ) : UserProfilePageDto
 	{method} +lock ( id : UUID , authentication : Authentication ) : UserProfileDetailDto
 	{method} +me ( authentication : Authentication ) : UserProfileDetailDto
+	{method}  {static} -pageOf ( page : int , size : int ) : PageRequest
 	{method} -reader ( authentication : Authentication ) : SecurityCaller
 	{method} +reloadRoles ( id : UUID , authentication : Authentication ) : UserProfileDetailDto
 	{method} +resign ( id : UUID , body : UserProfileResignWriteDto , authentication : Authentication ) : UserProfileDetailDto
@@ -3366,6 +3372,7 @@ class UserProfilePagesController {
 	{method} +me ( authentication : Authentication , request : HttpServletRequest ) : String
 	{method} -page ( model : Model , title : String , kind : Kind , view : Object , t : UserProfileTexts ) : String
 	{method} -page ( model : Model , title : String , kind : Kind , view : Object , t : UserProfileTexts , errors : UserProfileFieldErrors ) : String
+	{method}  {static} -pageSize ( request : HttpServletRequest , caller : SecurityCaller , fallback : PageSize ) : int
 	{method} -path ( id : UUID ) : String
 	{method}  {static} -redirect ( request : HttpServletRequest , path : String ) : String
 	{method} -rejected ( response : HttpServletResponse , model : Model , request : HttpServletRequest , id : UUID , caller : SecurityCaller , tab : String , violations : List ) : String
@@ -3670,12 +3677,14 @@ class UserProfileViews {
 	{method} -lifecycle ( base : String , profile : UserProfile , caller : SecurityCaller , owner : boolean , admin : boolean ) : AdminActions
 	{method} +list ( request : HttpServletRequest , filter : UserProfileFilter , found : Page , caller : SecurityCaller , t : UserProfileTexts ) : ListView
 	{method} +messages ( violations : List , t : UserProfileTexts ) : List
-	{method}  {static} -paging ( page : Page , url : IntFunction ) : Paging
+	{method}  {static} -paging ( page : Page , url : IntFunction , action : String , sizes : PageSizeSelector ) : Paging
 	{method}  {static} -parseZone ( zone : String ) : ZoneId
 	{method} +profile ( request : HttpServletRequest , id : UUID ) : String
+	{method}  {static} -requestedSize ( request : HttpServletRequest ) : Optional
 	{method} -roleForm ( base : String , profile : UserProfile , caller : SecurityCaller , owner : boolean , t : UserProfileTexts ) : RoleForm
 	{method} -roleLabels ( roles : Collection , t : UserProfileTexts ) : List
 	{method} -roleNames ( roles : Collection , t : UserProfileTexts ) : String
+	{method}  {static} -selector ( request : HttpServletRequest , page : Page , state : Map ) : PageSizeSelector
 	{method}  {static} -status ( profile : UserProfile , t : UserProfileTexts ) : String
 	{method} +tab ( request : HttpServletRequest , id : UUID , tab : String ) : String
 	{method} -tabs ( request : HttpServletRequest , id : UUID , shown : TabAccess , activeTab : String , t : UserProfileTexts ) : List
@@ -3706,6 +3715,7 @@ class UserProfileWebSettings {
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +layoutView () : String
+	{method} +listPageSize () : PageSize
 	{method} +loginPath () : String
 	{method} +notificationChannel () : boolean
 	{method} +pageSize () : int

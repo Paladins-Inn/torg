@@ -10,8 +10,8 @@ import de.paladinsinn.torg.cen.application.port.in.EditorArticleSummary;
 import de.paladinsinn.torg.cen.application.port.in.EditorArticleView;
 import de.paladinsinn.torg.cen.application.port.in.SeenArticle;
 import de.paladinsinn.torg.cen.application.port.in.WorkList;
+import de.paladinsinn.torg.cen.application.port.in.WorkListTab;
 import de.paladinsinn.torg.cen.domain.Article;
-import de.paladinsinn.torg.cen.domain.ArticleFilter;
 import de.paladinsinn.torg.cen.domain.ArticleLanguage;
 import de.paladinsinn.torg.cen.domain.ArticleState;
 import de.paladinsinn.torg.cen.domain.ArticleVariant;
@@ -21,10 +21,11 @@ import de.paladinsinn.torg.cen.domain.SourceNotice;
 import de.paladinsinn.torg.cen.domain.SourceObject;
 import de.paladinsinn.torg.cen.web.CenFrames;
 import de.paladinsinn.torg.cen.web.CoreEarthDates;
+import de.paladinsinn.torg.cen.web.ListPager;
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.application.image.ImageUrls;
 import de.paladinsinn.torg.core.content.image.web.ImageFieldView;
 import de.paladinsinn.torg.core.content.markdown.MarkdownEditorView;
-import de.paladinsinn.torg.core.content.paging.PagerLinks;
 import de.paladinsinn.torg.core.domain.image.ImageFraming;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.i18n.time.UserTime;
@@ -38,8 +39,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
-import java.util.function.IntFunction;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -98,45 +99,38 @@ public class EditorViews {
     /**
      * @param frame    the page frame.
      * @param factions the factions of the editor.
-     * @param filter   the filter.
+     * @param query    the shown tab, its filter, and its page.
      * @param found    the page of the work list.
-     * @param urlOf    the address of a page of the list with the filter.
+     * @param pager    the pager.
      * @return the model of the work list.
      */
-    WorkListPage workList(final EditorFrame frame, final List<String> factions,
-                          final ArticleFilter filter, final WorkList found, final IntFunction<String> urlOf) {
+    WorkListPage workList(final EditorFrame frame, final List<String> factions, final WorkListQuery query,
+                          final WorkList found, final ListPager pager) {
         MessageLocalizer t = frame.page().t();
+        List<WorkListPage.Tab> tabs = Arrays.stream(WorkListTab.values()).map(tab -> new WorkListPage.Tab(
+                query.inTab(tab).url(frame.page().ctx() + EditorWorkListController.PATH),
+                t.text("editor.tab." + tab.value()) + " (" + found.count(tab.states()) + ")",
+                tab == query.tab())).toList();
         List<WorkListPage.Choice> factionChoices = factions.stream().map(slug -> new WorkListPage.Choice(slug,
-                t.label(CenFrames.FACTION, slug), slug.equals(frame.page().faction()))).toList();
+                t.label(CenFrames.FACTION, slug), slug.equals(query.faction()))).toList();
         WorkListPage.Choice all = new WorkListPage.Choice("", t.text("editor.filter.all"), false);
         List<WorkListPage.Choice> states = Stream.concat(Stream.of(all), Arrays.stream(ArticleState.values())
+                .filter(query.tab().states()::contains)
                 .map(state -> new WorkListPage.Choice(state.name(), t.text("editor.state." + state.name()),
-                        state == filter.state()))).toList();
+                        state == query.state()))).toList();
         List<WorkListPage.Choice> kinds = Stream.concat(Stream.of(all), Arrays.stream(SourceKind.values())
                 .map(kind -> new WorkListPage.Choice(kind.area(), t.text("kind." + kind.area()),
-                        kind == filter.kind()))).toList();
-        List<WorkListPage.Jump> jumps = new ArrayList<>();
-        List<WorkListPage.Group> groups = new ArrayList<>();
-        for (ArticleState state : ArticleState.values()) {
-            String id = "cen-state-" + state.name().toLowerCase(Locale.ROOT);
-            String title = t.text("editor.group." + state.name()) + " (" + found.count(state) + ")";
-            int start = found.pageOf(state);
-            if (found.pages() > 1 && found.count(state) > 0) {
-                jumps.add(new WorkListPage.Jump(urlOf.apply(start) + "#" + id, title));
-            }
-            List<WorkListPage.Entry> entries = found.articles().stream().filter(article -> article.state() == state)
-                    .map(article -> entry(frame, article)).toList();
-            if (!entries.isEmpty()) {
-                groups.add(new WorkListPage.Group(id,
-                        start < found.page() ? t.text("editor.work-list.continued", title) : title, entries));
-            }
-        }
-        return new WorkListPage(frame, factionChoices, states, kinds, filter.notice(),
-                t.text("editor.work-list.count", found.total()), jumps, groups,
-                PagerLinks.of(found.page(), found.pages(), urlOf));
+                        kind == query.kind()))).toList();
+        Map<String, String> kept = query.all();
+        kept.keySet().retainAll(Set.of(WorkListQuery.TAB, PageSize.PARAMETER));
+        return new WorkListPage(frame, tabs, query.tab() == WorkListTab.PUBLISHED, factionChoices, states, kinds,
+                query.notice(), kept, query.all(), frame.page().ctx() + EditorDeletionController.PATH,
+                t.text("editor.work-list.count", found.total()),
+                found.articles().stream().map(article -> entry(frame, query, article)).toList(), pager);
     }
 
-    private WorkListPage.Entry entry(final EditorFrame frame, final EditorArticleSummary article) {
+    private WorkListPage.Entry entry(final EditorFrame frame, final WorkListQuery query,
+                                     final EditorArticleSummary article) {
         MessageLocalizer t = frame.page().t();
         String expiry = null;
         if (article.expires() != null) {
@@ -144,14 +138,45 @@ public class EditorViews {
         } else if (article.state() == ArticleState.DRAFT) {
             expiry = t.text("editor.never-expires");
         }
-        return new WorkListPage.Entry(frame.page().ctx() + EditorArticleController.path(article.id()),
-                article.title().isBlank() ? t.text("editor.untitled") : article.title(),
-                t.text("kind." + article.kind().area()), CoreEarthDates.label(time, article.ced()),
+        return new WorkListPage.Entry(article.id().toString(), frame.page().ctx() + EditorArticleController.path(article.id()),
+                query.url(frame.page().ctx() + EditorDeletionController.PATH) + "&" + EditorDeletionController.ARTICLE + "="
+                        + article.id(), title(t, article),
+                t.text("editor.state." + article.state().name()), t.text("kind." + article.kind().area()), CoreEarthDates.label(time, article.ced()),
                 date(article.happened()),
                 time.dateTime(article.modified()),
                 article.languages().stream().map(language -> t.languageName(Locale.forLanguageTag(language)))
                         .collect(Collectors.joining(", ")),
                 expiry, notice(t, article.notice()));
+    }
+
+    private static String warning(final MessageLocalizer t, final int articles, final long published) {
+        return articles == 1 ? t.text("editor.delete.published.one") : t.text("editor.delete.published.many", published);
+    }
+
+    private static String title(final MessageLocalizer t, final EditorArticleSummary article) {
+        return article.title().isBlank() ? t.text("editor.untitled") : article.title();
+    }
+
+    /**
+     * @param frame   the page frame.
+     * @param query   the parameters of the work list.
+     * @param found   the articles.
+     * @param missing the number of selected articles that are gone.
+     * @return the model of the question before a deletion.
+     */
+    DeleteArticlesPage deletion(final EditorFrame frame, final WorkListQuery query,
+                                final List<EditorArticleSummary> found, final int missing) {
+        MessageLocalizer t = frame.page().t();
+        String ctx = frame.page().ctx();
+        long published = found.stream().filter(article -> article.state() == ArticleState.RELEASED).count();
+        return new DeleteArticlesPage(frame, ctx + EditorDeletionController.CONFIRM, query.all(),
+                query.url(ctx + EditorWorkListController.PATH),
+                published == 0 ? null : warning(t, found.size(), published),
+                missing == 0 ? null : t.text("editor.delete.missing", missing),
+                found.stream().map(article -> new DeleteArticlesPage.Entry(new SelectedArticle(article.id(),
+                        new SeenArticle(article.state(), article.notice())).value(), title(t, article),
+                        t.text("kind." + article.kind().area()), t.text("editor.state." + article.state().name()),
+                        notice(t, article.notice()))).toList());
     }
 
     private static String notice(final MessageLocalizer t, final SourceNotice notice) {

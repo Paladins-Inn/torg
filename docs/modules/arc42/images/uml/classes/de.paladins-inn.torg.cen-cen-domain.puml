@@ -109,7 +109,7 @@ class ArticleFilter {
 	{method} +hashCode () : int
 	{method} +kind () : SourceKind
 	{method} +notice () : boolean
-	{method} +state () : ArticleState
+	{method} +states () : Set
 	{method} +toString () : String
 }
 
@@ -167,6 +167,15 @@ class ArticleVariant {
 	{method} +titleImageAlt () : String
 	{method} +toString () : String
 	{method} +withoutTitleImageAlt () : ArticleVariant
+}
+
+
+class ArticlesDeleted {
+	{field} -count : int
+	{method} +count () : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
 }
 
 
@@ -413,7 +422,7 @@ ArticleBuilder -->  ArticleState : state
 ArticleBuilder -->  SourceNotice : notice
 ArticleBuilder -->  SourceRef : source
 ArticleChanged *--  Change : change
-ArticleFilter *--  ArticleState : state
+ArticleFilter "1" o-- "0..*"  ArticleState : states
 ArticleFilter *--  SourceKind : kind
 ArticleRuleException "1" o-- "0..*"  SourceRef : operatives
 ResolvedVariant *--  ArticleVariant : variant

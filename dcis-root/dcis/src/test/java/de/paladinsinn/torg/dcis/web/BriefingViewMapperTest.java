@@ -181,16 +181,16 @@ class BriefingViewMapperTest {
 
     @Test
     void thePagingLinksPreviousAndNextPages() {
-        Paging first = mapper.paging(page(List.of(), 0, 30), number -> "p" + number);
-        assertThat(first).isEqualTo(new Paging(1, 3, 30, null, null, "p2", "p3",
+        Paging first = mapper.paging(page(List.of(), 0, 60), number -> "p" + number);
+        assertThat(first).isEqualTo(new Paging(1, 3, 60, null, null, "p2", "p3",
                 Map.of(1, "p1", 2, "p2", 3, "p3")));
 
-        Paging middle = mapper.paging(page(List.of(), 1, 30), number -> "p" + number);
-        assertThat(middle).isEqualTo(new Paging(2, 3, 30, "p1", "p1", "p3", "p3",
+        Paging middle = mapper.paging(page(List.of(), 1, 60), number -> "p" + number);
+        assertThat(middle).isEqualTo(new Paging(2, 3, 60, "p1", "p1", "p3", "p3",
                 Map.of(1, "p1", 2, "p2", 3, "p3")));
 
-        Paging last = mapper.paging(page(List.of(), 2, 30), number -> "p" + number);
-        assertThat(last).isEqualTo(new Paging(3, 3, 30, "p1", "p2", null, null,
+        Paging last = mapper.paging(page(List.of(), 2, 60), number -> "p" + number);
+        assertThat(last).isEqualTo(new Paging(3, 3, 60, "p1", "p2", null, null,
                 Map.of(1, "p1", 2, "p2", 3, "p3")));
 
         Paging empty = mapper.paging(page(List.of(), 0, 0), number -> "p" + number);

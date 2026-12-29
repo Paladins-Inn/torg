@@ -7,14 +7,14 @@
         <div class="col-12 col-md-8 col-lg-5">
             @if(model.signedOutBanner())
                 <div class="alert alert-info d-flex align-items-center" data-torg-message="info" data-torg-message-title="Signed out">
-                    <i class="bi bi-info-circle-fill me-2"></i>
+                    <i class="bi bi-info-circle-fill me-2" aria-hidden="true"></i>
                     <div>You have signed out. You are now browsing free-tier Core Rulebook content.</div>
                 </div>
             @endif
 
             @if(model.errorMessage() != null && !model.errorMessage().isBlank())
                 <div class="alert alert-danger d-flex align-items-center" role="alert">
-                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                    <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
                     <div>${model.errorMessage()}</div>
                 </div>
             @endif
@@ -22,7 +22,7 @@
             <div class="card border-0 shadow-sm">
                 <div class="card-header codex-banner py-3">
                     <h1 class="h5 mb-0">
-                        <i class="bi bi-key-fill me-2 text-warning"></i>DriveThruRPG Library Sign In
+                        <i class="bi bi-key-fill me-2 text-warning" aria-hidden="true"></i>DriveThruRPG Library Sign In
                     </h1>
                 </div>
                 <div class="card-body p-4">
@@ -45,14 +45,14 @@
                         </div>
                         <div class="d-grid gap-2">
                             <button type="submit" class="btn btn-warning fw-semibold">
-                                <i class="bi bi-unlock-fill me-1"></i>Unlock Library
+                                <i class="bi bi-unlock-fill me-1" aria-hidden="true"></i>Unlock Library
                             </button>
-                            <a href="/" class="btn btn-outline-secondary">Continue with Free Tier</a>
+                            <a href="/" class="btn btn-outline-secondary"><i class="bi bi-arrow-right me-1" aria-hidden="true"></i>Continue with Free Tier</a>
                         </div>
                     </form>
                 </div>
                 <div class="card-footer small text-muted py-3">
-                    <i class="bi bi-question-circle me-1"></i>Where do I find my key? Open your
+                    <i class="bi bi-question-circle me-1" aria-hidden="true"></i>Where do I find my key? Open your
                     <a href="https://www.drivethrurpg.com/account_edit.php" target="_blank" rel="noopener noreferrer">
                         DriveThruRPG Account Settings<span class="visually-hidden"> (opens in a new tab)</span>
                     </a>

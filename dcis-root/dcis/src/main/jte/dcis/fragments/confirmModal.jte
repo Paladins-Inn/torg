@@ -6,6 +6,7 @@
 @param String title
 @param String text
 @param String confirm
+@param String icon
 @param String cancel
 @param boolean danger
 
@@ -21,8 +22,8 @@
             </div>
             <div class="modal-body">${text}</div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">${cancel}</button>
-                <button type="submit" class="btn ${danger ? "btn-danger" : "btn-warning"}">${confirm}</button>
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>${cancel}</button>
+                <button type="submit" class="btn ${danger ? "btn-danger" : "btn-warning"}"><i class="bi bi-${icon} me-1" aria-hidden="true"></i>${confirm}</button>
             </div>
         </form>
     </div>

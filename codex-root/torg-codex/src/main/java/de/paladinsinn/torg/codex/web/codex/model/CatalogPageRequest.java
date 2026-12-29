@@ -5,11 +5,13 @@
 
 package de.paladinsinn.torg.codex.web.codex.model;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
+
 import java.util.List;
 
 /**
- * Requested page of a catalog table (ADR-021). A table with more than {@link #THRESHOLD} matching entries shows one
- * page of {@link #size()} entries; smaller tables show all entries.
+ * Requested page of a catalog table (ADR-021, ADR-054). A table with more matching entries than the smallest page size
+ * shows one page of {@link #size()} entries and the pager with the page-size selector; smaller tables show all entries.
  *
  * @param page         requested page, starting at {@code 1}; values below {@code 1} become {@code 1}
  * @param size         page size, one of {@link #SIZES}; any other value becomes {@link #DEFAULT_SIZE}
@@ -17,17 +19,14 @@ import java.util.List;
  */
 public record CatalogPageRequest(int page, String size, boolean explicitSize) {
 
-    /** Tables with this number of matching entries or fewer are not paginated. */
-    public static final int THRESHOLD = 250;
-
     /** Page size that shows all matching entries on one page. */
-    public static final String ALL = "all";
+    public static final String ALL = PageSize.ALL;
 
     /** Page size without a choice of the reader. */
     public static final String DEFAULT_SIZE = "100";
 
-    /** Selectable page sizes in the order of the selector. */
-    public static final List<String> SIZES = List.of("50", DEFAULT_SIZE, "250", "500", "1000", ALL);
+    /** Selectable page sizes in the order of the selector, those of all lists ({@link PageSize#VALUES}). */
+    public static final List<String> SIZES = PageSize.VALUES;
 
     /** First page with the default size. */
     public static final CatalogPageRequest DEFAULT = new CatalogPageRequest(1, DEFAULT_SIZE, false);

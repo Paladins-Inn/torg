@@ -139,10 +139,10 @@ class NewsPortalUiIT extends CenUiTestSupport {
         assertThat(page.locator(".cen-category-link")).hasCount(5);
         assertThat(page.locator(".cen-category-link[aria-current]")).hasCount(0);
 
-        page.locator(".cen-category-link").getByText("Decision points").click();
+        page.locator(".cen-category-link").getByText("Turning points").click();
         page.waitForURL(ending("/category/decision-point?faction=synthetic-faction"));
         assertThat(page.locator("body")).hasClass(Pattern.compile("cen-faction-synthetic-faction"));
-        assertThat(page.locator(".cen-category-link[aria-current='page']")).hasText("Decision points");
+        assertThat(page.locator(".cen-category-link[aria-current='page']")).hasText("Turning points");
         LayoutRules.assertNoHorizontalOverflow(page);
         page.locator(".cen-brand").click();
         page.waitForURL(ending("/?faction=synthetic-faction"));

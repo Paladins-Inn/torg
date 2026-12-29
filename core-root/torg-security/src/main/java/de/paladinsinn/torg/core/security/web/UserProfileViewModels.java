@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.core.security.web;
 
+import de.paladinsinn.torg.core.application.paging.PageSizeSelector;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -45,8 +46,24 @@ public final class UserProfileViewModels {
      * @param total       the number of elements.
      * @param previousUrl the URL of the previous page; {@code null} on the first page.
      * @param nextUrl     the URL of the next page; {@code null} on the last page.
+     * @param action      the URL of the list without parameters, the target of the page-size form.
+     * @param sizes       the selector of the page size; {@code null} for a fixed page size.
      */
-    public record Paging(int page, int pages, long total, String previousUrl, String nextUrl) {
+    public record Paging(int page, int pages, long total, String previousUrl, String nextUrl, String action,
+                         PageSizeSelector sizes) {
+        /**
+         * The pager of a list with a fixed page size.
+         *
+         * @param page        the shown page, starting at 1.
+         * @param pages       the number of pages, at least 1.
+         * @param total       the number of elements.
+         * @param previousUrl the URL of the previous page; {@code null} on the first page.
+         * @param nextUrl     the URL of the next page; {@code null} on the last page.
+         */
+        public Paging(final int page, final int pages, final long total, final String previousUrl,
+                      final String nextUrl) {
+            this(page, pages, total, previousUrl, nextUrl, null, null);
+        }
     }
 
     /**

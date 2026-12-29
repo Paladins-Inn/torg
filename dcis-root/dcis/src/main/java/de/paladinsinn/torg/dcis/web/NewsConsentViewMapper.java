@@ -19,7 +19,6 @@ import de.paladinsinn.torg.dcis.web.model.NewsConsentEvidenceView;
 import de.paladinsinn.torg.dcis.web.model.NewsConsentFormView;
 import de.paladinsinn.torg.dcis.web.model.NewsConsentSection;
 import de.paladinsinn.torg.dcis.web.model.NewsConsentWithdrawalView;
-import de.paladinsinn.torg.dcis.web.model.Paging;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -114,7 +113,7 @@ public class NewsConsentViewMapper {
                 + URLEncoder.encode(profile, StandardCharsets.UTF_8) + "&page=";
         return new NewsConsentEvidenceView(frame, operative, profile, errors, url + (found.page() + 1),
                 found.content().stream().map(evidence -> row(frame, evidence)).toList(),
-                Paging.of(found, number -> url + number));
+                PageSizes.paging(found, number -> url + number));
     }
 
     private NewsConsentEvidenceRow row(final Frame frame, final NewsConsentEvidence evidence) {

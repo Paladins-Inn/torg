@@ -16,7 +16,7 @@
                 <button type="button"
                         class="btn btn-dark position-absolute start-0 top-50 translate-middle-y image-lightbox-prev"
                         aria-label="Previous image">
-                    <i class="bi bi-chevron-left fs-3"></i>
+                    <i class="bi bi-chevron-left fs-3" aria-hidden="true"></i>
                 </button>
                 <figure class="m-0 text-center">
                     <img src="" alt="" class="image-lightbox-img img-fluid" style="max-height:80vh;">
@@ -25,7 +25,7 @@
                 <button type="button"
                         class="btn btn-dark position-absolute end-0 top-50 translate-middle-y image-lightbox-next"
                         aria-label="Next image">
-                    <i class="bi bi-chevron-right fs-3"></i>
+                    <i class="bi bi-chevron-right fs-3" aria-hidden="true"></i>
                 </button>
             </div>
         </div>

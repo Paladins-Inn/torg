@@ -56,6 +56,7 @@ header, and the documentation in Swagger UI.
   characters of Base64url without padding, which encode 32 random bytes (256 bit) from `SecureRandom`. The prefix
   `dcis_<id>` is no secret; the 256 bit of the secret part do not depend on it.
 . **Storage.** The DCIS shows the whole key once, on the page right after the creation, with `Cache-Control: no-store`.
+  A button beside the key copies it to the clipboard. No toast, message history, or log contains the key.
   It stores only the prefix and a digest of the whole key (table `torg_api_key`, unique digest, {adr-064}).
   * The digest is an HMAC-SHA-256 of the whole key. Its key is never a key of the field encryption itself: for each
     configured key `torg.encryption.keys.<key id>` ({adr-009}, {adr-027}) it derives a sub-key
@@ -241,6 +242,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| A button beside a new key copies it to the clipboard.
 | 2026-12-27
 | A request with a bearer token keeps only the roles of its token that the profile still holds ({adr-064}). The rules of
   the API keys do not change.

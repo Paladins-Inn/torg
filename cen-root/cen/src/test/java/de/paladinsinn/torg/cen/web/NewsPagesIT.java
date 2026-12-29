@@ -105,7 +105,7 @@ class NewsPagesIT {
                 + "\" alt=\"\"")).isEqualTo(3);
         // the latest one besides the lead article first; cen-data-test has an older one, so a link leads to more
         assertThat(rowHtml).containsSubsequence("SYN-NEWS Decision Point 3", CenNewsData.ROW_TITLE,
-                "<a href=\"/category/decision-point?faction=delphi-council\">More decision points</a>")
+                "<a href=\"/category/decision-point?faction=delphi-council\">More turning points</a>")
                 .doesNotContain(CenNewsData.LEAD_TITLE);
         assertThat(html.substring(lead, row)).contains(CenNewsData.LEAD_TITLE, "cen-teaser-lead",
                 "href=\"/news/" + CenNewsData.LEAD + "?faction=delphi-council\"");
@@ -180,7 +180,7 @@ class NewsPagesIT {
         assertThat(html).contains("cen-faction-synthetic-faction",
                 "<nav class=\"cen-category-nav\" aria-label=\"Categories\">",
                 "href=\"/category/note-to-operatives?faction=synthetic-faction\">Rumours</a>",
-                "href=\"/category/decision-point?faction=synthetic-faction\">Decision points</a>",
+                "href=\"/category/decision-point?faction=synthetic-faction\">Turning points</a>",
                 "href=\"/category/mission?faction=synthetic-faction\">Missions</a>",
                 "href=\"/category/report?faction=synthetic-faction\">Reports</a>",
                 "href=\"/category/operative?faction=synthetic-faction\">Heroic operatives</a>",

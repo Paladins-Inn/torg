@@ -52,6 +52,8 @@ import java.util.UUID;
 public class SystemInformationController {
     /** The versioned media type of the bodies (ADR-008, IANA PEN 33132). */
     public static final String MEDIA_TYPE = "application/vnd.1.3.6.1.4.1.33132.1.v1+json";
+    /** The largest page size of the API. */
+    public static final int MAX_PAGE_SIZE = 100;
     private static final String BY_ID = "/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}";
 
     private final SystemInformationQuery query;
@@ -115,12 +117,12 @@ public class SystemInformationController {
         return ResponseEntity.noContent().build();
     }
 
-    /** @return one page of the old messages, the most recently archived first. */
+    /** @return one page of at most {@value #MAX_PAGE_SIZE} old messages, the most recently archived first. */
     @GetMapping("/history")
     public SystemInformationPageDto history(@RequestParam(defaultValue = "0") final int page,
                                             @RequestParam(defaultValue = "20") final int size,
                                             final Authentication authentication) {
-        return mapper.toPage(query.findHistory(page, size, caller(authentication)), defaultLanguage);
+        return mapper.toPage(query.findHistory(page, Math.min(size, MAX_PAGE_SIZE), caller(authentication)), defaultLanguage);
     }
 
     /** @return one message, current or old. */

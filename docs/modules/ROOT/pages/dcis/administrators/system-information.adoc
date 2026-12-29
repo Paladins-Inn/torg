@@ -12,7 +12,8 @@ In the DCIS, only users with the role `ADMIN` see the menu group **Administratio
 
 * **Current message** shows the current message with the buttons **Edit** and **Delete**. Without a current message,
   the page offers **New system information**.
-* **History** lists the old messages, 12 on each page, with the pager of the other lists.
+* **History** lists the old messages, 10 on each page, with the pager of the other lists. The pager offers the
+  choice **Entries per page**; see xref:dcis/players/missions-briefings.adoc#page-size[Page Size of the Lists].
 * **New system information** opens the form of a new message.
 
 The DCIS shows the result of **Save** and **Delete** as a toast: **The system information is saved.**, **The system

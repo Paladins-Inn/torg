@@ -18,6 +18,7 @@ import de.paladinsinn.torg.cen.domain.ArticleVariant;
 import de.paladinsinn.torg.cen.domain.EditorCaller;
 import de.paladinsinn.torg.cen.domain.SourceKind;
 import de.paladinsinn.torg.cen.domain.SourceObject;
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.security.security.UserProfileAuthority;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -211,5 +212,23 @@ class EditorHistoryIT {
         assertThat(former(hero.ref().id().toString())).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM cen_article_aud WHERE ? = ANY(linked_operatives)", Integer.class,
                 hero.ref().id())).isZero();
+    }
+
+    @Test
+    void theHistoryOffersThePageSizesAndKeepsTheOneOfTheAddress() throws Exception {
+        // The change log keeps the texts of this test, so it does not use those that the other tests count.
+        Article article = data.draft(SourceKind.MISSION, "SYN-ED Sizes");
+        assertThat(answer(path(article), role("ROLE_EDITOR"), 200)).doesNotContain("<select");
+        for (int number = 0; number <= PageSize.HISTORY.limit(); number++) {
+            editor.saveVariant(EDITOR, article.id(), seen(article.id()),
+                    new ArticleVariant("en", "SYN-ED Sizes", "SYN", "SYN-ED text " + number));
+        }
+
+        assertThat(answer(path(article), role("ROLE_EDITOR"), 200)).contains("<option value=\"10\" selected>",
+                path(article) + "?page=2\"");
+        assertThat(answer(path(article) + "?size=10", role("ROLE_EDITOR"), 200)).contains(
+                path(article) + "?page=2&amp;size=10\"");
+        assertThat(answer(path(article) + "?size=25", role("ROLE_EDITOR"), 200))
+                .contains("<option value=\"25\" selected>").doesNotContain("?page=2");
     }
 }

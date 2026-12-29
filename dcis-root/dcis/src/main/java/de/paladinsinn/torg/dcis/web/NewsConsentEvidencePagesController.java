@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.in.NewsConsentEvidenceCommand;
@@ -46,8 +47,6 @@ import java.util.UUID;
 @Controller
 @RequiredArgsConstructor
 public class NewsConsentEvidencePagesController {
-    /** The page size of the list. */
-    static final int PAGE_SIZE = 20;
     private static final String BASE = Frame.NEWS_CONSENT_EVIDENCE;
     private static final String VIEW = "dcis/pages/newsConsentEvidence";
     private static final Map<String, String> FIELD_IDS = Map.of("operative", "f-operative", "profile", "f-profile");
@@ -89,8 +88,8 @@ public class NewsConsentEvidencePagesController {
         var filter = new NewsConsentEvidenceFilter(id("operative", operative, fieldErrors),
                 id("profile", profile, fieldErrors));
         Page<NewsConsentEvidence> found = errors.isEmpty()
-                ? query.find(filter, PageSupport.pageRequest(page, PAGE_SIZE), caller)
-                : new Page<>(List.of(), 0, PAGE_SIZE, 0);
+                ? query.find(filter, PageSizes.pageRequest(request, page, PageSize.LIST), caller)
+                : new Page<>(List.of(), 0, PageSize.LIST.limit(), 0);
         if (!errors.isEmpty()) {
             response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
         }

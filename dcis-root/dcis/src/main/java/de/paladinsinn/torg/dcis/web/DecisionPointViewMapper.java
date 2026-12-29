@@ -48,7 +48,6 @@ import de.paladinsinn.torg.dcis.web.model.OptionGroup;
 import de.paladinsinn.torg.dcis.web.model.OutcomeListView;
 import de.paladinsinn.torg.dcis.web.model.OutcomeOperativeView;
 import de.paladinsinn.torg.dcis.web.model.OutcomeRowView;
-import de.paladinsinn.torg.dcis.web.model.Paging;
 import de.paladinsinn.torg.dcis.web.model.RatingRow;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -74,10 +73,6 @@ import java.util.stream.Collectors;
 @Component
 @RequiredArgsConstructor
 public class DecisionPointViewMapper {
-    /** Entries per page of the list of the decision points. */
-    public static final int PAGE_SIZE = 12;
-    /** Entries per page of a list of a tab. */
-    public static final int TAB_PAGE_SIZE = 10;
     /** The HTML id of the missions in their tab. */
     static final String MISSIONS_ID = "dcis-dp-missions";
     /** The HTML id of the reports in their tab. */
@@ -165,7 +160,7 @@ public class DecisionPointViewMapper {
         extra.put("state", state == null ? null : state.getSlug());
         return new DecisionPointListView(frame, text, states, factionOptions, deleted, DeletedEntries.mayInclude(caller),
                 DecisionPointVisibility.canManage(caller), tiles(frame, page.content(), stateOf),
-                Paging.of(page, number -> BriefingViewMapper.pageUrl(frame.url(Frame.DECISION_POINTS), deleted, extra,
+                PageSizes.paging(page, number -> BriefingViewMapper.pageUrl(frame.url(Frame.DECISION_POINTS), deleted, extra,
                         number)));
     }
 
@@ -324,7 +319,7 @@ public class DecisionPointViewMapper {
     private LinkListView links(final String htmlId, final String empty, final List<LinkRow> rows, final Page<?> page,
                                final String url) {
         return new LinkListView(htmlId, t, empty, rows,
-                Paging.of(page, number -> BriefingViewMapper.pageUrl(url, false, Map.of(), number)));
+                PageSizes.paging(page, number -> BriefingViewMapper.pageUrl(url, false, Map.of(), number)));
     }
 
     /**
@@ -346,7 +341,7 @@ public class DecisionPointViewMapper {
         String url = tabUrl(frame, id, "rows");
         return new OutcomeListView(ROWS_ID, t, url, false, outcomeOptions(filter.outcome()),
                 sourceOptions(filter.source()), targetOptions(filter.target(), targets), rows, List.of(),
-                Paging.of(page, number -> BriefingViewMapper.pageUrl(url, false, query(filter), number)));
+                PageSizes.paging(page, number -> BriefingViewMapper.pageUrl(url, false, query(filter), number)));
     }
 
     /**
@@ -370,7 +365,7 @@ public class DecisionPointViewMapper {
         String url = tabUrl(frame, id, "operatives");
         return new OutcomeListView(OPERATIVES_ID, t, url, true, outcomeOptions(filter.outcome()),
                 sourceOptions(filter.source()), targetOptions(filter.target(), targets), List.of(), members,
-                Paging.of(page, number -> BriefingViewMapper.pageUrl(url, false, query(filter), number)));
+                PageSizes.paging(page, number -> BriefingViewMapper.pageUrl(url, false, query(filter), number)));
     }
 
     /**

@@ -16,7 +16,7 @@
             <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal"
                     data-bs-target="#dcis-history-modal" hx-get="${view.frame().url("/campaign/history")}"
                     hx-target="#dcis-history-modal-body" hx-swap="innerHTML">
-                <i class="bi bi-clock me-1" aria-hidden="true"></i>${t.text("history.heading")}
+                <i class="bi bi-clock-history me-1" aria-hidden="true"></i>${t.text("history.heading")}
             </button>
         </div>
     </div>
@@ -83,7 +83,7 @@
                 </div>
                 <div class="modal-body" id="dcis-history-modal-body" aria-live="polite"></div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">${t.text("action.close")}</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>${t.text("action.close")}</button>
                 </div>
             </div>
         </div>

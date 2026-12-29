@@ -132,6 +132,7 @@ class JpaArticlePersistenceAdapter {
 	{method} +countByState ( filter : ArticleFilter ) : Map
 	{method}  {static} -created ( article : Article ) : ArticleEntity
 	{method} +delete ( id : UUID , version : int ) : boolean
+	{method} +findAll ( ids : Collection ) : List
 	{method} +findByFactionAndState ( faction : String , state : ArticleState ) : List
 	{method} +findById ( id : UUID ) : Optional
 	{method} +findBySource ( source : SourceRef ) : List
@@ -141,8 +142,9 @@ class JpaArticlePersistenceAdapter {
 	{method} +findWithUnreadLinks () : List
 	{method} -forget ( id : UUID ) : void
 	{method} +forgetNaming ( operative : SourceRef ) : void
+	{method}  {static} -kinds ( filter : ArticleFilter ) : Set
 	{method} +lockWithUnreadLinks ( id : UUID ) : Optional
-	{method}  {static} -names ( chosen : Enum , all : Enum[] ) : List
+	{method}  {static} -names ( values : Set ) : List
 	{method} +save ( article : Article ) : Article
 	{method}  {static} -unchanged ( stored : ArticleEntity , article : Article ) : ArticleEntity
 }

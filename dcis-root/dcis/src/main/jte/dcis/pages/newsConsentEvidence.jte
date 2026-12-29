@@ -38,7 +38,7 @@
             </div>
         @endfor
         <div class="col-md-auto">
-            <button type="submit" class="btn btn-outline-primary"><i class="bi bi-funnel me-1" aria-hidden="true"></i>${t.text("news-consent.evidence.search")}</button>
+            <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search me-1" aria-hidden="true"></i>${t.text("news-consent.evidence.search")}</button>
         </div>
     </form>
 
@@ -72,7 +72,7 @@
                     @endif
                     <input type="hidden" name="held" value="${row.heldSince() == null ? "true" : "false"}">
                     <input type="hidden" name="returnTo" value="${view.returnTo()}">
-                    <button type="submit" class="btn btn-outline-secondary" aria-describedby="evidence-${row.id()}-title">${t.text(row.heldSince() == null ? "news-consent.evidence.hold" : "news-consent.evidence.release")}</button>
+                    <button type="submit" class="btn btn-outline-secondary" aria-describedby="evidence-${row.id()}-title"><i class="bi ${row.heldSince() == null ? "bi-lock" : "bi-unlock"} me-1" aria-hidden="true"></i>${t.text(row.heldSince() == null ? "news-consent.evidence.hold" : "news-consent.evidence.release")}</button>
                 </form>
             </div>
         </article>

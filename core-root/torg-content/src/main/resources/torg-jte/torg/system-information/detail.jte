@@ -56,7 +56,7 @@
                     <i class="bi bi-trash" aria-hidden="true"></i> ${text.apply("system-information.action.delete")}
                 </button>
             @endif
-            <a class="btn btn-outline-secondary" href="${view.backUrl()}">${text.apply("system-information.action.back")}</a>
+            <a class="btn btn-outline-secondary" href="${view.backUrl()}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>${text.apply("system-information.action.back")}</a>
         </div>
     </div>
 </article>
@@ -76,8 +76,8 @@
                 </div>
                 <div class="modal-body">${text.apply("system-information.delete.confirm")}</div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">${text.apply("system-information.action.cancel")}</button>
-                    <button type="submit" class="btn btn-danger">${text.apply("system-information.action.delete")}</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>${text.apply("system-information.action.cancel")}</button>
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1" aria-hidden="true"></i>${text.apply("system-information.action.delete")}</button>
                 </div>
             </form>
         </div>

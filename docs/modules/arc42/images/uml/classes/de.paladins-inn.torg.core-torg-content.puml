@@ -635,6 +635,7 @@ class SystemInformationBarView {
 
 class SystemInformationController {
 	{field} {static} -BY_ID : String
+	{field} {static} +MAX_PAGE_SIZE : int
 	{field} {static} +MEDIA_TYPE : String
 	{field} -adminAuthority : String
 	{field} -apiPath : String

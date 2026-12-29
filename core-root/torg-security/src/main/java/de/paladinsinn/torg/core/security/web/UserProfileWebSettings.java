@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.core.security.web;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
+
 import java.util.Objects;
 
 /**
@@ -19,7 +21,7 @@ import java.util.Objects;
  * @param apiKeyHeader  the HTTP header that carries an API key, for the hint on the page of a new key.
  * @param discordLinkCommand the command that the user sends to the bot with the one-time code, for example
  *                      {@code /link}.
- * @param pageSize      the size of a page of the profile list and of the history.
+ * @param pageSize      the page size of the profile list without a choice of the viewer.
  * @param discordLink   whether the pages offer the Discord link.
  * @param driveThruKey  whether the pages offer the DriveThruRPG API key of the owner.
  * @param viewSwitch    whether the profile list offers the switch between table and tiles.
@@ -54,6 +56,14 @@ public record UserProfileWebSettings(String basePath, String layoutView, String 
     }
 
     /**
+     * @return the page size of the profile list without a choice of the viewer: {@link #pageSize()} if it is a
+     *         selectable page size (ADR-054), else {@link PageSize#LIST}.
+     */
+    public PageSize listPageSize() {
+        return PageSize.of(String.valueOf(pageSize)).orElse(PageSize.LIST);
+    }
+
+    /**
      * Settings with the preferred notification channel and the public visibility.
      *
      * @param basePath           the base path of the pages.
@@ -61,7 +71,7 @@ public record UserProfileWebSettings(String basePath, String layoutView, String 
      * @param loginPath          where "me" sends a caller without profile.
      * @param apiKeyHeader       the HTTP header that carries an API key.
      * @param discordLinkCommand the command that the user sends to the bot with the one-time code.
-     * @param pageSize           the size of a page of the profile list and of the history.
+     * @param pageSize           the page size of the profile list without a choice of the viewer.
      * @param discordLink        whether the pages offer the Discord link.
      * @param driveThruKey       whether the pages offer the DriveThruRPG API key of the owner.
      * @param viewSwitch         whether the profile list offers the switch between table and tiles.
@@ -84,7 +94,7 @@ public record UserProfileWebSettings(String basePath, String layoutView, String 
      * @param loginPath          where "me" sends a caller without profile.
      * @param apiKeyHeader       the HTTP header that carries an API key.
      * @param discordLinkCommand the command that the user sends to the bot with the one-time code.
-     * @param pageSize           the size of a page of the profile list and of the history.
+     * @param pageSize           the page size of the profile list without a choice of the viewer.
      * @param discordLink        whether the pages offer the Discord link.
      * @param driveThruKey       whether the pages offer the DriveThruRPG API key of the owner.
      * @param viewSwitch         whether the profile list offers the switch between table and tiles.
@@ -105,7 +115,7 @@ public record UserProfileWebSettings(String basePath, String layoutView, String 
      * @param loginPath          where "me" sends a caller without profile.
      * @param apiKeyHeader       the HTTP header that carries an API key.
      * @param discordLinkCommand the command that the user sends to the bot with the one-time code.
-     * @param pageSize           the size of a page of the profile list and of the history.
+     * @param pageSize           the page size of the profile list without a choice of the viewer.
      */
     public UserProfileWebSettings(final String basePath, final String layoutView, final String loginPath,
                                   final String apiKeyHeader, final String discordLinkCommand, final int pageSize) {
@@ -120,7 +130,7 @@ public record UserProfileWebSettings(String basePath, String layoutView, String 
      * @param loginPath          where "me" sends a caller without profile.
      * @param apiKeyHeader       the HTTP header that carries an API key.
      * @param discordLinkCommand the command that the user sends to the bot with the one-time code.
-     * @param pageSize           the size of a page of the profile list and of the history.
+     * @param pageSize           the page size of the profile list without a choice of the viewer.
      * @param discordLink        whether the pages offer the Discord link.
      * @param driveThruKey       whether the pages offer the DriveThruRPG API key of the owner.
      */

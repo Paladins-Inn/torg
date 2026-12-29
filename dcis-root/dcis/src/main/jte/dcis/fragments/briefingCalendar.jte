@@ -16,7 +16,7 @@
     <a class="btn btn-outline-secondary btn-sm text-nowrap" id="${prefix != null ? prefix + "-next" : null}" href="${view.nextUrl()}"
        hx-get="${hxTarget != null ? view.nextUrl() : null}" hx-target="${hxTarget}" hx-swap="${hxTarget != null ? "outerHTML" : null}">${t.text("list.next")} <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
     <a class="btn btn-outline-secondary btn-sm text-nowrap" id="${prefix != null ? prefix + "-today" : null}" href="${view.todayUrl()}"
-       hx-get="${hxTarget != null ? view.todayUrl() : null}" hx-target="${hxTarget}" hx-swap="${hxTarget != null ? "outerHTML" : null}">${t.text("calendar.today")}</a>
+       hx-get="${hxTarget != null ? view.todayUrl() : null}" hx-target="${hxTarget}" hx-swap="${hxTarget != null ? "outerHTML" : null}"><i class="bi bi-calendar-event me-1" aria-hidden="true"></i>${t.text("calendar.today")}</a>
 </nav>
 <%-- Narrow screens list the days with entries instead of the grid, which would need sideways scrolling. --%>
 <ul class="list-group d-md-none mb-3 dcis-calendar-list">

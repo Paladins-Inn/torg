@@ -29,7 +29,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -40,6 +39,7 @@ import java.util.stream.Stream;
  *     copy is a repetition. Both change nothing, so a repeated delivery is harmless.</li>
  *     <li>The first event of an object stores its copy and creates a draft for each of its factions of the catalogue;
  *     a decision point creates a draft for every faction. A deleted object creates no draft.</li>
+ *     <li>No event creates an article if an article about the object exists, whatever its faction and its state.</li>
  *     <li>A later event replaces the copy. An unedited draft is rendered again; every other article gets the notice
  *     {@code SOURCE_CHANGED}. A deletion gives every article the notice {@code SOURCE_DELETED}. Nothing is withdrawn.
  *     </li>
@@ -51,7 +51,7 @@ import java.util.stream.Stream;
  *     <li>An operative without the consent of its handler (ADR-041) makes no news: no draft, and its unedited drafts
  *     are deleted. When a consent ends, every other article about the operative or with a link to it gets the notice
  *     {@code SOURCE_CONSENT_ENDED}. When a consent begins, this notice becomes {@code SOURCE_DELETED} or {@code
- *     SOURCE_CHANGED}, because it hid every other change, and a faction without an article gets a draft.</li>
+ *     SOURCE_CHANGED}, because it hid every other change, and an operative without an article gets a draft.</li>
  *     <li>An object without a Core Earth Date (CED) keeps its stored one, or gets the current one of the campaign. An event
  *     that only adds the missing CED gives no notice, because the texts of an editor stay right.</li>
  *     <li>A repetition of an event without a consent gives the notice to the articles that missed the end of the consent.
@@ -103,10 +103,11 @@ public class SourceIngestionService implements SourceEventCommand {
         Instant now = clock.instant();
         if (stored.isEmpty()) {
             sources.save(new SourceRecord(source, now));
+            List<Article> existing = articles.findBySource(source.ref());
             if (source.ref().kind() == SourceKind.OPERATIVE && source.isUsable()) {
-                consentBegan(source, List.of(), now);
+                consentBegan(source, existing, now);
             } else {
-                createDrafts(source, List.of(), now);
+                createDrafts(source, existing, now);
             }
             forgetPerson(source, false);
             log.info("Source received. kind={} id={} version={}", source.ref().kind(), source.ref().id(),
@@ -151,17 +152,13 @@ public class SourceIngestionService implements SourceEventCommand {
         }
     }
 
-    /** Creates a draft for each faction of the object that has no article about it yet. */
+    /** Creates a draft for each faction of the object, but only if no article about it exists in any faction. */
     private void createDrafts(final SourceObject source, final List<Article> existing, final Instant now) {
-        if (source.isDeleted() || !source.isUsable()) {
+        if (source.isDeleted() || !source.isUsable() || !existing.isEmpty()) {
             return;
         }
-        Set<String> covered = existing.stream().map(Article::faction).collect(Collectors.toSet());
         for (String faction : factions.draftFactions(source)) {
-            if (!covered.contains(faction)) {
-                articles.save(reader.read(
-                        Article.draft(ids.get(), faction, source.ref(), templates.render(source), now)));
-            }
+            articles.save(reader.read(Article.draft(ids.get(), faction, source.ref(), templates.render(source), now)));
         }
     }
 

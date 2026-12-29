@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
 import de.paladinsinn.torg.core.i18n.time.UserTime;
@@ -26,7 +27,6 @@ import de.paladinsinn.torg.dcis.web.model.NoteFormView;
 import de.paladinsinn.torg.dcis.web.model.NoteListView;
 import de.paladinsinn.torg.dcis.web.model.NoteTile;
 import de.paladinsinn.torg.dcis.web.model.Option;
-import de.paladinsinn.torg.dcis.web.model.Paging;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -40,8 +40,8 @@ import de.paladinsinn.torg.dcis.support.PortraitUrls;
  */
 @Component
 public class NoteViewMapper {
-    /** Notes per list page. */
-    public static final int PAGE_SIZE = 12;
+    /** Notes per list page without a choice of the reader (ADR-054). */
+    public static final int PAGE_SIZE = PageSize.LIST.limit();
 
     private final MessageLocalizer t;
     private final Factions factions;
@@ -107,7 +107,7 @@ public class NoteViewMapper {
                 DeletedEntries.mayInclude(caller),
                 NoteToOperativesVisibility.canManage(caller), list + "/new", list,
                 page.content().stream().map(note -> tile(frame, note)).toList(),
-                Paging.of(page, number -> pageUrl(list, filter, number)));
+                PageSizes.paging(page, number -> pageUrl(list, filter, number)));
     }
 
     private static String pageUrl(final String list, final NoteToOperativesFilter filter, final int page) {

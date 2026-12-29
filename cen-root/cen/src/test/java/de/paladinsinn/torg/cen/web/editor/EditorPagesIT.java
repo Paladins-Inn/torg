@@ -10,6 +10,7 @@ import de.paladinsinn.torg.cen.TestcontainersConfiguration;
 import de.paladinsinn.torg.cen.application.port.in.SeenArticle;
 import de.paladinsinn.torg.cen.application.port.in.SourceEventCommand;
 import de.paladinsinn.torg.cen.application.port.in.WorkList;
+import de.paladinsinn.torg.cen.application.port.in.WorkListTab;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
 import de.paladinsinn.torg.cen.domain.Article;
@@ -19,6 +20,7 @@ import de.paladinsinn.torg.cen.domain.ArticleVariant;
 import de.paladinsinn.torg.cen.domain.SourceKind;
 import de.paladinsinn.torg.cen.domain.SourceNotice;
 import de.paladinsinn.torg.core.application.image.ImageQuery;
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.security.security.UserProfileAuthority;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -160,85 +162,92 @@ class EditorPagesIT {
 
     // The work list
 
+    private static int rows(final String html) {
+        return count(html, "<tr class=\"cen-work-entry\">");
+    }
+
     @Test
-    void theWorkListShowsTheArticlesOfTheFactionByState() throws Exception {
+    void theWorkListShowsTheArticlesOfTheFactionInTwoTabs() throws Exception {
         EditorNewsData data = new EditorNewsData(sources, articles);
         Article point = data.draft(SourceKind.DECISION_POINT, "SYN-ED Point");
         Article released = data.draft(SourceKind.REPORT, "SYN-ED Report");
         articles.save(released.release(Instant.now()).noticed(SourceNotice.SOURCE_DELETED, Instant.now()));
         Article untitled = data.draft(SourceKind.BRIEFING, "SYN-ED Briefing");
         articles.save(untitled.withVariant(new ArticleVariant("en", "", "", ""), Instant.now()));
+        Map<ArticleState, Long> counts = articles.countByState(
+                new ArticleFilter(EditorNewsData.FACTION, null, null, false));
+        String unpublished = "Unpublished (" + WorkList.count(counts, WorkListTab.UNPUBLISHED.states()) + ")";
+        String published = "Published (" + WorkList.count(counts, WorkListTab.PUBLISHED.states()) + ")";
 
         String html = page("/editor?faction=synthetic-faction");
 
         assertThat(html).contains("<h1 class=\"cen-page-title\">Articles: Synthetic Faction</h1>",
-                "href=\"/editor/articles/" + draft.id() + "\">SYN-ED Mission</a>", "SYN-ED Point", "Untitled article",
-                "Articles in work (1)", "Released articles (1)", "The source was deleted in the DCIS.",
-                "24 Dec 2026", "unless an editor changes it", "<dd>Never</dd>", "action=\"/logout\"", "name=\"_csrf\"")
-                .doesNotContain("Withdrawn articles");
+                "href=\"/editor/articles/" + draft.id() + "\"><i class=\"bi bi-pencil\" aria-hidden=\"true\"></i>"
+                        + "<span class=\"visually-hidden\">Edit SYN-ED Mission</span></a>", "SYN-ED Point", "Untitled article",
+                "class=\"nav-link active\" href=\"/editor?faction=synthetic-faction&amp;page=1\" aria-current=\"page\">"
+                        + unpublished + "</a>",
+                "class=\"nav-link\" href=\"/editor?faction=synthetic-faction&amp;tab=published&amp;page=1\">" + published
+                        + "</a>",
+                "<td>Draft</td>", "<td>In work</td>", "<option value=\"WITHDRAWN\">",
+                "24 Dec 2026", "unless an editor changes it", ">Never</td>", "action=\"/logout\"", "name=\"_csrf\"")
+                .doesNotContain("SYN-ED Report", "<option value=\"RELEASED\"");
         assertThat(count(html, "<h1[ >]")).isEqualTo(1);
-        assertThat(html.indexOf("Drafts (")).isLessThan(html.indexOf("Released articles ("));
         assertThat(page("/editor")).contains("Articles: Synthetic Faction");
         assertThat(point.state()).isEqualTo(ArticleState.DRAFT);
 
-        assertThat(page("/editor?state=RELEASED")).contains("SYN-ED Report", "Articles found: 1.",
-                "<option value=\"RELEASED\" selected>").doesNotContain("SYN-ED Mission");
-        assertThat(page("/editor?kind=decision-point")).contains("SYN-ED Point").doesNotContain("SYN-ED Report");
-        assertThat(page("/editor?notice=true")).contains("SYN-ED Report").doesNotContain("SYN-ED Point");
-        assertThat(page("/editor?state=unknown&kind=unknown")).contains("SYN-ED Report", "SYN-ED Point");
-    }
-
-    /**
-     * Drafts and a released article on two pages: the first page is full of drafts, and the second one has the rest.
-     *
-     * @return the number of articles by state, with those that other tests left.
-     */
-    private Map<ArticleState, Long> twoPages() {
-        EditorNewsData data = new EditorNewsData(sources, articles);
-        data.fillDrafts(SourceKind.MISSION, WorkList.PAGE_SIZE + 1);
-        articles.save(data.draft(SourceKind.REPORT, "SYN-ED Report").release(Instant.now()));
-        return articles.countByState(new ArticleFilter(EditorNewsData.FACTION, null, null, false));
+        assertThat(page("/editor?tab=published")).contains("SYN-ED Report", "The source was deleted in the DCIS.",
+                "aria-current=\"page\">" + published, "<input type=\"hidden\" name=\"tab\" value=\"published\">")
+                .doesNotContain("SYN-ED Mission", "cen-filter-state", ">Expiry<", ">State<");
+        assertThat(page("/editor?state=IN_EDIT")).contains("Untitled article",
+                "Articles found: " + counts.get(ArticleState.IN_EDIT) + ".",
+                "<option value=\"IN_EDIT\" selected>", unpublished).doesNotContain("SYN-ED Mission");
+        assertThat(page("/editor?kind=decision-point")).contains("SYN-ED Point",
+                "Unpublished (" + WorkList.count(articles.countByState(new ArticleFilter(EditorNewsData.FACTION, null,
+                        SourceKind.DECISION_POINT, false)), WorkListTab.UNPUBLISHED.states()) + ")",
+                "href=\"/editor?faction=synthetic-faction&amp;tab=published&amp;kind=decision-point&amp;page=1\"")
+                .doesNotContain("SYN-ED Mission");
+        assertThat(page("/editor?notice=true&state=WITHDRAWN&kind=mission")).contains("There are no articles with this choice.")
+                .doesNotContain("<table");
+        assertThat(page("/editor?notice=true&tab=published")).contains("SYN-ED Report");
+        assertThat(page("/editor?tab=unknown&state=RELEASED&kind=unknown")).contains("SYN-ED Mission", "SYN-ED Point")
+                .doesNotContain("SYN-ED Report");
     }
 
     @Test
-    void theWorkListHasPagesThatKeepTheFilterAndTheCounts() throws Exception {
-        assertThat(page("/editor")).doesNotContain("cen-pager", "cen-work-jumps");
-        Map<ArticleState, Long> counts = twoPages();
-        long total = counts.values().stream().mapToLong(Long::longValue).sum();
+    void theWorkListHasPagesThatKeepTheFilterAndThePageSize() throws Exception {
+        assertThat(page("/editor")).doesNotContain("cen-pager");
+        EditorNewsData data = new EditorNewsData(sources, articles);
+        int size = PageSize.LIST.limit();
+        data.fillDrafts(SourceKind.MISSION, size + 1);
+        articles.save(data.draft(SourceKind.REPORT, "SYN-ED Report").release(Instant.now()));
+        long total = WorkList.count(articles.countByState(new ArticleFilter(EditorNewsData.FACTION, null, null, false)),
+                WorkListTab.UNPUBLISHED.states());
         String found = "Articles found: " + total + ".";
-        String drafts = ">Drafts (" + counts.get(ArticleState.DRAFT) + ")";
-        String released = "Released articles (" + counts.get(ArticleState.RELEASED) + ")";
 
         String first = page("/editor");
-        assertThat(count(first, "<li class=\"cen-work-entry\">")).isEqualTo(WorkList.PAGE_SIZE);
-        assertThat(first).contains(found, "Page 1 of 2", drafts + "</h2>",
-                "href=\"/editor?faction=synthetic-faction&amp;page=2#cen-state-released\">" + released + "</a>",
-                "href=\"/editor?faction=synthetic-faction&amp;page=2\"",
-                "href=\"/editor?faction=synthetic-faction&amp;page=1&amp;lang=de\"")
-                .doesNotContain("SYN-ED Report");
+        assertThat(rows(first)).isEqualTo(size);
+        assertThat(first).contains(found, "Page 1 of 2", "href=\"/editor?faction=synthetic-faction&amp;page=2\"",
+                "href=\"/editor?faction=synthetic-faction&amp;page=1&amp;lang=de\"", "<option value=\"25\" selected>");
 
         String second = page("/editor?page=2");
-        assertThat(count(second, "<li class=\"cen-work-entry\">")).isEqualTo((int) total - WorkList.PAGE_SIZE);
-        assertThat(second).contains(found, "Page 2 of 2", drafts + ", continued</h2>",
-                ">" + released + "</h2>", "SYN-ED Report", "aria-current=\"page\"");
+        assertThat(rows(second)).isEqualTo((int) total - size);
+        assertThat(second).contains(found, "Page 2 of 2", "aria-current=\"page\"");
         for (String outside : new String[] {"99", "99999999999"}) {
             assertThat(page("/editor?page=" + outside)).contains("99".equals(outside) ? "Page 2 of 2" : "Page 1 of 2");
         }
         assertThat(page("/editor?page=-1")).contains("Page 1 of 2");
 
-        String filtered = page("/editor?faction=synthetic-faction&state=DRAFT&kind=mission&page=2");
+        String filtered = page("/editor?faction=synthetic-faction&state=DRAFT&kind=mission&size=10&page=3");
         assertThat(filtered).contains("Articles found: 26.",
-                "href=\"/editor?faction=synthetic-faction&amp;state=DRAFT&amp;kind=mission&amp;page=1\"",
-                "href=\"/editor?faction=synthetic-faction&amp;state=DRAFT&amp;kind=mission&amp;page=2&amp;lang=de\"")
-                .doesNotContain("Released articles");
-        assertThat(count(filtered, "<li class=\"cen-work-entry\">")).isEqualTo(1);
-
-        for (int number = 0; number <= WorkList.PAGE_SIZE; number++) {
-            articles.save(new EditorNewsData(sources, articles).draft(SourceKind.REPORT, "SYN-ED Noticed")
-                    .noticed(SourceNotice.SOURCE_CHANGED, Instant.now()));
-        }
-        assertThat(page("/editor?notice=true")).contains("Page 1 of 2", "SYN-ED Noticed",
-                "href=\"/editor?faction=synthetic-faction&amp;notice=true&amp;page=2\"");
+                "href=\"/editor?faction=synthetic-faction&amp;state=DRAFT&amp;kind=mission&amp;size=10&amp;page=1\"",
+                "href=\"/editor?faction=synthetic-faction&amp;state=DRAFT&amp;kind=mission&amp;size=10&amp;page=3&amp;lang=de\"",
+                "href=\"/editor?faction=synthetic-faction&amp;tab=published&amp;kind=mission&amp;size=10&amp;page=1\"",
+                "<input type=\"hidden\" name=\"size\" value=\"10\">");
+        assertThat(rows(filtered)).isEqualTo(6);
+        String all = page("/editor?kind=mission&size=all");
+        assertThat(rows(all)).isEqualTo(26);
+        assertThat(all).contains("Page 1 of 1", "<option value=\"all\" selected>All</option>")
+                .doesNotContain("aria-label=\"Next\"");
     }
 
     @Test

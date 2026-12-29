@@ -24,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The life of a faction with Playwright (ADR-025, ADR-042, ADR-043, ADR-058): an editor of the core rulebook creates it
- * with the default publication, uploads its logo, sees it as a reader does, and deletes it after the confirmation. The
+ * with the default publication, uploads its logo on its edit page, sees it as a reader does, and deletes it after the confirmation. The
  * upload is a real multipart request with the CSRF token of the form.
  */
 class EditorialFactionUiIT extends CodexUiTestSupport {
@@ -58,13 +58,11 @@ class EditorialFactionUiIT extends CodexUiTestSupport {
         page.fill("#field-name", NAME);
         page.fill("#field-slug", slug);
         page.click("#editorial-save");
-        page.waitForSelector("#editorial-images");
+        page.waitForSelector("#image-logo-file");
         LayoutRules.assertVisible(page.locator("#editorial-delete"));
 
-        page.click("#editorial-images");
-        page.waitForSelector("#editorial-images-save");
         page.setInputFiles("#image-logo-file", new FilePayload("logo.png", "image/png", png()));
-        page.click("#editorial-images-save");
+        page.click("#editorial-save");
         page.waitForSelector("#field-logo img");
         assertThat(page.evaluate("() => document.querySelector('#field-logo img').alt")).isEqualTo("Logo of " + NAME);
 

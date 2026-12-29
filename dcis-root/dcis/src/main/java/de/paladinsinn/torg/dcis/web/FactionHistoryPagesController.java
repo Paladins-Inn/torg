@@ -5,10 +5,10 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.persistence.history.web.HistoryForm;
 import de.paladinsinn.torg.core.persistence.history.web.HistoryView;
-import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.FactionNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.FactionQuery;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryCommand;
@@ -188,7 +188,7 @@ public class FactionHistoryPagesController {
             final String data,
             final List<HistoryForm.Error> errors) {
         var entries = query.history(HistoryOwner.of(faction), filter, includeDeleted,
-                new PageRequest(Math.max(page, 1) - 1, OperativeHistoryPagesController.PAGE_SIZE), caller);
+                PageSizes.pageRequest(request, page, PageSize.HISTORY), caller);
         String url = request.getContextPath() + FactionPagesController.LIST_PATH + "/" + faction.getSlug() + "/history";
         model.addAttribute("view", views.history(request, url, caller, filter, includeDeleted, entries,
                 query.allowedTypes(caller), data, errors));

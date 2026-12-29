@@ -36,7 +36,9 @@ of the page says what happened, for example **The profile is saved.**
 
 The details page of a profile has the following tabs:
 
-* **Details** shows the data of the profile and the section **Roles**.
+* **Details** shows the data of the profile and the section **Roles**. The list starts with **Name**, the name that you
+  can change, and **User name**. A role of a single campaign shows the name of the campaign, for example "Judge of the
+  campaign <campaign>".
 * **Connections** holds the section **Discord** (see <<discord-link>>). Only you and admins see this tab.
 * **API keys** lists the API keys of the profile; see <<api-keys>>. Only you, judges, and admins see this tab.
 * **Operatives** lists the operatives that the profile owns in the selected faction, as tiles like the operative list.
@@ -65,7 +67,9 @@ DCIS never reveals that the profile exists.
 The list of the user profiles has no create button: the DCIS creates a profile at the first login. Everybody may filter
 the list with the field **Name or user name** and the select box **Role** (query parameter `role`, for example
 `/user-profile?role=commander`). The buttons **List** and **Tiles** in the title bar switch between a table and tiles
-(query parameter `view=tiles`); the filter and the pager keep the chosen view. The details page of a profile offers
+(query parameter `view=tiles`); the filter and the pager keep the chosen view.
+**Entries per page** below the list shows 10, 25, 50, 75, 100, 150, or all profiles on a page (query parameter `size`), and the
+history of a profile has the same select box. "All" shows at most 500 entries on a page. The details page of a profile offers
 **Edit** and the other actions.
 
 [[your-roles, Your Roles]]
@@ -104,7 +108,7 @@ other roles updates your profile as well. A token from before the last change of
 
 Open your profile and click **Edit**, or open `https://<dcis-host>/user-profile/<id>/edit`. You may change:
 
-* the name of the profile,
+* the name of the profile, which appears in the menu (the user name comes from the single sign-on),
 * whether the profile is publicly visible,
 * your time zone (**Time zone**, a searchable list),
 * your preferred notification channel (**Preferred notification channel**, see <<notification-channel>>).
@@ -217,7 +221,8 @@ last use, expiry, and rate limit, never their secrets, and may revoke them; nobo
 . Choose the last day of the key in **Expires**. The key works until the end of that day in the time zone of your
   profile. The form proposes the latest possible day.
 . Click **Create API key**.
-. Copy the key from the field **API key**. The DCIS shows it only on this page. It stores only a keyed hash, so nobody
+. Click **Copy to the clipboard** next to the field **API key**. If your browser refuses the copy, the page selects the
+  key, and you copy it with Ctrl+C. The DCIS shows the key only on this page. It stores only a keyed hash, so nobody
   can show the key again.
 
 A key lives at most two years if it has only the roles handler or commander, or no role. A key with the role judge,

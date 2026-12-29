@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.core.application.systeminformation;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.domain.systeminformation.SystemInformation;
 import de.paladinsinn.torg.core.domain.systeminformation.SystemInformationPolicy;
 import de.paladinsinn.torg.core.domain.systeminformation.SystemInformationStatus;
@@ -26,8 +27,8 @@ import java.util.function.Supplier;
  */
 @RequiredArgsConstructor
 public class SystemInformationService implements SystemInformationQuery, SystemInformationCommand {
-    /** The largest page of the history. */
-    public static final int MAX_PAGE_SIZE = 100;
+    /** The largest page of the history, as the web pages select it (ADR-054); the REST API has a smaller limit. */
+    public static final int MAX_PAGE_SIZE = PageSize.MAX_LIMIT;
 
     private final SystemInformationPersistencePort persistence;
     private final SystemInformationPolicy policy;

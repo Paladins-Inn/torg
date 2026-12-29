@@ -128,6 +128,42 @@ class InvalidSystemInformationException {
 }
 
 
+class PageSize {
+	{field} {static} +ALL : String
+	{field} {static} +MAX_LIMIT : int
+	{field} {static} +PARAMETER : String
+	{field} {static} +SESSION_ATTRIBUTE : String
+	{field} {static} -SMALLEST : int
+	{field} {static} +VALUES : List
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method}  {static} +isSelectable ( total : long ) : boolean
+	{method} +limit () : int
+	{method}  {static} +of ( raw : String ) : Optional
+	{method}  {static} +ofLimit ( limit : int ) : Optional
+	{method}  {static} +resolve ( requested : String , stored : String , fallback : PageSize ) : PageSize
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+class PageSizeSelector {
+	{field} -requested : boolean
+	{field} -state : Map
+	{field} -total : long
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +isCut () : boolean
+	{method} +isShown () : boolean
+	{method} +requested () : boolean
+	{method} +size () : PageSize
+	{method} +state () : Map
+	{method} +toString () : String
+	{method} +total () : long
+}
+
+
 enum Reason {
 	{field} +FAILED
 	{field} +FORBIDDEN
@@ -281,6 +317,9 @@ ArticleViewObserver *--  ArticleViewObserver : NO_OP
 ImageService *--  ImagePersistencePort : persistence
 ImageService ..|>  ImageCommand
 ImageService ..|>  ImageQuery
+PageSize *--  PageSize : HISTORY
+PageSize *--  PageSize : LIST
+PageSizeSelector *--  PageSize : size
 RemoteImageImportException *--  Reason : reason
 SystemInformationChangeListener *--  SystemInformationChangeListener : NO_OP
 SystemInformationService *--  SystemInformationChangeListener : listener

@@ -810,7 +810,6 @@ class ArbitrationUseCaseConfiguration {
 class ArbitrationViewMapper {
 	{field} {static} -DETAIL_FIELD_IDS : Map
 	{field} {static} -FIELD_IDS : Map
-	{field} {static} +PAGE_SIZE : int
 	{field} {static} ~PARTIES : String
 	{field} -t : MessageLocalizer
 	{field} -time : UserTime
@@ -2974,10 +2973,8 @@ class DecisionPointViewMapper {
 	{field} {static} -NONE : String
 	{field} {static} ~NOTES_ID : String
 	{field} {static} ~OPERATIVES_ID : String
-	{field} {static} +PAGE_SIZE : int
 	{field} {static} ~REPORTS_ID : String
 	{field} {static} ~ROWS_ID : String
-	{field} {static} +TAB_PAGE_SIZE : int
 	{field} {static} ~WITHOUT_RESULT : String
 	{field} -history : HistoryQuery
 	{field} -renderer : ArticleRenderer
@@ -3662,7 +3659,6 @@ class FactionUpdatedV1 {
 
 
 class FactionViewMapper {
-	{field} {static} +PAGE_SIZE : int
 	{field} -t : MessageLocalizer
 	{method} +commanderFactions ( all : List , chosen : Set , editable : boolean , url : String , shown : Set ) : CommanderFactionsView
 	{method} -cosm ( faction : Faction ) : CosmBadge
@@ -5059,7 +5055,6 @@ class NewsConsentEvidencePageDto {
 class NewsConsentEvidencePagesController {
 	{field} {static} -BASE : String
 	{field} {static} -FIELD_IDS : Map
-	{field} {static} ~PAGE_SIZE : int
 	{field} {static} -VIEW : String
 	{field} -callers : OperativeCallerFactory
 	{field} -command : NewsConsentEvidenceCommand
@@ -6157,6 +6152,32 @@ class PageRequests {
 }
 
 
+class PageSizeChoice {
+	{field} -explicit : PageSize
+	{field} -inUrl : boolean
+	{method} +carry ( url : String ) : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +explicit () : PageSize
+	{method} +hashCode () : int
+	{method} +inUrl () : boolean
+	{method} +selector ( size : int , total : long , state : Map ) : PageSizeSelector
+	{method} +size ( fallback : PageSize ) : PageSize
+	{method} +toString () : String
+}
+
+
+class PageSizes {
+	{field} {static} ~CHOICE_ATTRIBUTE : String
+	{method}  {static} +carry ( url : String ) : String
+	{method}  {static} -current () : Optional
+	{method}  {static} +pageRequest ( request : HttpServletRequest , page : int , fallback : PageSize ) : PageRequest
+	{method}  {static} +paging ( page : Page , urlOf : IntFunction ) : Paging
+	{method}  {static} +paging ( current : int , totalPages : int , total : long , size : int , urlOf : IntFunction ) : Paging
+	{method}  {static} +resolve ( request : HttpServletRequest ) : PageSizeChoice
+	{method}  {static} +selector ( page : Page , state : Map ) : PageSizeSelector
+}
+
+
 class Paging {
 	{field} -firstUrl : String
 	{field} -lastUrl : String
@@ -6165,6 +6186,8 @@ class Paging {
 	{field} -page : int
 	{field} -pages : int
 	{field} -previousUrl : String
+	{field} -sizeAction : String
+	{field} -sizes : PageSizeSelector
 	{field} -total : long
 	{method} +equals ( o : Object ) : boolean
 	{method} +firstUrl () : String
@@ -6173,10 +6196,17 @@ class Paging {
 	{method} +links () : Map
 	{method} +nextUrl () : String
 	{method}  {static} +of ( page : Page , urlOf : IntFunction ) : Paging
+	{method}  {static} +of ( page : Page , urlOf : IntFunction , choice : PageSizeChoice ) : Paging
 	{method}  {static} +of ( current : int , totalPages : int , total : long , urlOf : IntFunction ) : Paging
+	{method}  {static} +of ( current : int , totalPages : int , total : long , size : int , urlOf : IntFunction , choice : PageSizeChoice ) : Paging
+	{method} +offersSizes () : boolean
 	{method} +page () : int
 	{method} +pages () : int
 	{method} +previousUrl () : String
+	{method} +sizeAction () : String
+	{method} +sizes () : PageSizeSelector
+	{method}  {static} +state ( url : String ) : Map
+	{method}  {static} -state ( url : UriComponentsBuilder ) : Map
 	{method} +toString () : String
 	{method} +total () : long
 }
@@ -7988,6 +8018,7 @@ OutcomeListView *--  Paging : paging
 OutcomeOperativeDto *--  OutcomeRowDto : row
 OutcomeOperativePageDto "1" o-- "0..*"  OutcomeOperativeDto : content
 OutcomeRowPageDto "1" o-- "0..*"  OutcomeRowDto : content
+PageSizeChoice *--  PageSizeChoice : NONE
 ParticipantView *--  CosmBadge : cosm
 ProfileBlacklistFormView "1" o-- "0..*"  Option : candidates
 ProfileBlacklistFormView *--  Frame : frame

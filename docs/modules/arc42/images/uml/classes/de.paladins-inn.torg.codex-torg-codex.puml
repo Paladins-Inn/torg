@@ -224,7 +224,6 @@ class CatalogPageRequest {
 	{field} {static} +ALL : String
 	{field} {static} +DEFAULT_SIZE : String
 	{field} {static} +SIZES : List
-	{field} {static} +THRESHOLD : int
 	{field} -explicitSize : boolean
 	{field} -page : int
 	{field} -size : String
@@ -659,6 +658,7 @@ class CodexUserNotificationProperties {
 
 
 class CodexViewMapper {
+	{field} {static} -EDITORIAL_BASE : String
 	{field} {static} -PAGE_WINDOW : int
 	{field} -callerProducts : CallerProductsPort
 	{method} -buildCategoryUrl ( basePath : String , criteria : CatalogFilterCriteria , publicationParam : String , sortKey : String , dir : SortDirection ) : String
@@ -666,6 +666,7 @@ class CodexViewMapper {
 	{method} -buildPageUrl ( basePath : String , criteria : CatalogFilterCriteria , publicationParam : String , page : int , size : String ) : String
 	{method} -buildSortUrl ( basePath : String , criteria : CatalogFilterCriteria , nextSortKey : String , nextDir : SortDirection ) : String
 	{method} -categoryUrlBuilder ( basePath : String , criteria : CatalogFilterCriteria , publicationParam : String , sortKey : String , dir : SortDirection ) : UriComponentsBuilder
+	{method}  {static} -editUrl ( area : CatalogArea , id : UUID , authentication : Authentication ) : String
 	{method}  {static} -isExternalUrl ( value : String ) : boolean
 	{method} +isReaderSignedIn ( authentication : Authentication ) : boolean
 	{method} +isSignedIn ( authentication : Authentication ) : boolean
@@ -979,11 +980,13 @@ class DetailHeader {
 
 class DetailViewModel {
 	{field} -area : CatalogArea
+	{field} -editUrl : String
 	{field} -embeddedGroups : Map
 	{method} +area () : CatalogArea
 	{method} +attributeGroups () : List
 	{method} +contentTiles () : List
 	{method} +deckGroups () : List
+	{method} +editUrl () : String
 	{method} +embeddedGroups () : Map
 	{method} +equals ( o : Object ) : boolean
 	{method} +gallerySections () : List
@@ -1000,6 +1003,7 @@ class DetailViewModel {
 	{method} +toString () : String
 	{method} +withContentTiles ( tiles : List ) : DetailViewModel
 	{method} +withDeckGroups ( groups : List ) : DetailViewModel
+	{method} +withEditUrl ( url : String ) : DetailViewModel
 	{method} +withGallerySections ( sections : List ) : DetailViewModel
 	{method} +withMembers ( table : TableViewModel ) : DetailViewModel
 	{method} +withTags ( badges : List ) : DetailViewModel
@@ -1253,10 +1257,10 @@ class EditPage {
 	{method} +discardPath () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +failed () : boolean
+	{method} +hasImages () : boolean
 	{method} +hashCode () : int
 	{method} +historyPath () : String
 	{method} +id () : UUID
-	{method} +imagesPath () : String
 	{method} +inputs () : List
 	{method} +messages () : List
 	{method} +name () : String
@@ -1268,6 +1272,7 @@ class EditPage {
 	{method} +saved () : boolean
 	{method} +title () : String
 	{method} +toString () : String
+	{method} +uploadsImages () : boolean
 }
 
 
@@ -1375,6 +1380,7 @@ class EditorialCatalogController {
 	{field} {static} -CHOICES : int
 	{field} {static} -DENIED : String
 	{field} {static} -EDIT : String
+	{field} {static} -FILES_LOST : String
 	{field} {static} -LINKS_FRAGMENT : String
 	{field} {static} -MODEL : String
 	{field} {static} -NOT_FOUND : String
@@ -1391,6 +1397,7 @@ class EditorialCatalogController {
 	{field} -catalog : EditorialCatalog
 	{field} -chromes : EditorialChrome
 	{field} -previews : EditorialPreview
+	{field} -uploads : EditorialImageUploads
 	{method} -assignable ( area : String , record : UUID ) : List
 	{method} -authoring ( area : String , fields : List ) : Authoring
 	{method} -chrome ( title : String , request : HttpServletRequest ) : Chrome
@@ -1400,6 +1407,7 @@ class EditorialCatalogController {
 	{method} -creationPage ( area : String , draft : MultiValueMap , messages : List , preview : Preview , request : HttpServletRequest ) : EditPage
 	{method} +edit ( area : String , id : UUID , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
 	{method} -failure ( failure : EditorialCatalogException , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method}  {static} -files ( request : HttpServletRequest ) : Map
 	{method} +home () : String
 	{method} +home ( authentication : Authentication , profilePages : String ) : String
 	{method}  {static} -label ( area : String ) : String
@@ -1421,7 +1429,7 @@ class EditorialCatalogController {
 	{method}  {static} -reference ( field : Field ) : boolean
 	{method}  {static} -remote ( area : String , field : String , record : UUID ) : String
 	{method} -render ( area : String , id : UUID , form : MultiValueMap , response : HttpServletResponse ) : Rendered
-	{method} -retry ( area : String , id : UUID , form : MultiValueMap , failure : EditorialCatalogException , exchange : Exchange ) : String
+	{method} -retry ( area : String , id : UUID , form : MultiValueMap , failure : EditorialCatalogException , exchange : Exchange , filesChosen : boolean ) : String
 	{method} +save ( area : String , id : UUID , form : MultiValueMap , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
 	{method} +search ( area : String , id : UUID , form : MultiValueMap , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
 	{method} +searchCreation ( area : String , form : MultiValueMap , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
@@ -1778,42 +1786,11 @@ class HomeViewModel {
 }
 
 
-class ImageInput {
-	{field} -label : String
-	{field} -view : ImageFieldView
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +label () : String
-	{method} +toString () : String
-	{method} +view () : ImageFieldView
-}
-
-
 class ImagePurgeHook {
 	{field} -images : ImageCommand
 	{field} {static} -log : Logger
 	{field} -profiles : UserProfilePersistencePort
 	{method} +beforePurge ( profileId : UUID ) : void
-}
-
-
-class ImagesPage {
-	{field} -area : String
-	{field} -areaLabel : String
-	{field} -id : UUID
-	{field} -message : String
-	{field} -name : String
-	{method} +area () : String
-	{method} +areaLabel () : String
-	{method} +chrome () : Chrome
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +id () : UUID
-	{method} +images () : List
-	{method} +message () : String
-	{method} +name () : String
-	{method} +recordPath () : String
-	{method} +toString () : String
 }
 
 
@@ -1841,6 +1818,7 @@ class Input {
 	{field} -choices : List
 	{field} -creatable : boolean
 	{field} -id : String
+	{field} -image : ImageFieldView
 	{field} -kind : String
 	{field} -label : String
 	{field} -multiple : boolean
@@ -1858,6 +1836,8 @@ class Input {
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +id () : String
+	{method} +image () : ImageFieldView
+	{method} +imageView ( record : String ) : ImageFieldView
 	{method} +invalid () : boolean
 	{method} +kind () : String
 	{method} +label () : String
@@ -1883,6 +1863,7 @@ class InputBuilder {
 	{field} -choices : List
 	{field} -creatable : boolean
 	{field} -id : String
+	{field} -image : ImageFieldView
 	{field} -kind : String
 	{field} -label : String
 	{field} -multiple : boolean
@@ -1897,6 +1878,7 @@ class InputBuilder {
 	{method} +columns ( columns : List ) : InputBuilder
 	{method} +creatable ( creatable : boolean ) : InputBuilder
 	{method} +id ( id : String ) : InputBuilder
+	{method} +image ( image : ImageFieldView ) : InputBuilder
 	{method} +kind ( kind : String ) : InputBuilder
 	{method} +label ( label : String ) : InputBuilder
 	{method} +links ( links : List ) : InputBuilder
@@ -2530,6 +2512,20 @@ class PageLink {
 }
 
 
+class PageSizeChoice {
+	{field} -explicit : boolean
+	{field} -size : PageSize
+	{method} +equals ( o : Object ) : boolean
+	{method} +explicit () : boolean
+	{method} +hashCode () : int
+	{method} +linkParameter () : String
+	{method}  {static} +of ( request : HttpServletRequest , fallback : PageSize ) : PageSizeChoice
+	{method}  {static} +options () : Map
+	{method} +size () : PageSize
+	{method} +toString () : String
+}
+
+
 class Pager {
 	{field} -firstUrl : String
 	{field} -lastUrl : String
@@ -2538,6 +2534,9 @@ class Pager {
 	{field} -page : int
 	{field} -pages : int
 	{field} -previousUrl : String
+	{field} -sizeNote : String
+	{field} -sizeOptions : Map
+	{field} -sizes : PageSizeSelector
 	{field} -summary : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +firstUrl () : String
@@ -2548,6 +2547,11 @@ class Pager {
 	{method} +page () : int
 	{method} +pages () : int
 	{method} +previousUrl () : String
+	{method} +selectable () : boolean
+	{method} +selectedSize () : String
+	{method} +sizeNote () : String
+	{method} +sizeOptions () : Map
+	{method} +sizes () : PageSizeSelector
 	{method} +summary () : String
 	{method} +toString () : String
 }
@@ -3691,8 +3695,10 @@ class TagSummaryDto {
 
 class TeaserViewModel {
 	{field} -area : CatalogArea
+	{field} -editUrl : String
 	{field} -entryName : String
 	{method} +area () : CatalogArea
+	{method} +editUrl () : String
 	{method} +entryName () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -4211,8 +4217,6 @@ HomeViewModel "1" o-- "0..*"  CategoryCard : categories
 HomeViewModel "1" o-- "0..*"  PublicationCard : missingPublications
 HomeViewModel "1" o-- "0..*"  PublicationCard : ownedPublications
 HomeViewModel *--  NavContextViewModel : nav
-ImagesPage "1" o-- "0..*"  ImageInput : images
-ImagesPage *--  Chrome : chrome
 Input "1" o-- "0..*"  Column : columns
 Input "1" o-- "0..*"  Option : links
 Input "1" o-- "0..*"  Option : markers

@@ -7,6 +7,8 @@ package de.paladinsinn.torg.cen.web.editor;
 
 import de.paladinsinn.torg.cen.application.port.in.ArticleHistoryQuery;
 import de.paladinsinn.torg.cen.security.EditorCallerFactory;
+import de.paladinsinn.torg.cen.web.PageChoice;
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.i18n.time.UserTime;
 import de.paladinsinn.torg.core.persistence.history.ChangeKind;
@@ -39,8 +41,6 @@ import java.util.UUID;
 @RequestMapping("/editor/articles/{id}/history")
 @RequiredArgsConstructor
 public class EditorHistoryController {
-    /** The number of revisions on a page. */
-    static final int PAGE_SIZE = 10;
     /** The id of the fragment on the page. */
     private static final String ID = "cen-article-history";
     private static final String MODEL = "view";
@@ -55,7 +55,7 @@ public class EditorHistoryController {
      * @param id             the id of the article.
      * @param page           the page, starting at 1.
      * @param authentication the authentication of the editor.
-     * @param request        the request.
+     * @param request        the request; its parameter {@code size} selects the page size.
      * @param locale         the language of the page.
      * @return the revisions of the article, the latest first.
      */
@@ -65,14 +65,15 @@ public class EditorHistoryController {
                                   final Authentication authentication, final HttpServletRequest request,
                                   final Locale locale) {
         int shown = Math.max(page, 1);
-        var found = history.revisions(callers.from(authentication), id, shown - 1, PAGE_SIZE)
+        PageChoice choice = PageChoice.of(request, PageSize.HISTORY);
+        var found = history.revisions(callers.from(authentication), id, shown - 1, choice.size().limit())
                 .orElseThrow(EditorHistoryController::notFound);
         RevisionPage revisions = new RevisionPage(found.content().stream().map(revision -> new ObjectRevision(
                 revision.revision(), revision.created(), revision.actor(), ChangeKind.valueOf(revision.kind().name())))
                 .toList(), found.total());
         return new ModelAndView(HistoryView.VIEW, MODEL, HistoryView.ofRevisions(ID, HistoryTexts.forLocale(locale),
-                request.getContextPath() + EditorArticleController.path(id) + "/history", revisions, shown, PAGE_SIZE,
-                time::dateTime, actor -> authors.name(actor, authentication)));
+                request.getContextPath() + EditorArticleController.path(id) + "/history", revisions, shown, choice.size(),
+                choice.requested(), time::dateTime, actor -> authors.name(actor, authentication), revision -> true));
     }
 
     /**

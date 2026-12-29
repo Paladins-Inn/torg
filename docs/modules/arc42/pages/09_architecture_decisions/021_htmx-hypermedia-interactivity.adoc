@@ -50,13 +50,13 @@ We adopt **htmx** as the hypermedia-driven interactivity library for the {system
    (`/operative/+{id}+`), and the list uses the faction of the session. A control that replaces the region around it,
    such as a pager link, has an id that is unique on the page, so htmx keeps the focus on it after the swap; when the
    control is gone after the swap, the focus moves to the heading of the updated region.
-7. **Pagination of Catalog Tables**: A catalog table with `250` matching entries or fewer shows all entries. A longer
-   table shows one page, and a bar below the table links to the other pages. The web adapter slices the sorted and
-   filtered entries; the application layer returns all matching entries.
-* The URL parameters are `page` (starting at `1`) and `size` (`50`, `100`, `250`, `500`, `1000`, or `all`). Page
+7. **Pagination of Catalog Tables**: A catalog table shows one page, and a bar below the table links to the other pages
+   and selects the page size. The bar shows only for tables with more entries than the smallest page size. The web
+   adapter slices the sorted and filtered entries; the application layer returns all matching entries.
+* The URL parameters are `page` (starting at `1`) and `size`, one of the shared page sizes of {adr-054}. Page
   links and the page-size selector use `hx-get` on `#catalog-results` with `hx-push-url="true"`, so each page is
   bookmarkable. Without JavaScript, the page links are plain links, and the selector is a small GET form.
-* A valid `size` is stored in the HTTP session as the attribute `torg.codex.catalog.pageSize` ({adr-027}), so the
+* A valid `size` is stored in the HTTP session as the attribute `torg.pageSize` ({adr-027}), so the
   choice applies to all catalog tables of the session. Without `size`, a table uses the stored value, otherwise `100`.
   A request without a valid `size` creates no session.
 * Sort, filter, and search URLs carry no `page`, so they return to the first page and keep the page size. A page
@@ -150,6 +150,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| Decision 7: every catalog table has pages and the shared page sizes; the threshold of `250` entries is gone.
 | 2026-12-27
 | Decision 6: controls of the DCIS that replace their region keep the focus after the swap.
 | 2026-12-23

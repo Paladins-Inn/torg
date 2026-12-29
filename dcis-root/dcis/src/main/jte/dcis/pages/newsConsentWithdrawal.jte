@@ -31,8 +31,8 @@
             </div>
         @endif
         <div class="d-flex flex-wrap gap-2">
-            <button type="submit" class="btn btn-danger" id="dcis-news-consent-withdraw-submit"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text("news-consent.action.withdraw")}</button>
-            <a class="btn btn-outline-secondary" href="${view.cancelUrl()}">${t.text("action.cancel")}</a>
+            <button type="submit" class="btn btn-danger" id="dcis-news-consent-withdraw-submit"><i class="bi bi-x-circle me-1" aria-hidden="true"></i>${t.text("news-consent.action.withdraw")}</button>
+            <a class="btn btn-outline-secondary" href="${view.cancelUrl()}"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>${t.text("action.cancel")}</a>
         </div>
     </form>
 `)

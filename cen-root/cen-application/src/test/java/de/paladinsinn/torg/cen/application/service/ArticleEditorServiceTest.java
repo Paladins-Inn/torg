@@ -11,6 +11,7 @@ import de.paladinsinn.torg.cen.application.port.in.DcisLinkOption;
 import de.paladinsinn.torg.cen.application.port.in.EditorArticleSummary;
 import de.paladinsinn.torg.cen.application.port.in.SeenArticle;
 import de.paladinsinn.torg.cen.application.port.in.WorkList;
+import de.paladinsinn.torg.cen.application.port.in.WorkListTab;
 import de.paladinsinn.torg.cen.domain.Article;
 import de.paladinsinn.torg.cen.domain.ArticleFilter;
 import de.paladinsinn.torg.cen.domain.ArticleRuleException;
@@ -57,6 +58,8 @@ class ArticleEditorServiceTest {
     private static final ArticleVariant EN = new ArticleVariant("en", "SYN Title", "SYN teaser", "SYN text");
 
     private final List<ArticleChanged> events = new ArrayList<>();
+    /** The page size of the work list. */
+    private static final int SIZE = 25;
     private InMemoryStores.Articles articles;
     private InMemoryStores.Sources sources;
     private ArticleEditorService service;
@@ -175,19 +178,19 @@ class ArticleEditorServiceTest {
 
         assertThat(service.editableFactions(ALL)).containsExactly("delphi-council", "synthetic-faction");
         assertThat(service.editableFactions(SYNTHETIC)).containsExactly("synthetic-faction");
-        assertThat(service.articles(SYNTHETIC, all("synthetic-faction"), 1).articles())
+        assertThat(service.articles(SYNTHETIC, all("synthetic-faction"), 1, SIZE).articles())
                 .extracting(EditorArticleSummary::id)
                 .containsExactly(newer.id(), draft.id(), untitled.id());
-        assertThat(service.articles(SYNTHETIC, all("synthetic-faction"), 1).articles())
+        assertThat(service.articles(SYNTHETIC, all("synthetic-faction"), 1, SIZE).articles())
                 .filteredOn(s -> s.id().equals(untitled.id()))
                 .singleElement().extracting(EditorArticleSummary::title).isEqualTo("");
-        assertThat(service.articles(SYNTHETIC, all("synthetic-faction"), 1).articles().getFirst()).satisfies(summary -> {
+        assertThat(service.articles(SYNTHETIC, all("synthetic-faction"), 1, SIZE).articles().getFirst()).satisfies(summary -> {
             assertThat(summary.title()).isEqualTo("SYN Title");
             assertThat(summary.kind()).isEqualTo(SourceKind.REPORT);
             assertThat(summary.state()).isEqualTo(ArticleState.DRAFT);
         });
-        assertThat(service.articles(SYNTHETIC, all("delphi-council"), 1)).isEqualTo(WorkList.EMPTY);
-        assertThat(service.articles(ALL, all("unknown-faction"), 1)).isEqualTo(WorkList.EMPTY);
+        assertThat(service.articles(SYNTHETIC, all("delphi-council"), 1, SIZE)).isEqualTo(WorkList.EMPTY);
+        assertThat(service.articles(ALL, all("unknown-faction"), 1, SIZE)).isEqualTo(WorkList.EMPTY);
     }
 
     private static ArticleFilter all(final String faction) {
@@ -201,31 +204,56 @@ class ArticleEditorServiceTest {
 
     @Test
     void theWorkListHasPagesWithTheCountsOfAllPages() {
-        for (int number = 0; number < WorkList.PAGE_SIZE; number++) {
+        for (int number = 0; number < SIZE; number++) {
             articles.put(another(ArticleState.DRAFT));
             articles.put(another(ArticleState.RELEASED));
         }
 
-        WorkList second = service.articles(SYNTHETIC, all("synthetic-faction"), 2);
+        WorkList second = service.articles(SYNTHETIC, all("synthetic-faction"), 2, SIZE);
 
         assertThat(second.page()).isEqualTo(2);
         assertThat(second.pages()).isEqualTo(3);
         assertThat(second.total()).isEqualTo(51);
-        assertThat(second.count(ArticleState.DRAFT)).isEqualTo(26);
-        assertThat(second.count(ArticleState.WITHDRAWN)).isZero();
-        assertThat(second.pageOf(ArticleState.DRAFT)).isEqualTo(1);
-        assertThat(second.pageOf(ArticleState.RELEASED)).isEqualTo(2);
-        assertThat(second.articles()).hasSize(WorkList.PAGE_SIZE);
+        assertThat(second.articles()).hasSize(SIZE);
         assertThat(second.articles().getFirst().state()).isEqualTo(ArticleState.DRAFT);
         assertThat(second.articles().getLast().state()).isEqualTo(ArticleState.RELEASED);
         // a page outside the list is the first or the last one
-        assertThat(service.articles(SYNTHETIC, all("synthetic-faction"), 0).page()).isEqualTo(1);
-        assertThat(service.articles(SYNTHETIC, all("synthetic-faction"), 99)).satisfies(last -> {
+        assertThat(service.articles(SYNTHETIC, all("synthetic-faction"), 0, SIZE).page()).isEqualTo(1);
+        assertThat(service.articles(SYNTHETIC, all("synthetic-faction"), 99, SIZE)).satisfies(last -> {
             assertThat(last.page()).isEqualTo(3);
             assertThat(last.articles()).hasSize(1);
         });
-        assertThat(service.articles(SYNTHETIC, new ArticleFilter("synthetic-faction", ArticleState.WITHDRAWN, null,
-                false), 4)).isEqualTo(WorkList.EMPTY);
+        assertThat(service.articles(SYNTHETIC, all("synthetic-faction"), 9, 100)).satisfies(one -> {
+            assertThat(one.page()).isEqualTo(1);
+            assertThat(one.pages()).isEqualTo(1);
+            assertThat(one.articles()).hasSize(51);
+        });
+    }
+
+    /** Each tab counts its articles with the filters for the kind and the notice, but without the one for the state. */
+    @Test
+    void theCountsOfTheTabsIgnoreTheFilterForTheState() {
+        articles.put(another(ArticleState.WITHDRAWN));
+        articles.put(another(ArticleState.RELEASED));
+        articles.put(another(ArticleState.RELEASED).noticed(SourceNotice.SOURCE_CHANGED, NOW));
+
+        WorkList drafts = service.articles(SYNTHETIC, new ArticleFilter("synthetic-faction", Set.of(ArticleState.DRAFT),
+                null, false), 1, SIZE);
+        assertThat(drafts.total()).isEqualTo(1);
+        assertThat(drafts.articles()).extracting(EditorArticleSummary::id).containsExactly(draft.id());
+        assertThat(drafts.count(WorkListTab.UNPUBLISHED.states())).isEqualTo(2);
+        assertThat(drafts.count(WorkListTab.PUBLISHED.states())).isEqualTo(2);
+
+        WorkList reports = service.articles(SYNTHETIC, new ArticleFilter("synthetic-faction",
+                WorkListTab.PUBLISHED.states(), SourceKind.REPORT, true), 1, SIZE);
+        assertThat(reports.total()).isEqualTo(1);
+        assertThat(reports.count(WorkListTab.UNPUBLISHED.states())).isZero();
+        assertThat(service.articles(SYNTHETIC, new ArticleFilter("synthetic-faction", Set.of(ArticleState.IN_EDIT), null,
+                false), 4, SIZE)).satisfies(empty -> {
+                    assertThat(empty.articles()).isEmpty();
+                    assertThat(empty.page()).isEqualTo(1);
+                    assertThat(empty.pages()).isEqualTo(1);
+                });
     }
 
     @Test
@@ -407,5 +435,20 @@ class ArticleEditorServiceTest {
                 .as("the state forbids it, whatever the page showed").isInstanceOf(ArticleRuleException.class);
         service.withdraw(SYNTHETIC, draft.id());
         assertThatThrownBy(() -> service.withdraw(ALL, draft.id())).isInstanceOf(ArticleRuleException.class);
+    }
+
+    @Test
+    void aSelectionHoldsOnlyTheArticlesOfTheEditorInItsOrder() {
+        Article second = articles.put(another(ArticleState.RELEASED).noticed(SourceNotice.SOURCE_CHANGED, NOW));
+        Article foreign = articles.put(another(ArticleState.DRAFT).toBuilder().faction("delphi-council").build());
+
+        assertThat(service.summaries(SYNTHETIC, List.of(second.id(), foreign.id(), UUID.randomUUID(), draft.id())))
+                .extracting(EditorArticleSummary::id).containsExactly(second.id(), draft.id());
+        assertThat(service.summaries(SYNTHETIC, List.of(second.id()))).singleElement().satisfies(summary -> {
+            assertThat(summary.state()).isEqualTo(ArticleState.RELEASED);
+            assertThat(summary.notice()).isEqualTo(SourceNotice.SOURCE_CHANGED);
+            assertThat(summary.title()).isEqualTo("SYN Title");
+        });
+        assertThat(service.summaries(NOBODY, List.of(draft.id()))).isEmpty();
     }
 }

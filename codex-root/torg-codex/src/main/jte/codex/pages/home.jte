@@ -6,7 +6,7 @@
 
     <section class="mb-5" aria-labelledby="categories-heading">
         <h2 id="categories-heading" class="h4 mb-3">
-            <i class="bi bi-grid-3x3-gap me-2"></i>Codex Categories
+            <i class="bi bi-grid-3x3-gap me-2" aria-hidden="true"></i>Codex Categories
         </h2>
         <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-4 g-3">
             @for(var card : model.categories())
@@ -39,11 +39,11 @@
                 <div>
                     @if(model.nav().signedIn())
                         <a href="/logout" class="btn btn-outline-secondary btn-sm">
-                            <i class="bi bi-box-arrow-right me-1"></i>Sign Out
+                            <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>Sign Out
                         </a>
                     @else
                         <a href="/login" class="btn btn-primary btn-sm">
-                            <i class="bi bi-key-fill me-1"></i>Unlock My Books
+                            <i class="bi bi-key-fill me-1" aria-hidden="true"></i>Unlock My Books
                         </a>
                     @endif
                 </div>
@@ -60,9 +60,9 @@
         <section aria-labelledby="missing-books-heading">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h2 id="missing-books-heading" class="h4 mb-0">
-                    <i class="bi bi-book me-2"></i>Available Sourcebooks
+                    <i class="bi bi-book me-2" aria-hidden="true"></i>Available Sourcebooks
                 </h2>
-                <a href="/publications" class="btn btn-sm btn-link">View all publications</a>
+                <a href="/publications" class="btn btn-sm btn-link"><i class="bi bi-arrow-right me-1" aria-hidden="true"></i>View all publications</a>
             </div>
             <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-4 g-3">
                 @for(var pub : model.missingPublications())
@@ -76,9 +76,9 @@
         <section class="mt-5" aria-labelledby="owned-books-heading">
             <h2 id="owned-books-heading" class="h4 mb-3">
                 @if(model.nav().signedIn())
-                    <i class="bi bi-bookmark-check me-2"></i>Your Publications
+                    <i class="bi bi-bookmark-check me-2" aria-hidden="true"></i>Your Publications
                 @else
-                    <i class="bi bi-unlock me-2"></i>Free Publications
+                    <i class="bi bi-unlock me-2" aria-hidden="true"></i>Free Publications
                 @endif
             </h2>
             <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-4 g-3">

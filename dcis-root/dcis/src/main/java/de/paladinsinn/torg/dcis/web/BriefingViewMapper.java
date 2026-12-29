@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.i18n.time.DateTimeFields;
 import de.paladinsinn.torg.core.i18n.time.FormResult;
@@ -96,8 +97,8 @@ import de.paladinsinn.torg.dcis.support.PortraitUrls;
 @Component
 @RequiredArgsConstructor
 public class BriefingViewMapper {
-    /** Entries per list page. */
-    public static final int PAGE_SIZE = 12;
+    /** Entries per list page without a choice of the reader (ADR-054). */
+    public static final int PAGE_SIZE = PageSize.LIST.limit();
     private static final int DAYS_PER_WEEK = 7;
     /** The hours of the hour select of a briefing. */
     private static final int HOURS = 24;
@@ -137,7 +138,7 @@ public class BriefingViewMapper {
      * @return the paging.
      */
     public Paging paging(final Page<?> page, final IntFunction<String> urlOf) {
-        return Paging.of(page, urlOf);
+        return PageSizes.paging(page, urlOf);
     }
 
     /**

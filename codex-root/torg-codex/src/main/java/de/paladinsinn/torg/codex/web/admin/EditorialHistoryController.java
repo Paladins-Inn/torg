@@ -8,6 +8,8 @@ package de.paladinsinn.torg.codex.web.admin;
 import de.paladinsinn.torg.codex.api.admin.EditorialAuthors;
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalogException;
 import de.paladinsinn.torg.codex.application.port.in.EditorialHistoryQuery;
+import de.paladinsinn.torg.codex.web.paging.PageSizeChoice;
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.i18n.time.UserTime;
 import de.paladinsinn.torg.core.persistence.history.ChangeKind;
 import de.paladinsinn.torg.core.persistence.history.FieldChange;
@@ -29,6 +31,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Locale;
 import java.util.Map;
@@ -46,8 +49,6 @@ import java.util.stream.Collectors;
 @RequestMapping(EditorialActionPages.BASE + "{area}/{id}/history")
 @RequiredArgsConstructor
 class EditorialHistoryController {
-    /** The entries of a page. */
-    static final int PAGE_SIZE = 10;
     private static final String ID = "editorial-history";
     private static final String VIEW = "view";
     private static final String NAME = "name";
@@ -64,20 +65,42 @@ class EditorialHistoryController {
         response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
         try {
             int shown = Math.max(page, 1);
-            var found = history.revisions(area, id, shown - 1, PAGE_SIZE);
+            var choice = PageSizeChoice.of(request, PageSize.HISTORY);
+            var found = revisions(area, id, shown - 1, choice.size().limit());
             Set<Long> readable = found.content().stream().filter(EditorialHistoryQuery.Revision::readable)
                     .map(EditorialHistoryQuery.Revision::revision).collect(Collectors.toSet());
             var revisions = new RevisionPage(found.content().stream().map(revision -> new ObjectRevision(
                     revision.revision(), revision.created(), revision.actor(),
                     ChangeKind.valueOf(revision.kind().name()))).toList(), found.total());
             model.addAttribute(VIEW, HistoryView.ofRevisions(ID, HistoryTexts.forLocale(Locale.ENGLISH),
-                    EditorialActionPages.BASE + area + "/" + id + "/history", revisions, shown, PAGE_SIZE, time::dateTime,
+                    EditorialActionPages.BASE + area + "/" + id + "/history", revisions, shown, choice.size(),
+                    choice.explicit(), time::dateTime,
                     actor -> authors.find(actor, authentication).map(UserProfile::getName).orElse(null),
                     readable::contains));
             return HistoryView.VIEW;
         } catch (EditorialCatalogException failure) {
             return pages.failed(failure, model, request, response);
         }
+    }
+
+    /**
+     * The revisions of one page. The use case answers at most {@link EditorialHistoryQuery#MAX_PAGE_SIZE} revisions, as
+     * the REST API does, so a larger page of the web UI asks for equal parts.
+     */
+    private EditorialHistoryQuery.Revisions revisions(final String area, final UUID id, final int page, final int size) {
+        int parts = Math.ceilDiv(size, EditorialHistoryQuery.MAX_PAGE_SIZE);
+        int part = size / parts;
+        var content = new ArrayList<EditorialHistoryQuery.Revision>();
+        long total = 0;
+        for (int index = 0; index < parts; index++) {
+            var found = history.revisions(area, id, page * parts + index, part);
+            content.addAll(found.content());
+            total = found.total();
+            if ((long) (page * parts + index + 1) * part >= total) {
+                break;
+            }
+        }
+        return new EditorialHistoryQuery.Revisions(content, total);
     }
 
     /** The changed values of a revision. */

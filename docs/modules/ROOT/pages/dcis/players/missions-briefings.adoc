@@ -90,6 +90,26 @@ Long lists and the lists in tabs have one pager below the list. It has the butto
 last page, two page numbers on each side of the current page, and the summary **Page x of y**. The pager of a tab
 reloads only the list of the tab. The month buttons of the briefing calendar are no pager.
 
+[#page-size]
+=== Page Size of the Lists
+
+Every list with more than 10 entries has the choice **Entries per page** in its pager, for tables and for tiles:
+10, 25, 50, 75, 100, 150, or **All**. The choice is also there when all entries fit on one page, so you can return
+from **All** to a smaller page. Without a choice, a list shows 25 entries per page and a history 10. The calendar
+views have no pages and no choice.
+
+* The choice applies to all lists of the DCIS, including the lists in tabs and the histories, and the list goes back
+  to the first page. A search, a filter, the sorting, and the view (table or tiles) stay.
+* A signed-in user keeps the choice until the session ends. A visitor without a login keeps it only in the address of
+  the page: the DCIS creates no session for visitors, and the links of the pager carry the choice.
+  Bookmark the address to return to it.
+* **All** shows at most 500 entries per page. A list with more entries shows the note **All shows at most 500 entries
+  on a page. The pages hold the rest.**, and the pager leads to the following pages.
+* A list that loads as a whole page has the button **Apply** next to the choice; press it after you select a size. A
+  list that loads in place changes at once; without JavaScript, it has the button as well.
+* The REST API is not affected. It keeps its limit of 100 entries per page; see
+  xref:dcis/administrators/api-documentation.adoc[].
+
 [[core-earth-date, Core Earth Date]]
 == Core Earth Date
 

@@ -29,6 +29,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -326,5 +327,42 @@ class OperativeConsentRulesIT {
             assertThat(save.get(60, TimeUnit.SECONDS).linkedOperatives()).contains(hero.ref());
         }
         assertThat(formerNames(hero)).isZero();
+    }
+
+    /**
+     * The duplicates of the production: the migration of the consent emptied the copies of the operatives and marked them
+     * with an invalid fingerprint, and then the DCIS sent all objects again with their consent.
+     */
+    @ParameterizedTest
+    @CsvSource({
+        "IN_EDIT, synthetic-faction", "IN_EDIT, other-faction", "IN_EDIT, synthetic-faction;other-faction",
+        "RELEASED, synthetic-faction", "RELEASED, other-faction", "RELEASED, synthetic-faction;other-faction",
+        "WITHDRAWN, synthetic-faction", "WITHDRAWN, other-faction", "WITHDRAWN, synthetic-faction;other-faction"
+    })
+    void theRepeatOfAllConsentsCreatesNoSecondArticle(final ArticleState state, final String factions) {
+        SourceObject hero = operative(true);
+        Article draft = articles.findBySource(hero.ref()).getFirst();
+        editor.saveVariant(EDITOR, draft.id(), seen(draft.id()), text("SYN-ED own words."));
+        if (state != ArticleState.IN_EDIT) {
+            editor.release(EDITOR, draft.id(), seen(draft.id()));
+        }
+        if (state == ArticleState.WITHDRAWN) {
+            editor.withdraw(EDITOR, draft.id());
+        }
+        jdbc.update("UPDATE cen_source SET news_consent = false, name = NULL, summary = NULL, image_url = NULL, xp = NULL,"
+                + " fingerprint = 'consent-unknown' WHERE source_id = ?", hero.ref().id());
+        jdbc.update("UPDATE cen_article SET notice = 'SOURCE_CONSENT_ENDED', version = version + 1 WHERE id = ?", draft.id());
+
+        SourceObject repeated = hero.toBuilder().factions(Set.of(factions.split(";"))).build();
+        assertThat(ingestion.ingest(repeated)).isEqualTo(IngestionResult.UPDATED);
+        assertThat(ingestion.ingest(repeated)).isEqualTo(IngestionResult.DUPLICATE);
+        assertThat(ingestion.ingest(repeated)).isEqualTo(IngestionResult.DUPLICATE);
+
+        assertThat(articles.findBySource(hero.ref())).singleElement().satisfies(article -> {
+            assertThat(article.id()).isEqualTo(draft.id());
+            assertThat(article.faction()).isEqualTo(EditorNewsData.FACTION);
+            assertThat(article.state()).isEqualTo(state);
+            assertThat(article.variants().get("en").text()).isEqualTo("SYN-ED own words.");
+        });
     }
 }

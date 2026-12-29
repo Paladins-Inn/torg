@@ -22,7 +22,7 @@ image::cen/editor/own-profile-editor-desktop.png[The own profile with the roles,
 
 The profile has two tabs.
 
-* **Details** shows your roles and the data of your profile.
+* **Details** shows your roles and the data of your profile, first **Name**, which you can change, and **User name**.
 * **History** lists the changes of your profile, for example a new role. Open **Changes** at an entry to
   compare the values before and after it.
 

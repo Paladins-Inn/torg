@@ -19,8 +19,8 @@
     <div class="cen-image-insert" data-cen-image-insert hidden>
         <label class="form-label" for="${id}-insert-alt">${t.text("editor.image.insert-alt", item.number())}</label>
         <input class="form-control mb-2" type="text" id="${id}-insert-alt" maxlength="250" aria-describedby="cen-insert-alt-help">
-        <button type="button" class="btn btn-sm cen-button" data-cen-insert-image="${item.reference()}">${t.text("editor.image.insert", item.number())}</button>
+        <button type="button" class="btn btn-sm cen-button" data-cen-insert-image="${item.reference()}"><i class="bi bi-image me-1" aria-hidden="true"></i>${t.text("editor.image.insert", item.number())}</button>
     </div>
     <p class="form-text mb-2">${t.text("editor.image.code")} <code class="cen-code">![…](${item.reference()})</code></p>
-    <button type="submit" class="btn btn-sm cen-button-danger" formaction="${item.path()}/images/${item.id()}/remove">${t.text("editor.image.remove", item.number())}</button>
+    <button type="submit" class="btn btn-sm cen-button-danger" formaction="${item.path()}/images/${item.id()}/remove"><i class="bi bi-trash me-1" aria-hidden="true"></i>${t.text("editor.image.remove", item.number())}</button>
 </li>

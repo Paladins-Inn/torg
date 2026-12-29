@@ -4,9 +4,9 @@
 
 @template.admin.layout.page(title = page.chrome().title(), csrf = page.chrome().csrf(), toastRegion = page.chrome().toasts(), editor = page.chrome().editor(), areas = page.chrome().areas(), content = @`
     <div class="d-flex align-items-center justify-content-between mb-3">
-        <h1 class="h3 mb-0"><i class="bi bi-pencil-square me-2"></i>${page.areaLabel()}</h1>
+        <h1 class="h3 mb-0"><i class="bi bi-pencil-square me-2" aria-hidden="true"></i>${page.areaLabel()}</h1>
         <a class="btn btn-outline-primary" id="editorial-create" href="${page.createPath()}">
-            <i class="bi bi-plus-lg me-1"></i>New entry
+            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>New entry
         </a>
     </div>
     <form class="row g-2 mb-3" method="get" action="/admin/catalog/${page.area()}" role="search">
@@ -16,7 +16,7 @@
                    placeholder="Search by name">
         </div>
         <div class="col-auto">
-            <button class="btn btn-primary" type="submit"><i class="bi bi-search me-1"></i>Search</button>
+            <button class="btn btn-primary" type="submit"><i class="bi bi-search me-1" aria-hidden="true"></i>Search</button>
         </div>
     </form>
     <div id="editorial-results">
@@ -32,7 +32,7 @@
             </ul>
         @endif
         @if(page.nextPath() != null)
-            <a class="btn btn-outline-secondary mt-3" href="${page.nextPath()}">More results</a>
+            <a class="btn btn-outline-secondary mt-3" href="${page.nextPath()}"><i class="bi bi-arrow-down-circle me-1" aria-hidden="true"></i>More results</a>
         @endif
     </div>
 `)

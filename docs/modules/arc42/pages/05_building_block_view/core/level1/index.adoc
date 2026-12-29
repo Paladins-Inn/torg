@@ -90,6 +90,8 @@ The following table describes these modules.
   The ports `SystemInformationQuery`, `SystemInformationCommand`, `SystemInformationPersistencePort`, and
   `SystemInformationChangeListener` and the service `SystemInformationService` keep at most one current system
   information and the old messages ({adr-059}).
+  `PageSize` holds the selectable page sizes of all lists, and `PageSizeSelector` holds the choice of one list
+  ({adr-054}).
 | Java 25, Spring Context
 
 | **torg-content**
@@ -115,6 +117,8 @@ The following table describes these modules.
   The article function has `ArticleFileParser`, `ClassPathArticleRepository` with language variants
   `<slug>.<lang>.md`, `ArticleRenderer`, and the shared JTE template source `torg/articles/article.jte`.
   `TorgArticlesAutoConfiguration` wires it into an application ({adr-054}).
+  The JTE template source `torg/paging/pager.jte` is the pager of the lists with an optional selector of the page size
+  ({adr-054}).
   The system information function has the JPA entity `SystemInformationEntity`, its persistence adapter, the REST
   controller `SystemInformationController`, the bar `SystemInformationBar` with a local memo, the view models of
   `SystemInformationViews`, and the JTE template sources `torg/system-information/*.jte`. Its Liquibase changelog
@@ -148,8 +152,8 @@ The following table describes these modules.
   The package `history` holds the `HistoryWriter`, which stores the history entries of every application after the commit
   ({adr-053}), and the change log ({adr-066}): `TorgRevision` with its table `torg_revision`, the lookup `Revisions`, the
   comparison `ChangeLog`, and the port `ActingProfile`, which `torg-security` implements.
-  `TorgHistoryAutoConfiguration` registers them. The package `history.web` holds the shared display of a history and of its
-  changed values.
+  `TorgHistoryAutoConfiguration` registers them. The package `history.web` holds the shared display of a history, with a
+  selectable page size ({adr-054}), and of its changed values.
   The package `changelog` holds the overview of the database changes that Liquibase applied: the reader
   `AppliedChangesets`, and the model `ChangelogView` and the texts `ChangelogTexts` of the shared JTE fragment
   `torg/database/changelog.jte` ({adr-004}). `TorgChangelogAutoConfiguration` registers the reader.
@@ -173,9 +177,13 @@ The following table describes these modules.
   ID, and DriveThruRPG API key, maps the Keycloak groups of a closed role catalogue to roles, writes role changes to
   Keycloak first, stores API keys in the header `X-API-Key` only as keyed digests, and links Discord accounts with
   one-time codes. The field encryption uses AES-256-GCM with the keys of `torg.encryption`.
-  The script `/torg/js/csrf.js` adds the CSRF token to the htmx requests of every application.
+  The script `/torg/js/csrf.js` adds the CSRF token to the htmx requests of every application. The script
+  `/torg/js/copy.js` copies the value of a field, for example a new API key, to the clipboard. A button names the field
+  in the attribute `data-torg-copy`.
   The JTE template sources render the profile pages in the layout of the application, and the REST contract
-  `/api/user-profile` serves the profiles. Its Liquibase changelog creates the tables `torg_user_profile*` and
+  `/api/user-profile` serves the profiles. The list of the profiles and their history have a selectable page size with at
+  most 500 entries on a page; the REST API returns at most 100 ({adr-054}). Its
+  Liquibase changelog creates the tables `torg_user_profile*` and
   `torg_api_key*` in the schema of the application. `TorgSecurityAutoConfiguration` wires it into an application that
   enables it. The package `discord` is the shared inbound adapter of the Discord bots, wired by
   `TorgDiscordAutoConfiguration` ({adr-038}; see xref:05_building_block_view/core/level2/discord-adapter.adoc[]).
@@ -193,8 +201,8 @@ The following table describes these modules.
 
 | **torg-test-support**
 | Test-scope helpers: `OpenApiContract` validates API contracts and responses, and `ResourceBundleCompleteness`
-  checks localisation bundles. `DiscordTestKeys` signs requests like Discord. Applications MUST NOT use this module at
-  runtime.
+  checks localisation bundles. `DiscordTestKeys` signs requests like Discord. `ActionIcons` finds the actions without
+  an icon in the JTE sources of a module ({adr-020}). Applications MUST NOT use this module at runtime.
 | Java 25, JUnit Jupiter, AssertJ
 
 | **torg-keycloak-theme**

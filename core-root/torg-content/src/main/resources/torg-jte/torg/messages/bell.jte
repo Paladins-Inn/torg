@@ -24,7 +24,7 @@
     <div class="dropdown-menu ${inSidebar ? "" : "dropdown-menu-end"} p-0 torg-bell-menu">
         <div class="d-flex justify-content-between align-items-center px-3 py-2 torg-bell-head">
             <strong class="small">${text.apply("messages.bell")}</strong>
-            <button type="button" class="btn btn-link btn-sm p-1" data-notification-clear>${text.apply("messages.bell.clear")}</button>
+            <button type="button" class="btn btn-link btn-sm p-1" data-notification-clear><i class="bi bi-trash me-1" aria-hidden="true"></i>${text.apply("messages.bell.clear")}</button>
         </div>
         <ul class="list-unstyled mb-0 torg-bell-list" data-notification-list></ul>
         <p class="small px-3 py-3 mb-0" data-notification-empty>${text.apply("messages.bell.empty")}</p>

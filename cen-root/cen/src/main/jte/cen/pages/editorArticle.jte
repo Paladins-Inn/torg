@@ -10,7 +10,8 @@
      the focus (data-cen-focus). The box of the notice stays as well, because it holds the button that acknowledges it.
      The fields carry the language of the variant.
 
-     The form holds both columns: the text and the images on the left, the source facts and the links on the right.
+     The form holds both columns: the text and the images on the left, the source facts, the links, and the upload of a new
+     image on the right.
      On a narrow screen they follow each other in this order, and the action bar stays below all of them. --%>
 @param de.paladinsinn.torg.cen.web.editor.EditArticlePage page
 
@@ -87,8 +88,8 @@
                     <p>${t.text("editor.delete-variant.english")}</p>
                 @endif
                 <div class="cen-button-row">
-                    <button type="submit" class="btn cen-button-danger" id="cen-delete-variant-confirm" name="deletion" value="confirm" formaction="${page.path()}/delete-variant">${t.text("editor.delete-variant.confirm")}</button>
-                    <button type="submit" class="btn cen-button" id="cen-delete-variant-cancel" name="deletion" value="cancel" formaction="${page.path()}/delete-variant">${t.text("editor.delete-variant.cancel")}</button>
+                    <button type="submit" class="btn cen-button-danger" id="cen-delete-variant-confirm" name="deletion" value="confirm" formaction="${page.path()}/delete-variant"><i class="bi bi-trash me-1" aria-hidden="true"></i>${t.text("editor.delete-variant.confirm")}</button>
+                    <button type="submit" class="btn cen-button" id="cen-delete-variant-cancel" name="deletion" value="cancel" formaction="${page.path()}/delete-variant"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>${t.text("editor.delete-variant.cancel")}</button>
                 </div>
             </div>
         @endif
@@ -97,7 +98,7 @@
                 @if(page.notice() != null)
                     <div class="cen-alert" role="group" aria-label="${t.text("editor.notice")}">
                         <p>${page.notice()}</p>
-                        <button type="submit" class="btn btn-sm cen-button" formaction="${page.path()}/acknowledge">${t.text("editor.action.acknowledge")}</button>
+                        <button type="submit" class="btn btn-sm cen-button" formaction="${page.path()}/acknowledge"><i class="bi bi-check2-circle me-1" aria-hidden="true"></i>${t.text("editor.action.acknowledge")}</button>
                     </div>
                 @endif
                 <div class="mb-3">
@@ -135,18 +136,12 @@
                         <div class="form-text" id="f-title-image-alt-help">${t.text("editor.field.title-image-alt.hint")}</div>
                         @template.cen.fragments.fieldError(id = "f-title-image-alt", error = page.error("f-title-image-alt"))
                     </div>
-                    <fieldset class="cen-new-image">
-                        <legend>${t.text("editor.image.add")}</legend>
-                        @template.torg.images.imageField(view = page.newImage(),
-                            text = de.paladinsinn.torg.core.content.image.web.ImageFieldTexts.forLocale(t.locale()))
-                        <button type="submit" class="btn cen-button" formaction="${page.path()}/images">${t.text("editor.action.add-image")}</button>
-                    </fieldset>
                 </section>
                 @if(page.deletion() != null && !page.deletion().asked())
                     <section class="cen-editor-section" aria-labelledby="cen-delete-variant-section">
                         <h2 id="cen-delete-variant-section">${t.text("editor.delete-variant.title")}</h2>
                         <p class="form-text" id="cen-delete-variant-help">${t.text("editor.delete-variant.hint")}</p>
-                        <button type="submit" class="btn cen-button-danger" id="cen-delete-variant" formaction="${page.path()}/delete-variant" aria-describedby="cen-delete-variant-help">${t.text("editor.delete-variant.ask")}</button>
+                        <button type="submit" class="btn cen-button-danger" id="cen-delete-variant" formaction="${page.path()}/delete-variant" aria-describedby="cen-delete-variant-help"><i class="bi bi-trash me-1" aria-hidden="true"></i>${t.text("editor.delete-variant.ask")}</button>
                     </section>
                 @endif
             </div>
@@ -184,7 +179,7 @@
                     <label class="form-label" for="cen-link-query">${t.text("editor.link.dcis")}</label>
                     <div class="cen-input-row">
                         <input class="form-control" type="search" id="cen-link-query" name="linkQuery" value="${page.linkQuery()}" autocomplete="off" aria-describedby="cen-link-help">
-                        <button type="submit" class="btn cen-button" id="cen-link-search" formaction="${page.path()}/links">${t.text("editor.link.search")}</button>
+                        <button type="submit" class="btn cen-button" id="cen-link-search" formaction="${page.path()}/links"><i class="bi bi-search me-1" aria-hidden="true"></i>${t.text("editor.link.search")}</button>
                     </div>
                     <p class="form-text" id="cen-link-help">${t.text("editor.link.dcis.hint")}</p>
                     <p id="cen-consent-hint">${t.text("editor.link.consent")}</p>
@@ -201,23 +196,29 @@
                         @template.cen.fragments.fieldError(id = "f-codex-url", error = page.error("f-codex-url"))
                         <label class="form-label" for="f-codex-text">${t.text("editor.link.codex.text")}</label>
                         <input class="form-control mb-2" type="text" id="f-codex-text" name="codexText" value="${page.codexLink().text()}" lang="${form.language()}">
-                        <button type="submit" class="btn cen-button" id="cen-codex-insert" formaction="${page.path()}/links">${t.text("editor.link.codex.insert")}</button>
+                        <button type="submit" class="btn cen-button" id="cen-codex-insert" formaction="${page.path()}/links"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>${t.text("editor.link.codex.insert")}</button>
                         @if(page.codexLink().markdown() != null)
                             <p class="form-text">${t.text("editor.link.copy")} <code class="cen-code">${page.codexLink().markdown()}</code></p>
                         @endif
                     </fieldset>
                 </section>
+                <fieldset class="cen-new-image">
+                    <legend>${t.text("editor.image.add")}</legend>
+                    @template.torg.images.imageField(view = page.newImage(),
+                        text = de.paladinsinn.torg.core.content.image.web.ImageFieldTexts.forLocale(t.locale()))
+                    <button type="submit" class="btn cen-button" formaction="${page.path()}/images"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>${t.text("editor.action.add-image")}</button>
+                </fieldset>
             </div>
         </div>
 
         <div class="cen-action-bar" role="group" aria-label="${t.text("editor.actions")}">
-            <button type="submit" class="btn cen-button-primary" id="cen-save">${t.text(page.actions().withdraw() ? "editor.action.save-public" : "editor.action.save")}</button>
-            <button type="submit" class="btn cen-button" id="cen-preview" formaction="${page.path()}/preview" formtarget="_blank" data-cen-keeps-form>${t.text("editor.action.preview")}</button>
+            <button type="submit" class="btn cen-button-primary" id="cen-save"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text(page.actions().withdraw() ? "editor.action.save-public" : "editor.action.save")}</button>
+            <button type="submit" class="btn cen-button" id="cen-preview" formaction="${page.path()}/preview" formtarget="_blank" data-cen-keeps-form><i class="bi bi-eye me-1" aria-hidden="true"></i>${t.text("editor.action.preview")}</button>
             @if(page.actions().release())
-                <button type="submit" class="btn cen-button" id="cen-release" formaction="${page.path()}/release">${t.text("editor.action.release")}</button>
+                <button type="submit" class="btn cen-button" id="cen-release" formaction="${page.path()}/release"><i class="bi bi-send me-1" aria-hidden="true"></i>${t.text("editor.action.release")}</button>
             @endif
             @if(page.actions().withdraw())
-                <button type="submit" class="btn cen-button-danger" id="cen-withdraw" formaction="${page.path()}/withdraw">${t.text("editor.action.withdraw")}</button>
+                <button type="submit" class="btn cen-button-danger" id="cen-withdraw" formaction="${page.path()}/withdraw"><i class="bi bi-eye-slash me-1" aria-hidden="true"></i>${t.text("editor.action.withdraw")}</button>
             @endif
         </div>
     </form>

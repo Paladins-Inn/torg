@@ -15,9 +15,14 @@ import de.paladinsinn.torg.cen.domain.FactionCatalogue;
 import de.paladinsinn.torg.cen.domain.SourceKind;
 import de.paladinsinn.torg.cen.domain.SourceNotice;
 import de.paladinsinn.torg.cen.domain.SourceObject;
+import de.paladinsinn.torg.cen.domain.SourceRecord;
 import de.paladinsinn.torg.cen.domain.SourceRef;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -25,6 +30,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -520,5 +526,129 @@ class SourceIngestionServiceTest {
         service.ingest(pseudonymised(3));
 
         assertThat(articles.forgottenOperatives).containsExactly(operative(1).ref());
+    }
+
+    /** An article about the source object in a faction that the object does not name. */
+    private Article foreign(final SourceRef source, final ArticleState state) {
+        return articles.put(linking(source.kind(), 1, state).toBuilder().source(source).build());
+    }
+
+    /** ADR-065, "No second article": the faction and the state of the existing article do not matter. */
+    @ParameterizedTest
+    @EnumSource(ArticleState.class)
+    void theFirstEventCreatesNoArticleBesideAnArticleOfAnotherFaction(final ArticleState state) {
+        Article existing = foreign(mission(1).ref(), state);
+
+        assertThat(service.ingest(mission(1))).isEqualTo(IngestionResult.CREATED);
+
+        assertThat(articles.articles.values()).containsExactly(existing);
+    }
+
+    @Test
+    void theFirstEventOfADecisionPointCreatesNoDraftsBesideAnExistingArticle() {
+        SourceObject point = SourceObject.builder().ref(new SourceRef(SourceKind.DECISION_POINT, new UUID(0, 2)))
+                .version(0).name("SYN Point").build();
+        Article existing = foreign(point.ref(), ArticleState.RELEASED);
+
+        service.ingest(point);
+
+        assertThat(articles.articles.values()).containsExactly(existing);
+    }
+
+    @Test
+    void aChangeOfTheSourceWithANewFactionCreatesNoSecondArticle() {
+        service.ingest(mission(1));
+        UUID first = only().id();
+        SourceObject moved = mission(2).toBuilder().factions(Set.of("synthetic-faction", "other-faction")).build();
+
+        assertThat(service.ingest(moved)).isEqualTo(IngestionResult.UPDATED);
+        assertThat(service.ingest(moved)).isEqualTo(IngestionResult.DUPLICATE);
+
+        assertThat(articles.articles.values()).singleElement().satisfies(article -> {
+            assertThat(article.id()).isEqualTo(first);
+            assertThat(article.sortedVariants().getFirst().text()).as("only the existing article changes")
+                    .contains("SYN description v2");
+        });
+    }
+
+    @Test
+    void aNewConsentCreatesNoArticleBesideAnArticleOfAnotherFaction() {
+        service.ingest(operative(1).toBuilder().newsConsent(false).build());
+        Article existing = foreign(operative(1).ref(), ArticleState.WITHDRAWN);
+
+        service.ingest(operative(2));
+
+        assertThat(articles.articles.values()).containsExactly(existing);
+    }
+
+    @Test
+    void theFirstEventWithAConsentOnlyReplacesTheNoticeOfAnExistingArticle() {
+        Article existing = articles.put(foreign(operative(1).ref(), ArticleState.RELEASED)
+                .noticed(SourceNotice.SOURCE_CONSENT_ENDED, NOW));
+
+        assertThat(service.ingest(operative(1))).isEqualTo(IngestionResult.CREATED);
+
+        assertThat(articles.articles.values()).singleElement().satisfies(article -> {
+            assertThat(article.id()).isEqualTo(existing.id());
+            assertThat(article.notice()).isEqualTo(SourceNotice.SOURCE_CHANGED);
+        });
+    }
+
+    @Test
+    void anUpdateAfterTheDeletionOfTheOnlyArticleCreatesNoNewOne() {
+        service.ingest(mission(1));
+        articles.articles.clear();
+
+        service.ingest(mission(2));
+        service.ingest(mission(2));
+
+        assertThat(articles.articles).isEmpty();
+    }
+
+    /** The factions of the repeated event: the one of the article, another one, and an additional one. */
+    static Stream<Arguments> repeats() {
+        return Stream.of(ArticleState.IN_EDIT, ArticleState.RELEASED, ArticleState.WITHDRAWN).flatMap(state ->
+                Stream.of(Set.of("synthetic-faction"), Set.of("other-faction"),
+                        Set.of("synthetic-faction", "other-faction")).map(factions -> Arguments.of(state, factions)));
+    }
+
+    /**
+     * The duplicates of the production: a copy of before the consent counts as one without a consent, so the repeated
+     * event began a consent, and a faction without an article got a second one.
+     */
+    @ParameterizedTest
+    @MethodSource("repeats")
+    void theRepeatOfAllConsentsCreatesNoSecondArticleAboutAnOperative(final ArticleState state,
+                                                                      final Set<String> factions) {
+        SourceObject repeated = operative(1).toBuilder().factions(factions).build();
+        sources.save(new SourceRecord(operative(1).toBuilder().newsConsent(null).build(), NOW));
+        Article existing = articles.put(linking(SourceKind.OPERATIVE, 4, state).toBuilder().source(repeated.ref())
+                .faction("synthetic-faction").notice(SourceNotice.SOURCE_CONSENT_ENDED).build());
+
+        assertThat(service.ingest(repeated)).isEqualTo(IngestionResult.UPDATED);
+        assertThat(service.ingest(repeated)).isEqualTo(IngestionResult.DUPLICATE);
+        assertThat(service.ingest(repeated)).isEqualTo(IngestionResult.DUPLICATE);
+
+        assertThat(articles.articles.values()).singleElement().satisfies(article -> {
+            assertThat(article.id()).isEqualTo(existing.id());
+            assertThat(article.faction()).isEqualTo("synthetic-faction");
+            assertThat(article.state()).isEqualTo(state);
+            assertThat(article.variants()).isEqualTo(existing.variants());
+        });
+    }
+
+    @ParameterizedTest
+    @EnumSource(SourceKind.class)
+    void theRepeatOfAnyKindWithOtherFactionsCreatesNoSecondArticle(final SourceKind kind) {
+        SourceObject first = operative(1).toBuilder().ref(new SourceRef(kind, new UUID(0, 8))).build();
+        sources.save(new SourceRecord(first, NOW));
+        Article existing = foreign(first.ref(), ArticleState.RELEASED);
+
+        for (int version = 1; version <= 3; version++) {
+            service.ingest(first.toBuilder().version(version).factions(Set.of("delphi-council", "synthetic-faction"))
+                    .build());
+        }
+
+        assertThat(articles.articles.values()).singleElement().extracting(Article::id).isEqualTo(existing.id());
     }
 }

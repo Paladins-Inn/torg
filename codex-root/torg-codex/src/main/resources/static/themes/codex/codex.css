@@ -616,6 +616,19 @@ a.entity-ref {
     transition: transform 120ms ease-in;
 }
 
+/* The icon of the action that enlarges the image: white on the dark brand colour. */
+.image-gallery-zoom {
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    padding: 0.25rem 0.4rem;
+    border-radius: 0.375rem;
+    background: rgba(27, 36, 50, 0.8);
+    color: #fff;
+    line-height: 1;
+    pointer-events: none;
+}
+
 .image-gallery-item:hover .image-gallery-thumb,
 .image-gallery-item:focus-visible .image-gallery-thumb {
     transform: scale(1.04);

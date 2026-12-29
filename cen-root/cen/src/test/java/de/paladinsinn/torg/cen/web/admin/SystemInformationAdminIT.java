@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.cen.web.admin;
 
 import de.paladinsinn.torg.cen.TestcontainersConfiguration;
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationCaller;
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationCommand;
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationDraft;
@@ -318,15 +319,35 @@ class SystemInformationAdminIT {
     void theHistoryListsTheOldMessagesWithAPager() throws Exception {
         assertThat(main(page(get(BASE + "/history").with(ADMIN), 200))).contains("There are no old messages.")
                 .doesNotContain("pagination");
-        for (int number = 0; number <= SystemInformationAdminController.PAGE_SIZE + 1; number++) {
+        for (int number = 0; number <= PageSize.HISTORY.limit() + 1; number++) {
             publish("SYN-SI message " + number);
         }
 
         String first = main(page(get(BASE + "/history").param("page", "0").with(ADMIN), 200));
-        assertThat(first.split("<tr>", -1)).hasSize(SystemInformationAdminController.PAGE_SIZE + 2);
+        assertThat(first.split("<tr>", -1)).hasSize(PageSize.HISTORY.limit() + 2);
         assertThat(first).contains("Page 1 of 2", "href=\"" + BASE + "/history?page=2\"", "aria-label=\"Next\"");
         String second = main(page(get(BASE + "/history").param("page", "2").with(ADMIN), 200));
         assertThat(second.split("<tr>", -1)).hasSize(3);
         assertThat(second).contains("Page 2 of 2", "href=\"" + BASE + "/history?page=1\"");
+    }
+
+    @Test
+    void theHistoryOffersThePageSizesAndKeepsTheChoiceInTheSession() throws Exception {
+        assertThat(main(page(get(BASE + "/history").with(ADMIN), 200))).doesNotContain("page-size");
+        for (int number = 0; number <= PageSize.HISTORY.limit() + 1; number++) {
+            mvc.perform(form("/new", TEXT + number));
+        }
+        MockHttpSession session = new MockHttpSession();
+
+        String html = page(get(BASE + "/history").param("size", "50").with(ADMIN).session(session), 200);
+
+        assertThat(html).contains("<option value=\"50\" selected>", "<option value=\"all\">All</option>", "Page 1 of 1",
+                "action=\"" + BASE + "/history\"", BASE + "/history?size=50&amp;page=1&amp;lang=de\"");
+        assertThat(main(html).split("<tr>", -1)).hasSize(PageSize.HISTORY.limit() + 3);
+        assertThat(session.getAttribute(PageSize.SESSION_ATTRIBUTE)).isEqualTo("50");
+        assertThat(main(page(get(BASE + "/history").with(ADMIN).session(session), 200)))
+                .contains("<option value=\"50\" selected>");
+        assertThat(main(page(get(BASE + "/history").param("size", "10").param("page", "2").with(ADMIN), 200)))
+                .contains("Page 2 of 2", "href=\"" + BASE + "/history?size=10&amp;page=1\"");
     }
 }

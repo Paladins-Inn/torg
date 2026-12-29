@@ -171,8 +171,11 @@ as a service or a shared table.
   * An image is an upload, because the Torg Codex does not enable the import from other websites. The faction stores
     only the ID of the image. The alternative text consists of the kind of the image and the name of the faction.
   * The favicon MUST be a square PNG image. All three images are shown whole, so their fields offer no framing.
-  * The images have a page of their own in the admin browser. If the faction refuses a new image, the Torg Codex deletes
-    the upload again.
+  * The images are fields of the edit page of the faction in the admin browser, below its texts on a narrow screen and
+    in a column beside them on a wide one. The one button **Save** stores the texts and the images in one change, so
+    one save makes one revision and one event. The preview sends the texts only and stores no file. If the faction
+    refuses the change, the Torg Codex deletes the new uploads again, keeps the texts in the form, and says that the
+    browser cannot keep the chosen files. The new faction offers no image fields until it exists.
   * A replaced or removed image stays stored, because the DCIS may still have to read it from its address.
 
 == Consequences
@@ -190,6 +193,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| The images of a faction of the Torg Codex are fields of its edit page and are saved with its texts; the page of their
+  own is gone.
 | 2026-12-29
 | The images of the factions of the DCIS come from the Torg Codex, through the import from other websites.
 | 2026-12-29

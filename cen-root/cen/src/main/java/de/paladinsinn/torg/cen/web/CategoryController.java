@@ -8,6 +8,7 @@ package de.paladinsinn.torg.cen.web;
 import de.paladinsinn.torg.cen.application.port.in.NewsQuery;
 import de.paladinsinn.torg.cen.domain.FactionCatalogue;
 import de.paladinsinn.torg.cen.domain.SourceKind;
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -25,12 +26,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
-import java.util.function.IntFunction;
 
 /**
  * The category pages (ADR-065): the released articles of one kind for a faction as tiles, as a list, or as a calendar.
- * An unknown category or faction answers 404; an unknown view, page, or month falls back to a known one. The pages need
- * no session.
+ * An unknown category or faction answers 404; an unknown view, page, page size, or month falls back to a known one. The
+ * pages need no session: only the session of a signed-in user keeps the page size.
  */
 @Controller
 public class CategoryController {
@@ -39,7 +39,7 @@ public class CategoryController {
     /** The query parameter of the view. */
     static final String VIEW = "view";
     /** The query parameter of the page. */
-    static final String PAGE = "page";
+    static final String PAGE = ListPager.PAGE;
     /** The query parameter of the month. */
     static final String MONTH = "month";
 
@@ -93,11 +93,16 @@ public class CategoryController {
 
     private CategoryPage articles(final SourceKind kind, final String faction, final CategoryLayout layout,
                                   final int page, final Locale locale, final HttpServletRequest request) {
-        var found = news.category(faction, kind, locale.getLanguage(), page)
+        PageChoice choice = PageChoice.of(request, PageSize.LIST);
+        var found = news.category(faction, kind, locale.getLanguage(), page, choice.size().limit())
                 .orElseThrow(CategoryController::notFound);
-        CenFrame frame = frame(kind, faction, layout, PAGE, String.valueOf(found.page()), locale, request);
-        IntFunction<String> urlOf = number -> NewsViews.layoutUrl(frame, kind, layout) + "&" + PAGE + "=" + number;
-        return views.category(frame, kind, layout, found, urlOf);
+        CenFrame frame = frame(kind, faction, layout, PAGE, String.valueOf(found.page()), choice, locale, request);
+        Map<String, String> parameters = new LinkedHashMap<>();
+        parameters.put(CenFrames.FACTION, faction);
+        parameters.put(VIEW, layout.value());
+        return views.category(frame, kind, layout, found, choice.parameter(), ListPager.of(
+                frame.ctx() + CenFrame.CATEGORY_PATH + kind.area(), parameters, choice, found.page(), found.pages(),
+                found.total()));
     }
 
     private CategoryPage calendar(final SourceKind kind, final String faction, final String wanted,
@@ -106,20 +111,26 @@ public class CategoryController {
         YearMonth month = calendar.shown(wanted, YearMonth.from(today));
         var found = news.calendar(faction, kind, locale.getLanguage(), month.atDay(1),
                 month.plusMonths(1).atDay(1)).orElseThrow(CategoryController::notFound);
-        CenFrame frame = frame(kind, faction, CategoryLayout.CALENDAR, MONTH, month.toString(), locale, request);
+        // The calendar has no pages, but the way back to the tiles or the list keeps their page size.
+        PageChoice choice = PageChoice.of(request, PageSize.LIST);
+        CenFrame frame = frame(kind, faction, CategoryLayout.CALENDAR, MONTH, month.toString(), choice, locale, request);
         Function<YearMonth, String> urlOf = other ->
-                NewsViews.layoutUrl(frame, kind, CategoryLayout.CALENDAR) + "&" + MONTH + "=" + other;
-        return views.category(frame, kind, calendar.view(month, today, found, teaser -> NewsViews.entry(frame, teaser), urlOf,
-                frame.t().locale()));
+                NewsViews.layoutUrl(frame, kind, CategoryLayout.CALENDAR, choice.parameter()) + "&" + MONTH + "=" + other;
+        return views.category(frame, kind, choice.parameter(), calendar.view(month, today, found,
+                teaser -> NewsViews.entry(frame, teaser), urlOf, frame.t().locale()));
     }
 
-    /** The frame of the page; the links of the language bar keep the view and its page or month. */
+    /** The frame of the page; the links of the language bar keep the view, the page size, and the page or month. */
+    @SuppressWarnings("java:S107") // one parameter for each part of the address
     private CenFrame frame(final SourceKind kind, final String faction, final CategoryLayout layout,
-                           final String position, final String value, final Locale locale,
-                           final HttpServletRequest request) {
+                           final String position, final String value, final PageChoice choice,
+                           final Locale locale, final HttpServletRequest request) {
         Map<String, String> query = new LinkedHashMap<>();
         query.put(CenFrames.FACTION, faction);
         query.put(VIEW, layout.value());
+        if (choice.requested()) {
+            query.put(PageSize.PARAMETER, choice.parameter());
+        }
         query.put(position, value);
         CenFrame frame = frames.frame(request, locale, null, faction, CenFrame.CATEGORY_PATH + kind.area(), query);
         return frame.withCategory(kind.area());

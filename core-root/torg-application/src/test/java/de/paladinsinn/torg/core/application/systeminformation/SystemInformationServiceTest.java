@@ -200,6 +200,7 @@ class SystemInformationServiceTest {
         assertThat(history.content()).extracting(SystemInformation::getId).containsExactly(first.getId());
         assertThat(history.page()).isZero();
         assertThat(history.size()).isEqualTo(SystemInformationService.MAX_PAGE_SIZE);
+        assertThat(service.findHistory(0, 501, ADMIN).size()).isEqualTo(500);
         assertThat(service.findHistory(0, 0, ADMIN).size()).isEqualTo(1);
     }
 

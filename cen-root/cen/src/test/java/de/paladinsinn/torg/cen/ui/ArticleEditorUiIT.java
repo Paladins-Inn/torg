@@ -14,13 +14,13 @@ import com.microsoft.playwright.options.BoundingBox;
 import com.microsoft.playwright.options.FilePayload;
 import com.microsoft.playwright.options.LoadState;
 import de.paladinsinn.torg.cen.EditorNewsData;
-import de.paladinsinn.torg.cen.application.port.in.WorkList;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
 import de.paladinsinn.torg.cen.domain.Article;
 import de.paladinsinn.torg.cen.domain.ArticleState;
 import de.paladinsinn.torg.cen.domain.ArticleVariant;
 import de.paladinsinn.torg.cen.domain.SourceKind;
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.test.ui.LayoutRules;
 import de.paladinsinn.torg.core.test.ui.Persona;
 import de.paladinsinn.torg.core.test.ui.UiDevice;
@@ -147,6 +147,34 @@ class ArticleEditorUiIT extends CenUiTestSupport {
         LayoutRules.assertNoHorizontalOverflow(page);
     }
 
+    /** The upload of a new image is the last box of the right column, and the framing of a chosen image fits into it. */
+    @ParameterizedTest
+    @EnumSource(UiDevice.class)
+    void theUploadOfAnImageStandsBelowTheLinks(final UiDevice device) {
+        Page page = edit(device);
+        Locator upload = page.locator(".cen-editor-side > .cen-new-image");
+        BoundingBox links = page.locator(".cen-links").boundingBox();
+        BoundingBox box = upload.boundingBox();
+
+        assertThat(box.y).isGreaterThanOrEqualTo(links.y + links.height);
+        assertThat(box.x).isCloseTo(links.x, within(1.0));
+        assertThat(box.width).isCloseTo(links.width, within(1.0));
+        assertThat(page.locator(".cen-new-image")).hasCount(1);
+
+        page.locator("#f-new-image-file").setInputFiles(new FilePayload("syn.png", "image/png", PNG));
+        assertThat(page.locator("#f-new-image-stage")).isVisible();
+        LayoutRules.assertNoHorizontalOverflow(page);
+        BoundingBox stage = page.locator("#f-new-image-stage").boundingBox();
+        assertThat(stage.x).isGreaterThanOrEqualTo(box.x);
+        assertThat(stage.x + stage.width).isLessThanOrEqualTo(box.x + box.width);
+        upload.scrollIntoViewIfNeeded();
+        page.waitForLoadState(LoadState.NETWORKIDLE);
+        screenshots().capture(page, "cen", "editor", "article-upload", "editor", device);
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Add the image")).click();
+        assertThat(toast(page, "success", "The image is added.")).isVisible();
+        assertThat(page.locator("#cen-image-list > li")).hasCount(1);
+    }
+
     /** The languages of the article are flags; the name of a language is only the text alternative of its flag. */
     @ParameterizedTest
     @EnumSource(UiDevice.class)
@@ -163,17 +191,19 @@ class ArticleEditorUiIT extends CenUiTestSupport {
         assertThat(page.locator(".cen-language-bar [title], .cen-language-tabs [title]")).hasCount(0);
     }
 
-    /** The pager and the links to the states lead through the work list with the keyboard and without a script. */
+    /** The tabs and the pager lead through the work list with the keyboard, and the filter and the page size stay. */
     @ParameterizedTest
     @EnumSource(UiDevice.class)
-    void theWorkListHasPages(final UiDevice device) {
-        data.fillDrafts(SourceKind.MISSION, WorkList.PAGE_SIZE + 1);
+    void theWorkListHasTabsAndPages(final UiDevice device) {
+        data.fillDrafts(SourceKind.MISSION, PageSize.LIST.limit() + 1);
         articles.save(data.draft(SourceKind.MISSION, "SYN-ED Released").release(Instant.now()));
         Page page = signIn(EDITOR, device, "/editor?kind=mission");
         Locator entries = page.locator(".cen-work-entry");
         Locator pager = page.getByRole(AriaRole.NAVIGATION, new Page.GetByRoleOptions().setName("Pages"));
+        Locator tab = page.locator(".cen-tabs [aria-current='page']");
 
-        assertThat(entries).hasCount(WorkList.PAGE_SIZE);
+        assertThat(entries).hasCount(PageSize.LIST.limit());
+        assertThat(tab).hasText("Unpublished (26)");
         LayoutRules.assertNoHorizontalOverflow(page);
         for (Locator link : pager.locator("a").all()) {
             BoundingBox box = link.boundingBox();
@@ -182,16 +212,25 @@ class ArticleEditorUiIT extends CenUiTestSupport {
         }
         pager.getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName("Next").setExact(true)).focus();
         page.keyboard().press("Enter");
-
-        assertThat(entries).hasCount(2);
-        assertThat(page.locator("#cen-state-draft")).hasText("Drafts (26), continued");
-        assertThat(page.locator("#cen-state-released")).hasText("Released articles (1)");
-        assertThat(page.locator("#cen-filter-kind")).hasValue("mission");
+        assertThat(entries).hasCount(1);
         assertThat(pager.locator("[aria-current='page']")).hasText("2");
-        page.locator(".cen-work-jumps a").first().click();
-        assertThat(entries).hasCount(WorkList.PAGE_SIZE);
-        page.locator(".cen-work-jumps a").last().click();
-        assertThat(page.locator("#cen-state-released")).isInViewport();
+        assertThat(page.locator("#cen-filter-kind")).hasValue("mission");
+
+        page.locator("#page-size").selectOption("10");
+        page.locator(".cen-pager form button").click();
+        page.waitForURL(Pattern.compile("size=10$"));
+        assertThat(entries).hasCount(10);
+        assertThat(page.locator("#page-size")).hasValue("10");
+        assertThat(page.locator("#cen-filter-kind")).hasValue("mission");
+
+        page.locator(".cen-tabs a").last().focus();
+        page.keyboard().press("Enter");
+        assertThat(tab).hasText("Published (1)");
+        assertThat(entries).containsText(new String[] {"SYN-ED Released"});
+        assertThat(page.locator("#cen-filter-kind")).hasValue("mission");
+        assertThat(page.locator("#cen-filter-state")).hasCount(0);
+        LayoutRules.assertNoHorizontalOverflow(page);
+        LayoutRules.assertInsideViewport(entries.first().getByRole(AriaRole.LINK).first());
     }
 
     @ParameterizedTest
@@ -201,7 +240,7 @@ class ArticleEditorUiIT extends CenUiTestSupport {
         LayoutRules.assertNoHorizontalOverflow(page);
         page.waitForLoadState(LoadState.NETWORKIDLE);
         screenshots().capture(page, "cen", "editor", "work-list", "editor", device);
-        page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("SYN-ED Mission")).click();
+        page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Edit SYN-ED Mission")).click();
         assertThat(page.locator("h1")).hasText("Edit: SYN-ED Mission");
         assertThat(page.locator("#cen-source")).containsText("SYN-ED summary of SYN-ED Mission");
         LayoutRules.assertNoHorizontalOverflow(page);
@@ -257,6 +296,7 @@ class ArticleEditorUiIT extends CenUiTestSupport {
         assertThat(preview.locator(".cen-article-image img")).hasAttribute("alt", "SYN-ED title picture");
         assertThat(preview.locator(".cen-article-text img")).hasAttribute("alt", "SYN-ED dropped");
         assertThat(preview.locator(".cen-article-text a")).hasCount(2);
+        assertThat(preview.locator("#cen-article-edit")).hasCount(0);
         LayoutRules.assertNoHorizontalOverflow(preview);
         preview.waitForLoadState(LoadState.NETWORKIDLE);
         screenshots().capture(preview, "cen", "editor", "preview", "editor", device);
@@ -269,6 +309,7 @@ class ArticleEditorUiIT extends CenUiTestSupport {
         assertThat(page.locator(LIVE)).containsText("The article is released and appears on the main page.");
         page.locator("#cen-article-state a").click();
         assertThat(page.locator("h1")).hasText("SYN-ED Headline");
+        assertTheEditButton(page, device);
         assertThat(page.locator(".cen-article-image img")).hasAttribute("style", previewStyle);
         assertThat(previewStyle).contains("top:0%");
         page.locator(".cen-brand").click();
@@ -522,5 +563,20 @@ class ArticleEditorUiIT extends CenUiTestSupport {
         LayoutRules.assertVisible(values);
         LayoutRules.assertNoHorizontalOverflow(page);
         assertThat(value(page, TEXT_EDITOR)).isEqualTo("SYN-ED unsaved.");
+    }
+
+    /** The button above the published article opens its editing page. */
+    private void assertTheEditButton(final Page page, final UiDevice device) {
+        Locator edit = page.locator("#cen-article-edit");
+        assertThat(edit).hasAccessibleName("Edit this article");
+        LayoutRules.assertInsideViewport(edit);
+        LayoutRules.assertNoHorizontalOverflow(page);
+        page.waitForLoadState(LoadState.NETWORKIDLE);
+        screenshots().capture(page, "cen", "news", "article-edit", "editor", device);
+        edit.focus();
+        page.keyboard().press("Enter");
+        assertThat(page.locator("h1")).hasText("Edit: SYN-ED Headline");
+        page.goBack();
+        assertThat(page.locator("h1")).hasText("SYN-ED Headline");
     }
 }

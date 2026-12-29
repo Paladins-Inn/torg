@@ -23,8 +23,9 @@
             <span class="text-body-secondary" aria-hidden="true">(${t.text("user-profile.field.required")})</span></label>
         <input class="form-control${view.nameInvalid() ? " is-invalid" : ""}" id="torg-up-name" name="name" type="text"
                value="${view.name()}" maxlength="${view.nameMaxLength()}" required
-               aria-invalid="${view.nameInvalid() ? "true" : "false"}" aria-describedby="${fieldErrors.describedBy("torg-up-name", null)}">
+               aria-invalid="${view.nameInvalid() ? "true" : "false"}" aria-describedby="${fieldErrors.describedBy("torg-up-name", "torg-up-name-hint")}">
         @template.torg.user-profile.fieldError(errors = fieldErrors, id = "torg-up-name")
+        <div class="form-text" id="torg-up-name-hint">${t.text("user-profile.name.hint")}</div>
     </div>
     @if(view.visibilityShown())
         <div class="form-check mb-3">
@@ -94,6 +95,6 @@
     @endfor
     <div class="d-flex flex-wrap gap-2">
         <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text("user-profile.action.save")}</button>
-        <a class="btn btn-outline-secondary" href="${view.cancelUrl()}">${t.text("user-profile.action.cancel")}</a>
+        <a class="btn btn-outline-secondary" href="${view.cancelUrl()}"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>${t.text("user-profile.action.cancel")}</a>
     </div>
 </form>

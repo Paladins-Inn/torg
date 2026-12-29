@@ -39,6 +39,8 @@ import lombok.extern.slf4j.Slf4j;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -164,17 +166,31 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
     }
 
     @Override
-    public WorkList articles(final EditorCaller caller, final ArticleFilter filter, final int page) {
+    public WorkList articles(final EditorCaller caller, final ArticleFilter filter, final int page, final int size) {
         if (!factions.contains(filter.faction()) || !caller.mayEdit(filter.faction())) {
             return WorkList.EMPTY;
         }
-        Map<ArticleState, Long> counts = articles.countByState(filter);
-        int shown = Math.clamp(page, 1, WorkList.pages(counts));
-        List<Article> found = articles.findPage(filter, shown, WorkList.PAGE_SIZE);
+        // One query counts the articles of the shown tab and of the other one.
+        Map<ArticleState, Long> counts = articles.countByState(
+                new ArticleFilter(filter.faction(), null, filter.kind(), filter.notice()));
+        long total = WorkList.count(counts, filter.states());
+        int pages = (int) Math.max(1, Math.ceilDiv(total, size));
+        int shown = Math.clamp(page, 1, pages);
+        List<Article> found = articles.findPage(filter, shown, size);
+        return new WorkList(summaries(found), shown, pages, total, counts);
+    }
+
+    @Override
+    public List<EditorArticleSummary> summaries(final EditorCaller caller, final Collection<UUID> ids) {
+        List<UUID> order = List.copyOf(ids);
+        return summaries(articles.findAll(ids).stream().filter(article -> caller.mayEdit(article.faction()))
+                .sorted(Comparator.comparingInt(article -> order.indexOf(article.id()))).toList());
+    }
+
+    private List<EditorArticleSummary> summaries(final List<Article> found) {
         Map<SourceRef, SourceObject> known = sources.findAll(found.stream().map(Article::source).toList()).stream()
                 .collect(Collectors.toMap(SourceObject::ref, Function.identity()));
-        return new WorkList(found.stream().map(article -> summary(article, known.get(article.source()))).toList(),
-                shown, counts);
+        return found.stream().map(article -> summary(article, known.get(article.source()))).toList();
     }
 
     @Override

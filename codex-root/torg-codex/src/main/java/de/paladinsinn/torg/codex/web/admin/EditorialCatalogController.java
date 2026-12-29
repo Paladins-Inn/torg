@@ -18,12 +18,16 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.multipart.MultipartRequest;
 import org.springframework.web.servlet.View;
 import org.springframework.web.util.UriUtils;
+import org.springframework.web.util.WebUtils;
 
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -64,12 +68,14 @@ public class EditorialCatalogController {
     private static final String OPTIONS_FRAGMENT = "admin/fragments/editorialOptions";
     private static final String PREVIEW_WINDOW = "admin/pages/previewWindow";
     private static final String NO_STORE = "no-store";
+    private static final String FILES_LOST = "Your browser cannot keep the chosen image files. Choose them again.";
     private static final String PROBLEM_FRAGMENT = "admin/fragments/editorialRelationshipProblem";
     private static final String LINKS_FRAGMENT = "admin/fragments/editorialLinkChoices";
     private static final String PREVIEW_FRAGMENT = "admin/fragments/editorialPreview";
     private final EditorialCatalog catalog;
     private final EditorialPreview previews;
     private final EditorialChrome chromes;
+    private final EditorialImageUploads uploads;
 
     /**
      * The home of the admin surface: an admin lands on the list of the user profiles, an editor on the catalog.
@@ -189,19 +195,44 @@ public class EditorialCatalogController {
         }
     }
 
+    /**
+     * Saves the texts and the images of the record in one change. The form of a record with images is a multipart form:
+     * the chosen files are stored first and the record refers to them in the same change, so one save makes one revision
+     * and one event. If the record refuses the change, the new images are deleted again and the form keeps the texts;
+     * the browser cannot keep the chosen files, so the message says so.
+     */
     @PostMapping(BASE + "{area}/{id}")
     public String save(@PathVariable String area, @PathVariable UUID id,
                        @RequestParam MultiValueMap<String, String> form, Model model,
                        HttpServletRequest request, HttpServletResponse response) {
+        var files = files(request);
+        var stored = EditorialImageUploads.Uploads.NONE;
         try {
-            var change = EditorialForms.change(form, catalog.fields(area, id), catalog.read(area, id).values());
-            catalog.update(area, id, change);
+            var fields = catalog.fields(area, id);
+            // The read checks the scope of the record before any file is stored.
+            var saved = catalog.read(area, id).values();
+            stored = uploads.collect(SecurityContextHolder.getContext().getAuthentication(), fields, files, form);
+            var change = EditorialForms.change(form, fields, saved);
+            Map<String, Object> values = new LinkedHashMap<>(change.values());
+            values.putAll(stored.values());
+            catalog.update(area, id, new EditorialCatalog.Change(values, change.relationships()));
             // Post/Redirect/Get with 303 so a reload never resubmits the save.
             request.setAttribute(View.RESPONSE_STATUS_ATTRIBUTE, HttpStatus.SEE_OTHER);
             return "redirect:" + BASE + area + "/" + id;
         } catch (EditorialCatalogException failure) {
-            return retry(area, id, form, failure, new Exchange(model, request, response));
+            uploads.discard(stored);
+            return retry(area, id, form, failure, new Exchange(model, request, response),
+                    files.values().stream().anyMatch(file -> !file.isEmpty()));
+        } catch (RuntimeException failure) {
+            uploads.discard(stored);
+            throw failure;
         }
+    }
+
+    /** The file parts of the form; a form without files has none. */
+    private static Map<String, MultipartFile> files(HttpServletRequest request) {
+        MultipartRequest multipart = WebUtils.getNativeRequest(request, MultipartRequest.class);
+        return multipart == null ? Map.of() : multipart.getFileMap();
     }
 
     @PostMapping(BASE + "{area}/{id}/preview")
@@ -371,7 +402,7 @@ public class EditorialCatalogController {
     }
 
     private String retry(String area, UUID id, MultiValueMap<String, String> form, EditorialCatalogException failure,
-                         Exchange exchange) {
+                         Exchange exchange, boolean filesChosen) {
         if (failure.reason() == EditorialCatalogException.Reason.NOT_FOUND
                 || failure.reason() == EditorialCatalogException.Reason.UNAVAILABLE) {
             return lost(failure, exchange.model(), exchange.request(), exchange.response());
@@ -383,7 +414,8 @@ public class EditorialCatalogController {
             return lost(lost, exchange.model(), exchange.request(), exchange.response());
         }
         exchange.response().setStatus(status(failure).value());
-        var message = new EditorialViews.Message("danger", failure.getMessage(), problems(failure));
+        var message = new EditorialViews.Message("danger", filesChosen
+                ? failure.getMessage() + " " + FILES_LOST : failure.getMessage(), problems(failure));
         exchange.model().addAttribute(MODEL, EditorialForms.mark(page(current, form, List.of(message), false, null, exchange.request()),
                 failure.issues()));
         return EDIT;

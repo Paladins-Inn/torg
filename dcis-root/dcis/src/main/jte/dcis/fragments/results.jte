@@ -4,7 +4,7 @@
 
 !{var t = view.frame().t();}
 <div id="dcis-results" data-announce="${t.text("list.found", view.paging().total())}">
-    <h2 class="h5 mb-3"><i class="bi bi-people me-2"></i>${t.text("list.operatives")}</h2>
+    <h2 class="h5 mb-3"><i class="bi bi-people me-2" aria-hidden="true"></i>${t.text("list.operatives")}</h2>
     @if(view.tiles().isEmpty())
         <p class="text-muted">${t.text("list.empty")}</p>
     @else

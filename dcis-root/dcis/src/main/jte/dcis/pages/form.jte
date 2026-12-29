@@ -9,7 +9,7 @@
 @template.dcis.layout.page(frame = view.frame(), failed = !view.errors().isEmpty(), title = view.create() ? t.text("form.new.heading") : t.text("form.edit.heading"), content = @`
     <div class="dcis-page-header d-flex flex-wrap align-items-center gap-3 mb-4">
         <h1 class="h4 mb-0">
-            <i class="bi ${view.create() ? "bi-plus-lg" : "bi-pencil"} me-2"></i>${view.create() ? t.text("form.new.heading") : t.text("form.edit.heading")}
+            <i class="bi ${view.create() ? "bi-plus-lg" : "bi-pencil"} me-2" aria-hidden="true"></i>${view.create() ? t.text("form.new.heading") : t.text("form.edit.heading")}
         </h1>
         @if(!view.create())
             <span class="dcis-id"><span class="text-muted">${t.text("operative.id")}</span> <code>${view.id()}</code></span>
@@ -19,7 +19,7 @@
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal"
                         data-bs-target="#dcis-history-modal" hx-get="${view.historyUrl()}"
                         hx-target="#dcis-history-modal-body" hx-swap="innerHTML">
-                    <i class="bi bi-clock me-1" aria-hidden="true"></i>${t.text("history.heading")}
+                    <i class="bi bi-clock-history me-1" aria-hidden="true"></i>${t.text("history.heading")}
                 </button>
             @endif
         </div>
@@ -120,12 +120,12 @@
         </div>
 
         <div class="d-flex flex-wrap gap-2">
-            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>${t.text("action.save")}</button>
-            <a class="btn btn-outline-secondary" href="${view.cancelUrl()}">${t.text("action.cancel")}</a>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text("action.save")}</button>
+            <a class="btn btn-outline-secondary" href="${view.cancelUrl()}"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>${t.text("action.cancel")}</a>
             @if(!view.create())
                 @if(!view.retired())
                     <button type="button" class="btn btn-outline-warning" data-bs-toggle="modal" data-bs-target="#dcis-retire-modal">
-                        <i class="bi bi-door-closed me-1"></i>${t.text("action.retire")}
+                        <i class="bi bi-door-closed me-1" aria-hidden="true"></i>${t.text("action.retire")}
                     </button>
                 @endif
             @endif
@@ -143,7 +143,7 @@
                     </div>
                     <div class="modal-body" id="dcis-history-modal-body" aria-live="polite"></div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">${t.text("action.close")}</button>
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>${t.text("action.close")}</button>
                     </div>
                 </div>
             </div>
@@ -153,7 +153,7 @@
         @if(!view.retired())
             @template.dcis.fragments.confirmModal(modalId = "dcis-retire-modal", action = view.cancelUrl() + "/retire", csrf = csrf,
                 title = t.text("confirm.retire.title"), text = t.text("confirm.retire.text"),
-                confirm = t.text("action.retire"), cancel = t.text("action.cancel"), danger = false)
+                confirm = t.text("action.retire"), icon = "door-closed", cancel = t.text("action.cancel"), danger = false)
         @endif
     @endif
 `)

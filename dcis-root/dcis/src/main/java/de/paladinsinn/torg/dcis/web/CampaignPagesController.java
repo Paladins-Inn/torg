@@ -5,11 +5,11 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.i18n.time.UserTime;
 import de.paladinsinn.torg.core.persistence.history.web.HistoryForm;
 import de.paladinsinn.torg.core.persistence.history.web.HistoryView;
-import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.CampaignCommand;
 import de.paladinsinn.torg.dcis.application.port.in.CampaignNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.CampaignQuery;
@@ -256,7 +256,7 @@ public class CampaignPagesController {
                           final HistoryType filter, final boolean includeDeleted, final int page, final String data,
                           final List<HistoryForm.Error> errors) {
         var entries = history.history(HistoryOwner.of(current()), filter, includeDeleted,
-                new PageRequest(Math.max(page, 1) - 1, OperativeHistoryPagesController.PAGE_SIZE), caller);
+                PageSizes.pageRequest(request, page, PageSize.HISTORY), caller);
         model.addAttribute("view", views.history(request, request.getContextPath() + HISTORY_PATH, caller, filter,
                 includeDeleted, entries, history.allowedTypes(caller), data, errors));
         return HistoryView.VIEW;

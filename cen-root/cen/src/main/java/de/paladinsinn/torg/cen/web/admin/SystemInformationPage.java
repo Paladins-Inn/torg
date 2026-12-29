@@ -7,7 +7,7 @@ package de.paladinsinn.torg.cen.web.admin;
 
 import de.paladinsinn.torg.cen.web.AccountMenus;
 import de.paladinsinn.torg.cen.web.CenFrame;
-import de.paladinsinn.torg.core.content.paging.PagerLinks;
+import de.paladinsinn.torg.cen.web.ListPager;
 import de.paladinsinn.torg.core.content.systeminformation.web.SystemInformationDetailView;
 import de.paladinsinn.torg.core.content.systeminformation.web.SystemInformationFormView;
 import de.paladinsinn.torg.core.content.systeminformation.web.SystemInformationRow;
@@ -29,7 +29,7 @@ import java.util.function.Function;
  */
 public record SystemInformationPage(CenFrame frame, Function<String, String> text, Tab tab,
                                     SystemInformationDetailView detail, SystemInformationFormView form,
-                                    List<SystemInformationRow> rows, PagerLinks paging) {
+                                    List<SystemInformationRow> rows, ListPager paging) {
     /** The entries of the sub menu. */
     public enum Tab {
         /** The current message. */

@@ -17,12 +17,12 @@
             <img src="/themes/codex/img/torg_logo.webp" alt="Torg Codex Administration" width="1080" height="305">
         </a>
         <p class="codex-admin-sidebar-tag d-none d-lg-block small text-uppercase mb-3">
-            <i class="bi bi-sliders me-1"></i>Administration
+            <i class="bi bi-sliders me-1" aria-hidden="true"></i>Administration
         </p>
 
         <nav aria-label="Administration navigation" class="flex-grow-1 overflow-y-auto">
             <h3 class="codex-admin-sidebar-heading h6 fw-semibold py-2 mb-0" id="admin-nav-catalog">
-                <i class="bi bi-pencil-square me-2"></i>Catalog
+                <i class="bi bi-pencil-square me-2" aria-hidden="true"></i>Catalog
             </h3>
             <ul class="nav flex-column ms-3" id="editorial-areas" aria-labelledby="admin-nav-catalog">
                 @for(var area : areas)
@@ -34,7 +34,7 @@
             </ul>
             @if(menu.profiles() != null || menu.systemInformation() != null || catalogEvents != null)
                 <h3 class="codex-admin-sidebar-heading h6 fw-semibold py-2 mb-0" id="admin-nav-site">
-                    <i class="bi bi-megaphone me-2"></i>Site
+                    <i class="bi bi-megaphone me-2" aria-hidden="true"></i>Site
                 </h3>
                 <ul class="nav flex-column ms-3" id="admin-site" aria-labelledby="admin-nav-site">
                     @if(menu.profiles() != null)
@@ -61,7 +61,7 @@
             @template.torg.messages.profileRow(name = editor, href = menu.ownProfile(), id = "admin-editor",
                 text = de.paladinsinn.torg.core.content.message.MessageTexts.forLocale(java.util.Locale.UK))
             <a class="btn btn-sm btn-warning w-100" href="/">
-                <i class="bi bi-book me-1"></i>Open the codex
+                <i class="bi bi-book me-1" aria-hidden="true"></i>Open the codex
             </a>
         </div>
     </div>

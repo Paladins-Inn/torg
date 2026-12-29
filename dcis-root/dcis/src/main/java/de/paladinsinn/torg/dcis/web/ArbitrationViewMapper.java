@@ -34,7 +34,6 @@ import de.paladinsinn.torg.dcis.web.model.ArbitrationRow;
 import de.paladinsinn.torg.dcis.web.model.FormErrors;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.Option;
-import de.paladinsinn.torg.dcis.web.model.Paging;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -61,8 +60,6 @@ import java.util.stream.Collectors;
 @Component
 @RequiredArgsConstructor
 public class ArbitrationViewMapper {
-    /** Arbitrations per list page, as in the other lists of the DCIS. */
-    public static final int PAGE_SIZE = DcisViewMapper.PAGE_SIZE;
     /** The field of the parties in the violations; a party role names {@code parties[<id>].role}. */
     static final String PARTIES = "parties";
     /** The inputs of the start and edit form by the names of the fields. */
@@ -92,8 +89,9 @@ public class ArbitrationViewMapper {
                         judge(arbitration), time.dateTime(arbitration.getCreated()), arbitration.isDeleted()))
                 .toList();
         return new ArbitrationListView(frame, rows, tiles, filter.includeConcluded(), filter.includeDeleted(),
-                DeletedEntries.mayInclude(caller), frame.url(Frame.ARBITRATIONS), pageUrl(frame, filter, false, 1),
-                pageUrl(frame, filter, true, 1), Paging.of(page, number -> pageUrl(frame, filter, tiles, number)));
+                DeletedEntries.mayInclude(caller), frame.url(Frame.ARBITRATIONS),
+                PageSizes.carry(pageUrl(frame, filter, false, 1)), PageSizes.carry(pageUrl(frame, filter, true, 1)),
+                PageSizes.paging(page, number -> pageUrl(frame, filter, tiles, number)));
     }
 
     private static String pageUrl(final Frame frame, final ArbitrationFilter filter, final boolean tiles,

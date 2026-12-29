@@ -167,8 +167,8 @@ and write the text, the teaser, and the images. Readers do not sign in.
    no consent for the website only: a handler who does not want this gives no consent.
 ** Without a consent, the source copy holds only the ID, the version, the factions, the CED, the times, the flag `pseudonymized`,
    and the missing consent. It gets no draft, and the link picker does not offer it.
-** The first event with a consent completes the copy and creates a draft for the faction of the operative if the faction
-   has no article about it. This also applies to a new consent after a withdrawal.
+** The first event with a consent completes the copy and creates a draft for the faction of the operative if no article
+   about it exists. This also applies to a new consent after a withdrawal.
 ** An article depends on the consent for an operative if it is about the operative, or if one of its language variants has
    a DCIS link to the operative. An operative without a source copy counts as an operative without a consent.
 ** Only a link that readers can follow counts, whatever its Markdown looks like. The port `ArticleLinks` takes the
@@ -221,6 +221,8 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   deleted text again.
 . **Incomplete translations.** Readers get complete variants only. A variant without title, teaser, or text counts as
   missing on the public pages, so an editor MAY work on a translation of a released article.
+. **No second article.** An event MUST NOT create an article if an article about its source object exists, whatever its
+  faction and its state. So an update of the DCIS changes only the existing articles, as the next rule says.
 . **Changes of the source.** An event that changes a source object updates every article of it as follows: a draft
   that no editor changed (`DRAFT` and not `edited`) is rendered again from the new state; every other article gets the
   notice `SOURCE_CHANGED`. A deletion gives every article the notice `SOURCE_DELETED`, and an unedited draft keeps its
@@ -276,6 +278,10 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
 
 === Pages
 
+. **Name of the decision points.** The pages of CEN call the decision points of the DCIS "turning points", in every
+  language. The names in the code, the URLs, the CSS classes, the events, and the DCIS keep `decision-point`.
+. **Edit button.** The page of a released article shows an editor of the faction of the article a button that opens the
+  editing page. The check compares the roles of the login and reads no data. The preview shows no such button.
 . **Main page.** Per faction, the main page shows from top to bottom:
   * the title;
   * a news ticker of the notes to operatives, missions, and decision points that are public in the DCIS and whose article
@@ -292,8 +298,9 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   catalogue, for example `note-to-operatives`. All six kinds have such a page. An unknown area or faction answers 404.
   * The parameter `view` selects the tiles (`tiles`, the default), a list without images (`list`), or a calendar
     (`calendar`). An unknown view shows the tiles.
-  * The tiles and the list show the latest release first, in pages of 24 articles with the shared pager of
-    `torg-content` ({adr-054}).
+  * The tiles and the list show the latest release first, in pages with the shared pager of `torg-content` and its page
+    sizes, 25 articles without a choice ({adr-054}). The choice of a reader stands only in the URL, because a reader has
+    no session.
   * The calendar shows one month, Monday first, as a grid; narrow screens show a list of the days with articles. Every day of
     the calendar is a CED, for the briefings too. The calendar marks the current CED of the campaign and shows its month
     without the parameter `month`. An article without a CED is not in the calendar.
@@ -330,8 +337,8 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   name, the language bar ({adr-044}), and the category navigation. For a signed-in user, the banner of every page also links the pages of the
   own roles and the own profile, with the name of the profile, and offers the sign-out. A reader who is not signed in
   sees no such link and no sign-in. The links of the language bar keep
-  the faction. The footer links the article `about`, the imprint, the shared legal articles, and the changelog at
-  `/articles/<slug>`. If the configuration `cen.status-url` names a page with the state of the system, the footer links it
+  the faction. The footer links the imprint, the shared legal articles, the article `about`, and the changelog at
+  `/articles/<slug>`, in the shared order of {adr-054}. If the configuration `cen.status-url` names a page with the state of the system, the footer links it
   too; the link opens in a new tab and says so. The editor and admin pages use the same frame. A missing page shows a page in the same frame with the
   status `404`.
 . **Category navigation.** The banner links the category pages of the notes to operatives, the decision points, the
@@ -413,7 +420,8 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   source, and an inserted link or image. A toast takes no focus; the one live region of the page announces it.
 . **Messages from events.** Every use case of the editor publishes the event `ArticleChanged` after it stored its change:
   saved, text deleted, image added, image removed, released, withdrawn, or notice acknowledged. `ArticleToastListener`
-  makes the toast from it after the commit. The event stays inside CEN.
+  makes the toast from it after the commit. The event stays inside CEN. The deletion of articles publishes one event
+  `ArticlesDeleted` with the number of the deleted articles, so one click makes one toast.
 . **Every change of a click.** One click can make several changes, for example **Save and release** with a new image. The
   page shows the message of each stored change once, in the order of the changes (`torg.messages.all-results`,
   {adr-024}). If a step is refused, the messages of the steps before it still show, and the refusal is an error in the
@@ -433,19 +441,35 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
 
 === Editor Pages
 
-. **Work list.** `/editor` lists the articles of one faction by state, with the kind and the date of the source, the
-  languages, the notice, and the expiry. Filters for the state, the kind, and the notices are query parameters. With the
-  filters for the notices and for operatives, an editor finds the articles whose text needs a check after a
-  pseudonymisation.
-. **Paging of the work list.** The work list has pages of 25 articles with the shared pager of `torg-content`
-  ({adr-054}). The database filters, sorts, counts, and cuts the list: by the state in the order `DRAFT`, `IN_EDIT`,
-  `RELEASED`, and `WITHDRAWN`, then the latest change first, then by the id. So a group may span several pages. The
-  heading of a group shows the number of articles on all pages and says whether the group is continued. Links lead to
-  the first page of each group. The pager, these links, and the language bar keep the filters.
+. **Work list.** `/editor` lists the articles of one faction in a table, with the kind and the dates of the source, the
+  last change, the languages, the notice, and the expiry. Two tabs divide the articles: `tab=unpublished` (the default)
+  shows the states `DRAFT`, `IN_EDIT`, and `WITHDRAWN`, and `tab=published` shows `RELEASED`. The tabs are links with the
+  number of their articles. Filters for the kind and the notices are query parameters, and so is the filter for the state
+  in the tab of the unpublished articles. With the filters for the notices and for operatives, an editor finds the
+  articles whose text needs a check after a pseudonymisation.
+. **Actions of the work list.** Every row has a link that edits the article, a link that deletes it, and a check box. One
+  button deletes all selected articles of the shown page. The check box in the header row selects every row of the shown
+  page; it needs JavaScript and is hidden without it.
+. **Paging of the work list.** The work list uses the shared pager of `torg-content` with its page sizes, 25 articles
+  without a choice ({adr-054}). The database filters, sorts, counts, and cuts the list: by the state in the order
+  `DRAFT`, `IN_EDIT`, `RELEASED`, and `WITHDRAWN`, then the latest change first, then by the id. The pager, the tabs, and
+  the language bar keep the filters and the page size.
 . **Editing page.** `/editor/articles/<id>?language=<code>` edits one language variant beside the facts of the source.
   The page is one form with one action per button, and every button sends the whole form. Saving and releasing store
   it. Every other action changes only its own part and gives unsaved text back in the form; it never publishes it.
-. **Question before a deletion.** The deletion of a variant needs two requests of the same form: the first one shows the
+. **Deletion of articles.** An editor of the faction MAY delete an article in every state, published articles included.
+  * The deletion needs two requests. The first one shows a page with the title and the state of each selected article and
+    a warning for published ones, and the second one deletes. Both work without JavaScript.
+  * One request deletes at most as many articles as the largest page of the list has. The use case checks the scope of
+    every article. An article of another faction counts as a missing one.
+  * An article whose state or notice differs from the ones on the page of the question stays, and a toast says so. The
+    other selected articles are deleted in one transaction.
+  * The deletion removes the article with its language variants and its images. No action restores it.
+  * No later event of the source generates a draft for the deleted article. The only exception is a consent that begins
+    again, because it starts the drafts of an operative anew (see Consent for operatives).
+. **Image upload.** The upload and the import of an image stand in the right column of the editing page, below the links.
+  The images of the article stay below the text.
+. **Question before a deletion of a text.** The deletion of a variant needs two requests of the same form: the first one shows the
   question on the page, and the second one deletes. Until then, no unsaved text is lost.
 . **Last save.** The last save wins. No page, form, or script carries the version of an article ({adr-006}, {adr-020}).
 . **Shown state.** The form sends back the publication state and the notice that the page showed. A command that changes the
@@ -485,8 +509,8 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   does this at every save. It locks the source copies of the named operatives for reading before it writes, so a
   pseudonymisation at the same moment waits for the save, or the save waits for it and erases its own rows. So a name that a change removes does not stay in the history. A
   name without a link is not recognised (see Consent for operatives).
-. **Deleted articles.** The states of an expired draft and of a draft whose consent ended stay in the change log. No page shows
-  them.
+. **Deleted articles.** The states of an expired draft, of a draft whose consent ended, and of an article that an editor
+  deleted stay in the change log. No page shows them.
 
 === System Information
 
@@ -578,6 +602,11 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| The work list is a table with one tab for unpublished and one for published articles, with selectable page sizes. Editors
+  delete whole articles, one or several at once, after a question. The page of an article links its editing page for the
+  editors of its faction. The pages call the decision points turning points. The image upload stands below the links. An
+  event creates no article if an article about its source object exists.
 | 2026-12-29
 | The editing page carries no version. The last save wins, and the shown state and notice protect the content and the release.
 | 2026-12-29

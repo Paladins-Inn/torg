@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.i18n.time.FormResult;
 import de.paladinsinn.torg.core.i18n.time.TimeForms;
@@ -120,7 +121,7 @@ public class BriefingPagesController {
         String faction = selection.current(request);
         var found = briefings.search(faction,
                 new BriefingFilter(null, mine ? caller.viewer() : null, null, null, includeDeleted),
-                PageSupport.pageRequest(page, BriefingViewMapper.PAGE_SIZE), caller);
+                PageSizes.pageRequest(request, page, PageSize.LIST), caller);
         model.addAttribute("view", mapper.briefingList(views.frame(request, caller, faction), mine, includeDeleted,
                 caller, found, missionNames(found.content(), caller)));
         return "dcis/pages/briefingList";

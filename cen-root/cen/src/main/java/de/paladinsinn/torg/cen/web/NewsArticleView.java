@@ -21,8 +21,9 @@ package de.paladinsinn.torg.cen.web;
  * @param date        the release date in the zone and language of the reader, or {@code null}.
  * @param dateIso     the release time as ISO 8601 in UTC for the attribute {@code datetime}, or {@code null}.
  * @param homeHref    the main page of the faction of the page.
+ * @param editHref    the editing page for an editor of the faction of the article, or {@code null} for everybody else.
  */
 public record NewsArticleView(String title, String kind, String language, String notice, TitleImageView image,
                               String teaserHtml, String textHtml, String ced, String cedIso, String date,
-                              String dateIso, String homeHref) {
+                              String dateIso, String homeHref, String editHref) {
 }

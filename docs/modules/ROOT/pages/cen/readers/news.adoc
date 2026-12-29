@@ -14,24 +14,25 @@ Council. From top to bottom, it shows the following parts.
 
 . **Banner.** The logo of Core Earth News with the name of the faction, the language bar, and the
   <<categories,category navigation>>. The logo leads back to the main page of the faction.
-. **News ticker.** The names of new notes to operatives, missions, and decision points that the DCIS already shows
+. **News ticker.** The names of new notes to operatives, missions, and turning points that the DCIS already shows
   publicly and that the editors of the faction have not written about yet, the latest Core Earth Date first. The ticker shows names only.
 . **Rumours.** Four of the released rumours, the notes to operatives of the DCIS. The page chooses them at random each time
   it is opened.
 . **Lead article.** The article that was released last, of any kind, across the whole width. On a phone, the text stands
   below the image. The lead article does not appear in another part of the page again.
-. **Decision points.** The three decision points with the latest Core Earth Date, each in a third of the width. On a phone, the three tiles stand one
+. **Turning points.** The three turning points with the latest Core Earth Date, each in a third of the width. On a phone, the three tiles stand one
   below the other.
 . **Missions and reports.** The eight missions and reports that were released last. This part and the rumours show four
   tiles side by side on a wide screen, two on a tablet, and one on a phone.
 . **Read the briefings.** The link to the briefings, if there are any.
 
-image::cen/news/home-reader-desktop.png[The main page with the news ticker, four rumours, the lead article across the whole width, three decision points, and eight missions and reports, on a desktop screen]
+image::cen/news/home-reader-desktop.png[The main page with the news ticker, four rumours, the lead article across the whole width, three turning points, and eight missions and reports, on a desktop screen]
 
 A part without articles is not shown. If there are more articles than the page shows, a link below the part opens all of
 them, for example **More rumours**.
 
-A decision point belongs to the whole campaign. A faction without its own article about a decision point shows the
+A turning point is a moment that decides about the course of the campaign; the DCIS calls it a decision point. It belongs to
+the whole campaign. A faction without its own article about a turning point shows the
 article of the Delphi Council.
 
 Each article is a tile with its title image, its kind, its <<core-earth-date,Core Earth Date>>, its release date, the
@@ -63,7 +64,7 @@ The ticker is a navy bar with a red label in front. It moves from right to left,
 == Categories
 
 The category navigation below the logo stands on every page. It opens all released articles of one kind: **Rumours**,
-**Decision points**, **Missions**, **Reports**, or **Heroic operatives**. The link of the open category is shown in bold
+**Turning points**, **Missions**, **Reports**, or **Heroic operatives**. The link of the open category is shown in bold
 with a bar below it. The briefings have such a page too; the main page links it.
 
 Three links at the top of a category page switch between the views.
@@ -75,7 +76,10 @@ Three links at the top of a category page switch between the views.
   The links **Previous month**, **Current month of the campaign**, and **Next month** change the month. An article without a
   Core Earth Date stands only on the tiles and the list. On a narrow screen, the calendar is a list of the days with articles.
 
-The tiles and the list show the latest release first, with 24 articles on a page.
+The tiles and the list show the latest release first, with 25 articles on a page. If a category has more than ten articles,
+**Entries per page** below them offers 10, 25, 50, 75, 100, 150, and all entries; click **Apply** after your choice. **All** shows at most 500 articles on a page.
+The address of the page holds your choice, so a bookmark keeps it, and it applies until you open another category. For a
+signed-in user, the choice applies to all lists until the end of the session.
 
 image::cen/news/category-calendar-reader-desktop.png[The category page of the missions as a calendar of December 2018 with the headlines on their days, on a desktop screen]
 

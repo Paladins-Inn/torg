@@ -8,7 +8,7 @@
     @endif
     <header class="mb-4">
         <h1 class="h3 mb-1">
-            <i class="bi ${model.area().icon()} me-2 text-primary"></i>${model.area().displayName()}
+            <i class="bi ${model.area().icon()} me-2 text-primary" aria-hidden="true"></i>${model.area().displayName()}
         </h1>
         <p class="text-muted mb-0">${model.area().description()}</p>
     </header>

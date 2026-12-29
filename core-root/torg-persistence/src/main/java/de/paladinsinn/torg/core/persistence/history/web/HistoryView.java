@@ -5,12 +5,15 @@
 
 package de.paladinsinn.torg.core.persistence.history.web;
 
+import de.paladinsinn.torg.core.application.paging.PageSize;
+import de.paladinsinn.torg.core.application.paging.PageSizeSelector;
 import de.paladinsinn.torg.core.persistence.history.ChangeKind;
 import de.paladinsinn.torg.core.persistence.history.RevisionPage;
 import lombok.Builder;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.LongPredicate;
@@ -73,13 +76,47 @@ public record HistoryView(String id, HistoryTexts t, String url, HistoryFilter f
                                           final RevisionPage revisions, final int page, final int size,
                                           final Function<Instant, String> times, final Function<UUID, String> authors,
                                           final LongPredicate readable) {
+        return ofRevisions(id, t, url, revisions, page, size, null, times, authors, readable);
+    }
+
+    /**
+     * The history of an object whose former states the reader may not all read, with a selectable page size (ADR-054).
+     *
+     * @param id        the id of the fragment.
+     * @param t         the texts.
+     * @param url       the URL of the fragment.
+     * @param revisions the page of the revisions.
+     * @param page      the page, starting at 1.
+     * @param size      the page size.
+     * @param requested whether the request carried the page size; only then the links of the pages carry it too.
+     * @param times     formats a time in the zone of the reader.
+     * @param authors   the name of a user profile; {@code null} if the reader may not see it.
+     * @param readable  whether the reader may read the values of a revision; the others offer no changes.
+     * @return the history.
+     */
+    @SuppressWarnings("java:S107") // the page and the lookups of the application
+    public static HistoryView ofRevisions(final String id, final HistoryTexts t, final String url,
+                                          final RevisionPage revisions, final int page, final PageSize size,
+                                          final boolean requested, final Function<Instant, String> times,
+                                          final Function<UUID, String> authors, final LongPredicate readable) {
+        return ofRevisions(id, t, url, revisions, page, size.limit(),
+                new PageSizeSelector(size, requested, revisions.total(), Map.of()), times, authors, readable);
+    }
+
+    @SuppressWarnings("java:S107") // the page and the lookups of the application
+    private static HistoryView ofRevisions(final String id, final HistoryTexts t, final String url,
+                                           final RevisionPage revisions, final int page, final int size,
+                                           final PageSizeSelector sizes, final Function<Instant, String> times,
+                                           final Function<UUID, String> authors, final LongPredicate readable) {
+        String chosen = sizes != null && sizes.requested()
+                ? "&" + PageSize.PARAMETER + "=" + sizes.size().value() : "";
         List<HistoryRow> rows = revisions.content().stream().map(revision -> HistoryRow.builder()
                 .date(times.apply(revision.created())).type(t.text(key(revision.kind())))
                 .author(authors.apply(revision.actor())).changesUrl(readable.test(revision.revision())
                         ? url + "/" + revision.revision() + "/changes" : null).build()).toList();
         int pages = (int) Math.ceilDiv(revisions.total(), size);
         return HistoryView.builder().id(id).t(t).url(url).rows(rows)
-                .paging(HistoryPaging.of(page, pages, number -> url + "?page=" + number)).build();
+                .paging(HistoryPaging.of(page, pages, number -> url + "?page=" + number + chosen).withSizes(sizes)).build();
     }
 
     private static String key(final ChangeKind kind) {

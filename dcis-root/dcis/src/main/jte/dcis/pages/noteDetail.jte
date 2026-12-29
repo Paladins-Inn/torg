@@ -100,7 +100,7 @@
                             </div>
                         @endfor
                     </fieldset>
-                    <button type="submit" class="btn btn-outline-primary btn-sm">${t.text("nto.assign.submit")}</button>
+                    <button type="submit" class="btn btn-outline-primary btn-sm"><i class="bi bi-check2-circle me-1" aria-hidden="true"></i>${t.text("nto.assign.submit")}</button>
                 </form>
             </section>
         @endif
@@ -116,6 +116,6 @@
     @if(view.canEdit() && view.deleted() == null)
         @template.dcis.fragments.confirmModal(modalId = "dcis-delete-modal", action = view.deleteUrl(), csrf = csrf,
             title = t.text("nto.confirm.delete.title"), text = t.text("nto.confirm.delete.text"),
-            confirm = t.text("action.delete"), cancel = t.text("action.cancel"), danger = true)
+            confirm = t.text("action.delete"), icon = "trash", cancel = t.text("action.cancel"), danger = true)
     @endif
 `)

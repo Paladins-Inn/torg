@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.cen.web.editor;
 
 import de.paladinsinn.torg.cen.domain.event.ArticleChanged;
+import de.paladinsinn.torg.cen.domain.event.ArticlesDeleted;
 import de.paladinsinn.torg.cen.web.WebTestTexts;
 import de.paladinsinn.torg.core.application.message.UserToastRequested;
 import org.junit.jupiter.api.Test;
@@ -49,5 +50,16 @@ class ArticleToastListenerTest {
         assertThat(listener.text("system-information.notice.saved", List.of(), Locale.UK)).isEmpty();
         assertThat(listener.text(ArticleToastListener.UNSAVED, List.of(), Locale.UK))
                 .contains("Your text in the form is not saved yet.");
+    }
+
+    @Test
+    void aDeletionHasOneToastWithTheNumberOfTheArticles() {
+        listener.on(new ArticlesDeleted(3));
+
+        assertThat(published).singleElement().isInstanceOfSatisfying(UserToastRequested.class, toast -> {
+            assertThat(toast.severity()).isEqualTo(UserToastRequested.Severity.SUCCESS);
+            assertThat(listener.text(toast.code(), toast.arguments(), Locale.UK)).contains("Deleted articles: 3.");
+            assertThat(listener.text(toast.code(), toast.arguments(), Locale.GERMANY)).contains("Gelöschte Artikel: 3.");
+        });
     }
 }

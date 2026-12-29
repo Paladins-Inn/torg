@@ -40,6 +40,14 @@ class FooterTest {
                         + "<span class=\"visually-hidden\"> " + note + "</span></a>");
     }
 
+    /** Every application has the same order (ADR-054). */
+    @Test
+    void theLinksOfTheFooterHaveTheSharedOrder() {
+        assertThat(footer("en", "https://status.example.org/cen")).containsSubsequence(
+                "/articles/imprint", "/articles/terms-of-service", "/articles/data-protection", "ookie",
+                "/articles/about", "/articles/changelog", "https://status.example.org/cen");
+    }
+
     @Test
     void withoutAConfiguredPageTheFooterHasNoSuchLink() {
         assertThat(footer("en", null)).contains("Changelog").doesNotContain("System Status", "target=");

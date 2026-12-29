@@ -11,12 +11,18 @@ import de.paladinsinn.torg.codex.application.port.in.EditorialCatalog.Kind;
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalogException;
 import de.paladinsinn.torg.codex.application.port.in.EditorialPreview;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
+import de.paladinsinn.torg.core.application.image.ImageCaller;
+import de.paladinsinn.torg.core.application.image.ImageCommand;
+import de.paladinsinn.torg.core.domain.image.Image;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.mock.web.MockMultipartHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.ui.ExtendedModelMap;
 import org.springframework.util.LinkedMultiValueMap;
@@ -56,6 +62,13 @@ class EditorialCatalogControllerTest {
     private static final String PREVIEW_FRAGMENT = "admin/fragments/editorialPreview";
     private static final String PREVIEW_WINDOW = "admin/pages/previewWindow";
     private static final String PROBLEM_FRAGMENT = "admin/fragments/editorialRelationshipProblem";
+    private static final UUID STORED = new UUID(1, 2);
+    private static final UUID UPLOADED = new UUID(1, 3);
+    private static final ImageCaller CALLER = new ImageCaller(new UUID(1, 4).toString(), false);
+    private static final Field LOGO = new Field("logo", "Logo", Kind.IMAGE, false, true, false, List.of(), List.of(),
+            null, false);
+    private static final Field ICON = new Field("icon", "Icon", Kind.IMAGE, false, true, false, List.of(), List.of(),
+            null, false);
     private static final Field TITLE = new Field("title", "Title", Kind.TEXT, true, true, false, List.of(), List.of(),
             null, false);
     private static final Field LISTS = new Field("lists", "Lists", Kind.REFERENCE, false, true, true, List.of(),
@@ -70,6 +83,7 @@ class EditorialCatalogControllerTest {
 
     private EditorialCatalog catalog;
     private EditorialPreview previews;
+    private ImageCommand images;
     private EditorialCatalogController controller;
     private ExtendedModelMap model;
     private MockHttpServletRequest request;
@@ -85,7 +99,10 @@ class EditorialCatalogControllerTest {
         when(chromes.of(anyString(), any(), any(HttpServletRequest.class))).thenAnswer(invocation ->
                 new EditorialViews.Chrome(invocation.getArgument(0), null, null, null));
         when(catalog.choices(any(), any())).thenReturn(new EditorialCatalog.Page(List.of(), null));
-        controller = new EditorialCatalogController(catalog, previews, chromes);
+        images = mock(ImageCommand.class);
+        when(images.upload(any(), eq(CALLER))).thenReturn(Image.builder().id(UPLOADED).build());
+        controller = new EditorialCatalogController(catalog, previews, chromes,
+                new EditorialImageUploads(images, (authentication, privileged) -> CALLER));
         model = new ExtendedModelMap();
         request = new MockHttpServletRequest();
         response = new MockHttpServletResponse();
@@ -259,6 +276,112 @@ class EditorialCatalogControllerTest {
         assertThat(window.preview().problems()).containsExactly("title: Title is required.");
         assertThat(window.preview().fields()).containsExactly(new EditorialViews.FieldProblem("field-title",
                 "Title is required."));
+    }
+
+    private void imageRecord() {
+        Map<String, Object> values = new java.util.HashMap<>(Map.of("title", "Fireball", "logo", "/images/" + STORED));
+        values.put("icon", null);
+        when(catalog.fields(AREA, ID)).thenReturn(List.of(TITLE, LOGO, ICON));
+        when(catalog.read(AREA, ID)).thenReturn(new EditorialCatalog.Record(
+                new EditorialCatalog.Summary(AREA, ID, "Fireball"), values));
+    }
+
+    private static MockMultipartHttpServletRequest upload(final String... fileNames) {
+        var multipart = new MockMultipartHttpServletRequest();
+        for (String name : fileNames) {
+            multipart.addFile(new MockMultipartFile(name, new byte[] {1}));
+        }
+        return multipart;
+    }
+
+    @Test
+    void theTextsAndTheImagesOfARecordAreOneChange() {
+        imageRecord();
+        var multipart = upload("iconFile");
+
+        assertThat(controller.save(AREA, ID, form("values.title", "Changed", "logoRemove", "true"), model, multipart,
+                response)).isEqualTo("redirect:/admin/catalog/spells/" + ID);
+
+        var change = ArgumentCaptor.forClass(EditorialCatalog.Change.class);
+        verify(catalog, org.mockito.Mockito.times(1)).update(eq(AREA), eq(ID), change.capture());
+        Map<String, Object> expected = new java.util.HashMap<>(Map.of("title", "Changed",
+                "icon", "/images/" + UPLOADED));
+        expected.put("logo", null);
+        assertThat(change.getValue().values()).isEqualTo(expected);
+        verify(images, never()).delete(any(), any());
+        assertThat(multipart.getAttribute(View.RESPONSE_STATUS_ATTRIBUTE)).isEqualTo(HttpStatus.SEE_OTHER);
+    }
+
+    @Test
+    void aMultipartFormWithoutAFileChangesOnlyTheTexts() {
+        imageRecord();
+        var multipart = upload();
+        multipart.addFile(new MockMultipartFile("logoFile", new byte[0]));
+
+        controller.save(AREA, ID, form("values.title", "Changed"), model, multipart, response);
+
+        var change = ArgumentCaptor.forClass(EditorialCatalog.Change.class);
+        verify(catalog).update(eq(AREA), eq(ID), change.capture());
+        assertThat(change.getValue().values()).isEqualTo(Map.of("title", "Changed"));
+        verify(images, never()).upload(any(), any());
+    }
+
+    @Test
+    void aRefusedChangeDeletesTheNewImagesKeepsTheTextsAndNamesTheFilesAndTheReasonAtTheField() {
+        imageRecord();
+        when(catalog.update(eq(AREA), eq(ID), any())).thenThrow(EditorialCatalogException.invalid(List.of(
+                new EditorialCatalog.Issue("icon", "square-png", "Too wide."))));
+
+        assertThat(controller.save(AREA, ID, form("values.title", "Draft"), model, upload("iconFile"), response))
+                .isEqualTo(EDIT);
+
+        verify(images).delete(UPLOADED, CALLER);
+        var page = (EditorialViews.EditPage) model.getAttribute("page");
+        assertThat(response.getStatus()).isEqualTo(422);
+        assertThat(page.messages().getFirst().text()).startsWith("The change is invalid.")
+                .endsWith("Your browser cannot keep the chosen image files. Choose them again.");
+        assertThat(page.inputs().getFirst().value()).isEqualTo("Draft");
+        assertThat(page.inputs().getLast().imageView("Fireball").error()).isEqualTo("Too wide.");
+        assertThat(page.inputs().get(1).imageView("Fireball").error()).isNull();
+        assertThat(page.title()).startsWith("Error: ");
+    }
+
+    @Test
+    void anInvalidFileIsReportedAtItsFieldAndNothingStaysStored() {
+        imageRecord();
+        when(images.upload(any(), any())).thenReturn(Image.builder().id(UPLOADED).build())
+                .thenThrow(new de.paladinsinn.torg.core.application.image.InvalidImageException(List.of("Too large.")));
+
+        controller.save(AREA, ID, form("values.title", "Draft"), model, upload("logoFile", "iconFile"), response);
+
+        verify(images).delete(UPLOADED, CALLER);
+        verify(catalog, never()).update(any(), any(), any());
+        var page = (EditorialViews.EditPage) model.getAttribute("page");
+        assertThat(page.inputs().get(2).imageView("Fireball").error()).isEqualTo("Too large.");
+        assertThat(page.inputs().get(1).imageView("Fireball").error()).isNull();
+    }
+
+    @Test
+    void aFailureOfTheStoreDeletesTheNewImagesAndPassesOn() {
+        imageRecord();
+        when(catalog.update(eq(AREA), eq(ID), any())).thenThrow(new IllegalStateException("store down"));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> controller.save(AREA, ID,
+                form("values.title", "Draft"), model, upload("iconFile"), response))
+                .isInstanceOf(IllegalStateException.class);
+
+        verify(images).delete(UPLOADED, CALLER);
+    }
+
+    @Test
+    void aSaveWithAFileOfARecordWithoutImagesIgnoresTheFile() {
+        when(catalog.fields(AREA, ID)).thenReturn(List.of(TITLE));
+        when(catalog.read(AREA, ID)).thenReturn(RECORD);
+
+        controller.save(AREA, ID, form("values.title", "Changed"), model, upload("logoFile"), response);
+
+        verify(images, never()).upload(any(), any());
+        verify(catalog).update(eq(AREA), eq(ID), any());
     }
 
     @Test

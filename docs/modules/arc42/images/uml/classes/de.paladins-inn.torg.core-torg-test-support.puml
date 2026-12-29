@@ -1,5 +1,22 @@
 @startuml
 
+class ActionIcons {
+	{field} {static} -CLASSES : Set
+	{field} {static} -SHOWN : int
+	{field} {static} -STATES : List
+	{field} {static} -TOGGLES : Set
+	{method}  {static} -check ( file : String , source : String , exemptions : List , used : Set , problems : List ) : void
+	{method}  {static} -closing ( tags : List , open : int ) : int
+	{method}  {static} -isAction ( tag : Tag ) : boolean
+	{method}  {static} -isHiddenOrNamed ( tag : Tag ) : boolean
+	{method}  {static} -isIcon ( tag : Tag ) : boolean
+	{method}  {static} -problem ( file : String , source : String , tag : Tag , end : int , text : String ) : String
+	{method}  {static} +problems ( sources : Path , exemptions : Exemption[] ) : List
+	{method}  {static} -read ( template : Path ) : String
+	{method}  {static} -templates ( sources : Path ) : List
+}
+
+
 class Builder {
 	{field} -body : String
 	{field} -contentType : String
@@ -70,6 +87,19 @@ class DiscordTestKeys {
 	{method} +publicKeyHex () : String
 	{method} +sign ( timestamp : String , body : byte[] ) : String
 	{method}  {static} ~unchecked ( call : SecurityCall ) : Object
+}
+
+
+class Exemption {
+	{field} -contains : String
+	{field} -file : String
+	{field} -reason : String
+	{method} +contains () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +file () : String
+	{method} +hashCode () : int
+	{method} +reason () : String
+	{method} +toString () : String
 }
 
 

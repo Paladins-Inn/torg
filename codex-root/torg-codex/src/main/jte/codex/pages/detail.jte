@@ -19,6 +19,9 @@
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
             <h1 class="h2 mb-0">${model.header().name()}</h1>
             <div class="d-flex flex-wrap align-items-center gap-2">
+                @if(model.editUrl() != null)
+                    <a class="btn btn-sm btn-outline-secondary" href="${model.editUrl()}"><i class="bi bi-pencil me-1" aria-hidden="true"></i>Edit</a>
+                @endif
                 @template.codex.fragments.badges(
                     cosms = model.header().cosms(),
                     clearanceSymbol = model.header().clearanceSymbol(),
@@ -118,7 +121,7 @@
     @if(!model.contentTiles().isEmpty())
         <section class="mt-4" aria-labelledby="publication-content-heading">
             <h2 id="publication-content-heading" class="h4 mb-3">
-                <i class="bi bi-grid-3x3-gap me-2"></i>Content in this publication
+                <i class="bi bi-grid-3x3-gap me-2" aria-hidden="true"></i>Content in this publication
             </h2>
             <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-4 g-3">
                 @for(var tile : model.contentTiles())
@@ -136,7 +139,7 @@
     @if(!model.deckGroups().isEmpty())
         <section class="mt-4" aria-labelledby="publication-decks-heading">
             <h2 id="publication-decks-heading" class="h4 mb-3">
-                <i class="bi bi-collection-fill me-2"></i>Card Decks
+                <i class="bi bi-collection-fill me-2" aria-hidden="true"></i>Card Decks
             </h2>
             @for(var group : model.deckGroups())
                 <h3 class="h6 text-muted">${group.typeLabel()}</h3>
@@ -154,7 +157,7 @@
 
     @if(!model.publications().isEmpty())
         <footer class="mt-4 pt-3 border-top small text-muted">
-            <i class="bi bi-book me-1"></i>Source publication(s):
+            <i class="bi bi-book me-1" aria-hidden="true"></i>Source publication(s):
             @for(int i = 0; i < model.publications().size(); i++)
                 !{var pub = model.publications().get(i);}
                 @if(i > 0), @endif

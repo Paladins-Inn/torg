@@ -44,8 +44,8 @@
             </div>
         </div>
         <div class="col-12 d-flex gap-2">
-            <button type="submit" class="btn btn-primary"><i class="bi bi-search me-1"></i>${t.text("list.filter.search")}</button>
-            <a class="btn btn-outline-secondary" href="${view.frame().listUrl()}">${t.text("list.filter.reset")}</a>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-search me-1" aria-hidden="true"></i>${t.text("list.filter.search")}</button>
+            <a class="btn btn-outline-secondary" href="${view.frame().listUrl()}"><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>${t.text("list.filter.reset")}</a>
         </div>
     </form>
 

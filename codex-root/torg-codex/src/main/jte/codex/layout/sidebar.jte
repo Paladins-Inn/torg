@@ -24,8 +24,8 @@
                     <button class="codex-sidebar-section-toggle btn d-flex align-items-center justify-content-between py-2 fw-semibold"
                             type="button" data-bs-toggle="collapse" data-bs-target="#${sectionId}"
                             aria-expanded="${nav.isSectionActive(group.section())}" aria-controls="${sectionId}">
-                        <span><i class="bi ${group.section().getIcon()} me-2"></i>${group.section().getDisplayName()}</span>
-                        <i class="bi bi-chevron-down small"></i>
+                        <span><i class="bi ${group.section().getIcon()} me-2" aria-hidden="true"></i>${group.section().getDisplayName()}</span>
+                        <i class="bi bi-chevron-down small" aria-hidden="true"></i>
                     </button>
                     <div class="collapse${nav.isSectionActive(group.section()) ? " show" : ""}" id="${sectionId}">
                         <ul class="nav flex-column ms-3">
@@ -33,14 +33,14 @@
                                 <li class="nav-item">
                                     <a class="nav-link py-1${nav.activeArea() == area ? " active" : ""}"
                                        href="${area.canonicalPath()}">
-                                        <i class="bi ${area.icon()} me-2"></i>${area.displayName()}
+                                        <i class="bi ${area.icon()} me-2" aria-hidden="true"></i>${area.displayName()}
                                     </a>
                                 </li>
                             @endfor
                             @if(group.section() == NavigationSection.REFERENCE)
                                 <li class="nav-item">
                                     <a class="nav-link py-1" href="/articles/credits">
-                                        <i class="bi bi-award me-2"></i>Credits
+                                        <i class="bi bi-award me-2" aria-hidden="true"></i>Credits
                                     </a>
                                 </li>
                             @endif
@@ -76,7 +76,7 @@
         <div class="mt-auto pt-3 border-top border-light-subtle d-flex flex-column gap-2">
             <div>
                 <span class="badge rounded-pill text-bg-secondary">
-                    <i class="bi ${nav.signedIn() ? "bi-unlock-fill" : "bi-book"} me-1"></i>${nav.authStatusTag()}
+                    <i class="bi ${nav.signedIn() ? "bi-unlock-fill" : "bi-book"} me-1" aria-hidden="true"></i>${nav.authStatusTag()}
                 </span>
             </div>
             @if(nav.signedIn())
@@ -91,7 +91,7 @@
                         <input type="hidden" name="${nav.csrf().parameterName()}" value="${nav.csrf().token()}">
                     @endif
                     <button type="submit" class="btn btn-sm btn-outline-warning w-100">
-                        <i class="bi bi-arrow-clockwise me-1"></i>Reload Library
+                        <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Reload Library
                     </button>
                 </form>
             @endif
@@ -102,11 +102,11 @@
                     id = "codex-own-profile", text = de.paladinsinn.torg.core.content.message.MessageTexts.forLocale(java.util.Locale.UK))
                 <%-- One Sign Out ends the whole session: the DriveThruRPG library and the OpenID Connect sign-in. --%>
                 <a class="btn btn-sm btn-outline-light w-100" href="/logout">
-                    <i class="bi bi-box-arrow-right me-1"></i>Sign Out
+                    <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>Sign Out
                 </a>
             @else
                 <a class="btn btn-sm btn-warning w-100" href="/login">
-                    <i class="bi bi-key-fill me-1"></i>Sign In
+                    <i class="bi bi-key-fill me-1" aria-hidden="true"></i>Sign In
                 </a>
                 @if(menu.ssoSignIn() != null)
                     <a class="btn btn-sm btn-outline-light w-100" id="codex-sso-sign-in" href="${menu.ssoSignIn()}">

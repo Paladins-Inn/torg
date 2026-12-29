@@ -26,7 +26,14 @@
      selectedSize  the value of the active page size.
      sizeAction    the target of the page-size form (the list without paging parameters).
      stateParams   the query parameters of the list state, repeated as hidden fields of the page-size form.
-     sizeId        the id of the page-size select; sizeLabel its label; applyLabel the button without JavaScript. --%>
+     sizeId        the id of the page-size select; null for <controlId>-size, or page-size without controlId. It MUST be
+                   unique on the page, so a page with several pagers passes a controlId or a sizeId for each of them.
+     sizeLabel     the label of the page-size select.
+     applyLabel    the button of the page-size form. Without hxTarget it always shows, because no script sends the form;
+                   with hxTarget, only without JavaScript.
+     sizeNote      a short note beside the selector, for example that "all" shows at most 500 entries; null for none.
+
+     The selector works without the navigation too: a list whose entries all fit on one page passes navigation = false. --%>
 @param int page
 @param int pages
 @param java.util.Map<Integer, String> links
@@ -52,14 +59,16 @@
 @param String selectedSize = null
 @param String sizeAction = null
 @param java.util.List<java.util.Map.Entry<String, String>> stateParams = java.util.List.of()
-@param String sizeId = "page-size"
+@param String sizeId = null
 @param String sizeLabel = null
 @param String applyLabel = null
+@param String sizeNote = null
 
 !{var hx = hxTarget != null;}
 !{var swap = hx ? hxSwap : null;}
 !{var push = hx && hxPushUrl ? "true" : null;}
 !{var ids = controlId != null;}
+!{var selectId = sizeId != null ? sizeId : ids ? controlId + "-size" : "page-size";}
 <div class="${cssClass}" id="${id}">
     @if(summary != null)
     <span class="small text-muted">
@@ -85,10 +94,10 @@
                 </li>
             @else
                 <li class="page-item disabled">
-                    <span class="page-link" aria-hidden="true"><i class="bi bi-chevron-double-left"></i></span>
+                    <span class="page-link" aria-hidden="true"><i class="bi bi-chevron-double-left" aria-hidden="true"></i></span>
                 </li>
                 <li class="page-item disabled">
-                    <span class="page-link" aria-hidden="true"><i class="bi bi-chevron-left"></i></span>
+                    <span class="page-link" aria-hidden="true"><i class="bi bi-chevron-left" aria-hidden="true"></i></span>
                 </li>
             @endif
 
@@ -123,10 +132,10 @@
                 </li>
             @else
                 <li class="page-item disabled">
-                    <span class="page-link" aria-hidden="true"><i class="bi bi-chevron-right"></i></span>
+                    <span class="page-link" aria-hidden="true"><i class="bi bi-chevron-right" aria-hidden="true"></i></span>
                 </li>
                 <li class="page-item disabled">
-                    <span class="page-link" aria-hidden="true"><i class="bi bi-chevron-double-right"></i></span>
+                    <span class="page-link" aria-hidden="true"><i class="bi bi-chevron-double-right" aria-hidden="true"></i></span>
                 </li>
             @endif
         </ul>
@@ -134,21 +143,29 @@
     @endif
 
     @if(sizeOptions != null && !sizeOptions.isEmpty())
-    <form class="d-flex align-items-center gap-2" action="${sizeAction}" method="get"
+    <form class="d-flex flex-wrap align-items-center gap-2" action="${sizeAction}" method="get"
           hx-get="${hx ? sizeAction : null}" hx-target="${hxTarget}" hx-swap="${swap}" hx-push-url="${push}"
           hx-trigger="${hx ? "change" : null}">
         @for(var param : stateParams)
             <input type="hidden" name="${param.getKey()}" value="${param.getValue()}">
         @endfor
-        <label for="${sizeId}" class="small text-muted mb-0">${sizeLabel}</label>
-        <select id="${sizeId}" name="size" class="form-select form-select-sm w-auto">
+        <label for="${selectId}" class="small text-muted mb-0">${sizeLabel}</label>
+        <select id="${selectId}" name="size" class="form-select form-select-sm w-auto"
+                aria-describedby="${sizeNote != null ? selectId + "-note" : null}">
             @for(var option : sizeOptions.entrySet())
                 <option value="${option.getKey()}" selected="${option.getKey().equals(selectedSize)}">${option.getValue()}</option>
             @endfor
         </select>
+        @if(hx)
         <noscript>
-            <button type="submit" class="btn btn-sm btn-outline-secondary">${applyLabel}</button>
+            <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${applyLabel}</button>
         </noscript>
+        @else
+            <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${applyLabel}</button>
+        @endif
+        @if(sizeNote != null)
+            <span class="small text-muted" id="${selectId}-note">${sizeNote}</span>
+        @endif
     </form>
     @endif
 </div>

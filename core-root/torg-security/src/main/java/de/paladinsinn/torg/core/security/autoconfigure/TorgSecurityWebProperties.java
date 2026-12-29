@@ -19,8 +19,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class TorgSecurityWebProperties {
     /** The prefix of the properties. */
     public static final String PREFIX = "torg.security.web";
-    /** The default size of a page of the profile list and of the history. */
-    public static final int DEFAULT_PAGE_SIZE = 20;
+    /** The default page size of the profile list (ADR-054). */
+    public static final int DEFAULT_PAGE_SIZE = 25;
 
     /** Switches the profile pages on; needs {@code torg.security.enabled}. */
     private boolean enabled;
@@ -43,7 +43,10 @@ public class TorgSecurityWebProperties {
     /** The command that the user sends to the bot with the one-time code. */
     private String discordLinkCommand = "/link";
 
-    /** The size of a page of the profile list and of the history. */
+    /**
+     * The page size of the profile list as long as the viewer selects none: 10, 25, 50, 75, 100, or 150. Another value
+     * counts as 25. The history starts with 10 entries.
+     */
     private int pageSize = DEFAULT_PAGE_SIZE;
 
     /** The section of the Discord link on the profile pages. */
