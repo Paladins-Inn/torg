@@ -35,11 +35,12 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class ThemeStructureTest {
     private static final String THEME = "torganized-play";
+    private static final List<String> CONSOLES = List.of("account", "admin");
     private static final Pattern CSS_URL = Pattern.compile("url\\(\"([^\"]+)\"\\)");
     private static final String APACHE_HEADER = "SPDX-License-Identifier: Apache-2.0";
 
     @Test
-    void shouldListTheThemeWithLoginAndEmailInTheManifest() throws IOException {
+    void shouldListTheThemeWithAllItsTypesInTheManifest() throws IOException {
         JsonNode manifest;
         try (InputStream in = resource("/META-INF/keycloak-themes.json").openStream()) {
             manifest = JsonMapper.builder().build().readTree(in);
@@ -50,7 +51,7 @@ class ThemeStructureTest {
         assertThat(theme.path("name").asString()).isEqualTo(THEME);
         List<String> types = new ArrayList<>();
         theme.path("types").forEach(type -> types.add(type.asString()));
-        assertThat(types).containsExactly("login", "email");
+        assertThat(types).containsExactly("login", "email", "account", "admin");
         for (String type : types) {
             assertThat(themeDir().resolve(type).resolve("theme.properties")).isRegularFile();
         }
@@ -83,6 +84,49 @@ class ThemeStructureTest {
         }
         // The template of keycloak.v2 links img/favicon.ico of the theme.
         assertThat(themeDir().resolve("login/resources/img/favicon.ico")).isRegularFile();
+    }
+
+    @Test
+    void shouldExtendTheAccountThemeKeycloakV3AndTheAdminThemeKeycloakV2() throws IOException {
+        assertThat(properties("account").getProperty("parent")).isEqualTo("keycloak.v3");
+        assertThat(properties("admin").getProperty("parent")).isEqualTo("keycloak.v2");
+    }
+
+    @Test
+    void shouldGiveBothConsolesTheTorgStylesheetTheLogoAndTheFaviconAndNoDarkMode() throws IOException {
+        for (String type : CONSOLES) {
+            Properties console = properties(type);
+            Path resources = themeDir().resolve(type).resolve("resources");
+
+            assertThat(console.getProperty("darkMode")).as(type).isEqualTo("false");
+            assertThat(console.getProperty("styles")).as(type).isEqualTo("css/torg-console.css");
+            assertThat(resources.resolve(console.getProperty("styles"))).isRegularFile();
+            assertThat(resources.resolve(console.getProperty("logo"))).isRegularFile();
+            // The base template appends favIcon to the resource URL without a separator.
+            assertThat(console.getProperty("favIcon")).as(type).startsWith("/");
+            assertThat(resources.resolve(console.getProperty("favIcon").substring(1))).isRegularFile();
+        }
+    }
+
+    @Test
+    void shouldFindEveryImageThatTheConsoleStylesheetReferences() throws IOException {
+        for (String type : CONSOLES) {
+            Path css = themeDir().resolve(type).resolve("resources/css/torg-console.css");
+            List<String> urls = CSS_URL.matcher(Files.readString(css, StandardCharsets.UTF_8)).results()
+                    .map(match -> match.group(1)).toList();
+
+            assertThat(urls).as(type).contains("../img/thunder.png", "../img/paper.png");
+            for (String url : urls) {
+                assertThat(css.getParent().resolve(url).normalize()).isRegularFile();
+            }
+        }
+    }
+
+    @Test
+    void shouldUseTheSameStylesheetInBothConsoles() {
+        // A theme type serves only its own resources, so each console has a copy.
+        assertThat(themeDir().resolve("admin/resources/css/torg-console.css"))
+                .hasSameBinaryContentAs(themeDir().resolve("account/resources/css/torg-console.css"));
     }
 
     @Test

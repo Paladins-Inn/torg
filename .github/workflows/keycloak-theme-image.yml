@@ -14,8 +14,8 @@
 #   - A developer starts it by hand (workflow_dispatch). A manual run pushes only a -SNAPSHOT version.
 #
 # Before it pushes, the workflow runs the structure tests of the module (./mvnw verify), builds the image, and runs
-# the smoke test src/main/docker/smoke-test.sh: Keycloak renders the login page and an action email of a realm with
-# the theme, and Mailpit receives the email. A release tag is never overwritten: the workflow stops if the tag of a
+# the smoke test src/main/docker/smoke-test.sh: Keycloak renders the login page, both consoles, and an action
+# email of a realm with the theme, and Mailpit receives the email. A release tag is never overwritten: the workflow stops if the tag of a
 # release version exists already.
 #
 # This workflow uses actions that are not certified by GitHub.

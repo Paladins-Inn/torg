@@ -6,6 +6,8 @@
 # Layout:
 #   /theme/torganized-play/login/   login theme, parent keycloak.v2
 #   /theme/torganized-play/email/   email theme, parent keycloak
+#   /theme/torganized-play/account/ account theme, parent keycloak.v3
+#   /theme/torganized-play/admin/   admin theme, parent keycloak.v2
 #
 # The Keycloak pod mounts the subdirectory theme/torganized-play at /opt/keycloak/themes/torganized-play.
 #

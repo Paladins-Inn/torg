@@ -305,7 +305,8 @@ same tags, and `cen-data-images.yml` builds the images `cen-data-schema` and `ce
 The Keycloak pod of the cluster mounts the theme image `quay.io/paladinsinn/torganized-play-keycloak-theme` as a
 read-only image volume ({adr-063}).
 The subdirectory `theme/torganized-play` of the image appears at `/opt/keycloak/themes/torganized-play`, and the realm
-of the Torg Codex and DCIS selects the theme for its login pages and its emails.
+of the Torg Codex and DCIS selects the theme for its login pages, its emails, its account console, and its
+admin console.
 The workflow `keycloak-theme-image.yml` builds the image in the release run of the release component
 `keycloak-theme` and, for snapshots, when it is started by hand.
 The image has the tags `<version>` and `latest`, and a snapshot also `<version>-<sha>`; `<version>` is the version of

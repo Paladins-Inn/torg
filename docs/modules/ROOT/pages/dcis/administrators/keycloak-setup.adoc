@@ -107,8 +107,8 @@ The DCIS has no further environment variables for Keycloak: the same client sign
   The issuer in the tokens must be exactly the issuer in the values of the Helm chart.
 . Open *Realm settings* > *Login* and make sure *Edit username* is `Off`, so users can not rename themselves.
 
-TIP: The Keycloak theme `torganized-play` gives the login pages and the emails of the realm the design of DCIS and
-the Torg Codex.
+TIP: The Keycloak theme `torganized-play` gives the login pages, the emails, and the consoles of the realm the
+design of DCIS and the Torg Codex.
 xref:common/administrators/keycloak-theme.adoc[] describes how to install and select it.
 
 == Step 2: Create the client
@@ -589,7 +589,8 @@ If the user of the token has no user profile yet, this request creates it.
 * xref:dcis/administrators/configuration.adoc[] for the chart profiles, the field encryption, and `torg.security`.
 * xref:dcis/administrators/discord-bot-setup.adoc[] for the Discord application and the command `/link`.
 * xref:dcis/administrators/api-documentation.adoc[] for the REST API.
-* xref:common/administrators/keycloak-theme.adoc[] for the design of the login pages and the emails.
+* xref:common/administrators/keycloak-theme.adoc[] for the design of the login pages, the emails, and the
+  consoles.
 * xref:arc42:08_concepts/data-protection.adoc[Data protection] for pseudonymization.
 * {tr010} for the resolved risk that a reserved user `torganized-play` once mitigated. The DCIS no longer needs
   this user.

@@ -4,7 +4,9 @@
       "name": "torganized-play",
       "types": [
         "login",
-        "email"
+        "email",
+        "account",
+        "admin"
       ]
     }
   ]

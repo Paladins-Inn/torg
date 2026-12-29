@@ -15,7 +15,7 @@
 
   <artifactId>torg-keycloak-theme</artifactId>
   <name>torg-keycloak-theme</name>
-  <description>Keycloak login theme torganized-play for the realm of the Torg Codex and DCIS, shipped as the image
+  <description>Keycloak theme torganized-play for the realm of the Torg Codex and DCIS, shipped as the image
     quay.io/paladinsinn/torganized-play-keycloak-theme (ADR-063). Built only with the profile keycloak-theme of
     core-root.</description>
 

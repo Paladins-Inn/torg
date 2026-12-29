@@ -20,15 +20,16 @@ include::partial$config.adoc[]
 | Expires | {adr-expires}
 |===
 
-This ADR decides how the login pages and the emails of the shared Keycloak realm get the design of the Torg Codex and
-DCIS, and how the theme reaches the Keycloak server.
+This ADR decides how the login pages, the emails, the account console, and the admin console of the shared Keycloak
+realm get the design of the Torg Codex and DCIS, and how the theme reaches the Keycloak server.
 
 == Context
 
 The Torg Codex and DCIS sign users in through one Keycloak realm, `torganized-play` ({adr-007}, {adr-033}).
 The users see the login pages of Keycloak and receive its emails, for example to verify an address or to reset a
 password.
-Both show the default design of Keycloak, not the design of the applications.
+They maintain their account in the account console, and the administrators of the realm use its admin console.
+All of them show the default design of Keycloak, not the design of the applications.
 
 The applications share one look ({adr-020}, {adr-029}): a storm-lit sidebar with the Torg logo on the left, a marble
 backdrop, and content on parchment.
@@ -48,13 +49,15 @@ The repository `cluster-gitops` holds its configuration, and the realm settings 
 Keycloak 26.6.4 has the login theme `keycloak.v2` (PatternFly 5).
 Its newest email theme is `keycloak`, whose templates come from `base`; there is no email theme `keycloak.v2` or
 `keycloak.v3`.
+The account theme `keycloak.v3` and the admin theme `keycloak.v2` are React applications on PatternFly 5; a theme
+changes them through styles, images, and the properties of `theme.properties`.
 
 The cluster runs Kubernetes 1.36, and {adr-046} already mounts images as read-only image volumes
 {k8s-image-volume}.
 
 == Decision Drivers
 
-* The login pages and the emails look like the applications.
+* The login pages, the emails, and the consoles look like the applications.
 * The theme lives next to the styles of the applications, in the public repository.
 * The official Keycloak image stays unchanged, so that a Keycloak update needs no own build.
 * A Keycloak update does not break the theme silently.
@@ -118,6 +121,11 @@ for this project.
   templates of `base/email` (`html/` and `text/`) of the Keycloak version of the cluster, so that the project can change
   them. The copies keep the Apache License 2.0 of Keycloak and name their source. The template `html/template.ftl` carries
   the Torg design with inline styles and loads no image. The messages stay those of Keycloak.
+. **Account and admin theme.** The type `account` extends `keycloak.v3`, and the type `admin` extends `keycloak.v2`.
+  Both change only styles, logo, and favicon, not the React applications. They follow the layout of the applications:
+  header and sidebar with the storm backdrop, the Torg logo, and the content on parchment. Tables, forms, and dialogs
+  keep a plain light surface. They have no dark mode. A theme type serves only its own resources, so both types hold
+  the same file `css/torg-console.css`; a structure test compares the copies.
 . **Theme image.** The image `quay.io/paladinsinn/torganized-play-keycloak-theme` has no operating system
   (`FROM scratch`) and contains the theme below `/theme/torganized-play/`. A snapshot also gets the tag
   `<version>-<short SHA>`.
@@ -131,12 +139,12 @@ for this project.
 . **Build.** Only the workflow `keycloak-theme-image.yml` builds and pushes the image. The release run of
   `release-please.yml` calls it for a release of `keycloak-theme` and pushes only the release version. A developer
   starts it by hand for a `-SNAPSHOT` version; a manual run pushes no release version. Before the push it runs the
-  structure tests of the module and a smoke test: Keycloak renders the login page and an action email of a realm with
-  the theme. A release tag MUST NOT be overwritten.
+  structure tests of the module and a smoke test: Keycloak renders the login page, both consoles, and an action
+  email of a realm with the theme. A release tag MUST NOT be overwritten.
 . **No Maven package.** The module is not deployed to a Maven repository and is not in the BOM `torg-core-bom`.
 . **Delivery.** The Keycloak pod mounts the subdirectory `theme/torganized-play` of the image as a read-only image
   volume at `/opt/keycloak/themes/torganized-play`. The realm `torganized-play` selects the theme for the types
-  `login` and `email`.
+  `login`, `email`, `account`, and `admin`.
 . **Keycloak version.** The theme, the smoke test, and the Keycloak of the cluster use the same Keycloak version. A
   Keycloak update MUST first update the copied email templates and the smoke test, then build a new theme image.
 . **No protected data.** The module MUST NOT contain protected data ({adr-047}). It uses only the images that the
@@ -144,7 +152,11 @@ for this project.
 
 == Consequences
 
-* The login pages and the emails of both applications look alike, and one theme serves both.
+* The login pages, the emails, and the consoles look alike, and one theme serves both applications.
+* The admin theme applies to administrators who sign in to the realm itself. The admin console of the realm `master`
+  keeps its own theme.
+* The console styles depend on the class names and variables of PatternFly 5. A Keycloak update that changes them can
+  break the design, but not the function of the consoles.
 * The Keycloak pod depends on the theme image. If it cannot be pulled, Keycloak does not start. The running pods keep
   serving.
 * Keycloak caches themes in production mode. A new theme version takes effect only when Kubernetes creates the pods
@@ -167,6 +179,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| Project owner decision: the theme also has the types `account` (parent `keycloak.v3`) and `admin` (parent
+`keycloak.v2`).
 | 2026-12-25
 | Updated the link to the installation guide after its move to the Common part of the user documentation.
 | 2026-12-24

@@ -101,8 +101,8 @@ The DCIS uses the same option of the Helm chart (xref:dcis/administrators/keyclo
   A browser session does not depend on this lifetime; its timeout follows the defaults of Spring Boot.
   Step 8 describes when a removed role ends.
 
-TIP: The Keycloak theme `torganized-play` gives the login pages and the emails of the realm the design of {codex}
-and DCIS.
+TIP: The Keycloak theme `torganized-play` gives the login pages, the emails, and the consoles of the realm the
+design of {codex} and DCIS.
 xref:common/administrators/keycloak-theme.adoc[] describes how to install and select it.
 
 == Step 2: Create the editorial client

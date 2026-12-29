@@ -1,0 +1,115 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/*
+ * Account and admin theme torganized-play (ADR-063). The file gives both consoles of Keycloak the look of the Torg
+ * Codex and DCIS (ADR-020): the storm-lit header and sidebar with the Torg logo, and the content on parchment.
+ * Tables, forms, and dialogs keep a plain light surface, so that long lists stay easy to read.
+ *
+ * The types account and admin hold the same file, because a theme type serves only its own resources. Change both
+ * copies together; ThemeStructureTest compares them.
+ *
+ * The file overrides only PatternFly 5, never the React applications. The consoles load further styles of PatternFly
+ * at runtime, after this file. The selectors therefore start with "body", so that they win in every order.
+ */
+:root {
+    --torg-accent: #c99a3e;
+    --torg-accent-bright: #e8c06a;
+    --torg-ink: #231c10;
+    --torg-ink-muted: #463c2d;
+    --torg-heading: #1b1409;
+    --torg-link: #6e2d0c;
+    --torg-link-hover: #4d1f08;
+    --torg-parchment: #efe7d4;
+    --torg-surface: #fbf8ef;
+    --torg-paper-wash: rgba(250, 245, 232, 0.40);
+    --torg-storm: #0a0d12;
+    --torg-storm-scrim: rgba(9, 13, 20, 0.82);
+    --torg-on-dark: #f2ead8;
+    --torg-rule: rgba(60, 45, 25, 0.32);
+    --torg-serif: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+
+    /*
+     * PatternFly 5: the link colour of the Codex for links, primary buttons, and active elements. Components reset
+     * these colours to the "dark" variants on light surfaces and to the "light" variants on dark ones.
+     */
+    --pf-v5-global--primary-color--100: var(--torg-link);
+    --pf-v5-global--primary-color--200: var(--torg-link-hover);
+    --pf-v5-global--primary-color--300: var(--torg-link);
+    --pf-v5-global--primary-color--dark-100: var(--torg-link);
+    --pf-v5-global--primary-color--light-100: var(--torg-accent-bright);
+    --pf-v5-global--active-color--100: var(--torg-link);
+    --pf-v5-global--active-color--300: var(--torg-accent);
+    --pf-v5-global--active-color--400: var(--torg-accent-bright);
+    --pf-v5-global--link--Color: var(--torg-link);
+    --pf-v5-global--link--Color--hover: var(--torg-link-hover);
+    --pf-v5-global--link--Color--dark: var(--torg-link);
+    --pf-v5-global--link--Color--dark--hover: var(--torg-link-hover);
+    --pf-v5-global--link--Color--light: var(--torg-accent-bright);
+    --pf-v5-global--link--Color--light--hover: var(--torg-on-dark);
+    --pf-v5-global--Color--100: var(--torg-ink);
+    --pf-v5-global--Color--200: var(--torg-ink-muted);
+    --pf-v5-global--Color--dark-100: var(--torg-ink);
+    --pf-v5-global--Color--dark-200: var(--torg-ink-muted);
+    --pf-v5-global--BackgroundColor--100: var(--torg-surface);
+    --pf-v5-global--BackgroundColor--200: var(--torg-parchment);
+    --pf-v5-global--BackgroundColor--light-100: var(--torg-surface);
+    --pf-v5-global--BackgroundColor--light-200: var(--torg-parchment);
+    --pf-v5-global--BackgroundColor--light-300: var(--torg-parchment);
+    --pf-v5-global--BorderColor--100: var(--torg-rule);
+    --pf-v5-global--BorderColor--dark-100: var(--torg-rule);
+    --pf-v5-global--FontFamily--heading: var(--torg-serif);
+}
+
+/* Focus ring of the applications (WCAG 2.4.7, 1.4.11): visible on the dark areas and on the parchment alike. */
+body :focus-visible {
+    outline: 3px solid #ffffff !important;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px rgba(0, 0, 0, 0.85) !important;
+    border-radius: 0.2rem;
+}
+
+/* The base template darkens its loading page for a dark browser setting even without the dark mode. */
+body .keycloak__loading-container {
+    color: var(--torg-ink);
+    background-color: var(--torg-parchment);
+}
+
+/* Header and sidebar: the storm backdrop. */
+body .pf-v5-c-masthead,
+body .pf-v5-c-page__sidebar {
+    background-color: var(--torg-storm);
+    background-image: linear-gradient(var(--torg-storm-scrim), var(--torg-storm-scrim)), url("../img/thunder.png");
+    background-size: cover;
+    background-position: center;
+    color: var(--torg-on-dark);
+}
+
+body .pf-v5-c-masthead {
+    --pf-v5-c-masthead--c-toolbar--BackgroundColor: transparent;
+
+    border-bottom: 3px solid var(--torg-accent);
+}
+
+/* Content: parchment behind the plain surfaces of tables, form fields, cards, and dialogs. */
+body .pf-v5-c-page__main {
+    background-color: var(--torg-parchment);
+    background-image: linear-gradient(var(--torg-paper-wash), var(--torg-paper-wash)), url("../img/paper.png");
+    background-size: cover;
+    background-attachment: fixed;
+    color: var(--torg-ink);
+}
+
+/* Sticky sections keep their surface, because the content scrolls below them. */
+body .pf-v5-c-page__main-section:not([class*="pf-m-sticky"]),
+body .pf-v5-c-page__main-breadcrumb:not([class*="pf-m-sticky"]),
+body .pf-v5-c-page__main .pf-v5-c-toolbar:not([class*="pf-m-sticky"]) {
+    background-color: transparent;
+}
+
+body .pf-v5-c-page__main :is(h1, h2, h3) {
+    color: var(--torg-heading);
+    font-family: var(--torg-serif);
+}
