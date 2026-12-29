@@ -386,7 +386,8 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   client of the Keycloak Admin REST API. Its service account gets the client roles `view-users`, `manage-users`, and
   `query-groups` of `realm-management`, the same in every application. `manage-users` also covers the creation of a
   missing group of a scoped role; Keycloak has no role `manage-groups`. The service account MUST NOT get `manage-realm`
-  or `realm-admin`. The DCIS has no admin client of its own anymore.
+  or `realm-admin`. The client has the client scope `kc-admin-api` as a default client scope, which the Admin REST API
+  requires from Keycloak 26.8.2. The DCIS has no admin client of its own anymore.
 . **Role check for API keys.** An API key works with the stored roles only while the last role check of its profile is
   more recent than the role check interval (default `PT15M`); otherwise the application asks Keycloak first, as in
   {adr-061}.
@@ -653,6 +654,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| The SSO client needs the client scope `kc-admin-api` as a default client scope, because the Admin REST API requires it
+  from Keycloak 26.8.2.
 | 2026-12-29
 | The profile list has an SPI for one additional filter and sort key of the application. The DCIS filters and sorts by the
   commander factions, which show to everybody who sees the profile.

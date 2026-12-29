@@ -250,6 +250,9 @@ confidential Keycloak client:
 * The client needs the standard flow and a service account. The service account is the client of the Keycloak Admin
   REST API ({adr-064}). It has the client roles `view-users`, `manage-users`, and `query-groups` of
   `realm-management`, and never `manage-realm` or `realm-admin`. The client needs no Authorization Services.
+* The client MUST have the built-in client scope `kc-admin-api` as a default client scope. From version 26.8.2,
+  Keycloak rejects tokens without this scope at the Admin REST API with `401`. An optional scope is not enough, because
+  the applications do not request it.
 * Access tokens MUST carry the client ID in `aud`. Keycloak adds it on its own only to tokens that carry roles of the
   client, and the editorial tokens carry none. Add an audience mapper to the dedicated scope of the client that
   includes the client itself in the access token. Every other client that calls `/api/admin` with bearer tokens needs
