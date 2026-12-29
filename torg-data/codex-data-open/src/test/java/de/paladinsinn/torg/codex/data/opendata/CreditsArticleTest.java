@@ -51,10 +51,11 @@ class CreditsArticleTest {
     }
 
     @Test
-    @DisplayName("the credits are the only article of the open data, and their slug and id are free")
+    @DisplayName("the credits and the about article are the only articles of the open data, and the slug and id of the credits are free")
     void theCreditsDoNotClashWithTheArticlesOfTheApplication() throws IOException {
         try (var files = Files.list(ARTICLES)) {
-            assertThat(files.map(path -> path.getFileName().toString()).toList()).containsExactly("credits.md");
+            assertThat(files.map(path -> path.getFileName().toString()).toList())
+                    .containsExactlyInAnyOrder("credits.md", "about.md", "about.de.md");
         }
         UUID id = UUID.fromString(header(source()).get("id").toString());
 

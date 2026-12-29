@@ -5,7 +5,7 @@
 #
 # Layout:
 #   /data/db/...             open master changelog and open data, with the paths below db/ unchanged
-#   /data/articles/          open articles (credits.md), read by torg-codex through torg.codex.articles.location
+#   /data/articles/          open articles (credits.md, about.md), read by torg-codex through torg.codex.articles.location
 #   /data/torg-data.yaml     metadata: system, data version, compatible schema versions
 #
 # Build context: a staging directory with the subdirectories db/ and articles/ and the file torg-data.yaml, which

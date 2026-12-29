@@ -118,6 +118,9 @@ drift apart, and so would the templates that show an article.
 . **Order of the footer links.** Every application shows the links of its footer in the same order: the imprint, the terms
   of service, the data protection policy, the cookie settings, the article `about`, the changelog, and the page with the
   state of the system. An application leaves out a link that it does not have.
+. **Article about each application.** The article `about` of every application is open data and lives in
+  `<system>-data-open` ({adr-047}). So its text changes without a release of the application. The footer always links it, so the
+  data image with the article MUST be rolled out before the application that links it.
 . **One pager.** `torg-content` also ships the fragment `torg/paging/pager.jte`, with the same template source
   and copy step as the article fragment. It has the markup of the catalog pager of the Torg Codex: a summary, the
   Bootstrap pagination component (first, previous, a window of page numbers, next, and last, with `aria-label` and
@@ -161,7 +164,7 @@ The following table lists the changes of this ADR ({adr-001}).
 | Date | Change
 | 2026-12-29
 | Every list with pages offers the same selectable page sizes. The footer links have the same order in every application,
-  and every application has an article `about`.
+  and every application has an article `about` in its open data.
 | 2026-12-27
 | The sanitizer of the article renderer keeps a valid BCP 47 `lang` on `span`, `div`, `p`, `blockquote`, and `q`.
 | 2026-12-27

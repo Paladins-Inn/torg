@@ -9,8 +9,8 @@ Markdown file with a YAML front matter. Technical background: {adr-045}, {adr-05
 
 * Each application keeps its own articles in `articles/` on its class path.
 * The DCIS reads further articles from the directory that the environment variable `DCIS_ARTICLES_LOCATION` names, in
-  the cluster `file:/data/articles/` of the data image ({adr-047}). The article `home` of the home page lives in
-  `dcis-data-open`.
+  the cluster `file:/data/articles/` of the data image ({adr-047}). The article `home` of the home page and the
+  article `about` live in `dcis-data-open`.
 * A file `<slug>.md` is the English article, and `<slug>.<lang>.md` is a translation, for example `home.de.md`. Both
   have the same `id` in the front matter.
 

@@ -31,7 +31,7 @@ because the CSV of changeset `2` must never change ({adr-011}, {adr-037}). The c
 == Decision
 
 . **Markdown files.** Every article is a file `<slug>.md`. The file name is the slug. The articles that belong to
-  the application, `about.md`, `changelog.md`, and `imprint.md`, live in
+  the application, `changelog.md` and `imprint.md`, live in
   `codex-root/torg-codex/src/main/resources/articles/`. Other articles live in data modules (decision items 8
   and 9). A YAML front matter between two `---` lines carries the stable `id` (the UUID of the former
   database row) and the displayed `title`:
@@ -70,7 +70,7 @@ any catalog text and is censored through the current user's `Censor` (`<IF:...>`
   exception from the six-month availability rule of the constitution (section III). Reads of the article area in
   the admin API answer `404` like any unknown area.
 . **No database table.** The database stores no articles. The schema has no table `torg_article` ({adr-047}).
-. **Articles in data images.** The credits (`credits.md`) live in `codex-data-open`, and the data image
+. **Articles in data images.** The credits (`credits.md`) and the article `about` live in `codex-data-open`, and the data image
   `codex-data-open` ships them below `/data/articles/`. The protected articles, such as
   `special-possibility-tokens.md`, are protected data ({adr-047}). They live in `codex-data-closed` in the private
   repository `torg-data-closed`, and the data image `codex-data-closed` ships them below `/data/articles/`. The
@@ -102,8 +102,7 @@ any catalog text and is censored through the current user's `Censor` (`<IF:...>`
   be changed before the sunset date, after which the deprecated operations are removed from the contract.
 * Protected articles reach the pod only through the data image `codex-data-closed` ({adr-047}). A pod with the open
   data image serves the articles of the classpath and the credits, but no protected articles.
-* The credits change with `codex-data-open`, and the articles `about`, `changelog`, and `imprint` change with the
-  application. A change
+* The credits change with `codex-data-open`, and the changelog and the imprint change with the application. A change
   of the credits needs no application release.
 * A duplicate between open and closed articles fails the build of the closed image and, as a second guard, the
   start of the application.
@@ -117,7 +116,7 @@ The following table lists the changes of this ADR ({adr-001}).
 |===
 | Date | Change
 | 2026-12-29
-| The article `about` belongs to the application, and the footer links it.
+| The article `about` lives in `codex-data-open`, and the footer links it.
 | 2026-12-23
 | The article `home` of the DCIS lives in `dcis-data-open` and is shipped by the data image `dcis-data-open`.
 | 2026-12-23
