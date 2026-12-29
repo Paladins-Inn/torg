@@ -1,0 +1,1731 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The audit tables of the editable catalogue entries for the change log of Hibernate Envers (ADR-025, ADR-066): one row for
+# each revision of an entry, with a flag <field>_mod for each audited field, and one row for each added or removed member of
+# its sets, lists, and maps. A changed member is a removed and an added one. The flag of the speed of a vehicle is
+# speed_changed, because speed_mod is the column of the speed modifier. These tables hold text of the publications: only the
+# editorial area reads them, within the editorial scope. The decks and the assignments of the tags are not in the change log.
+# Net-new, additive (ADR-011).
+# The primary key of the special abilities leaves out the description, which may be too long for an index.
+# The changeset waits while the table of the revisions is absent (torg-persistence, included by the changelog of torg-security).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-29-301-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: codex-data-schema-3.0.3
+      comment: Creates the audit tables of the catalogue entries (ADR-066).
+      preConditions:
+        - onFail: CONTINUE
+        - onFailMessage: torg_revision is missing (torg-persistence not on the classpath); the changeset runs later.
+        - tableExists:
+            tableName: torg_revision
+      changes:
+        - createTable:
+            tableName: torg_cosm_aud
+            remarks: The former values of the cosms.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: clearance_level, type: varchar(4)}
+              - column: {name: name, type: varchar(255)}
+              - column: {name: slug, type: varchar(128)}
+              - column: {name: slug_seed, type: varchar(255)}
+              - column: {name: text, type: text}
+              - column: {name: world_laws, type: text}
+              - column: {name: axioms_mod, type: boolean}
+              - column: {name: clearance_level_mod, type: boolean}
+              - column: {name: name_mod, type: boolean}
+              - column: {name: products_mod, type: boolean}
+              - column: {name: slug_mod, type: boolean}
+              - column: {name: slug_seed_mod, type: boolean}
+              - column: {name: text_mod, type: boolean}
+              - column: {name: world_laws_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: torg_cosm_aud
+            columnNames: rev, id
+            constraintName: torg_cosm_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_cosm_aud
+            baseColumnNames: rev
+            constraintName: torg_cosm_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_cosm_aud
+            indexName: torg_cosm_aud_owner_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_cosm_axioms_aud
+            remarks: The former members of torg_cosm_axioms.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: cosm_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: axiom, type: varchar(255), constraints: {nullable: false}}
+              - column: {name: value, type: int, constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_cosm_axioms_aud
+            columnNames: rev, cosm_id, axiom, value
+            constraintName: torg_cosm_axioms_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_cosm_axioms_aud
+            baseColumnNames: rev
+            constraintName: torg_cosm_axioms_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_cosm_axioms_aud
+            indexName: torg_cosm_axioms_aud_owner_idx
+            columns:
+              - column: {name: cosm_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_cosm_products_aud
+            remarks: The former members of torg_cosm_products.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: cosm_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: product, type: varchar(255), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_cosm_products_aud
+            columnNames: rev, cosm_id, product
+            constraintName: torg_cosm_products_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_cosm_products_aud
+            baseColumnNames: rev
+            constraintName: torg_cosm_products_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_cosm_products_aud
+            indexName: torg_cosm_products_aud_owner_idx
+            columns:
+              - column: {name: cosm_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_faction_aud
+            remarks: The former values of the factions.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: clearance_level, type: varchar(4)}
+              - column: {name: cosm, type: varchar(128)}
+              - column: {name: deleted, type: timestamp with time zone}
+              - column: {name: favicon_image_id, type: uuid}
+              - column: {name: icon_image_id, type: uuid}
+              - column: {name: logo_image_id, type: uuid}
+              - column: {name: name, type: varchar(255)}
+              - column: {name: slug, type: varchar(63)}
+              - column: {name: slug_seed, type: varchar(255)}
+              - column: {name: system_name, type: varchar(100)}
+              - column: {name: text, type: text}
+              - column: {name: clearance_level_mod, type: boolean}
+              - column: {name: cosm_mod, type: boolean}
+              - column: {name: deleted_mod, type: boolean}
+              - column: {name: favicon_mod, type: boolean}
+              - column: {name: icon_mod, type: boolean}
+              - column: {name: logo_mod, type: boolean}
+              - column: {name: name_mod, type: boolean}
+              - column: {name: products_mod, type: boolean}
+              - column: {name: slug_mod, type: boolean}
+              - column: {name: slug_seed_mod, type: boolean}
+              - column: {name: system_name_mod, type: boolean}
+              - column: {name: text_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: torg_faction_aud
+            columnNames: rev, id
+            constraintName: torg_faction_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_faction_aud
+            baseColumnNames: rev
+            constraintName: torg_faction_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_faction_aud
+            indexName: torg_faction_aud_owner_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_faction_products_aud
+            remarks: The former members of torg_faction_products.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: faction_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: product, type: varchar(255), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_faction_products_aud
+            columnNames: rev, faction_id, product
+            constraintName: torg_faction_products_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_faction_products_aud
+            baseColumnNames: rev
+            constraintName: torg_faction_products_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_faction_products_aud
+            indexName: torg_faction_products_aud_owner_idx
+            columns:
+              - column: {name: faction_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_item_aud
+            remarks: The former values of the items.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: additional_features, type: text}
+              - column: {name: ammo, type: varchar(64)}
+              - column: {name: axiom_magic, type: varchar(8)}
+              - column: {name: axiom_tech, type: varchar(8)}
+              - column: {name: bonus, type: varchar(16)}
+              - column: {name: clearance_level, type: varchar(4)}
+              - column: {name: features, type: text}
+              - column: {name: name, type: varchar(255)}
+              - column: {name: price_influence, type: int}
+              - column: {name: price_money, type: bigint}
+              - column: {name: range, type: varchar(64)}
+              - column: {name: slug_seed, type: varchar(255)}
+              - column: {name: text, type: text}
+              - column: {name: type, type: varchar(32)}
+              - column: {name: additional_features_mod, type: boolean}
+              - column: {name: ammo_mod, type: boolean}
+              - column: {name: axiom_magic_mod, type: boolean}
+              - column: {name: axiom_tech_mod, type: boolean}
+              - column: {name: bonus_mod, type: boolean}
+              - column: {name: clearance_level_mod, type: boolean}
+              - column: {name: cosms_mod, type: boolean}
+              - column: {name: features_mod, type: boolean}
+              - column: {name: name_mod, type: boolean}
+              - column: {name: price_influence_mod, type: boolean}
+              - column: {name: price_money_mod, type: boolean}
+              - column: {name: products_mod, type: boolean}
+              - column: {name: range_mod, type: boolean}
+              - column: {name: slug_seed_mod, type: boolean}
+              - column: {name: text_mod, type: boolean}
+              - column: {name: type_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: torg_item_aud
+            columnNames: rev, id
+            constraintName: torg_item_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_item_aud
+            baseColumnNames: rev
+            constraintName: torg_item_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_item_aud
+            indexName: torg_item_aud_owner_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_item_cosms_aud
+            remarks: The former members of torg_item_cosms.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: item_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: cosm, type: varchar(128), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_item_cosms_aud
+            columnNames: rev, item_id, cosm
+            constraintName: torg_item_cosms_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_item_cosms_aud
+            baseColumnNames: rev
+            constraintName: torg_item_cosms_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_item_cosms_aud
+            indexName: torg_item_cosms_aud_owner_idx
+            columns:
+              - column: {name: item_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_item_products_aud
+            remarks: The former members of torg_item_products.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: item_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: product, type: varchar(255), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_item_products_aud
+            columnNames: rev, item_id, product
+            constraintName: torg_item_products_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_item_products_aud
+            baseColumnNames: rev
+            constraintName: torg_item_products_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_item_products_aud
+            indexName: torg_item_products_aud_owner_idx
+            columns:
+              - column: {name: item_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_miracle_aud
+            remarks: The former values of the miracles.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: axiom, type: varchar(32)}
+              - column: {name: casting_time, type: varchar(64)}
+              - column: {name: clearance_level, type: varchar(4)}
+              - column: {name: dn_level, type: varchar(32)}
+              - column: {name: dn_text, type: varchar(255)}
+              - column: {name: duration, type: varchar(64)}
+              - column: {name: name, type: varchar(255)}
+              - column: {name: range, type: varchar(64)}
+              - column: {name: slug_seed, type: varchar(255)}
+              - column: {name: text, type: text}
+              - column: {name: axiom_mod, type: boolean}
+              - column: {name: casting_time_mod, type: boolean}
+              - column: {name: clearance_level_mod, type: boolean}
+              - column: {name: dn_mod, type: boolean}
+              - column: {name: duration_mod, type: boolean}
+              - column: {name: name_mod, type: boolean}
+              - column: {name: products_mod, type: boolean}
+              - column: {name: range_mod, type: boolean}
+              - column: {name: required_skills_mod, type: boolean}
+              - column: {name: slug_seed_mod, type: boolean}
+              - column: {name: text_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: torg_miracle_aud
+            columnNames: rev, id
+            constraintName: torg_miracle_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_miracle_aud
+            baseColumnNames: rev
+            constraintName: torg_miracle_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_miracle_aud
+            indexName: torg_miracle_aud_owner_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_miracle_products_aud
+            remarks: The former members of torg_miracle_products.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: miracle_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: product, type: varchar(255), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_miracle_products_aud
+            columnNames: rev, miracle_id, product
+            constraintName: torg_miracle_products_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_miracle_products_aud
+            baseColumnNames: rev
+            constraintName: torg_miracle_products_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_miracle_products_aud
+            indexName: torg_miracle_products_aud_owner_idx
+            columns:
+              - column: {name: miracle_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_miracle_required_skills_aud
+            remarks: The former members of torg_miracle_required_skills.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: miracle_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: required_value, type: int, constraints: {nullable: false}}
+              - column: {name: skill, type: varchar(255), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_miracle_required_skills_aud
+            columnNames: rev, miracle_id, required_value, skill
+            constraintName: torg_miracle_required_skills_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_miracle_required_skills_aud
+            baseColumnNames: rev
+            constraintName: torg_miracle_required_skills_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_miracle_required_skills_aud
+            indexName: torg_miracle_required_skills_aud_owner_idx
+            columns:
+              - column: {name: miracle_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_miracle_list_aud
+            remarks: The former values of the miracle lists.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: clearance_level, type: varchar(4)}
+              - column: {name: disable_if, type: varchar(128)}
+              - column: {name: name, type: varchar(255)}
+              - column: {name: notes, type: text}
+              - column: {name: slug_seed, type: varchar(255)}
+              - column: {name: text, type: text}
+              - column: {name: clearance_level_mod, type: boolean}
+              - column: {name: cosms_mod, type: boolean}
+              - column: {name: disable_if_mod, type: boolean}
+              - column: {name: miracles_mod, type: boolean}
+              - column: {name: name_mod, type: boolean}
+              - column: {name: notes_mod, type: boolean}
+              - column: {name: products_mod, type: boolean}
+              - column: {name: slug_seed_mod, type: boolean}
+              - column: {name: text_mod, type: boolean}
+              - column: {name: unlocking_perks_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: torg_miracle_list_aud
+            columnNames: rev, id
+            constraintName: torg_miracle_list_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_miracle_list_aud
+            baseColumnNames: rev
+            constraintName: torg_miracle_list_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_miracle_list_aud
+            indexName: torg_miracle_list_aud_owner_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_miracle_list_cosms_aud
+            remarks: The former members of torg_miracle_list_cosms.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: list_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: cosm, type: varchar(128), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_miracle_list_cosms_aud
+            columnNames: rev, list_id, cosm
+            constraintName: torg_miracle_list_cosms_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_miracle_list_cosms_aud
+            baseColumnNames: rev
+            constraintName: torg_miracle_list_cosms_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_miracle_list_cosms_aud
+            indexName: torg_miracle_list_cosms_aud_owner_idx
+            columns:
+              - column: {name: list_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_miracle_list_entries_aud
+            remarks: The former members of torg_miracle_list_entries.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: list_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: entry_order, type: int, constraints: {nullable: false}}
+              - column: {name: miracle_id, type: uuid, constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_miracle_list_entries_aud
+            columnNames: rev, list_id, entry_order, miracle_id
+            constraintName: torg_miracle_list_entries_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_miracle_list_entries_aud
+            baseColumnNames: rev
+            constraintName: torg_miracle_list_entries_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_miracle_list_entries_aud
+            indexName: torg_miracle_list_entries_aud_owner_idx
+            columns:
+              - column: {name: list_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_miracle_list_products_aud
+            remarks: The former members of torg_miracle_list_products.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: list_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: product, type: varchar(255), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_miracle_list_products_aud
+            columnNames: rev, list_id, product
+            constraintName: torg_miracle_list_products_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_miracle_list_products_aud
+            baseColumnNames: rev
+            constraintName: torg_miracle_list_products_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_miracle_list_products_aud
+            indexName: torg_miracle_list_products_aud_owner_idx
+            columns:
+              - column: {name: list_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_miracle_list_unlocking_perks_aud
+            remarks: The former members of torg_miracle_list_unlocking_perks.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: list_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: perk_slug, type: varchar(128), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_miracle_list_unlocking_perks_aud
+            columnNames: rev, list_id, perk_slug
+            constraintName: torg_miracle_list_unlock_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_miracle_list_unlocking_perks_aud
+            baseColumnNames: rev
+            constraintName: torg_miracle_list_unlock_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_miracle_list_unlocking_perks_aud
+            indexName: torg_miracle_list_unlock_aud_owner_idx
+            columns:
+              - column: {name: list_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_perk_aud
+            remarks: The former values of the perks.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: clearance_level, type: varchar(4)}
+              - column: {name: contradiction, type: boolean}
+              - column: {name: name, type: varchar(255)}
+              - column: {name: perk_group, type: varchar(64)}
+              - column: {name: prerequisites, type: text}
+              - column: {name: slug_seed, type: varchar(255)}
+              - column: {name: text, type: text}
+              - column: {name: clearance_level_mod, type: boolean}
+              - column: {name: contradiction_mod, type: boolean}
+              - column: {name: cosms_mod, type: boolean}
+              - column: {name: group_mod, type: boolean}
+              - column: {name: name_mod, type: boolean}
+              - column: {name: prerequisites_mod, type: boolean}
+              - column: {name: products_mod, type: boolean}
+              - column: {name: slug_seed_mod, type: boolean}
+              - column: {name: text_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: torg_perk_aud
+            columnNames: rev, id
+            constraintName: torg_perk_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_perk_aud
+            baseColumnNames: rev
+            constraintName: torg_perk_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_perk_aud
+            indexName: torg_perk_aud_owner_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_perk_cosms_aud
+            remarks: The former members of torg_perk_cosms.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: perk_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: cosm, type: varchar(128), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_perk_cosms_aud
+            columnNames: rev, perk_id, cosm
+            constraintName: torg_perk_cosms_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_perk_cosms_aud
+            baseColumnNames: rev
+            constraintName: torg_perk_cosms_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_perk_cosms_aud
+            indexName: torg_perk_cosms_aud_owner_idx
+            columns:
+              - column: {name: perk_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_perk_products_aud
+            remarks: The former members of torg_perk_products.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: perk_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: product, type: varchar(255), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_perk_products_aud
+            columnNames: rev, perk_id, product
+            constraintName: torg_perk_products_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_perk_products_aud
+            baseColumnNames: rev
+            constraintName: torg_perk_products_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_perk_products_aud
+            indexName: torg_perk_products_aud_owner_idx
+            columns:
+              - column: {name: perk_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_perk_group_aud
+            remarks: The former values of the perk groups.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: clearance_level, type: varchar(4)}
+              - column: {name: infos, type: text}
+              - column: {name: name, type: varchar(255)}
+              - column: {name: slug_seed, type: varchar(255)}
+              - column: {name: text, type: text}
+              - column: {name: clearance_level_mod, type: boolean}
+              - column: {name: infos_mod, type: boolean}
+              - column: {name: name_mod, type: boolean}
+              - column: {name: products_mod, type: boolean}
+              - column: {name: slug_seed_mod, type: boolean}
+              - column: {name: text_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: torg_perk_group_aud
+            columnNames: rev, id
+            constraintName: torg_perk_group_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_perk_group_aud
+            baseColumnNames: rev
+            constraintName: torg_perk_group_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_perk_group_aud
+            indexName: torg_perk_group_aud_owner_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_perk_group_products_aud
+            remarks: The former members of torg_perk_group_products.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: group_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: product, type: varchar(255), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_perk_group_products_aud
+            columnNames: rev, group_id, product
+            constraintName: torg_perk_group_products_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_perk_group_products_aud
+            baseColumnNames: rev
+            constraintName: torg_perk_group_products_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_perk_group_products_aud
+            indexName: torg_perk_group_products_aud_owner_idx
+            columns:
+              - column: {name: group_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_power_aud
+            remarks: The former values of the psionic powers.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: axiom, type: varchar(32)}
+              - column: {name: casting_time, type: varchar(64)}
+              - column: {name: clearance_level, type: varchar(4)}
+              - column: {name: dn_level, type: varchar(32)}
+              - column: {name: dn_text, type: varchar(255)}
+              - column: {name: duration, type: varchar(64)}
+              - column: {name: enhancements, type: text}
+              - column: {name: limitations, type: text}
+              - column: {name: name, type: varchar(255)}
+              - column: {name: range, type: varchar(64)}
+              - column: {name: slug_seed, type: varchar(255)}
+              - column: {name: text, type: text}
+              - column: {name: axiom_mod, type: boolean}
+              - column: {name: casting_time_mod, type: boolean}
+              - column: {name: clearance_level_mod, type: boolean}
+              - column: {name: dn_mod, type: boolean}
+              - column: {name: duration_mod, type: boolean}
+              - column: {name: enhancements_mod, type: boolean}
+              - column: {name: limitations_mod, type: boolean}
+              - column: {name: name_mod, type: boolean}
+              - column: {name: products_mod, type: boolean}
+              - column: {name: range_mod, type: boolean}
+              - column: {name: required_skills_mod, type: boolean}
+              - column: {name: slug_seed_mod, type: boolean}
+              - column: {name: text_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: torg_power_aud
+            columnNames: rev, id
+            constraintName: torg_power_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_power_aud
+            baseColumnNames: rev
+            constraintName: torg_power_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_power_aud
+            indexName: torg_power_aud_owner_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_power_products_aud
+            remarks: The former members of torg_power_products.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: power_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: product, type: varchar(255), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_power_products_aud
+            columnNames: rev, power_id, product
+            constraintName: torg_power_products_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_power_products_aud
+            baseColumnNames: rev
+            constraintName: torg_power_products_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_power_products_aud
+            indexName: torg_power_products_aud_owner_idx
+            columns:
+              - column: {name: power_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_power_required_skills_aud
+            remarks: The former members of torg_power_required_skills.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: power_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: required_value, type: int, constraints: {nullable: false}}
+              - column: {name: skill, type: varchar(255), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_power_required_skills_aud
+            columnNames: rev, power_id, required_value, skill
+            constraintName: torg_power_required_skills_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_power_required_skills_aud
+            baseColumnNames: rev
+            constraintName: torg_power_required_skills_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_power_required_skills_aud
+            indexName: torg_power_required_skills_aud_owner_idx
+            columns:
+              - column: {name: power_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_power_list_aud
+            remarks: The former values of the power lists.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: clearance_level, type: varchar(4)}
+              - column: {name: disable_if, type: varchar(128)}
+              - column: {name: name, type: varchar(255)}
+              - column: {name: notes, type: text}
+              - column: {name: slug_seed, type: varchar(255)}
+              - column: {name: text, type: text}
+              - column: {name: clearance_level_mod, type: boolean}
+              - column: {name: cosms_mod, type: boolean}
+              - column: {name: disable_if_mod, type: boolean}
+              - column: {name: name_mod, type: boolean}
+              - column: {name: notes_mod, type: boolean}
+              - column: {name: powers_mod, type: boolean}
+              - column: {name: products_mod, type: boolean}
+              - column: {name: slug_seed_mod, type: boolean}
+              - column: {name: text_mod, type: boolean}
+              - column: {name: unlocking_perks_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: torg_power_list_aud
+            columnNames: rev, id
+            constraintName: torg_power_list_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_power_list_aud
+            baseColumnNames: rev
+            constraintName: torg_power_list_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_power_list_aud
+            indexName: torg_power_list_aud_owner_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_power_list_cosms_aud
+            remarks: The former members of torg_power_list_cosms.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: list_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: cosm, type: varchar(128), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_power_list_cosms_aud
+            columnNames: rev, list_id, cosm
+            constraintName: torg_power_list_cosms_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_power_list_cosms_aud
+            baseColumnNames: rev
+            constraintName: torg_power_list_cosms_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_power_list_cosms_aud
+            indexName: torg_power_list_cosms_aud_owner_idx
+            columns:
+              - column: {name: list_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_power_list_entries_aud
+            remarks: The former members of torg_power_list_entries.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: list_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: entry_order, type: int, constraints: {nullable: false}}
+              - column: {name: power_id, type: uuid, constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_power_list_entries_aud
+            columnNames: rev, list_id, entry_order, power_id
+            constraintName: torg_power_list_entries_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_power_list_entries_aud
+            baseColumnNames: rev
+            constraintName: torg_power_list_entries_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_power_list_entries_aud
+            indexName: torg_power_list_entries_aud_owner_idx
+            columns:
+              - column: {name: list_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_power_list_products_aud
+            remarks: The former members of torg_power_list_products.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: list_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: product, type: varchar(255), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_power_list_products_aud
+            columnNames: rev, list_id, product
+            constraintName: torg_power_list_products_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_power_list_products_aud
+            baseColumnNames: rev
+            constraintName: torg_power_list_products_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_power_list_products_aud
+            indexName: torg_power_list_products_aud_owner_idx
+            columns:
+              - column: {name: list_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_power_list_unlocking_perks_aud
+            remarks: The former members of torg_power_list_unlocking_perks.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: list_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: perk_slug, type: varchar(128), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_power_list_unlocking_perks_aud
+            columnNames: rev, list_id, perk_slug
+            constraintName: torg_power_list_unlock_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_power_list_unlocking_perks_aud
+            baseColumnNames: rev
+            constraintName: torg_power_list_unlock_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_power_list_unlocking_perks_aud
+            indexName: torg_power_list_unlock_aud_owner_idx
+            columns:
+              - column: {name: list_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_publication_aud
+            remarks: The former values of the publications.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: codex_id, type: varchar(128)}
+              - column: {name: name, type: varchar(255)}
+              - column: {name: primary_product_id, type: int}
+              - column: {name: third_party, type: varchar(255)}
+              - column: {name: codex_id_mod, type: boolean}
+              - column: {name: name_mod, type: boolean}
+              - column: {name: primary_product_id_mod, type: boolean}
+              - column: {name: product_ids_mod, type: boolean}
+              - column: {name: third_party_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: torg_publication_aud
+            columnNames: rev, id
+            constraintName: torg_publication_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_publication_aud
+            baseColumnNames: rev
+            constraintName: torg_publication_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_publication_aud
+            indexName: torg_publication_aud_owner_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_publication_product_ids_aud
+            remarks: The former members of torg_publication_product_ids.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: publication_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: product_id, type: int, constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_publication_product_ids_aud
+            columnNames: rev, publication_id, product_id
+            constraintName: torg_publication_product_ids_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_publication_product_ids_aud
+            baseColumnNames: rev
+            constraintName: torg_publication_product_ids_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_publication_product_ids_aud
+            indexName: torg_publication_product_ids_aud_owner_idx
+            columns:
+              - column: {name: publication_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_race_aud
+            remarks: The former values of the races.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: abilities, type: text}
+              - column: {name: clearance_level, type: varchar(4)}
+              - column: {name: major, type: boolean}
+              - column: {name: name, type: varchar(255)}
+              - column: {name: perk_text, type: text}
+              - column: {name: slug_seed, type: varchar(255)}
+              - column: {name: text, type: text}
+              - column: {name: abilities_mod, type: boolean}
+              - column: {name: attribute_limits_mod, type: boolean}
+              - column: {name: clearance_level_mod, type: boolean}
+              - column: {name: major_mod, type: boolean}
+              - column: {name: name_mod, type: boolean}
+              - column: {name: perk_text_mod, type: boolean}
+              - column: {name: products_mod, type: boolean}
+              - column: {name: slug_seed_mod, type: boolean}
+              - column: {name: text_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: torg_race_aud
+            columnNames: rev, id
+            constraintName: torg_race_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_race_aud
+            baseColumnNames: rev
+            constraintName: torg_race_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_race_aud
+            indexName: torg_race_aud_owner_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_race_attribute_limits_aud
+            remarks: The former members of torg_race_attribute_limits.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: race_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: attribute, type: varchar(255), constraints: {nullable: false}}
+              - column: {name: max_value, type: int, constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_race_attribute_limits_aud
+            columnNames: rev, race_id, attribute, max_value
+            constraintName: torg_race_attribute_limits_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_race_attribute_limits_aud
+            baseColumnNames: rev
+            constraintName: torg_race_attribute_limits_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_race_attribute_limits_aud
+            indexName: torg_race_attribute_limits_aud_owner_idx
+            columns:
+              - column: {name: race_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_race_products_aud
+            remarks: The former members of torg_race_products.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: race_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: product, type: varchar(255), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_race_products_aud
+            columnNames: rev, race_id, product
+            constraintName: torg_race_products_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_race_products_aud
+            baseColumnNames: rev
+            constraintName: torg_race_products_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_race_products_aud
+            indexName: torg_race_products_aud_owner_idx
+            columns:
+              - column: {name: race_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_shard_aud
+            remarks: The former values of the eternity shards.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: clearance_level, type: varchar(4)}
+              - column: {name: name, type: varchar(255)}
+              - column: {name: possibilities, type: varchar(64)}
+              - column: {name: powers, type: text}
+              - column: {name: purpose, type: text}
+              - column: {name: restrictions, type: text}
+              - column: {name: slug_seed, type: varchar(255)}
+              - column: {name: tapping_difficulty, type: varchar(64)}
+              - column: {name: text, type: text}
+              - column: {name: clearance_level_mod, type: boolean}
+              - column: {name: cosms_mod, type: boolean}
+              - column: {name: name_mod, type: boolean}
+              - column: {name: possibilities_mod, type: boolean}
+              - column: {name: powers_mod, type: boolean}
+              - column: {name: products_mod, type: boolean}
+              - column: {name: purpose_mod, type: boolean}
+              - column: {name: restrictions_mod, type: boolean}
+              - column: {name: slug_seed_mod, type: boolean}
+              - column: {name: tapping_difficulty_mod, type: boolean}
+              - column: {name: text_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: torg_shard_aud
+            columnNames: rev, id
+            constraintName: torg_shard_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_shard_aud
+            baseColumnNames: rev
+            constraintName: torg_shard_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_shard_aud
+            indexName: torg_shard_aud_owner_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_shard_cosms_aud
+            remarks: The former members of torg_shard_cosms.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: shard_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: cosm, type: varchar(128), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_shard_cosms_aud
+            columnNames: rev, shard_id, cosm
+            constraintName: torg_shard_cosms_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_shard_cosms_aud
+            baseColumnNames: rev
+            constraintName: torg_shard_cosms_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_shard_cosms_aud
+            indexName: torg_shard_cosms_aud_owner_idx
+            columns:
+              - column: {name: shard_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_shard_products_aud
+            remarks: The former members of torg_shard_products.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: shard_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: product, type: varchar(255), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_shard_products_aud
+            columnNames: rev, shard_id, product
+            constraintName: torg_shard_products_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_shard_products_aud
+            baseColumnNames: rev
+            constraintName: torg_shard_products_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_shard_products_aud
+            indexName: torg_shard_products_aud_owner_idx
+            columns:
+              - column: {name: shard_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_spell_aud
+            remarks: The former values of the spells.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: axiom, type: varchar(32)}
+              - column: {name: casting_time, type: varchar(64)}
+              - column: {name: clearance_level, type: varchar(4)}
+              - column: {name: dn_level, type: varchar(32)}
+              - column: {name: dn_text, type: varchar(255)}
+              - column: {name: duration, type: varchar(64)}
+              - column: {name: name, type: varchar(255)}
+              - column: {name: range, type: varchar(64)}
+              - column: {name: slug_seed, type: varchar(255)}
+              - column: {name: text, type: text}
+              - column: {name: axiom_mod, type: boolean}
+              - column: {name: casting_time_mod, type: boolean}
+              - column: {name: clearance_level_mod, type: boolean}
+              - column: {name: dn_mod, type: boolean}
+              - column: {name: duration_mod, type: boolean}
+              - column: {name: name_mod, type: boolean}
+              - column: {name: products_mod, type: boolean}
+              - column: {name: range_mod, type: boolean}
+              - column: {name: required_skills_mod, type: boolean}
+              - column: {name: slug_seed_mod, type: boolean}
+              - column: {name: text_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: torg_spell_aud
+            columnNames: rev, id
+            constraintName: torg_spell_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_spell_aud
+            baseColumnNames: rev
+            constraintName: torg_spell_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_spell_aud
+            indexName: torg_spell_aud_owner_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_spell_products_aud
+            remarks: The former members of torg_spell_products.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: spell_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: product, type: varchar(255), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_spell_products_aud
+            columnNames: rev, spell_id, product
+            constraintName: torg_spell_products_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_spell_products_aud
+            baseColumnNames: rev
+            constraintName: torg_spell_products_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_spell_products_aud
+            indexName: torg_spell_products_aud_owner_idx
+            columns:
+              - column: {name: spell_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_spell_required_skills_aud
+            remarks: The former members of torg_spell_required_skills.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: spell_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: required_value, type: int, constraints: {nullable: false}}
+              - column: {name: skill, type: varchar(255), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_spell_required_skills_aud
+            columnNames: rev, spell_id, required_value, skill
+            constraintName: torg_spell_required_skills_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_spell_required_skills_aud
+            baseColumnNames: rev
+            constraintName: torg_spell_required_skills_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_spell_required_skills_aud
+            indexName: torg_spell_required_skills_aud_owner_idx
+            columns:
+              - column: {name: spell_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_spell_list_aud
+            remarks: The former values of the spell lists.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: clearance_level, type: varchar(4)}
+              - column: {name: disable_if, type: varchar(128)}
+              - column: {name: name, type: varchar(255)}
+              - column: {name: notes, type: text}
+              - column: {name: slug_seed, type: varchar(255)}
+              - column: {name: text, type: text}
+              - column: {name: clearance_level_mod, type: boolean}
+              - column: {name: cosms_mod, type: boolean}
+              - column: {name: disable_if_mod, type: boolean}
+              - column: {name: name_mod, type: boolean}
+              - column: {name: notes_mod, type: boolean}
+              - column: {name: products_mod, type: boolean}
+              - column: {name: slug_seed_mod, type: boolean}
+              - column: {name: spells_mod, type: boolean}
+              - column: {name: text_mod, type: boolean}
+              - column: {name: unlocking_perks_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: torg_spell_list_aud
+            columnNames: rev, id
+            constraintName: torg_spell_list_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_spell_list_aud
+            baseColumnNames: rev
+            constraintName: torg_spell_list_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_spell_list_aud
+            indexName: torg_spell_list_aud_owner_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_spell_list_cosms_aud
+            remarks: The former members of torg_spell_list_cosms.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: list_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: cosm, type: varchar(128), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_spell_list_cosms_aud
+            columnNames: rev, list_id, cosm
+            constraintName: torg_spell_list_cosms_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_spell_list_cosms_aud
+            baseColumnNames: rev
+            constraintName: torg_spell_list_cosms_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_spell_list_cosms_aud
+            indexName: torg_spell_list_cosms_aud_owner_idx
+            columns:
+              - column: {name: list_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_spell_list_entries_aud
+            remarks: The former members of torg_spell_list_entries.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: list_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: entry_order, type: int, constraints: {nullable: false}}
+              - column: {name: spell_id, type: uuid, constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_spell_list_entries_aud
+            columnNames: rev, list_id, entry_order, spell_id
+            constraintName: torg_spell_list_entries_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_spell_list_entries_aud
+            baseColumnNames: rev
+            constraintName: torg_spell_list_entries_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_spell_list_entries_aud
+            indexName: torg_spell_list_entries_aud_owner_idx
+            columns:
+              - column: {name: list_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_spell_list_products_aud
+            remarks: The former members of torg_spell_list_products.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: list_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: product, type: varchar(255), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_spell_list_products_aud
+            columnNames: rev, list_id, product
+            constraintName: torg_spell_list_products_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_spell_list_products_aud
+            baseColumnNames: rev
+            constraintName: torg_spell_list_products_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_spell_list_products_aud
+            indexName: torg_spell_list_products_aud_owner_idx
+            columns:
+              - column: {name: list_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_spell_list_unlocking_perks_aud
+            remarks: The former members of torg_spell_list_unlocking_perks.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: list_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: perk_slug, type: varchar(128), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_spell_list_unlocking_perks_aud
+            columnNames: rev, list_id, perk_slug
+            constraintName: torg_spell_list_unlock_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_spell_list_unlocking_perks_aud
+            baseColumnNames: rev
+            constraintName: torg_spell_list_unlock_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_spell_list_unlocking_perks_aud
+            indexName: torg_spell_list_unlock_aud_owner_idx
+            columns:
+              - column: {name: list_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_tag_aud
+            remarks: The former values of the tags.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: clearance_level, type: varchar(4)}
+              - column: {name: name, type: varchar(255)}
+              - column: {name: parent_id, type: uuid}
+              - column: {name: slug_seed, type: varchar(255)}
+              - column: {name: clearance_level_mod, type: boolean}
+              - column: {name: name_mod, type: boolean}
+              - column: {name: parent_mod, type: boolean}
+              - column: {name: slug_seed_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: torg_tag_aud
+            columnNames: rev, id
+            constraintName: torg_tag_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_tag_aud
+            baseColumnNames: rev
+            constraintName: torg_tag_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_tag_aud
+            indexName: torg_tag_aud_owner_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_threat_aud
+            remarks: The former values of the threats.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: attr_charisma, type: varchar(32)}
+              - column: {name: attr_dexterity, type: varchar(32)}
+              - column: {name: attr_mind, type: varchar(32)}
+              - column: {name: attr_spirit, type: varchar(32)}
+              - column: {name: attr_strength, type: varchar(32)}
+              - column: {name: clearance_level, type: varchar(4)}
+              - column: {name: move_fly, type: varchar(8)}
+              - column: {name: move_swim, type: varchar(8)}
+              - column: {name: move_walk, type: varchar(8)}
+              - column: {name: name, type: varchar(255)}
+              - column: {name: possibilities, type: varchar(64)}
+              - column: {name: quote, type: text}
+              - column: {name: shock, type: varchar(32)}
+              - column: {name: slug_seed, type: varchar(255)}
+              - column: {name: sub_name, type: varchar(255)}
+              - column: {name: text, type: text}
+              - column: {name: tough, type: varchar(32)}
+              - column: {name: unique, type: boolean}
+              - column: {name: wounds, type: varchar(32)}
+              - column: {name: charisma_mod, type: boolean}
+              - column: {name: clearance_level_mod, type: boolean}
+              - column: {name: cosms_mod, type: boolean}
+              - column: {name: dexterity_mod, type: boolean}
+              - column: {name: equipment_mod, type: boolean}
+              - column: {name: mind_mod, type: boolean}
+              - column: {name: move_fly_mod, type: boolean}
+              - column: {name: move_swim_mod, type: boolean}
+              - column: {name: move_walk_mod, type: boolean}
+              - column: {name: name_mod, type: boolean}
+              - column: {name: perks_mod, type: boolean}
+              - column: {name: possibilities_mod, type: boolean}
+              - column: {name: products_mod, type: boolean}
+              - column: {name: quote_mod, type: boolean}
+              - column: {name: shock_mod, type: boolean}
+              - column: {name: skills_mod, type: boolean}
+              - column: {name: slug_seed_mod, type: boolean}
+              - column: {name: special_abilities_mod, type: boolean}
+              - column: {name: spirit_mod, type: boolean}
+              - column: {name: strength_mod, type: boolean}
+              - column: {name: sub_name_mod, type: boolean}
+              - column: {name: text_mod, type: boolean}
+              - column: {name: tough_mod, type: boolean}
+              - column: {name: unique_mod, type: boolean}
+              - column: {name: wounds_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: torg_threat_aud
+            columnNames: rev, id
+            constraintName: torg_threat_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_threat_aud
+            baseColumnNames: rev
+            constraintName: torg_threat_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_threat_aud
+            indexName: torg_threat_aud_owner_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_threat_cosms_aud
+            remarks: The former members of torg_threat_cosms.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: threat_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: cosm, type: varchar(128), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_threat_cosms_aud
+            columnNames: rev, threat_id, cosm
+            constraintName: torg_threat_cosms_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_threat_cosms_aud
+            baseColumnNames: rev
+            constraintName: torg_threat_cosms_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_threat_cosms_aud
+            indexName: torg_threat_cosms_aud_owner_idx
+            columns:
+              - column: {name: threat_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_threat_equipment_aud
+            remarks: The former members of torg_threat_equipment.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: threat_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: item_id, type: varchar(255), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_threat_equipment_aud
+            columnNames: rev, threat_id, item_id
+            constraintName: torg_threat_equipment_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_threat_equipment_aud
+            baseColumnNames: rev
+            constraintName: torg_threat_equipment_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_threat_equipment_aud
+            indexName: torg_threat_equipment_aud_owner_idx
+            columns:
+              - column: {name: threat_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_threat_perks_aud
+            remarks: The former members of torg_threat_perks.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: threat_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: perk_id, type: varchar(255), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_threat_perks_aud
+            columnNames: rev, threat_id, perk_id
+            constraintName: torg_threat_perks_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_threat_perks_aud
+            baseColumnNames: rev
+            constraintName: torg_threat_perks_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_threat_perks_aud
+            indexName: torg_threat_perks_aud_owner_idx
+            columns:
+              - column: {name: threat_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_threat_products_aud
+            remarks: The former members of torg_threat_products.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: threat_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: product, type: varchar(255), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_threat_products_aud
+            columnNames: rev, threat_id, product
+            constraintName: torg_threat_products_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_threat_products_aud
+            baseColumnNames: rev
+            constraintName: torg_threat_products_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_threat_products_aud
+            indexName: torg_threat_products_aud_owner_idx
+            columns:
+              - column: {name: threat_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_threat_skills_aud
+            remarks: The former members of torg_threat_skills.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: threat_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: skill, type: varchar(255), constraints: {nullable: false}}
+              - column: {name: value, type: varchar(64), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_threat_skills_aud
+            columnNames: rev, threat_id, skill, value
+            constraintName: torg_threat_skills_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_threat_skills_aud
+            baseColumnNames: rev
+            constraintName: torg_threat_skills_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_threat_skills_aud
+            indexName: torg_threat_skills_aud_owner_idx
+            columns:
+              - column: {name: threat_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_threat_special_abilities_aud
+            remarks: The former members of torg_threat_special_abilities.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: threat_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row.", constraints: {nullable: false}}
+              - column: {name: ability_description, type: text, constraints: {nullable: false}}
+              - column: {name: ability_name, type: varchar(128), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_threat_special_abilities_aud
+            columnNames: rev, threat_id, ability_name, revtype
+            constraintName: torg_threat_special_abilities_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_threat_special_abilities_aud
+            baseColumnNames: rev
+            constraintName: torg_threat_special_abilities_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_threat_special_abilities_aud
+            indexName: torg_threat_special_abilities_aud_owner_idx
+            columns:
+              - column: {name: threat_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_vehicle_aud
+            remarks: The former values of the vehicles.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: axiom_tech, type: varchar(8)}
+              - column: {name: clearance_level, type: varchar(4)}
+              - column: {name: maneuver_rating, type: varchar(8)}
+              - column: {name: name, type: varchar(255)}
+              - column: {name: passengers, type: varchar(8)}
+              - column: {name: price_influence, type: int}
+              - column: {name: price_money, type: bigint}
+              - column: {name: size, type: varchar(16)}
+              - column: {name: slug_seed, type: varchar(255)}
+              - column: {name: speed, type: varchar(16)}
+              - column: {name: speed_mod, type: varchar(16)}
+              - column: {name: speed_value, type: varchar(16)}
+              - column: {name: text, type: text}
+              - column: {name: tough, type: varchar(32)}
+              - column: {name: type, type: varchar(32)}
+              - column: {name: unique, type: boolean}
+              - column: {name: wounds, type: varchar(8)}
+              - column: {name: axiom_tech_mod, type: boolean}
+              - column: {name: clearance_level_mod, type: boolean}
+              - column: {name: cosms_mod, type: boolean}
+              - column: {name: maneuver_rating_mod, type: boolean}
+              - column: {name: name_mod, type: boolean}
+              - column: {name: passengers_mod, type: boolean}
+              - column: {name: price_influence_mod, type: boolean}
+              - column: {name: price_money_mod, type: boolean}
+              - column: {name: products_mod, type: boolean}
+              - column: {name: size_mod, type: boolean}
+              - column: {name: slug_seed_mod, type: boolean}
+              - column: {name: speed_changed, type: boolean}
+              - column: {name: speed_mod_mod, type: boolean}
+              - column: {name: speed_value_mod, type: boolean}
+              - column: {name: text_mod, type: boolean}
+              - column: {name: tough_mod, type: boolean}
+              - column: {name: type_mod, type: boolean}
+              - column: {name: unique_mod, type: boolean}
+              - column: {name: weaponry_mod, type: boolean}
+              - column: {name: wounds_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: torg_vehicle_aud
+            columnNames: rev, id
+            constraintName: torg_vehicle_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_vehicle_aud
+            baseColumnNames: rev
+            constraintName: torg_vehicle_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_vehicle_aud
+            indexName: torg_vehicle_aud_owner_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_vehicle_cosms_aud
+            remarks: The former members of torg_vehicle_cosms.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: vehicle_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: cosm, type: varchar(128), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_vehicle_cosms_aud
+            columnNames: rev, vehicle_id, cosm
+            constraintName: torg_vehicle_cosms_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_vehicle_cosms_aud
+            baseColumnNames: rev
+            constraintName: torg_vehicle_cosms_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_vehicle_cosms_aud
+            indexName: torg_vehicle_cosms_aud_owner_idx
+            columns:
+              - column: {name: vehicle_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_vehicle_products_aud
+            remarks: The former members of torg_vehicle_products.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: vehicle_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: product, type: varchar(255), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_vehicle_products_aud
+            columnNames: rev, vehicle_id, product
+            constraintName: torg_vehicle_products_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_vehicle_products_aud
+            baseColumnNames: rev
+            constraintName: torg_vehicle_products_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_vehicle_products_aud
+            indexName: torg_vehicle_products_aud_owner_idx
+            columns:
+              - column: {name: vehicle_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_vehicle_weaponry_aud
+            remarks: The former members of torg_vehicle_weaponry.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: vehicle_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row.", constraints: {nullable: false}}
+              - column: {name: ammo, type: varchar(16)}
+              - column: {name: amount, type: varchar(16)}
+              - column: {name: setordinal, type: int, constraints: {nullable: false}}
+              - column: {name: weapon_id, type: uuid}
+        - addPrimaryKey:
+            tableName: torg_vehicle_weaponry_aud
+            columnNames: rev, vehicle_id, setordinal, revtype
+            constraintName: torg_vehicle_weaponry_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_vehicle_weaponry_aud
+            baseColumnNames: rev
+            constraintName: torg_vehicle_weaponry_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_vehicle_weaponry_aud
+            indexName: torg_vehicle_weaponry_aud_owner_idx
+            columns:
+              - column: {name: vehicle_id}
+              - column: {name: rev}

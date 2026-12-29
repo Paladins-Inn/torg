@@ -16,7 +16,7 @@
 
   <groupId>de.paladins-inn.torg.codex</groupId>
   <artifactId>codex-data-schema</artifactId>
-  <version>3.0.2</version>
+  <version>3.0.3-SNAPSHOT</version>
   <name>codex-data-schema</name>
   <description>Schema of the Torg Codex: the Liquibase schema changelogs, the schema master, the version tag of the
     schema, the changelog guards, and the schema image codex-data-schema (ADR-047). It holds no data and no Java
@@ -30,10 +30,11 @@
     <java.version>25</java.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-    <!-- The integration tests read the changelogs of torg-security and torg-content from their source directories,
+    <!-- The integration tests read the changelogs of torg-security, torg-persistence, and torg-content from their source directories,
          without a dependency.
          Without this input, the build cache (ADR-036) would restore the module although they changed. -->
     <maven.build.cache.input.torg-security>../../core-root/torg-security/src/main/resources/db</maven.build.cache.input.torg-security>
+    <maven.build.cache.input.torg-persistence>../../core-root/torg-persistence/src/main/resources/db</maven.build.cache.input.torg-persistence>
     <maven.build.cache.input.torg-content>../../core-root/torg-content/src/main/resources/db</maven.build.cache.input.torg-content>
   </properties>
 

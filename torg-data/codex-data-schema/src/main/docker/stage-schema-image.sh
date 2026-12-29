@@ -6,7 +6,8 @@
 #
 # Stages the build context of the schema image codex-data-schema (ADR-047, Dockerfile next to this script):
 #   target/docker/schema/db/...    schema changelogs of codex-data-schema and of the core modules torg-content
-#                                  (torg-images, torg-system-information) and torg-security, with the paths below db/
+#                                  (torg-images, torg-system-information), torg-persistence, and torg-security, with the
+#                                  paths below db/
 #                                  unchanged
 #
 # Only files that git tracks (or that are new and not ignored) are copied, so the image never contains git-ignored
@@ -45,6 +46,7 @@ copy_changelogs() {
 
 copy_changelogs "${MODULE}"
 copy_changelogs "${ROOT}/core-root/torg-content"
+copy_changelogs "${ROOT}/core-root/torg-persistence"
 copy_changelogs "${ROOT}/core-root/torg-security"
 
 echo "Staged ${CONTEXT} ($(find "${CONTEXT}" -type f | wc -l) files)"

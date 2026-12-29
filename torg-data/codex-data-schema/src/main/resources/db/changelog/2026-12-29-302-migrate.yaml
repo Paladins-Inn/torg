@@ -1,0 +1,336 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The present state of the catalogue entries as their first revision in the change log (ADR-066), so that the first change of an
+# entry has a value before it. All entries share one revision, which has no actor. Like the first revision of a new entry,
+# every field counts as changed. A member without a value is no member for the application, so it has no row. Changes of an
+# older version of the application after this changeset are not in the change log (rolling update, ADR-011), and neither are
+# the data loads.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-29-302-migrate
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: codex-data-schema-3.0.3
+      comment: Starts the change log of the catalogue entries with their present state (ADR-066).
+      preConditions:
+        - onFail: CONTINUE
+        - onFailMessage: torg_spell_aud is missing; the changeset runs later.
+        - tableExists:
+            tableName: torg_spell_aud
+      changes:
+        - sql:
+            sql: >-
+              INSERT INTO torg_revision (id, created) VALUES (nextval('torg_revision_seq'), now())
+        - sql:
+            sql: >-
+              INSERT INTO torg_cosm_aud (rev, revtype, id, clearance_level, name, slug, slug_seed, text, world_laws,
+              axioms_mod, clearance_level_mod, name_mod, products_mod, slug_mod, slug_seed_mod, text_mod,
+              world_laws_mod) SELECT currval('torg_revision_seq'), 0, id, clearance_level, name, slug, slug_seed, text,
+              world_laws, true, true, true, true, true, true, true, true FROM torg_cosm
+        - sql:
+            sql: >-
+              INSERT INTO torg_cosm_axioms_aud (rev, revtype, cosm_id, axiom, value) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, cosm_id, axiom, value FROM torg_cosm_axioms WHERE axiom IS NOT NULL AND
+              value IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_cosm_products_aud (rev, revtype, cosm_id, product) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, cosm_id, product FROM torg_cosm_products WHERE product IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_faction_aud (rev, revtype, id, clearance_level, cosm, deleted, favicon_image_id,
+              icon_image_id, logo_image_id, name, slug, slug_seed, system_name, text, clearance_level_mod, cosm_mod,
+              deleted_mod, favicon_mod, icon_mod, logo_mod, name_mod, products_mod, slug_mod, slug_seed_mod,
+              system_name_mod, text_mod) SELECT currval('torg_revision_seq'), 0, id, clearance_level, cosm, deleted,
+              favicon_image_id, icon_image_id, logo_image_id, name, slug, slug_seed, system_name, text, true, true,
+              true, true, true, true, true, true, true, true, true, true FROM torg_faction
+        - sql:
+            sql: >-
+              INSERT INTO torg_faction_products_aud (rev, revtype, faction_id, product) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, faction_id, product FROM torg_faction_products WHERE product IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_item_aud (rev, revtype, id, additional_features, ammo, axiom_magic, axiom_tech, bonus,
+              clearance_level, features, name, price_influence, price_money, range, slug_seed, text, type,
+              additional_features_mod, ammo_mod, axiom_magic_mod, axiom_tech_mod, bonus_mod, clearance_level_mod,
+              cosms_mod, features_mod, name_mod, price_influence_mod, price_money_mod, products_mod, range_mod,
+              slug_seed_mod, text_mod, type_mod) SELECT currval('torg_revision_seq'), 0, id, additional_features, ammo,
+              axiom_magic, axiom_tech, bonus, clearance_level, features, name, price_influence, price_money, range,
+              slug_seed, text, type, true, true, true, true, true, true, true, true, true, true, true, true, true,
+              true, true, true FROM torg_item
+        - sql:
+            sql: >-
+              INSERT INTO torg_item_cosms_aud (rev, revtype, item_id, cosm) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, item_id, cosm FROM torg_item_cosms WHERE cosm IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_item_products_aud (rev, revtype, item_id, product) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, item_id, product FROM torg_item_products WHERE product IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_miracle_aud (rev, revtype, id, axiom, casting_time, clearance_level, dn_level, dn_text,
+              duration, name, range, slug_seed, text, axiom_mod, casting_time_mod, clearance_level_mod, dn_mod,
+              duration_mod, name_mod, products_mod, range_mod, required_skills_mod, slug_seed_mod, text_mod) SELECT
+              currval('torg_revision_seq'), 0, id, axiom, casting_time, clearance_level, dn_level, dn_text, duration,
+              name, range, slug_seed, text, true, true, true, true, true, true, true, true, true, true, true FROM
+              torg_miracle
+        - sql:
+            sql: >-
+              INSERT INTO torg_miracle_products_aud (rev, revtype, miracle_id, product) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, miracle_id, product FROM torg_miracle_products WHERE product IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_miracle_required_skills_aud (rev, revtype, miracle_id, required_value, skill) SELECT
+              DISTINCT currval('torg_revision_seq'), 0, miracle_id, required_value, skill FROM
+              torg_miracle_required_skills WHERE required_value IS NOT NULL AND skill IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_miracle_list_aud (rev, revtype, id, clearance_level, disable_if, name, notes, slug_seed,
+              text, clearance_level_mod, cosms_mod, disable_if_mod, miracles_mod, name_mod, notes_mod, products_mod,
+              slug_seed_mod, text_mod, unlocking_perks_mod) SELECT currval('torg_revision_seq'), 0, id,
+              clearance_level, disable_if, name, notes, slug_seed, text, true, true, true, true, true, true, true,
+              true, true, true FROM torg_miracle_list
+        - sql:
+            sql: >-
+              INSERT INTO torg_miracle_list_cosms_aud (rev, revtype, list_id, cosm) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, list_id, cosm FROM torg_miracle_list_cosms WHERE cosm IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_miracle_list_entries_aud (rev, revtype, list_id, entry_order, miracle_id) SELECT
+              DISTINCT currval('torg_revision_seq'), 0, list_id, entry_order, miracle_id FROM torg_miracle_list_entries
+              WHERE entry_order IS NOT NULL AND miracle_id IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_miracle_list_products_aud (rev, revtype, list_id, product) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, list_id, product FROM torg_miracle_list_products WHERE product IS NOT
+              NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_miracle_list_unlocking_perks_aud (rev, revtype, list_id, perk_slug) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, list_id, perk_slug FROM torg_miracle_list_unlocking_perks WHERE
+              perk_slug IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_perk_aud (rev, revtype, id, clearance_level, contradiction, name, perk_group,
+              prerequisites, slug_seed, text, clearance_level_mod, contradiction_mod, cosms_mod, group_mod, name_mod,
+              prerequisites_mod, products_mod, slug_seed_mod, text_mod) SELECT currval('torg_revision_seq'), 0, id,
+              clearance_level, contradiction, name, perk_group, prerequisites, slug_seed, text, true, true, true, true,
+              true, true, true, true, true FROM torg_perk
+        - sql:
+            sql: >-
+              INSERT INTO torg_perk_cosms_aud (rev, revtype, perk_id, cosm) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, perk_id, cosm FROM torg_perk_cosms WHERE cosm IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_perk_products_aud (rev, revtype, perk_id, product) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, perk_id, product FROM torg_perk_products WHERE product IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_perk_group_aud (rev, revtype, id, clearance_level, infos, name, slug_seed, text,
+              clearance_level_mod, infos_mod, name_mod, products_mod, slug_seed_mod, text_mod) SELECT
+              currval('torg_revision_seq'), 0, id, clearance_level, infos, name, slug_seed, text, true, true, true,
+              true, true, true FROM torg_perk_group
+        - sql:
+            sql: >-
+              INSERT INTO torg_perk_group_products_aud (rev, revtype, group_id, product) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, group_id, product FROM torg_perk_group_products WHERE product IS NOT
+              NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_power_aud (rev, revtype, id, axiom, casting_time, clearance_level, dn_level, dn_text,
+              duration, enhancements, limitations, name, range, slug_seed, text, axiom_mod, casting_time_mod,
+              clearance_level_mod, dn_mod, duration_mod, enhancements_mod, limitations_mod, name_mod, products_mod,
+              range_mod, required_skills_mod, slug_seed_mod, text_mod) SELECT currval('torg_revision_seq'), 0, id,
+              axiom, casting_time, clearance_level, dn_level, dn_text, duration, enhancements, limitations, name,
+              range, slug_seed, text, true, true, true, true, true, true, true, true, true, true, true, true, true FROM
+              torg_power
+        - sql:
+            sql: >-
+              INSERT INTO torg_power_products_aud (rev, revtype, power_id, product) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, power_id, product FROM torg_power_products WHERE product IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_power_required_skills_aud (rev, revtype, power_id, required_value, skill) SELECT
+              DISTINCT currval('torg_revision_seq'), 0, power_id, required_value, skill FROM torg_power_required_skills
+              WHERE required_value IS NOT NULL AND skill IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_power_list_aud (rev, revtype, id, clearance_level, disable_if, name, notes, slug_seed,
+              text, clearance_level_mod, cosms_mod, disable_if_mod, name_mod, notes_mod, powers_mod, products_mod,
+              slug_seed_mod, text_mod, unlocking_perks_mod) SELECT currval('torg_revision_seq'), 0, id,
+              clearance_level, disable_if, name, notes, slug_seed, text, true, true, true, true, true, true, true,
+              true, true, true FROM torg_power_list
+        - sql:
+            sql: >-
+              INSERT INTO torg_power_list_cosms_aud (rev, revtype, list_id, cosm) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, list_id, cosm FROM torg_power_list_cosms WHERE cosm IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_power_list_entries_aud (rev, revtype, list_id, entry_order, power_id) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, list_id, entry_order, power_id FROM torg_power_list_entries WHERE
+              entry_order IS NOT NULL AND power_id IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_power_list_products_aud (rev, revtype, list_id, product) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, list_id, product FROM torg_power_list_products WHERE product IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_power_list_unlocking_perks_aud (rev, revtype, list_id, perk_slug) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, list_id, perk_slug FROM torg_power_list_unlocking_perks WHERE perk_slug
+              IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_publication_aud (rev, revtype, id, codex_id, name, primary_product_id, third_party,
+              codex_id_mod, name_mod, primary_product_id_mod, product_ids_mod, third_party_mod) SELECT
+              currval('torg_revision_seq'), 0, id, codex_id, name, primary_product_id, third_party, true, true, true,
+              true, true FROM torg_publication
+        - sql:
+            sql: >-
+              INSERT INTO torg_publication_product_ids_aud (rev, revtype, publication_id, product_id) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, publication_id, product_id FROM torg_publication_product_ids WHERE
+              product_id IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_race_aud (rev, revtype, id, abilities, clearance_level, major, name, perk_text,
+              slug_seed, text, abilities_mod, attribute_limits_mod, clearance_level_mod, major_mod, name_mod,
+              perk_text_mod, products_mod, slug_seed_mod, text_mod) SELECT currval('torg_revision_seq'), 0, id,
+              abilities, clearance_level, major, name, perk_text, slug_seed, text, true, true, true, true, true, true,
+              true, true, true FROM torg_race
+        - sql:
+            sql: >-
+              INSERT INTO torg_race_attribute_limits_aud (rev, revtype, race_id, attribute, max_value) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, race_id, attribute, max_value FROM torg_race_attribute_limits WHERE
+              attribute IS NOT NULL AND max_value IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_race_products_aud (rev, revtype, race_id, product) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, race_id, product FROM torg_race_products WHERE product IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_shard_aud (rev, revtype, id, clearance_level, name, possibilities, powers, purpose,
+              restrictions, slug_seed, tapping_difficulty, text, clearance_level_mod, cosms_mod, name_mod,
+              possibilities_mod, powers_mod, products_mod, purpose_mod, restrictions_mod, slug_seed_mod,
+              tapping_difficulty_mod, text_mod) SELECT currval('torg_revision_seq'), 0, id, clearance_level, name,
+              possibilities, powers, purpose, restrictions, slug_seed, tapping_difficulty, text, true, true, true,
+              true, true, true, true, true, true, true, true FROM torg_shard
+        - sql:
+            sql: >-
+              INSERT INTO torg_shard_cosms_aud (rev, revtype, shard_id, cosm) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, shard_id, cosm FROM torg_shard_cosms WHERE cosm IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_shard_products_aud (rev, revtype, shard_id, product) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, shard_id, product FROM torg_shard_products WHERE product IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_spell_aud (rev, revtype, id, axiom, casting_time, clearance_level, dn_level, dn_text,
+              duration, name, range, slug_seed, text, axiom_mod, casting_time_mod, clearance_level_mod, dn_mod,
+              duration_mod, name_mod, products_mod, range_mod, required_skills_mod, slug_seed_mod, text_mod) SELECT
+              currval('torg_revision_seq'), 0, id, axiom, casting_time, clearance_level, dn_level, dn_text, duration,
+              name, range, slug_seed, text, true, true, true, true, true, true, true, true, true, true, true FROM
+              torg_spell
+        - sql:
+            sql: >-
+              INSERT INTO torg_spell_products_aud (rev, revtype, spell_id, product) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, spell_id, product FROM torg_spell_products WHERE product IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_spell_required_skills_aud (rev, revtype, spell_id, required_value, skill) SELECT
+              DISTINCT currval('torg_revision_seq'), 0, spell_id, required_value, skill FROM torg_spell_required_skills
+              WHERE required_value IS NOT NULL AND skill IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_spell_list_aud (rev, revtype, id, clearance_level, disable_if, name, notes, slug_seed,
+              text, clearance_level_mod, cosms_mod, disable_if_mod, name_mod, notes_mod, products_mod, slug_seed_mod,
+              spells_mod, text_mod, unlocking_perks_mod) SELECT currval('torg_revision_seq'), 0, id, clearance_level,
+              disable_if, name, notes, slug_seed, text, true, true, true, true, true, true, true, true, true, true FROM
+              torg_spell_list
+        - sql:
+            sql: >-
+              INSERT INTO torg_spell_list_cosms_aud (rev, revtype, list_id, cosm) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, list_id, cosm FROM torg_spell_list_cosms WHERE cosm IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_spell_list_entries_aud (rev, revtype, list_id, entry_order, spell_id) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, list_id, entry_order, spell_id FROM torg_spell_list_entries WHERE
+              entry_order IS NOT NULL AND spell_id IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_spell_list_products_aud (rev, revtype, list_id, product) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, list_id, product FROM torg_spell_list_products WHERE product IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_spell_list_unlocking_perks_aud (rev, revtype, list_id, perk_slug) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, list_id, perk_slug FROM torg_spell_list_unlocking_perks WHERE perk_slug
+              IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_tag_aud (rev, revtype, id, clearance_level, name, parent_id, slug_seed,
+              clearance_level_mod, name_mod, parent_mod, slug_seed_mod) SELECT currval('torg_revision_seq'), 0, id,
+              clearance_level, name, parent_id, slug_seed, true, true, true, true FROM torg_tag
+        - sql:
+            sql: >-
+              INSERT INTO torg_threat_aud (rev, revtype, id, attr_charisma, attr_dexterity, attr_mind, attr_spirit,
+              attr_strength, clearance_level, move_fly, move_swim, move_walk, name, possibilities, quote, shock,
+              slug_seed, sub_name, text, tough, "unique", wounds, charisma_mod, clearance_level_mod, cosms_mod,
+              dexterity_mod, equipment_mod, mind_mod, move_fly_mod, move_swim_mod, move_walk_mod, name_mod, perks_mod,
+              possibilities_mod, products_mod, quote_mod, shock_mod, skills_mod, slug_seed_mod, special_abilities_mod,
+              spirit_mod, strength_mod, sub_name_mod, text_mod, tough_mod, unique_mod, wounds_mod) SELECT
+              currval('torg_revision_seq'), 0, id, attr_charisma, attr_dexterity, attr_mind, attr_spirit,
+              attr_strength, clearance_level, move_fly, move_swim, move_walk, name, possibilities, quote, shock,
+              slug_seed, sub_name, text, tough, "unique", wounds, true, true, true, true, true, true, true, true, true,
+              true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true FROM
+              torg_threat
+        - sql:
+            sql: >-
+              INSERT INTO torg_threat_cosms_aud (rev, revtype, threat_id, cosm) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, threat_id, cosm FROM torg_threat_cosms WHERE cosm IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_threat_equipment_aud (rev, revtype, threat_id, item_id) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, threat_id, item_id FROM torg_threat_equipment WHERE item_id IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_threat_perks_aud (rev, revtype, threat_id, perk_id) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, threat_id, perk_id FROM torg_threat_perks WHERE perk_id IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_threat_products_aud (rev, revtype, threat_id, product) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, threat_id, product FROM torg_threat_products WHERE product IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_threat_skills_aud (rev, revtype, threat_id, skill, value) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, threat_id, skill, value FROM torg_threat_skills WHERE skill IS NOT NULL
+              AND value IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_threat_special_abilities_aud (rev, revtype, threat_id, ability_description,
+              ability_name) SELECT DISTINCT ON (threat_id, ability_name) currval('torg_revision_seq'), 0, threat_id,
+              ability_description, ability_name FROM torg_threat_special_abilities WHERE ability_description IS NOT
+              NULL AND ability_name IS NOT NULL ORDER BY threat_id, ability_name
+        - sql:
+            sql: >-
+              INSERT INTO torg_vehicle_aud (rev, revtype, id, axiom_tech, clearance_level, maneuver_rating, name,
+              passengers, price_influence, price_money, size, slug_seed, speed, speed_mod, speed_value, text, tough,
+              type, "unique", wounds, axiom_tech_mod, clearance_level_mod, cosms_mod, maneuver_rating_mod, name_mod,
+              passengers_mod, price_influence_mod, price_money_mod, products_mod, size_mod, slug_seed_mod,
+              speed_changed, speed_mod_mod, speed_value_mod, text_mod, tough_mod, type_mod, unique_mod, weaponry_mod,
+              wounds_mod) SELECT currval('torg_revision_seq'), 0, id, axiom_tech, clearance_level, maneuver_rating,
+              name, passengers, price_influence, price_money, size, slug_seed, speed, speed_mod, speed_value, text,
+              tough, type, "unique", wounds, true, true, true, true, true, true, true, true, true, true, true, true,
+              true, true, true, true, true, true, true, true FROM torg_vehicle
+        - sql:
+            sql: >-
+              INSERT INTO torg_vehicle_cosms_aud (rev, revtype, vehicle_id, cosm) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, vehicle_id, cosm FROM torg_vehicle_cosms WHERE cosm IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_vehicle_products_aud (rev, revtype, vehicle_id, product) SELECT DISTINCT
+              currval('torg_revision_seq'), 0, vehicle_id, product FROM torg_vehicle_products WHERE product IS NOT NULL
+        - sql:
+            sql: >-
+              INSERT INTO torg_vehicle_weaponry_aud (rev, revtype, vehicle_id, ammo, amount, setordinal, weapon_id)
+              SELECT currval('torg_revision_seq'), 0, vehicle_id, ammo, amount, row_number() OVER (PARTITION BY
+              vehicle_id ORDER BY weapon_id, ammo, amount) - 1, weapon_id FROM (SELECT DISTINCT vehicle_id, weapon_id,
+              ammo, amount FROM torg_vehicle_weaponry) AS weaponry

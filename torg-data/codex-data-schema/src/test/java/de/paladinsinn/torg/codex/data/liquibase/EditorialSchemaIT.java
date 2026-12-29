@@ -39,15 +39,15 @@ class EditorialSchemaIT {
         UUID after = UUID.randomUUID();
         insertLegacy(jdbc, after);
         assertLegacy(jdbc, after);
-        // 14 product-bound areas, publications, and tags; the baseline never creates torg_article.
+        // 15 product-bound areas, publications, and tags; the baseline never creates torg_article.
         assertThat(jdbc.queryForObject("""
                 select count(*) from information_schema.columns where table_schema=current_schema()
                 and column_name='editorial_revision' and is_nullable='NO' and data_type='bigint'
-                """, Integer.class)).isEqualTo(16);
+                """, Integer.class)).isEqualTo(17);
         assertThat(jdbc.queryForObject("""
                 select count(*) from information_schema.columns where table_schema=current_schema()
                 and column_name='slug_seed' and is_nullable='YES'
-                """, Integer.class)).isEqualTo(16);
+                """, Integer.class)).isEqualTo(17);
     }
 
     private static void insertLegacy(JdbcTemplate jdbc, UUID id) {

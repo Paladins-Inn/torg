@@ -47,6 +47,17 @@ databaseChangeLog:
       file: 2026-12-27-001-migrate.yaml
       relativeToChangelogFile: true
   - include:
+      # The factions with their products (ADR-019, ADR-043).
+      file: 2026-12-29-001-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      # The change log of the catalogue entries (ADR-066); waits for the revisions of torg-persistence.
+      file: 2026-12-29-301-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: 2026-12-29-302-migrate.yaml
+      relativeToChangelogFile: true
+  - include:
       # Version tag of codex-data-schema (ADR-047): always the last changeset of the schema master.
       file: codex-data-version.yaml
       relativeToChangelogFile: true

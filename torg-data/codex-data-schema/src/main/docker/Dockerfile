@@ -5,7 +5,8 @@
 #
 # Layout:
 #   /schema/db/...                 schema master and schema changelogs of codex-data-schema and of the core modules
-#                                  torg-content (torg-images, torg-system-information) and torg-security, with the
+#                                  torg-content (torg-images, torg-system-information), torg-persistence, and
+#                                  torg-security, with the
 #                                  paths below db/ unchanged
 #
 # The image holds no jar: the schema has no Liquibase custom changes (ADR-047), and a jar with db/ inside would make
