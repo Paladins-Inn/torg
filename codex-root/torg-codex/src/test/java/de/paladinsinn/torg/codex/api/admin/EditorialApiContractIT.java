@@ -757,7 +757,8 @@ class EditorialApiContractIT extends EditorialTestSupport {
         assertThat(timers).isNotEmpty();
         Set<String> outcomes = Set.of("success", "not-found", "denied", "stale", "invalid", "conflict", "unavailable",
                 "error");
-        Set<String> operations = Set.of("search", "fields", "choices", "read", "create", "update", "validate", "preview");
+        Set<String> operations = Set.of("search", "fields", "choices", "read", "create", "update", "validate", "preview",
+                "history");
         for (var timer : timers) {
             var id = timer.getId();
             assertThat(id.getTags()).extracting(io.micrometer.core.instrument.Tag::getKey)
