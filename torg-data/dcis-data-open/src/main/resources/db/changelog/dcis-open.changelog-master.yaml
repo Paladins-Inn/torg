@@ -20,5 +20,17 @@ databaseChangeLog:
       file: 2026-12-27-001-migrate.yaml
       relativeToChangelogFile: true
   - include:
+      # The faction Aysle of the High Lord Uthorion (ADR-043).
+      file: 2026-12-29-001-migrate.yaml
+      relativeToChangelogFile: true
+  - include:
+      # The initial cosms with the IDs of the Torg Codex (ADR-043).
+      file: 2026-12-29-101-migrate.yaml
+      relativeToChangelogFile: true
+  - include:
+      # The campaign Delphi Council (ADR-062).
+      file: 2026-12-29-201-migrate.yaml
+      relativeToChangelogFile: true
+  - include:
       file: dcis-data-open-version.yaml
       relativeToChangelogFile: true

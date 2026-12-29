@@ -34,7 +34,8 @@ class OpenDataScopeTest {
                     .containsExactlyInAnyOrder("changelog/dcis-open.changelog-master.yaml",
                             "changelog/2026-12-21-001-migrate.yaml", "load/open/dcis_faction.csv",
                             "changelog/2026-12-21-002-migrate.yaml", "load/open/dcis_cosm_faction.csv",
-                            "changelog/2026-12-27-001-migrate.yaml",
+                            "changelog/2026-12-27-001-migrate.yaml", "changelog/2026-12-29-001-migrate.yaml",
+                            "changelog/2026-12-29-101-migrate.yaml", "changelog/2026-12-29-201-migrate.yaml",
                             "changelog/dcis-data-open-version.yaml", "changelog/dcis-data-open-version.properties");
         }
     }

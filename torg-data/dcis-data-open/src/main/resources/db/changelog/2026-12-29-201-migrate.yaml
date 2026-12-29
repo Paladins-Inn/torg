@@ -1,0 +1,32 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Open data of DCIS (ADR-047, ADR-062): the one campaign with the day on which the Possibility Wars start. The Delphi Council
+# stands for the heroes, and the factions of the High Lords stand for the villains; the followers of Aysle stand on no side.
+# The text is written for the project and quotes no publication.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-29-201-migrate
+      author: paladins-inn
+      # Version label (ADR-047): the version of dcis-data-open that ships the changeset.
+      labels: dcis-data-open-4.1.1
+      comment: Adds the campaign Delphi Council (ADR-062).
+      changes:
+        - sql:
+            sql: >-
+              INSERT INTO dcis_campaign (id, version, created, modified, slug, name, short_description, ced) VALUES
+              ('3f0c5d0e-6b1a-4c7e-9d52-7a1f2e4b8c60'::uuid, 0, '2026-12-29T00:00:00Z'::timestamptz, '2026-12-29T00:00:00Z'::timestamptz,
+              'delphi-council', 'Delphi Council',
+              'The joint campaign of the Torganized Play. The operatives of the Delphi Council resist the High Lords who invade Core Earth.',
+              '2017-04-02'::date)
+        - sql:
+            sql: >-
+              INSERT INTO dcis_campaign_faction (campaign_id, faction_slug, side) VALUES
+              ('3f0c5d0e-6b1a-4c7e-9d52-7a1f2e4b8c60'::uuid, 'delphi-council', 'HERO'),
+              ('3f0c5d0e-6b1a-4c7e-9d52-7a1f2e4b8c60'::uuid, 'living-land', 'VILLAIN'),
+              ('3f0c5d0e-6b1a-4c7e-9d52-7a1f2e4b8c60'::uuid, 'aysle', 'VILLAIN'),
+              ('3f0c5d0e-6b1a-4c7e-9d52-7a1f2e4b8c60'::uuid, 'tharkold', 'VILLAIN'),
+              ('3f0c5d0e-6b1a-4c7e-9d52-7a1f2e4b8c60'::uuid, 'orrorsh', 'VILLAIN'),
+              ('3f0c5d0e-6b1a-4c7e-9d52-7a1f2e4b8c60'::uuid, 'pan-pacifica', 'VILLAIN'),
+              ('3f0c5d0e-6b1a-4c7e-9d52-7a1f2e4b8c60'::uuid, 'cyberpapacy', 'VILLAIN'),
+              ('3f0c5d0e-6b1a-4c7e-9d52-7a1f2e4b8c60'::uuid, 'nile-empire', 'VILLAIN')

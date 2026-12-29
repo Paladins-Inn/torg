@@ -1,0 +1,38 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Open data of DCIS (ADR-043, ADR-047): the initial cosms with the IDs of the Torg Codex. The list is the one that
+# the configuration dcis.catalog.cosms held before. The IDs, slugs, and names of the cosms are public listings. The events of the Torg Codex keep the
+# cosms up to date afterwards.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-29-101-migrate
+      author: paladins-inn
+      # Version label (ADR-047): the version of dcis-data-open that ships the changeset.
+      labels: dcis-data-open-4.1.1
+      comment: Adds the initial cosms (ADR-043).
+      changes:
+        # An event of the Torg Codex may have created a cosm already; then it stays as it is.
+        - sql:
+            sql: >-
+              INSERT INTO dcis_cosm (id, version, created, modified, slug, name) VALUES
+              ('f56ffdc1-8637-4ebb-835f-4a39e24f21da'::uuid, 0, '2026-12-29T00:00:00Z'::timestamptz, '2026-12-29T00:00:00Z'::timestamptz, 'core-earth', 'Core Earth'),
+              ('6cf031c3-ab0a-4d12-9173-91d74f7c809f'::uuid, 0, '2026-12-29T00:00:00Z'::timestamptz, '2026-12-29T00:00:00Z'::timestamptz, 'aysle', 'Aysle'),
+              ('68e5839e-7687-4b9e-881f-efeb0a8aeed8'::uuid, 0, '2026-12-29T00:00:00Z'::timestamptz, '2026-12-29T00:00:00Z'::timestamptz, 'cyberpapacy', 'Cyberpapacy'),
+              ('07efcfee-4fb5-4b74-bb30-bf71c927e691'::uuid, 0, '2026-12-29T00:00:00Z'::timestamptz, '2026-12-29T00:00:00Z'::timestamptz, 'living-land', 'Living Land'),
+              ('db0a4833-3c91-46e3-b952-dca689018840'::uuid, 0, '2026-12-29T00:00:00Z'::timestamptz, '2026-12-29T00:00:00Z'::timestamptz, 'nile-empire', 'Nile Empire'),
+              ('af5b89f6-755a-4c5d-bc4b-f0d72251cdd1'::uuid, 0, '2026-12-29T00:00:00Z'::timestamptz, '2026-12-29T00:00:00Z'::timestamptz, 'orrorsh', 'Orrorsh'),
+              ('ac0f5890-cfe3-4a06-8b92-3b46d630544d'::uuid, 0, '2026-12-29T00:00:00Z'::timestamptz, '2026-12-29T00:00:00Z'::timestamptz, 'pan-pacifica', 'Pan-Pacifica'),
+              ('59e13c3d-c815-4c40-af50-8b788ecb43ff'::uuid, 0, '2026-12-29T00:00:00Z'::timestamptz, '2026-12-29T00:00:00Z'::timestamptz, 'tharkold', 'Tharkold'),
+              ('8f857f27-6fea-4c6d-b8c4-85fe5cf99e3a'::uuid, 0, '2026-12-29T00:00:00Z'::timestamptz, '2026-12-29T00:00:00Z'::timestamptz, 'universal', 'Universal'),
+              ('601c22b6-f14d-4dba-a072-0032c1e3c08e'::uuid, 0, '2026-12-29T00:00:00Z'::timestamptz, '2026-12-29T00:00:00Z'::timestamptz, 'unknown', 'Unknown'),
+              ('3377a8ec-57e5-4430-bfaf-4913d5a38b04'::uuid, 0, '2026-12-29T00:00:00Z'::timestamptz, '2026-12-29T00:00:00Z'::timestamptz, 'akasha', 'Akasha'),
+              ('c9b12d63-19bf-46cc-9a18-23e853c7da63'::uuid, 0, '2026-12-29T00:00:00Z'::timestamptz, '2026-12-29T00:00:00Z'::timestamptz, 'mechopotamia', 'Mechopotamia'),
+              ('63cf6d3f-e2df-402e-b6d2-c57092995eab'::uuid, 0, '2026-12-29T00:00:00Z'::timestamptz, '2026-12-29T00:00:00Z'::timestamptz, 'ukhaan', 'Ukhaan'),
+              ('478c9556-f840-4386-a2ef-1230e01b7e47'::uuid, 0, '2026-12-29T00:00:00Z'::timestamptz, '2026-12-29T00:00:00Z'::timestamptz, 'the-dead-world', 'The Dead World'),
+              ('3c74738a-9fee-4bf0-88f4-0edd90da9d4b'::uuid, 0, '2026-12-29T00:00:00Z'::timestamptz, '2026-12-29T00:00:00Z'::timestamptz, 'tombspace', 'Tombspace'),
+              ('9dfddf6b-bc07-45d7-a3ed-e0cbf8e633ea'::uuid, 0, '2026-12-29T00:00:00Z'::timestamptz, '2026-12-29T00:00:00Z'::timestamptz, 'waldeck', 'Waldeck'),
+              ('76474097-a821-4e3c-8f3a-051c84969388'::uuid, 0, '2026-12-29T00:00:00Z'::timestamptz, '2026-12-29T00:00:00Z'::timestamptz, 'elfame', 'Elfame'),
+              ('06d1e0b3-e20f-4441-b49c-3d3d9419b204'::uuid, 0, '2026-12-29T00:00:00Z'::timestamptz, '2026-12-29T00:00:00Z'::timestamptz, 'fairy-tale-aysle', 'Fairy Tale Aysle'),
+              ('c8c5c75e-af0b-449c-b81c-77cdef9bed26'::uuid, 0, '2026-12-29T00:00:00Z'::timestamptz, '2026-12-29T00:00:00Z'::timestamptz, 'aysle-tharkold', 'Aysle/Tharkold Mixed Zone')
+              ON CONFLICT DO NOTHING

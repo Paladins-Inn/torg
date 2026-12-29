@@ -62,9 +62,9 @@ class OpenMasterIT {
             // and their relatives, the contract of the personnel file, user profiles, places of a briefing, consents of
             // the registrations, API keys, time zones, arbitrations, decision points, faction images, the starter of an
             // arbitration, since when the owner owns an operative), the version changeset of
-            // dcis-data-schema, the open data (four changesets), and the version
+            // dcis-data-schema, the open data (seven changesets), and the version
             // changeset of dcis-data-open; the owner of the images waits, because torg_image is missing here
-            assertThat(strings(connection, "SELECT count(*) FROM databasechangelog")).containsExactly("40");
+            assertThat(strings(connection, "SELECT count(*) FROM databasechangelog")).containsExactly("49");
             assertThat(strings(connection, "SELECT labels FROM databasechangelog WHERE id = '2026-12-21-001-migrate'"))
                     .containsExactly("dcis-data-open-2.0.1");
             assertThat(strings(connection, "SELECT labels FROM databasechangelog WHERE id = '2026-12-21-002-migrate'"))
@@ -76,6 +76,23 @@ class OpenMasterIT {
             assertThat(strings(connection, "SELECT tag FROM databasechangelog WHERE tag IS NOT NULL ORDER BY orderexecuted"))
                     .hasSize(2).allMatch(tag -> tag.matches("dcis-data-(schema|open)-\\d+\\.\\d+\\.\\d+(-SNAPSHOT)?"));
             assertThat(strings(connection, "SELECT count(*) FROM dcis_operative")).containsExactly("0");
+
+            // the initial cosms with the IDs of the Torg Codex (ADR-043); every faction names one of them
+            assertThat(strings(connection, "SELECT count(*) FROM dcis_cosm WHERE deleted IS NULL AND codex_revision IS NULL"))
+                    .containsExactly("19");
+            assertThat(strings(connection, "SELECT id || '|' || name FROM dcis_cosm WHERE slug IN ('core-earth', 'unknown')"
+                    + " ORDER BY slug")).containsExactly("f56ffdc1-8637-4ebb-835f-4a39e24f21da|Core Earth",
+                    "601c22b6-f14d-4dba-a072-0032c1e3c08e|Unknown");
+            assertThat(strings(connection, "SELECT f.slug FROM dcis_faction f LEFT JOIN dcis_cosm c ON c.slug = f.cosm"
+                    + " AND c.id = f.cosm_id WHERE c.id IS NULL")).isEmpty();
+
+            // the one campaign (ADR-062); its factions exist, and the followers of Aysle stand on no side
+            assertThat(strings(connection, "SELECT slug || '|' || name || '|' || ced FROM dcis_campaign"))
+                    .containsExactly("delphi-council|Delphi Council|2017-04-02");
+            assertThat(strings(connection, "SELECT f.side || '|' || f.faction_slug FROM dcis_campaign_faction f"
+                    + " JOIN dcis_faction d ON d.slug = f.faction_slug ORDER BY f.side, f.faction_slug")).containsExactly(
+                    "HERO|delphi-council", "VILLAIN|aysle", "VILLAIN|cyberpapacy", "VILLAIN|living-land",
+                    "VILLAIN|nile-empire", "VILLAIN|orrorsh", "VILLAIN|pan-pacifica", "VILLAIN|tharkold");
 
             // the seed faction, the default faction of DCIS (ADR-043)
             assertThat(strings(connection, "SELECT id || '|' || version || '|' || slug || '|' || name || '|'"
@@ -91,7 +108,8 @@ class OpenMasterIT {
             assertThat(strings(connection, "SELECT slug || '|' || name || '|' || cosm || '|' || cosm_id FROM dcis_faction"
                     + " WHERE slug <> 'delphi-council' AND deleted IS NULL AND description LIKE 'The organization of %'"
                     + " ORDER BY slug"))
-                    .containsExactly("aysle-balance|Aysle Followers of Balance|aysle|6cf031c3-ab0a-4d12-9173-91d74f7c809f",
+                    .containsExactly("aysle|Aysle|aysle|6cf031c3-ab0a-4d12-9173-91d74f7c809f",
+                            "aysle-balance|Aysle Followers of Balance|aysle|6cf031c3-ab0a-4d12-9173-91d74f7c809f",
                             "aysle-darkness|Aysle Followers of Darkness|aysle|6cf031c3-ab0a-4d12-9173-91d74f7c809f",
                             "aysle-light|Aysle Followers of Light|aysle|6cf031c3-ab0a-4d12-9173-91d74f7c809f",
                             "cyberpapacy|Cyberpapacy|cyberpapacy|68e5839e-7687-4b9e-881f-efeb0a8aeed8",
@@ -102,7 +120,7 @@ class OpenMasterIT {
                             "tharkold|Tharkold|tharkold|59e13c3d-c815-4c40-af50-8b788ecb43ff");
             // the factions of Aysle carry their new names in every text
             assertThat(strings(connection, "SELECT slug || '|' || system_name FROM dcis_faction WHERE cosm = 'aysle'"
-                    + " ORDER BY slug")).containsExactly("aysle-balance|Balance Chronicle",
+                    + " ORDER BY slug")).containsExactly("aysle|Rolls of the High Court", "aysle-balance|Balance Chronicle",
                     "aysle-darkness|Darkness Tomb", "aysle-light|Followers of Light Library");
             assertThat(strings(connection, "SELECT count(*) FROM dcis_faction WHERE name || description || system_name"
                     + " LIKE '%Council of%' AND cosm = 'aysle'")).containsExactly("0");

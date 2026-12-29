@@ -1,0 +1,23 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Open data of DCIS (ADR-043, ADR-047): the faction aysle of the High Lord Uthorion. The campaign counts it among the
+# villains. The Torg Codex has the same faction with the same id in codex-data-open. The text is written for the project
+# and quotes no publication.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-29-001-migrate
+      author: paladins-inn
+      # Version label (ADR-047): the version of dcis-data-open that ships the changeset.
+      labels: dcis-data-open-4.1.1
+      comment: Adds the faction Aysle of the cosm Aysle (ADR-043).
+      changes:
+        # An administrator may have created the faction by hand; then it stays as it is. The condition is part of the
+        # statement and no sqlCheck: Liquibase sets the default schema only for the changes, not for a precondition.
+        - sql:
+            sql: >-
+              INSERT INTO dcis_faction (id, version, created, modified, slug, name, description, cosm, cosm_id, system_name)
+              SELECT '625a36ed-a02f-58d6-b526-05444c2be2bd'::uuid, 0, '2026-12-29T00:00:00Z'::timestamptz, '2026-12-29T00:00:00Z'::timestamptz, 'aysle', 'Aysle',
+              'The organization of Uthorion, the High Lord of Aysle, is a feudal court of nobles, sorcerers, and warbands. It rules the conquered lands through oaths and fear, and it turns the old magic of the realm into a weapon against every neighbour.',
+              'aysle', '6cf031c3-ab0a-4d12-9173-91d74f7c809f'::uuid, 'Rolls of the High Court'
+              WHERE NOT EXISTS (SELECT 1 FROM dcis_faction WHERE slug = 'aysle')
