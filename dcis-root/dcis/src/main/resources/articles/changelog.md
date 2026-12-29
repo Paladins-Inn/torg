@@ -6,6 +6,34 @@ id: 29b91164-0abb-4551-b007-539e84b80b56
 All notable changes of the Delphi Council Information System. release-please writes the entries of each release from
 the Conventional Commits (ADR-048). The entries up to the first automated release were written by hand.
 
+## [5.0.0](https://github.com/Paladins-Inn/torg/compare/dcis/v4.1.0...dcis/v5.0.0) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* **dcis:** the contracts of arbitrations, decision points, factions, missions, and the sub-resources of the user profiles have no field version. Conclude takes expected, the judge expectedJudge, a rating expectedXp, and an XP balance expectedBalance.
+
+### Features
+
+* **codex-data-open,dcis-data-open:** keep the article about each system in the open data ([5eec9b4](https://github.com/Paladins-Inn/torg/commit/5eec9b45656cdedae84eb299a49bb77fb5f8fd74))
+* **codex,dcis,cen:** show the consent dialog and link the cookie settings ([b05a24f](https://github.com/Paladins-Inn/torg/commit/b05a24faabdbb620c89825d9bca979b3784ab480))
+* **dcis:** add the campaign and the Core Earth Date of the data objects ([b4832c3](https://github.com/Paladins-Inn/torg/commit/b4832c3dc56eba49cd76fdf2f5dcbcbbe993aae6))
+* **dcis:** extend the declaration of the news consent to Discord ([b4832c3](https://github.com/Paladins-Inn/torg/commit/b4832c3dc56eba49cd76fdf2f5dcbcbbe993aae6))
+* **dcis:** keep the version of a data object inside the application ([d25cf7a](https://github.com/Paladins-Inn/torg/commit/d25cf7acecd746e477adb30e5c0d2d41357002f0))
+* **dcis:** show the commander factions of a profile to everybody who sees the profile ([b4832c3](https://github.com/Paladins-Inn/torg/commit/b4832c3dc56eba49cd76fdf2f5dcbcbbe993aae6))
+* **dcis:** show the long text that a rating publishes and refuse an unread one ([a6dee4e](https://github.com/Paladins-Inn/torg/commit/a6dee4e7d59ea84828ae7f0f59ebebe5edea17d6))
+* **dcis:** show the values before and after an entry of a history ([b4832c3](https://github.com/Paladins-Inn/torg/commit/b4832c3dc56eba49cd76fdf2f5dcbcbbe993aae6))
+* **dcis:** take over the factions and cosms of the Torg Codex ([b4832c3](https://github.com/Paladins-Inn/torg/commit/b4832c3dc56eba49cd76fdf2f5dcbcbbe993aae6))
+* select page sizes, delete news articles, and show an icon on every action ([605df1b](https://github.com/Paladins-Inn/torg/commit/605df1b936c04dee59e7a05cf1b4d66b3dcba1c8))
+
+
+### Dependencies
+
+* use the new releases of the dependencies ([8abe4a8](https://github.com/Paladins-Inn/torg/commit/8abe4a8aab5270e42a2e7fa7604a37c7ac9d54b5))
+* use the new releases of the dependencies ([1731cb8](https://github.com/Paladins-Inn/torg/commit/1731cb8f03e42ede75030e2f6c79973327bdf32e))
+* use the new releases of the dependencies ([e7a0362](https://github.com/Paladins-Inn/torg/commit/e7a03622c7e57e265a8e51c95551e9c9bea4fbe0))
+* use the new releases of the dependencies ([47f6402](https://github.com/Paladins-Inn/torg/commit/47f640288504e36f9811a59f89bd125db3728f65))
+
 ## [4.1.0](https://github.com/Paladins-Inn/torg/compare/dcis/v4.0.1...dcis/v4.1.0) (2026-12-28)
 
 
