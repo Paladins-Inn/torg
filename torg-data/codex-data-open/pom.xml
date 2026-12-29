@@ -28,14 +28,14 @@
     <maven.deploy.skip>${torg.deploy.skip.codex-data-open}</maven.deploy.skip>
     <!-- Versions of codex-data-schema and codex-root that this data uses; release-please updates them with each
          release of the component. -->
-    <codex-data-schema.version>3.0.3-SNAPSHOT</codex-data-schema.version>
+    <codex-data-schema.version>3.1.0</codex-data-schema.version>
     <codex.version>3.2.0</codex.version>
     <java.version>25</java.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <!-- Schema versions (versions of codex-data-schema) this data applies to, as a Maven version range. The data image
          declares it in /data/torg-data.yaml and in the label de.paladins-inn.torg.schema-versions (ADR-047). -->
-    <torg.data.schema-versions>[3.0.0,3.2.0)</torg.data.schema-versions>
+    <torg.data.schema-versions>[3.1.0,3.3.0)</torg.data.schema-versions>
   </properties>
 
   <dependencies>
