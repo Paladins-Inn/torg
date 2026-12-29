@@ -126,13 +126,13 @@ comma-separated slugs.
 | Visibility rules of {adr-056}; role changes `ADMIN` only
 3+a| Lists, reads, edits, deactivates, and restores user profiles, and changes and reloads their roles. The OpenAPI
 contract `dcis-root/dcis/src/test/resources/contracts/user-profiles-api.openapi.yaml` describes the endpoints. A role
-change answers `503` if Keycloak is unavailable and `409` for an outdated version.
+change answers `503` if Keycloak is unavailable and `409` for another change at the same moment ({adr-006}).
 
 .2+h| DCIS missions | GET\|PUT\|POST\|DELETE | /api/mission/...
 | Reading published missions is anonymous; the rules of `MissionVisibility`; create and delete `ORGA` and `ADMIN`
 3+a| Lists, reads, creates, changes, deletes (soft delete), and restores missions. The OpenAPI contract
 `dcis-root/dcis/src/test/resources/contracts/missions-api.openapi.yaml` describes the endpoints. A change answers `409`
-for an outdated version.
+for another change at the same moment ({adr-006}).
 
 |===
 

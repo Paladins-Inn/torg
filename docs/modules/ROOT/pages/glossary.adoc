@@ -79,6 +79,11 @@ The full card is shown only to the requester.
 |A request that Discord sends to the Torg Codex endpoint `/discord/interactions` when a user uses a slash command, an autocomplete field or a form of the bot.
 Every interaction is signed by Discord and has to be answered within three seconds, either immediately or with a deferred response that is completed later.
 
+|[[optimistic-locking]]Optimistic Locking
+|Two changes of the same data at the same moment: the database accepts the first one, and the application refuses the second one
+as a concurrent change. The version number that recognises this stays inside the application ({adr-006}). Of two changes one
+after the other, the last one wins.
+
 |[[ports-and-adapters,Ports and Adapters]]Ports and Adapters
 |{gloss_hexagonal}
 |===

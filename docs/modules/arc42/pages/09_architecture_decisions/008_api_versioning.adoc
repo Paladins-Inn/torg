@@ -52,6 +52,9 @@ We use https://www.iana.org/assignments/enterprise-numbers/?q=33132[`PEN` 33132]
 `FORMAT` specifies the data format, such as `json`, `xml`, `yml`, or (please don.
 t use it) `csv`.
 
+The contracts lost the fields and headers for optimistic locking at once and without a parallel old version. This was a one-time
+exception that the project owner decided, because no client used them ({adr-006}).
+
 == Consequences
 
 - Versioning is explicit and controlled by clients via the header.
@@ -87,6 +90,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| A one-time exception: the technical versions left the contracts without a parallel old version ({adr-006}).
 | 2026-12-21
 | Removed statements about the state of the implementation; the ADR records the decision only.
 |===

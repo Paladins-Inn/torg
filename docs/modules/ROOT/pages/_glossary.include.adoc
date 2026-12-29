@@ -6,6 +6,7 @@
 :gloss_clean-code: xref:torg:ROOT:glossary.adoc#clean-code[&uarr;Clean Code]
 :gloss_discord: xref:torg:ROOT:glossary.adoc#discord[&uarr;Discord]
 :gloss_hexagonal: xref:torg:ROOT:glossary.adoc#hexagonal-architecture[&uarr;Hexagonal Architecture]
+:gloss_optimistic-locking: xref:torg:ROOT:glossary.adoc#optimistic-locking[&uarr;Optimistic Locking]
 :gloss_principle-dry: xref:torg:ROOT:glossary.adoc#principle-dry[&uarr;DRY-Principle]
 :gloss_scs: xref:torg:ROOT:glossary.adoc#scs[&uarr;Self Contained System]
 :gloss_ports_adapters: xref:torg:ROOT:glossary.adoc#ports-and-adapters[&uarr;Ports and Adapters]

@@ -37,6 +37,23 @@ New APIs, such as the DCIS API ({adr-043}), report errors as RFC 9457 `ProblemDe
 `@RestControllerAdvice` maps the errors to the status codes `400`/`422`, `403`, and `404`. The message texts are
 localised ({adr-044}).
 
+[[no-technical-versions, No Technical Versions in the API]]
+=== No Technical Versions in the API
+
+. **Rule.** A request, a response, a header, and an error text MUST NOT carry the version number that an application uses for
+  optimistic locking: no field `version`, no `ETag` or `If-Match` built from it, and no hash, counter, or time that stands in
+  for it. The number is a detail of the persistence.
+. **Last request wins.** Of two changes one after the other, the last one wins. `@Version` or a comparable check stays inside
+  the application. Two changes at the same moment still answer `409`, and the client repeats its change.
+. **Actions with a state.** An action that decides about a state, for example a release, a rating, or a booking, MUST be
+  refused by that state, never by a version. A rule of the state MUST replace a protection that came from the version alone.
+. **Exception.** The API of the system information keeps the version of a message in its contract ({adr-059}).
+. **Events.** The events between the systems keep their version, because it orders them ({adr-003}).
+
+The introduction of this rule changed the contracts of the user profiles, of the editorial catalogue, and of the DCIS at once,
+without a parallel old version. The project owner decided this exception from {adr-008} once, because no client used these
+operations yet. The version of each contract rose, and the media type kept its version.
+
 == Consequences
 - The API surface will consist of well-defined endpoints that are stable and predictable.
 - We will maintain an OpenAPI specification as the single source of truth for API contracts.
@@ -143,6 +160,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| No API carries a technical version for optimistic locking, except the one of the system information. The last request wins, and
+  a state decides about actions with a state.
 | 2026-12-21
 | Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-14

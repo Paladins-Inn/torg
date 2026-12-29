@@ -56,7 +56,8 @@ the image function ({adr-042}).
   message. The conversion is the port `SystemInformationFormTimes`, so an application can plug in the date helpers of
   `torg-i18n`.
 . **Optimistic locking.** A message carries a version from the start. A change MUST name the version that the
-  administrator read. A different version, or a second current message at the same time, is a conflict.
+  administrator read. A different version, or a second current message at the same time, is a conflict. This is the only
+  version that a page and a REST contract carry ({adr-006}, {adr-020}).
 . **Module layout** (like {adr-042}).
   * `torg-domain` (`core.domain.systeminformation`): `SystemInformation`, `SystemInformationStatus`,
     `SystemInformationPolicy`, and `SystemInformationViolation`.
@@ -132,6 +133,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| The version of a message is the only exception from the rule that no page and no API carries a technical version.
 | 2026-12-27
 | Core Earth News shows the system information too. Its role `admin` maintains it in the web UI only, without the REST
   API ({adr-065}).

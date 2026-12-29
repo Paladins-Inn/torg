@@ -56,6 +56,15 @@ We adopt **Bootstrap 5** as the CSS and UI component framework, paired with **Bo
    tag value is active. We use the native element instead of Bootstrap's `collapse` for two reasons:
 * It opens and closes without JavaScript. Bootstrap's `collapse` needs JavaScript to open.
 * Browsers give it the keyboard operation and the expanded or collapsed state for screen readers.
+7. **No Technical Versions in Pages and Forms**: A page, a form, a fragment, a script, and a data attribute MUST NOT carry the
+   version number that an application uses for optimistic locking, and nothing that stands in for it ({adr-006}). The only
+   exception is the form of the system information ({adr-059}).
+* The last save wins. Only two saves at the same moment show the page or the message of a concurrent change.
+* A form that decides about a state sends back what it showed of this state, for example the publication state and the notice
+  of an article ({adr-065}). The use case compares it with the present state in its transaction and refuses the action if
+  they differ.
+* A form that changes a set with rights, such as the roles of a user profile, sends back the entries that it showed as
+  selected. Only the difference counts, so an open form does not grant again what somebody else revoked ({adr-064}).
 
 == Benefits for {system}
 
@@ -119,6 +128,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| Pages and forms carry no technical version, except the form of the system information.
 | 2026-12-28
 | Shared static helpers come from the core modules. `torg-security` serves the script of the CSRF token for htmx, and the
   applications keep no copy ({adr-064}).

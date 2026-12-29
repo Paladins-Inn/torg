@@ -58,6 +58,7 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 - **Contract-First REST:** All synchronous public APIs MUST be classic REST endpoints backed by OpenAPI specs as the single source of truth (ADR-006). GraphQL and full HATEOAS are prohibited.
 - **Thin Controllers:** Controllers MUST only handle HTTP mapping, delegate to driving ports/repositories via MapStruct DTOs (summary DTOs for lists, detail DTOs for single items), and avoid business logic.
 - **Header Versioning:** URLs MUST stay clean without version numbers. Versioning MUST use HTTP `Accept` / `Content-Type` header content negotiation with IANA PEN `33132`: `application/vnd.1.3.6.1.4.1.33132.1.v<version>+<format>` (ADR-008).
+- **No Technical Versions:** Pages, forms, scripts, data attributes, headers, requests, and responses MUST NOT carry the version number of the optimistic locking, nor a hash, counter, or time that stands in for it. The last save wins; `@Version` stays inside the application, and two saves at the same moment answer `409`. Actions that decide about a state MUST be refused by that state. The only exception is the system information (ADR-059). Events between systems keep their version (ADR-006, ADR-020).
 - **Incompatible API changes:** If an API changes incompatibly, the old version MUST remain available for at least 6 months after the new version is released. The old version MUST be clearly marked as deprecated in OpenAPI and in the API response headers. For Core Earth News (CEN), this rule and every other rule about the parallel maintenance of incompatible versions apply only from the release 1.0.0 of `cen-root`; before 1.0.0, CEN maintains no old versions of its interfaces, events, or schema (ADR-065).
 
 ### IV. Zero-Downtime Evolutionary Database Migrations
@@ -251,4 +252,4 @@ This section summarises the writing standard for technical documentation. The co
 9. **Structure and references:** Write headings as short noun phrases in title case, and emphasise with bold only. Start each page with a short introduction. Link instead of copying text, and cite external sources only through the attributes of the shared bibliography. Wrap AsciiDoc source at about 120 characters, and place `include::partial$config.adoc[]` directly below the page title.
 10. **Commits:** Documentation changes, including style-only fixes, use the Conventional Commits type `docs`.
 
-**Version**: 3.62.1 | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-29
+**Version**: 3.63.0 | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-29
