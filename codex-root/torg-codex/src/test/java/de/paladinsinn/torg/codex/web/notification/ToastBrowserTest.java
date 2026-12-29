@@ -51,6 +51,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.LockSupport;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -209,6 +210,8 @@ class ToastBrowserTest {
             assertThat(cdp.evalString("document.getElementById('reading-view').getAttribute('data-render')"))
                     .isEqualTo("1");
             assertThat(streamConnectCount.get()).isEqualTo(1);
+            // The page shows a toast before its acknowledgment reaches the server, and it sends a failed one again.
+            awaitAcknowledged(ackBodies, ssrInfoId, liveStickyErrorId, liveCompletionId);
             assertThat(ackCsrfHeaders).contains(EXPECTED_CSRF);
             assertThat(String.join("&", ackBodies))
                     .contains(ssrInfoId.toString(), liveStickyErrorId.toString(), liveCompletionId.toString());
@@ -273,6 +276,15 @@ class ToastBrowserTest {
         exchange.sendResponseHeaders(status, bytes.length);
         try (OutputStream out = exchange.getResponseBody()) {
             out.write(bytes);
+        }
+    }
+
+    /** Waits until the server has every acknowledgment, at most the timeout; the assertion of the caller names a missing one. */
+    private static void awaitAcknowledged(final List<String> bodies, final UUID... notifications) {
+        long deadline = System.nanoTime() + Duration.ofSeconds(TIMEOUT_SECONDS).toNanos();
+        while (System.nanoTime() < deadline
+                && !Stream.of(notifications).allMatch(id -> String.join("&", bodies).contains(id.toString()))) {
+            LockSupport.parkNanos(POLL_PARK_NANOS);
         }
     }
 
