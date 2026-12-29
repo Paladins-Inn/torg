@@ -3,6 +3,22 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
+/*
+ * FIXME: theFramingIsSavedWithTheOriginalImage fails sporadically, cause unknown.
+ *
+ * Seen once, on 2026-12-29 in the first attempt of the GitHub run 52522481655 (workflow "SonarQube Cloud", commit
+ * 18b3dde2): the mission had the new image in its original size, but framing_mode and all crop columns of torg_image
+ * were null instead of FRAME with the frame of the test.
+ *
+ * Not reproduced locally in about 320 repetitions, with the CPU of the browser throttled up to eight times and under
+ * full load of the machine.
+ *
+ * Places that lose a framing without a message, so the cause may be a real error and not only the test:
+ * - ImageFramingForm.read returns no framing if the form sends no mode or an invalid frame.
+ * - ImageService.frame does nothing if it does not find the image.
+ * If it happens again, log in both places and record the values that the form sends.
+ */
+
 package de.paladinsinn.torg.dcis.ui;
 
 import com.microsoft.playwright.Page;
