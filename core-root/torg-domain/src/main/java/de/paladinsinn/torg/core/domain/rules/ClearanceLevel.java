@@ -10,12 +10,12 @@ import lombok.Getter;
 /**
  * The clearance levels of the Delphi Council, from alpha to omega.
  *
- * <p>Part of the Torg rules kernel (ADR-033): the Torg Codex marks catalog entries with it, and DCIS derives the
- * clearance of an operative from its experience.</p>
+ * <p>Part of the Torg rules kernel (ADR-033): the Torg Codex marks catalog entries with it. The XP thresholds
+ * derive the clearance of a character from its experience.</p>
  */
 @Getter
 public enum ClearanceLevel {
-    ALPHA("alpha", "α"),
+    ALPHA("alpha", "α", 0),
     BETA("beta", "β", 50),
     GAMMA("gamma", "γ", 200),
     DELTA("delta", "Δ", 500),
@@ -30,9 +30,12 @@ public enum ClearanceLevel {
      */
     private final String symbol;
 
-    private final int xp;
+    /**
+     *  Returns the XP this clearance level starts at.
+     */
+    private final long xp;
 
-    ClearanceLevel(String fullName, String symbol, int xp) {
+    ClearanceLevel(String fullName, String symbol, long xp) {
         this.fullName = fullName;
         this.symbol = symbol;
         this.xp = xp;
@@ -61,7 +64,14 @@ public enum ClearanceLevel {
         throw new IllegalArgumentException("Unknown ClearanceLevel value: " + value);
     }
 
-    public static ClearanceLevel fromXp(int xp) {
+    /**
+     * Derives the clearance level from the accumulated XP.
+     *
+     * @param xp the accumulated XP; every value below the threshold of {@link #BETA}, including negative values,
+     *           gives {@link #ALPHA}
+     * @return the highest clearance level whose threshold the XP reach
+     */
+    public static ClearanceLevel fromXp(long xp) {
         ClearanceLevel result = ALPHA;
         for (ClearanceLevel clearanceLevel : values()) {
             if (xp >= clearanceLevel.getXp()) {
@@ -72,6 +82,4 @@ public enum ClearanceLevel {
         }
         return result;
     }
-
-
 }

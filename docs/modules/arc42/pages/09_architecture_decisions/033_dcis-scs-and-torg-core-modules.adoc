@@ -93,9 +93,10 @@ A context depends on the kernel, never on another context. Rules data such as sp
 the Torg Codex, together with its access rules. A context that needs this data gets it from the Torg Codex through
 its REST API or its events, never through a shared database ({adr-003}).
 . **Torg rules kernel.** The kernel lives in `torg-domain`, package `de.paladinsinn.torg.core.domain.rules`:
-  `ClearanceLevel`, `SuccessState`, and `DifficultyNumber`. The XP thresholds 0/50/200/500/1000 that map the
-  experience of an operative to a clearance level remain a DCIS rule; XP below 50 maps to ALPHA. DCIS uses no
-  module of the Torg Codex. Operatives reference the cosm of the Torg Codex catalog only by its slug ({adr-041}).
+  `ClearanceLevel`, `SuccessState`, and `DifficultyNumber`. The XP thresholds 0/50/200/500/1000 that map
+  experience to a clearance level are part of `ClearanceLevel`; XP below 50, including negative XP, maps to ALPHA.
+  DCIS uses no module of the Torg Codex. Operatives reference the cosm of the Torg Codex catalog only by its slug
+  ({adr-041}).
 . **Growth of the kernel.** The kernel grows with Torgen. Its content includes the model of a player character: the
   attributes, the skills, the perks, the spells, the miracles, the psionic powers, the axioms, and how they relate.
   Only types without catalog, markup, or access rules go into the kernel.
@@ -154,6 +155,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| Project owner decision: the XP thresholds of the clearance levels belong to the Torg rules kernel (`ClearanceLevel`)
+instead of DCIS.
 | 2026-12-25
 | The new core module `torg-security` provides the user profiles, the role synchronisation, the API keys, and the
 field encryption to every application ({adr-064}).
