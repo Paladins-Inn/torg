@@ -175,6 +175,38 @@ databaseChangeLog:
       file: 2026-12-28-203-expand.yaml
       relativeToChangelogFile: true
   - include:
+      # The change log of the data objects (ADR-066): the audit tables, the present state as the first revision, and the
+      # revision of the history entries. The first two wait while torg-persistence is absent.
+      file: 2026-12-28-301-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: 2026-12-28-302-migrate.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: 2026-12-28-303-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      # The cosms, and the revision and the withdrawal of the factions (ADR-043); the second changeset waits for the
+      # audit tables.
+      file: 2026-12-29-101-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      # The campaign (ADR-062); the second changeset waits for the revisions of the change log.
+      file: 2026-12-29-201-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      # The Core Earth Date of the data objects (ADR-062): the columns, the CED of the existing objects, and both in the
+      # change log, whose changesets wait for the audit tables.
+      file: 2026-12-29-301-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: 2026-12-29-303-migrate.yaml
+      relativeToChangelogFile: true
+  - include:
+      # The sources of the fields of a faction that the Torg Codex may hide (ADR-043).
+      file: 2026-12-29-401-expand.yaml
+      relativeToChangelogFile: true
+  - include:
       # Version tag of dcis-data-schema (ADR-047): always the last changeset of the schema master.
       file: dcis-data-version.yaml
       relativeToChangelogFile: true

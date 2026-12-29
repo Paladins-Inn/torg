@@ -1,0 +1,49 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The factions and the cosms of the Torg Codex in the DCIS (ADR-043): the table of the cosms, which replaces the list
+# dcis.catalog.cosms of the configuration, and two columns of the factions. Expand only (ADR-011): the new columns are nullable,
+# and an older version of the application does not know them. The operatives and the factions keep the slug of their cosm without a foreign key,
+# because an operative may name a cosm before the open data adds it.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-29-101-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-4.1.1
+      comment: Adds the cosms, and the revision and the withdrawal of the factions (ADR-043).
+      changes:
+        - createTable:
+            tableName: dcis_cosm
+            remarks: The cosms, taken over from the Torg Codex.
+            columns:
+              - column: {name: id, type: uuid, remarks: "The ID of the cosm in the Torg Codex.", constraints: {nullable: false, primaryKey: true, primaryKeyName: dcis_cosm_pk}}
+              - column: {name: version, type: int, constraints: {nullable: false}}
+              - column: {name: created, type: timestamp with time zone, constraints: {nullable: false}}
+              - column: {name: modified, type: timestamp with time zone}
+              - column: {name: deleted, type: timestamp with time zone, remarks: "A deleted cosm stays readable and cannot be chosen."}
+              - column: {name: slug, type: varchar(63), constraints: {nullable: false, unique: true, uniqueConstraintName: dcis_cosm_slug_uk}}
+              - column: {name: name, type: varchar(100), constraints: {nullable: false}}
+              - column: {name: codex_revision, type: bigint, remarks: "The revision of the last event of the Torg Codex; NULL if there was none."}
+        - addColumn:
+            tableName: dcis_faction
+            columns:
+              - column: {name: codex_revision, type: bigint, remarks: "The revision of the last event of the Torg Codex; NULL if there was none."}
+              - column: {name: withdrawn, type: timestamp with time zone, remarks: "The Torg Codex deleted the faction while it had active operatives; nobody can choose it."}
+  - changeSet:
+      id: 2026-12-29-102-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-4.1.1
+      comment: Adds the withdrawal of a faction to the change log (ADR-043, ADR-066).
+      preConditions:
+        - onFail: CONTINUE
+        - onFailMessage: dcis_faction_aud is missing; the changeset runs later.
+        - tableExists:
+            tableName: dcis_faction_aud
+      changes:
+        - addColumn:
+            tableName: dcis_faction_aud
+            columns:
+              - column: {name: withdrawn, type: timestamp with time zone}
+              - column: {name: withdrawn_mod, type: boolean}

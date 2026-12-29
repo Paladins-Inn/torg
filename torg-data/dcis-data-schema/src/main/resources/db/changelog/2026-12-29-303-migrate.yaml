@@ -1,0 +1,84 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The Core Earth Date (CED) of the existing data objects (ADR-062). All dated objects stand in the order of their real date,
+# spread evenly over 2018-03-01 to 2018-03-30. The real date is the start of a mission, the play date of a briefing (the start
+# of its mission, if that is later, so that a briefing is never before its mission), the date of a report, the start of a
+# note to operatives, and the target of a rated decision point. Every decision point that is not rated gets 2018-03-31, the
+# last day of the month. A debrief takes the CED of its briefing. Deleted objects get a CED too, because they can be
+# restored. The versions and the times of the rows stay, and no history entry is written: the migration is no change of a user.
+# The second changeset carries the CED into the change log (ADR-066). The rows of an object there show the same CED at all
+# times, and it counts as set by the first revision, so no revision looks like a change of the CED.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-29-303-migrate
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-4.1.1
+      comment: Spreads the existing data objects over March 2018 of Core Earth (ADR-062).
+      changes:
+        - sql:
+            sql: >-
+              CREATE TEMPORARY TABLE dcis_ced_migration AS WITH dated (kind, id, real_date) AS (
+              SELECT 1, id, start_date FROM dcis_mission
+              UNION ALL SELECT 2, b.id, greatest(b.session_date, m.start_date) FROM dcis_briefing b JOIN dcis_mission m ON m.id = b.mission_id
+              UNION ALL SELECT 3, id, start_date FROM dcis_note_to_operatives
+              UNION ALL SELECT 4, id, report_date FROM dcis_report
+              UNION ALL SELECT 5, id, target FROM dcis_decision_point WHERE rated IS NOT NULL),
+              ranked AS (SELECT kind, id, row_number() OVER (ORDER BY real_date, kind, id) - 1 AS place,
+              greatest(count(*) OVER () - 1, 1) AS last_place FROM dated)
+              SELECT kind, id, DATE '2018-03-01' + CAST(place * 29 / last_place AS integer) AS ced FROM ranked
+        - sql:
+            sql: >-
+              UPDATE dcis_mission o SET ced = c.ced FROM dcis_ced_migration c WHERE c.kind = 1 AND c.id = o.id
+        - sql:
+            sql: >-
+              UPDATE dcis_briefing o SET ced = c.ced FROM dcis_ced_migration c WHERE c.kind = 2 AND c.id = o.id
+        - sql:
+            sql: >-
+              UPDATE dcis_note_to_operatives o SET ced = c.ced FROM dcis_ced_migration c WHERE c.kind = 3 AND c.id = o.id
+        - sql:
+            sql: >-
+              UPDATE dcis_report o SET ced = c.ced FROM dcis_ced_migration c WHERE c.kind = 4 AND c.id = o.id
+        - sql:
+            sql: >-
+              UPDATE dcis_decision_point o SET ced = c.ced FROM dcis_ced_migration c WHERE c.kind = 5 AND c.id = o.id
+        - sql:
+            sql: >-
+              UPDATE dcis_decision_point SET ced = DATE '2018-03-31' WHERE rated IS NULL
+        - sql:
+            sql: >-
+              UPDATE dcis_debrief d SET ced = b.ced FROM dcis_briefing b WHERE b.id = d.briefing_id
+        - sql:
+            sql: >-
+              DROP TABLE dcis_ced_migration
+  - changeSet:
+      id: 2026-12-29-304-migrate
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-4.1.1
+      comment: Carries the Core Earth Date of the existing data objects into the change log (ADR-062, ADR-066).
+      preConditions:
+        - onFail: CONTINUE
+        - onFailMessage: dcis_mission_aud is missing; the changeset runs later.
+        - tableExists:
+            tableName: dcis_mission_aud
+      changes:
+        - sql:
+            sql: >-
+              UPDATE dcis_mission_aud a SET ced = o.ced, ced_mod = (a.revtype = 0) FROM dcis_mission o WHERE o.id = a.id
+        - sql:
+            sql: >-
+              UPDATE dcis_briefing_aud a SET ced = o.ced, ced_mod = (a.revtype = 0) FROM dcis_briefing o WHERE o.id = a.id
+        - sql:
+            sql: >-
+              UPDATE dcis_debrief_aud a SET ced = o.ced, ced_mod = (a.revtype = 0) FROM dcis_debrief o WHERE o.id = a.id
+        - sql:
+            sql: >-
+              UPDATE dcis_report_aud a SET ced = o.ced, ced_mod = (a.revtype = 0) FROM dcis_report o WHERE o.id = a.id
+        - sql:
+            sql: >-
+              UPDATE dcis_note_to_operatives_aud a SET ced = o.ced, ced_mod = (a.revtype = 0) FROM dcis_note_to_operatives o WHERE o.id = a.id
+        - sql:
+            sql: >-
+              UPDATE dcis_decision_point_aud a SET ced = o.ced, ced_mod = (a.revtype = 0) FROM dcis_decision_point o WHERE o.id = a.id

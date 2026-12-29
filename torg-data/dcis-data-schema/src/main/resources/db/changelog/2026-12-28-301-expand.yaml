@@ -1,0 +1,658 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The audit tables of the DCIS data objects with a history for the change log of Hibernate Envers (ADR-053, ADR-066): one row
+# for each revision of an object, with a flag <field>_mod for each audited field, and one row for each added or removed
+# member of its sets. A changed member is a removed and an added one. The commander of a briefing or a report, the times and
+# versions of the rows, and the evidence of a consent are not in the change log. An erasure of personal data also cleans these
+# tables (ADR-041, ADR-064). Net-new, additive (ADR-011).
+# The changeset waits while the table of the revisions is absent (torg-persistence, included by the changelog of torg-security).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-28-301-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-4.1.1
+      comment: Creates the audit tables of the DCIS data objects (ADR-066).
+      preConditions:
+        - onFail: CONTINUE
+        - onFailMessage: torg_revision is missing (torg-persistence not on the classpath); the changeset runs later.
+        - tableExists:
+            tableName: torg_revision
+      changes:
+        - createTable:
+            tableName: dcis_operative_aud
+            remarks: The former values of the operatives.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: cosm_slug, type: varchar(128)}
+              - column: {name: deleted, type: timestamp with time zone}
+              - column: {name: description, type: varchar(5000)}
+              - column: {name: faction_slug, type: varchar(128)}
+              - column: {name: name, type: varchar(100)}
+              - column: {name: news_consent_declaration, type: varchar(32)}
+              - column: {name: news_consent_since, type: timestamp with time zone}
+              - column: {name: notes, type: varchar(5000)}
+              - column: {name: occupation, type: varchar(100)}
+              - column: {name: owner_profile_id, type: uuid}
+              - column: {name: portrait_url, type: varchar(500)}
+              - column: {name: xp, type: bigint}
+              - column: {name: cosm_slug_mod, type: boolean}
+              - column: {name: deleted_mod, type: boolean}
+              - column: {name: description_mod, type: boolean}
+              - column: {name: faction_slug_mod, type: boolean}
+              - column: {name: name_mod, type: boolean}
+              - column: {name: news_consent_declaration_mod, type: boolean}
+              - column: {name: news_consent_since_mod, type: boolean}
+              - column: {name: notes_mod, type: boolean}
+              - column: {name: occupation_mod, type: boolean}
+              - column: {name: owner_mod, type: boolean}
+              - column: {name: portrait_url_mod, type: boolean}
+              - column: {name: xp_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: dcis_operative_aud
+            columnNames: rev, id
+            constraintName: dcis_operative_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_operative_aud
+            baseColumnNames: rev
+            constraintName: dcis_operative_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: dcis_operative_aud
+            indexName: dcis_operative_aud_owner_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: dcis_faction_aud
+            remarks: The former values of the factions.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: cosm, type: varchar(63)}
+              - column: {name: deleted, type: timestamp with time zone}
+              - column: {name: description, type: varchar(5000)}
+              - column: {name: favicon_alt, type: varchar(250)}
+              - column: {name: favicon_image_id, type: uuid}
+              - column: {name: favicon_source_url, type: varchar(2000)}
+              - column: {name: logo_alt, type: varchar(250)}
+              - column: {name: logo_image_id, type: uuid}
+              - column: {name: logo_source_url, type: varchar(2000)}
+              - column: {name: name, type: varchar(100)}
+              - column: {name: slug, type: varchar(63)}
+              - column: {name: symbol_alt, type: varchar(250)}
+              - column: {name: symbol_image_id, type: uuid}
+              - column: {name: symbol_source_url, type: varchar(2000)}
+              - column: {name: system_name, type: varchar(100)}
+              - column: {name: cosm_mod, type: boolean}
+              - column: {name: deleted_mod, type: boolean}
+              - column: {name: description_mod, type: boolean}
+              - column: {name: favicon_mod, type: boolean}
+              - column: {name: logo_mod, type: boolean}
+              - column: {name: name_mod, type: boolean}
+              - column: {name: slug_mod, type: boolean}
+              - column: {name: symbol_mod, type: boolean}
+              - column: {name: system_name_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: dcis_faction_aud
+            columnNames: rev, id
+            constraintName: dcis_faction_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_faction_aud
+            baseColumnNames: rev
+            constraintName: dcis_faction_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: dcis_faction_aud
+            indexName: dcis_faction_aud_owner_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: dcis_mission_aud
+            remarks: The former values of the missions.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: deleted, type: timestamp with time zone}
+              - column: {name: description, type: varchar(5000)}
+              - column: {name: drivethru_url, type: varchar(500)}
+              - column: {name: good_success_criteria, type: varchar(5000)}
+              - column: {name: image_url, type: varchar(500)}
+              - column: {name: name, type: varchar(100)}
+              - column: {name: outstanding_success_criteria, type: varchar(5000)}
+              - column: {name: period, type: varchar(32)}
+              - column: {name: published, type: boolean}
+              - column: {name: start_date, type: timestamp with time zone}
+              - column: {name: success_criteria, type: varchar(5000)}
+              - column: {name: deleted_mod, type: boolean}
+              - column: {name: description_mod, type: boolean}
+              - column: {name: drive_thru_url_mod, type: boolean}
+              - column: {name: factions_mod, type: boolean}
+              - column: {name: good_success_criteria_mod, type: boolean}
+              - column: {name: image_url_mod, type: boolean}
+              - column: {name: name_mod, type: boolean}
+              - column: {name: outstanding_success_criteria_mod, type: boolean}
+              - column: {name: period_mod, type: boolean}
+              - column: {name: published_mod, type: boolean}
+              - column: {name: start_mod, type: boolean}
+              - column: {name: success_criteria_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: dcis_mission_aud
+            columnNames: rev, id
+            constraintName: dcis_mission_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_mission_aud
+            baseColumnNames: rev
+            constraintName: dcis_mission_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: dcis_mission_aud
+            indexName: dcis_mission_aud_owner_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: dcis_mission_faction_aud
+            remarks: The added and the removed factions of the missions.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: mission_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: faction_slug, type: varchar(128), constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+        - addPrimaryKey:
+            tableName: dcis_mission_faction_aud
+            columnNames: rev, mission_id, faction_slug
+            constraintName: dcis_mission_faction_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_mission_faction_aud
+            baseColumnNames: rev
+            constraintName: dcis_mission_faction_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: dcis_mission_faction_aud
+            indexName: dcis_mission_faction_aud_owner_idx
+            columns:
+              - column: {name: mission_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: dcis_briefing_aud
+            remarks: The former values of the briefings.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: deleted, type: timestamp with time zone}
+              - column: {name: faction_slug, type: varchar(128)}
+              - column: {name: location, type: varchar(200)}
+              - column: {name: max_operatives, type: integer}
+              - column: {name: mission_id, type: uuid}
+              - column: {name: reserved_places, type: integer}
+              - column: {name: session_date, type: timestamp with time zone}
+              - column: {name: time_zone, type: varchar(64)}
+              - column: {name: date_mod, type: boolean}
+              - column: {name: deleted_mod, type: boolean}
+              - column: {name: faction_mod, type: boolean}
+              - column: {name: location_mod, type: boolean}
+              - column: {name: max_operatives_mod, type: boolean}
+              - column: {name: mission_mod, type: boolean}
+              - column: {name: reserved_places_mod, type: boolean}
+              - column: {name: team_mod, type: boolean}
+              - column: {name: time_zone_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: dcis_briefing_aud
+            columnNames: rev, id
+            constraintName: dcis_briefing_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_briefing_aud
+            baseColumnNames: rev
+            constraintName: dcis_briefing_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: dcis_briefing_aud
+            indexName: dcis_briefing_aud_owner_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: dcis_briefing_participant_aud
+            remarks: The added and the removed registrations of the briefings.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: briefing_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row.", constraints: {nullable: false}}
+              - column: {name: setordinal, type: integer, remarks: "Keeps the members of a revision apart.", constraints: {nullable: false}}
+              - column: {name: commander_consent, type: boolean}
+              - column: {name: operative_id, type: uuid}
+              - column: {name: owner_consent, type: boolean}
+              - column: {name: status, type: varchar(16)}
+        - addPrimaryKey:
+            tableName: dcis_briefing_participant_aud
+            columnNames: rev, briefing_id, revtype, setordinal
+            constraintName: dcis_briefing_participant_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_briefing_participant_aud
+            baseColumnNames: rev
+            constraintName: dcis_briefing_participant_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: dcis_briefing_participant_aud
+            indexName: dcis_briefing_participant_aud_owner_idx
+            columns:
+              - column: {name: briefing_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: dcis_debrief_aud
+            remarks: The former values of the debriefs.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: briefing_id, type: uuid}
+              - column: {name: deleted, type: timestamp with time zone}
+              - column: {name: description, type: varchar(5000)}
+              - column: {name: success, type: varchar(16)}
+              - column: {name: briefing_mod, type: boolean}
+              - column: {name: deleted_mod, type: boolean}
+              - column: {name: description_mod, type: boolean}
+              - column: {name: success_mod, type: boolean}
+              - column: {name: team_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: dcis_debrief_aud
+            columnNames: rev, id
+            constraintName: dcis_debrief_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_debrief_aud
+            baseColumnNames: rev
+            constraintName: dcis_debrief_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: dcis_debrief_aud
+            indexName: dcis_debrief_aud_owner_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: dcis_operative_debrief_aud
+            remarks: The added and the removed operatives of the debriefs.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: debrief_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row.", constraints: {nullable: false}}
+              - column: {name: setordinal, type: integer, remarks: "Keeps the members of a revision apart.", constraints: {nullable: false}}
+              - column: {name: description, type: varchar(5000)}
+              - column: {name: operative_id, type: uuid}
+              - column: {name: success, type: varchar(16)}
+        - addPrimaryKey:
+            tableName: dcis_operative_debrief_aud
+            columnNames: rev, debrief_id, revtype, setordinal
+            constraintName: dcis_operative_debrief_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_operative_debrief_aud
+            baseColumnNames: rev
+            constraintName: dcis_operative_debrief_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: dcis_operative_debrief_aud
+            indexName: dcis_operative_debrief_aud_owner_idx
+            columns:
+              - column: {name: debrief_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: dcis_report_aud
+            remarks: The former values of the reports.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: deleted, type: timestamp with time zone}
+              - column: {name: faction_slug, type: varchar(128)}
+              - column: {name: image_url, type: varchar(500)}
+              - column: {name: name, type: varchar(100)}
+              - column: {name: note_id, type: uuid}
+              - column: {name: report_date, type: timestamp with time zone}
+              - column: {name: success, type: varchar(16)}
+              - column: {name: date_mod, type: boolean}
+              - column: {name: deleted_mod, type: boolean}
+              - column: {name: faction_mod, type: boolean}
+              - column: {name: image_url_mod, type: boolean}
+              - column: {name: name_mod, type: boolean}
+              - column: {name: note_mod, type: boolean}
+              - column: {name: success_mod, type: boolean}
+              - column: {name: team_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: dcis_report_aud
+            columnNames: rev, id
+            constraintName: dcis_report_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_report_aud
+            baseColumnNames: rev
+            constraintName: dcis_report_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: dcis_report_aud
+            indexName: dcis_report_aud_owner_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: dcis_report_participant_aud
+            remarks: The added and the removed registrations of the reports.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: report_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row.", constraints: {nullable: false}}
+              - column: {name: setordinal, type: integer, remarks: "Keeps the members of a revision apart.", constraints: {nullable: false}}
+              - column: {name: commander_consent, type: boolean}
+              - column: {name: description, type: varchar(5000)}
+              - column: {name: operative_id, type: uuid}
+              - column: {name: owner_consent, type: boolean}
+              - column: {name: status, type: varchar(16)}
+              - column: {name: success, type: varchar(16)}
+        - addPrimaryKey:
+            tableName: dcis_report_participant_aud
+            columnNames: rev, report_id, revtype, setordinal
+            constraintName: dcis_report_participant_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_report_participant_aud
+            baseColumnNames: rev
+            constraintName: dcis_report_participant_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: dcis_report_participant_aud
+            indexName: dcis_report_participant_aud_owner_idx
+            columns:
+              - column: {name: report_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: dcis_note_to_operatives_aud
+            remarks: The former values of the notes to operatives.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: deleted, type: timestamp with time zone}
+              - column: {name: description, type: varchar(5000)}
+              - column: {name: image_url, type: varchar(500)}
+              - column: {name: internal_note, type: varchar(5000)}
+              - column: {name: name, type: varchar(100)}
+              - column: {name: period, type: varchar(32)}
+              - column: {name: publish_date, type: timestamp with time zone}
+              - column: {name: start_date, type: timestamp with time zone}
+              - column: {name: deleted_mod, type: boolean}
+              - column: {name: description_mod, type: boolean}
+              - column: {name: factions_mod, type: boolean}
+              - column: {name: image_url_mod, type: boolean}
+              - column: {name: internal_note_mod, type: boolean}
+              - column: {name: name_mod, type: boolean}
+              - column: {name: period_mod, type: boolean}
+              - column: {name: publish_date_mod, type: boolean}
+              - column: {name: start_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: dcis_note_to_operatives_aud
+            columnNames: rev, id
+            constraintName: dcis_note_to_operatives_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_note_to_operatives_aud
+            baseColumnNames: rev
+            constraintName: dcis_note_to_operatives_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: dcis_note_to_operatives_aud
+            indexName: dcis_note_to_operatives_aud_owner_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: dcis_note_to_operatives_faction_aud
+            remarks: The added and the removed factions of the notes to operatives.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: note_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: faction_slug, type: varchar(128), constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+        - addPrimaryKey:
+            tableName: dcis_note_to_operatives_faction_aud
+            columnNames: rev, note_id, faction_slug
+            constraintName: dcis_note_faction_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_note_to_operatives_faction_aud
+            baseColumnNames: rev
+            constraintName: dcis_note_faction_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: dcis_note_to_operatives_faction_aud
+            indexName: dcis_note_faction_aud_owner_idx
+            columns:
+              - column: {name: note_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: dcis_decision_point_aud
+            remarks: The former values of the decision points.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: deleted, type: timestamp with time zone}
+              - column: {name: earliest_start, type: timestamp with time zone}
+              - column: {name: image_id, type: uuid}
+              - column: {name: long_text, type: varchar(20000)}
+              - column: {name: name, type: varchar(100)}
+              - column: {name: rated, type: timestamp with time zone}
+              - column: {name: short_description, type: varchar(500)}
+              - column: {name: target, type: timestamp with time zone}
+              - column: {name: deleted_mod, type: boolean}
+              - column: {name: earliest_start_mod, type: boolean}
+              - column: {name: factions_mod, type: boolean}
+              - column: {name: image_mod, type: boolean}
+              - column: {name: long_text_mod, type: boolean}
+              - column: {name: name_mod, type: boolean}
+              - column: {name: rated_mod, type: boolean}
+              - column: {name: short_description_mod, type: boolean}
+              - column: {name: target_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: dcis_decision_point_aud
+            columnNames: rev, id
+            constraintName: dcis_decision_point_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_decision_point_aud
+            baseColumnNames: rev
+            constraintName: dcis_decision_point_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: dcis_decision_point_aud
+            indexName: dcis_decision_point_aud_owner_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: dcis_decision_point_faction_aud
+            remarks: The added and the removed factions of the decision points.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: decision_point_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row.", constraints: {nullable: false}}
+              - column: {name: setordinal, type: integer, remarks: "Keeps the members of a revision apart.", constraints: {nullable: false}}
+              - column: {name: balance_after, type: integer}
+              - column: {name: faction_slug, type: varchar(128)}
+              - column: {name: xp, type: integer}
+        - addPrimaryKey:
+            tableName: dcis_decision_point_faction_aud
+            columnNames: rev, decision_point_id, revtype, setordinal
+            constraintName: dcis_decision_point_faction_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_decision_point_faction_aud
+            baseColumnNames: rev
+            constraintName: dcis_decision_point_faction_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: dcis_decision_point_faction_aud
+            indexName: dcis_decision_point_faction_aud_owner_idx
+            columns:
+              - column: {name: decision_point_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: dcis_arbitration_aud
+            remarks: The former values of the arbitrations.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: claim, type: varchar(5000)}
+              - column: {name: deleted, type: timestamp with time zone}
+              - column: {name: judge_profile_id, type: uuid}
+              - column: {name: judgment, type: varchar(5000)}
+              - column: {name: name, type: varchar(100)}
+              - column: {name: started_by_profile_id, type: uuid}
+              - column: {name: subject_first_profile_id, type: uuid}
+              - column: {name: subject_id, type: uuid}
+              - column: {name: subject_second_profile_id, type: uuid}
+              - column: {name: subject_type, type: varchar(16)}
+              - column: {name: blocklist_mod, type: boolean}
+              - column: {name: claim_mod, type: boolean}
+              - column: {name: deleted_mod, type: boolean}
+              - column: {name: judge_mod, type: boolean}
+              - column: {name: judgment_mod, type: boolean}
+              - column: {name: name_mod, type: boolean}
+              - column: {name: parties_mod, type: boolean}
+              - column: {name: started_by_mod, type: boolean}
+              - column: {name: subject_first_mod, type: boolean}
+              - column: {name: subject_id_mod, type: boolean}
+              - column: {name: subject_second_mod, type: boolean}
+              - column: {name: subject_type_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: dcis_arbitration_aud
+            columnNames: rev, id
+            constraintName: dcis_arbitration_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_arbitration_aud
+            baseColumnNames: rev
+            constraintName: dcis_arbitration_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: dcis_arbitration_aud
+            indexName: dcis_arbitration_aud_owner_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: dcis_arbitration_party_aud
+            remarks: The added and the removed parties of the arbitrations.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: arbitration_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row.", constraints: {nullable: false}}
+              - column: {name: setordinal, type: integer, remarks: "Keeps the members of a revision apart.", constraints: {nullable: false}}
+              - column: {name: profile_id, type: uuid}
+              - column: {name: role, type: varchar(16)}
+        - addPrimaryKey:
+            tableName: dcis_arbitration_party_aud
+            columnNames: rev, arbitration_id, revtype, setordinal
+            constraintName: dcis_arbitration_party_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_arbitration_party_aud
+            baseColumnNames: rev
+            constraintName: dcis_arbitration_party_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: dcis_arbitration_party_aud
+            indexName: dcis_arbitration_party_aud_owner_idx
+            columns:
+              - column: {name: arbitration_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: dcis_arbitration_block_aud
+            remarks: The added and the removed arbitration-blocklist entries.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: arbitration_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row.", constraints: {nullable: false}}
+              - column: {name: setordinal, type: integer, remarks: "Keeps the members of a revision apart.", constraints: {nullable: false}}
+              - column: {name: added_by_profile_id, type: uuid}
+              - column: {name: first_profile_id, type: uuid}
+              - column: {name: second_profile_id, type: uuid}
+        - addPrimaryKey:
+            tableName: dcis_arbitration_block_aud
+            columnNames: rev, arbitration_id, revtype, setordinal
+            constraintName: dcis_arbitration_block_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_arbitration_block_aud
+            baseColumnNames: rev
+            constraintName: dcis_arbitration_block_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: dcis_arbitration_block_aud
+            indexName: dcis_arbitration_block_aud_owner_idx
+            columns:
+              - column: {name: arbitration_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: dcis_user_profile_blacklist_aud
+            remarks: The added and the removed blacklists of the user profiles.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: user_profile_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: blocked_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+        - addPrimaryKey:
+            tableName: dcis_user_profile_blacklist_aud
+            columnNames: rev, user_profile_id, blocked_id
+            constraintName: dcis_user_profile_blacklist_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_user_profile_blacklist_aud
+            baseColumnNames: rev
+            constraintName: dcis_user_profile_blacklist_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: dcis_user_profile_blacklist_aud
+            indexName: dcis_user_profile_blacklist_aud_owner_idx
+            columns:
+              - column: {name: user_profile_id}
+              - column: {name: rev}
+        - createTable:
+            tableName: dcis_user_profile_commander_faction_aud
+            remarks: The added and the removed commander factions of the user profiles.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: user_profile_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: faction_slug, type: varchar(128), constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+        - addPrimaryKey:
+            tableName: dcis_user_profile_commander_faction_aud
+            columnNames: rev, user_profile_id, faction_slug
+            constraintName: dcis_profile_commander_faction_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_user_profile_commander_faction_aud
+            baseColumnNames: rev
+            constraintName: dcis_profile_commander_faction_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: dcis_user_profile_commander_faction_aud
+            indexName: dcis_profile_commander_faction_aud_owner_idx
+            columns:
+              - column: {name: user_profile_id}
+              - column: {name: rev}

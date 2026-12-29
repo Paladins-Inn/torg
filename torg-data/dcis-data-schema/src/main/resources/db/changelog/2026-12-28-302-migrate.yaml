@@ -1,0 +1,144 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The present state of the DCIS data objects as their first revision in the change log (ADR-066), so that the first change of an
+# object has a value before it. All objects share one revision, which has no actor. Like the first revision of a new object,
+# every field counts as changed. Changes of an older version of the application after this changeset are not in the change
+# log (rolling update, ADR-011).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-28-302-migrate
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-4.1.1
+      comment: Starts the change log of the DCIS data objects with their present state (ADR-066).
+      preConditions:
+        - onFail: CONTINUE
+        - onFailMessage: dcis_operative_aud is missing; the changeset runs later.
+        - tableExists:
+            tableName: dcis_operative_aud
+      changes:
+        - sql:
+            sql: >-
+              INSERT INTO torg_revision (id, created) VALUES (nextval('torg_revision_seq'), now())
+        - sql:
+            sql: >-
+              INSERT INTO dcis_operative_aud (rev, revtype, id, cosm_slug, deleted, description, faction_slug, name,
+              news_consent_declaration, news_consent_since, notes, occupation, owner_profile_id, portrait_url, xp,
+              cosm_slug_mod, deleted_mod, description_mod, faction_slug_mod, name_mod, news_consent_declaration_mod,
+              news_consent_since_mod, notes_mod, occupation_mod, owner_mod, portrait_url_mod, xp_mod) SELECT
+              currval('torg_revision_seq'), 0, id, cosm_slug, deleted, description, faction_slug, name,
+              news_consent_declaration, news_consent_since, notes, occupation, owner_profile_id, portrait_url, xp,
+              true, true, true, true, true, true, true, true, true, true, true, true FROM dcis_operative
+        - sql:
+            sql: >-
+              INSERT INTO dcis_faction_aud (rev, revtype, id, cosm, deleted, description, favicon_alt,
+              favicon_image_id, favicon_source_url, logo_alt, logo_image_id, logo_source_url, name, slug, symbol_alt,
+              symbol_image_id, symbol_source_url, system_name, cosm_mod, deleted_mod, description_mod, favicon_mod,
+              logo_mod, name_mod, slug_mod, symbol_mod, system_name_mod) SELECT currval('torg_revision_seq'), 0, id,
+              cosm, deleted, description, favicon_alt, favicon_image_id, favicon_source_url, logo_alt, logo_image_id,
+              logo_source_url, name, slug, symbol_alt, symbol_image_id, symbol_source_url, system_name, true, true,
+              true, true, true, true, true, true, true FROM dcis_faction
+        - sql:
+            sql: >-
+              INSERT INTO dcis_mission_aud (rev, revtype, id, deleted, description, drivethru_url,
+              good_success_criteria, image_url, name, outstanding_success_criteria, period, published, start_date,
+              success_criteria, deleted_mod, description_mod, drive_thru_url_mod, factions_mod,
+              good_success_criteria_mod, image_url_mod, name_mod, outstanding_success_criteria_mod, period_mod,
+              published_mod, start_mod, success_criteria_mod) SELECT currval('torg_revision_seq'), 0, id, deleted,
+              description, drivethru_url, good_success_criteria, image_url, name, outstanding_success_criteria, period,
+              published, start_date, success_criteria, true, true, true, true, true, true, true, true, true, true,
+              true, true FROM dcis_mission
+        - sql:
+            sql: >-
+              INSERT INTO dcis_mission_faction_aud (rev, revtype, mission_id, faction_slug) SELECT
+              currval('torg_revision_seq'), 0, mission_id, faction_slug FROM dcis_mission_faction
+        - sql:
+            sql: >-
+              INSERT INTO dcis_briefing_aud (rev, revtype, id, deleted, faction_slug, location, max_operatives,
+              mission_id, reserved_places, session_date, time_zone, date_mod, deleted_mod, faction_mod, location_mod,
+              max_operatives_mod, mission_mod, reserved_places_mod, team_mod, time_zone_mod) SELECT
+              currval('torg_revision_seq'), 0, id, deleted, faction_slug, location, max_operatives, mission_id,
+              reserved_places, session_date, time_zone, true, true, true, true, true, true, true, true, true FROM
+              dcis_briefing
+        - sql:
+            sql: >-
+              INSERT INTO dcis_briefing_participant_aud (rev, revtype, briefing_id, commander_consent, operative_id,
+              owner_consent, setordinal, status) SELECT currval('torg_revision_seq'), 0, briefing_id,
+              commander_consent, operative_id, owner_consent, row_number() OVER (PARTITION BY briefing_id ORDER BY
+              operative_id) - 1, status FROM dcis_briefing_participant
+        - sql:
+            sql: >-
+              INSERT INTO dcis_debrief_aud (rev, revtype, id, briefing_id, deleted, description, success, briefing_mod,
+              deleted_mod, description_mod, success_mod, team_mod) SELECT currval('torg_revision_seq'), 0, id,
+              briefing_id, deleted, description, success, true, true, true, true, true FROM dcis_debrief
+        - sql:
+            sql: >-
+              INSERT INTO dcis_operative_debrief_aud (rev, revtype, debrief_id, description, operative_id, setordinal,
+              success) SELECT currval('torg_revision_seq'), 0, debrief_id, description, operative_id, row_number() OVER
+              (PARTITION BY debrief_id ORDER BY operative_id) - 1, success FROM dcis_operative_debrief
+        - sql:
+            sql: >-
+              INSERT INTO dcis_report_aud (rev, revtype, id, deleted, faction_slug, image_url, name, note_id,
+              report_date, success, date_mod, deleted_mod, faction_mod, image_url_mod, name_mod, note_mod, success_mod,
+              team_mod) SELECT currval('torg_revision_seq'), 0, id, deleted, faction_slug, image_url, name, note_id,
+              report_date, success, true, true, true, true, true, true, true, true FROM dcis_report
+        - sql:
+            sql: >-
+              INSERT INTO dcis_report_participant_aud (rev, revtype, report_id, commander_consent, description,
+              operative_id, owner_consent, setordinal, status, success) SELECT currval('torg_revision_seq'), 0,
+              report_id, commander_consent, description, operative_id, owner_consent, row_number() OVER (PARTITION BY
+              report_id ORDER BY operative_id) - 1, status, success FROM dcis_report_participant
+        - sql:
+            sql: >-
+              INSERT INTO dcis_note_to_operatives_aud (rev, revtype, id, deleted, description, image_url,
+              internal_note, name, period, publish_date, start_date, deleted_mod, description_mod, factions_mod,
+              image_url_mod, internal_note_mod, name_mod, period_mod, publish_date_mod, start_mod) SELECT
+              currval('torg_revision_seq'), 0, id, deleted, description, image_url, internal_note, name, period,
+              publish_date, start_date, true, true, true, true, true, true, true, true, true FROM
+              dcis_note_to_operatives
+        - sql:
+            sql: >-
+              INSERT INTO dcis_note_to_operatives_faction_aud (rev, revtype, note_id, faction_slug) SELECT
+              currval('torg_revision_seq'), 0, note_id, faction_slug FROM dcis_note_to_operatives_faction
+        - sql:
+            sql: >-
+              INSERT INTO dcis_decision_point_aud (rev, revtype, id, deleted, earliest_start, image_id, long_text,
+              name, rated, short_description, target, deleted_mod, earliest_start_mod, factions_mod, image_mod,
+              long_text_mod, name_mod, rated_mod, short_description_mod, target_mod) SELECT
+              currval('torg_revision_seq'), 0, id, deleted, earliest_start, image_id, long_text, name, rated,
+              short_description, target, true, true, true, true, true, true, true, true, true FROM dcis_decision_point
+        - sql:
+            sql: >-
+              INSERT INTO dcis_decision_point_faction_aud (rev, revtype, decision_point_id, balance_after,
+              faction_slug, setordinal, xp) SELECT currval('torg_revision_seq'), 0, decision_point_id, balance_after,
+              faction_slug, row_number() OVER (PARTITION BY decision_point_id ORDER BY faction_slug) - 1, xp FROM
+              dcis_decision_point_faction
+        - sql:
+            sql: >-
+              INSERT INTO dcis_arbitration_aud (rev, revtype, id, claim, deleted, judge_profile_id, judgment, name,
+              started_by_profile_id, subject_first_profile_id, subject_id, subject_second_profile_id, subject_type,
+              blocklist_mod, claim_mod, deleted_mod, judge_mod, judgment_mod, name_mod, parties_mod, started_by_mod,
+              subject_first_mod, subject_id_mod, subject_second_mod, subject_type_mod) SELECT
+              currval('torg_revision_seq'), 0, id, claim, deleted, judge_profile_id, judgment, name,
+              started_by_profile_id, subject_first_profile_id, subject_id, subject_second_profile_id, subject_type,
+              true, true, true, true, true, true, true, true, true, true, true, true FROM dcis_arbitration
+        - sql:
+            sql: >-
+              INSERT INTO dcis_arbitration_party_aud (rev, revtype, arbitration_id, profile_id, role, setordinal)
+              SELECT currval('torg_revision_seq'), 0, arbitration_id, profile_id, role, row_number() OVER (PARTITION BY
+              arbitration_id ORDER BY profile_id) - 1 FROM dcis_arbitration_party
+        - sql:
+            sql: >-
+              INSERT INTO dcis_arbitration_block_aud (rev, revtype, arbitration_id, added_by_profile_id,
+              first_profile_id, second_profile_id, setordinal) SELECT currval('torg_revision_seq'), 0, arbitration_id,
+              added_by_profile_id, first_profile_id, second_profile_id, row_number() OVER (PARTITION BY arbitration_id
+              ORDER BY first_profile_id, second_profile_id) - 1 FROM dcis_arbitration_block
+        - sql:
+            sql: >-
+              INSERT INTO dcis_user_profile_blacklist_aud (rev, revtype, user_profile_id, blocked_id) SELECT
+              currval('torg_revision_seq'), 0, user_profile_id, blocked_id FROM dcis_user_profile_blacklist
+        - sql:
+            sql: >-
+              INSERT INTO dcis_user_profile_commander_faction_aud (rev, revtype, user_profile_id, faction_slug) SELECT
+              currval('torg_revision_seq'), 0, user_profile_id, faction_slug FROM dcis_user_profile_commander_faction

@@ -43,3 +43,15 @@ changelog/2026-12-28-101-expand.yaml|2026-12-28-101-expand|paladins-inn
 changelog/2026-12-28-201-expand.yaml|2026-12-28-201-expand|paladins-inn
 changelog/2026-12-28-202-expand.yaml|2026-12-28-202-expand|paladins-inn
 changelog/2026-12-28-203-expand.yaml|2026-12-28-203-expand|paladins-inn
+changelog/2026-12-28-301-expand.yaml|2026-12-28-301-expand|paladins-inn
+changelog/2026-12-28-302-migrate.yaml|2026-12-28-302-migrate|paladins-inn
+changelog/2026-12-28-303-expand.yaml|2026-12-28-303-expand|paladins-inn
+changelog/2026-12-29-101-expand.yaml|2026-12-29-101-expand|paladins-inn
+changelog/2026-12-29-101-expand.yaml|2026-12-29-102-expand|paladins-inn
+changelog/2026-12-29-201-expand.yaml|2026-12-29-201-expand|paladins-inn
+changelog/2026-12-29-201-expand.yaml|2026-12-29-202-expand|paladins-inn
+changelog/2026-12-29-301-expand.yaml|2026-12-29-301-expand|paladins-inn
+changelog/2026-12-29-301-expand.yaml|2026-12-29-302-expand|paladins-inn
+changelog/2026-12-29-303-migrate.yaml|2026-12-29-303-migrate|paladins-inn
+changelog/2026-12-29-303-migrate.yaml|2026-12-29-304-migrate|paladins-inn
+changelog/2026-12-29-401-expand.yaml|2026-12-29-401-expand|paladins-inn

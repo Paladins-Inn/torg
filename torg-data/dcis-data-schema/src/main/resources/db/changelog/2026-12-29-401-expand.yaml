@@ -1,0 +1,25 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Where the cosm, the system name, and the description of a faction come from (ADR-043): DCIS, CODEX, or WITHHELD. The DCIS hides
+# a value of the Torg Codex as soon as the Torg Codex hides it, and it keeps its own values. Every stored value is of the DCIS,
+# because no event of the Torg Codex arrived before this release. Expand only (ADR-011): an older version of the application
+# writes the default.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-29-401-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-4.1.1
+      comment: Adds the sources of the cosm, the system name, and the description of the factions (ADR-043).
+      changes:
+        - addColumn:
+            tableName: dcis_faction
+            columns:
+              - column: {name: cosm_source, type: varchar(16), defaultValue: DCIS, remarks: "DCIS, CODEX, or WITHHELD.", constraints: {nullable: false}}
+              - column: {name: system_name_source, type: varchar(16), defaultValue: DCIS, remarks: "DCIS, CODEX, or WITHHELD.", constraints: {nullable: false}}
+              - column: {name: description_source, type: varchar(16), defaultValue: DCIS, remarks: "DCIS, CODEX, or WITHHELD.", constraints: {nullable: false}}
+        - sql:
+            sql: >-
+              ALTER TABLE dcis_faction ADD CONSTRAINT dcis_faction_sources_ck CHECK (cosm_source IN ('DCIS', 'CODEX', 'WITHHELD')
+              AND system_name_source IN ('DCIS', 'CODEX', 'WITHHELD') AND description_source IN ('DCIS', 'CODEX', 'WITHHELD'))

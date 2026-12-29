@@ -1,0 +1,119 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The campaign (ADR-062): its current Core Earth Date (CED) and the factions on both sides. The CED is a day of the game world,
+# so its column has no time zone. The primary key of the factions allows a faction on one side only. Net-new, additive (ADR-011).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-29-201-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-4.1.1
+      comment: Creates the tables of the campaign (ADR-062).
+      changes:
+        - createTable:
+            tableName: dcis_campaign
+            remarks: The campaign of the Possibility Wars.
+            columns:
+              - column: {name: id, type: uuid, constraints: {nullable: false, primaryKey: true, primaryKeyName: dcis_campaign_pk}}
+              - column: {name: version, type: int, constraints: {nullable: false}}
+              - column: {name: created, type: timestamp with time zone, constraints: {nullable: false}}
+              - column: {name: modified, type: timestamp with time zone}
+              - column: {name: deleted, type: timestamp with time zone}
+              - column: {name: slug, type: varchar(63), constraints: {nullable: false, unique: true, uniqueConstraintName: dcis_campaign_slug_uk}}
+              - column: {name: name, type: varchar(100), constraints: {nullable: false}}
+              - column: {name: short_description, type: varchar(500)}
+              - column: {name: ced, type: date, remarks: "The current Core Earth Date.", constraints: {nullable: false}}
+        - createTable:
+            tableName: dcis_campaign_faction
+            remarks: The factions of the campaign with their side.
+            columns:
+              - column: {name: campaign_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: faction_slug, type: varchar(63), constraints: {nullable: false}}
+              - column: {name: side, type: varchar(16), remarks: "HERO or VILLAIN.", constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: dcis_campaign_faction
+            columnNames: campaign_id, faction_slug
+            constraintName: dcis_campaign_faction_pk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_campaign_faction
+            baseColumnNames: campaign_id
+            constraintName: dcis_campaign_faction_campaign_fk
+            referencedTableName: dcis_campaign
+            referencedColumnNames: id
+            onDelete: CASCADE
+        - sql:
+            sql: >-
+              ALTER TABLE dcis_campaign_faction ADD CONSTRAINT dcis_campaign_faction_side_ck CHECK (side IN ('HERO', 'VILLAIN'))
+  - changeSet:
+      id: 2026-12-29-202-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-4.1.1
+      comment: Creates the audit tables of the campaign (ADR-062, ADR-066).
+      preConditions:
+        - onFail: CONTINUE
+        - onFailMessage: torg_revision is missing (torg-persistence not on the classpath); the changeset runs later.
+        - tableExists:
+            tableName: torg_revision
+      changes:
+        - createTable:
+            tableName: dcis_campaign_aud
+            remarks: The former values of the campaign.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: ced, type: date}
+              - column: {name: deleted, type: timestamp with time zone}
+              - column: {name: name, type: varchar(100)}
+              - column: {name: short_description, type: varchar(500)}
+              - column: {name: slug, type: varchar(63)}
+              - column: {name: ced_mod, type: boolean}
+              - column: {name: deleted_mod, type: boolean}
+              - column: {name: factions_mod, type: boolean}
+              - column: {name: name_mod, type: boolean}
+              - column: {name: short_description_mod, type: boolean}
+              - column: {name: slug_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: dcis_campaign_aud
+            columnNames: rev, id
+            constraintName: dcis_campaign_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_campaign_aud
+            baseColumnNames: rev
+            constraintName: dcis_campaign_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: dcis_campaign_aud
+            indexName: dcis_campaign_aud_owner_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: dcis_campaign_faction_aud
+            remarks: The added and the removed factions of the campaign.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: campaign_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row.", constraints: {nullable: false}}
+              - column: {name: setordinal, type: integer, remarks: "Keeps the members of a revision apart.", constraints: {nullable: false}}
+              - column: {name: faction_slug, type: varchar(63)}
+              - column: {name: side, type: varchar(16)}
+        - addPrimaryKey:
+            tableName: dcis_campaign_faction_aud
+            columnNames: rev, campaign_id, revtype, setordinal
+            constraintName: dcis_campaign_faction_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_campaign_faction_aud
+            baseColumnNames: rev
+            constraintName: dcis_campaign_faction_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: dcis_campaign_faction_aud
+            indexName: dcis_campaign_faction_aud_owner_idx
+            columns:
+              - column: {name: campaign_id}
+              - column: {name: rev}

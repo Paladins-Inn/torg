@@ -1,0 +1,21 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The revision of the change log (ADR-066) that a history entry belongs to. Expand only (ADR-011): the column is nullable, and
+# the existing entries and the entries of an older version of the application have none. It has no foreign key: an entry
+# never depends on the change log (ADR-053).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-28-303-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-4.1.1
+      comment: Adds the revision of the change log to the history entries (ADR-053, ADR-066).
+      changes:
+        - addColumn:
+            tableName: history_entry
+            columns:
+              - column:
+                  name: revision
+                  type: bigint
+                  remarks: "The revision of the change in the change log; NULL if there is none."

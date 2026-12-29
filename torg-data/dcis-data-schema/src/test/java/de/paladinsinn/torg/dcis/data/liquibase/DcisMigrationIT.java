@@ -72,13 +72,15 @@ class DcisMigrationIT {
                             "2026-12-24-200-expand", "2026-12-24-602-expand", "2026-12-24-603-migrate",
                             "2026-12-27-001-expand", "2026-12-27-201-expand", "2026-12-27-202-migrate",
                             "2026-12-28-101-expand", "2026-12-28-201-expand", "2026-12-28-202-expand",
-                            "2026-12-28-203-expand",
+                            "2026-12-28-203-expand", "2026-12-28-303-expand", "2026-12-29-101-expand",
+                            "2026-12-29-201-expand", "2026-12-29-301-expand",
+                            "2026-12-29-303-migrate", "2026-12-29-401-expand",
                             "dcis-data-version");
             assertThat(strings(connection, "SELECT table_name FROM information_schema.tables"
                     + " WHERE table_schema = 'dcis' AND table_name LIKE 'dcis_%' ORDER BY table_name"))
                     .containsExactly("dcis_api_key", "dcis_api_key_role", "dcis_arbitration",
                             "dcis_arbitration_block", "dcis_arbitration_party", "dcis_briefing",
-                            "dcis_briefing_participant", "dcis_debrief", "dcis_decision_point",
+                            "dcis_briefing_participant", "dcis_campaign", "dcis_campaign_faction", "dcis_cosm", "dcis_debrief", "dcis_decision_point",
                             "dcis_decision_point_faction", "dcis_faction", "dcis_faction_xp", "dcis_mission", "dcis_mission_faction",
                             "dcis_news_consent_evidence", "dcis_news_consent_repeat", "dcis_note_to_operatives",
                             "dcis_note_to_operatives_faction", "dcis_operative", "dcis_operative_debrief",
@@ -104,7 +106,7 @@ class DcisMigrationIT {
             // display; the creator is a user profile (ADR-056)
             assertThat(columns(connection, "history_entry")).containsExactly(
                     "id", "owner_type", "owner_id", "type", "data", "created", "modified", "deleted",
-                    "creator_profile_id", "legal");
+                    "creator_profile_id", "legal", "revision");
             assertThat(strings(connection, "SELECT indexname FROM pg_indexes WHERE schemaname = 'dcis'"
                     + " AND tablename = 'history_entry' ORDER BY indexname"))
                     .containsExactly("history_entry_owner_creator_idx", "history_entry_owner_idx", "history_entry_pk");
@@ -159,22 +161,23 @@ class DcisMigrationIT {
             assertThat(columns(connection, "dcis_mission")).containsExactly(
                     "id", "version", "created", "modified", "deleted", "name", "description", "start_date", "period",
                     "published", "drivethru_url", "success_criteria", "good_success_criteria",
-                    "outstanding_success_criteria", "image_url");
+                    "outstanding_success_criteria", "image_url", "ced");
             assertThat(columns(connection, "dcis_briefing")).containsExactly(
                     "id", "version", "created", "modified", "deleted", "mission_id", "faction_slug",
-                    "session_date", "location", "commander_profile_id", "max_operatives", "reserved_places", "time_zone");
+                    "session_date", "location", "commander_profile_id", "max_operatives", "reserved_places", "time_zone",
+                    "ced");
             assertThat(columns(connection, "dcis_briefing_participant"))
                     .containsExactly("briefing_id", "operative_id", "status", "owner_consent", "commander_consent");
             assertThat(columns(connection, "dcis_debrief")).containsExactly(
-                    "id", "version", "created", "modified", "deleted", "briefing_id", "success", "description");
+                    "id", "version", "created", "modified", "deleted", "briefing_id", "success", "description", "ced");
             assertThat(columns(connection, "dcis_operative_debrief"))
                     .containsExactly("debrief_id", "operative_id", "description", "success");
             assertThat(columns(connection, "dcis_note_to_operatives")).containsExactly(
                     "id", "version", "created", "modified", "deleted", "name", "description", "internal_note",
-                    "publish_date", "start_date", "period", "image_url");
+                    "publish_date", "start_date", "period", "image_url", "ced");
             assertThat(columns(connection, "dcis_report")).containsExactly(
                     "id", "version", "created", "modified", "deleted", "name", "faction_slug", "note_id",
-                    "report_date", "success", "commander_profile_id", "image_url");
+                    "report_date", "success", "commander_profile_id", "image_url", "ced");
             assertThat(columns(connection, "dcis_report_participant"))
                     .containsExactly("report_id", "operative_id", "status", "description", "success",
                             "owner_consent", "commander_consent");
@@ -339,7 +342,8 @@ class DcisMigrationIT {
             assertThat(columns(connection, "dcis_faction")).containsExactly(
                     "id", "version", "created", "modified", "deleted", "slug", "name", "description", "cosm", "system_name", "cosm_id",
                     "logo_image_id", "logo_source_url", "logo_alt", "favicon_image_id", "favicon_source_url", "favicon_alt",
-                    "symbol_image_id", "symbol_source_url", "symbol_alt");
+                    "symbol_image_id", "symbol_source_url", "symbol_alt", "codex_revision", "withdrawn", "cosm_source",
+                    "system_name_source", "description_source");
             // the schema holds no data; the seed faction is open data of dcis-data-open (ADR-047)
             assertThat(count(connection, "SELECT count(*) FROM dcis_faction")).isZero();
 
