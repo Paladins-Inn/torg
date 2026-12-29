@@ -7,12 +7,15 @@ package de.paladinsinn.torg.cen;
 
 import de.paladinsinn.torg.cen.application.port.in.ArticleEditorCommand;
 import de.paladinsinn.torg.cen.application.port.in.ConcurrentArticleChangeException;
+import de.paladinsinn.torg.cen.application.port.in.SeenArticle;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
 import de.paladinsinn.torg.cen.domain.Article;
+import de.paladinsinn.torg.cen.domain.ArticleState;
 import de.paladinsinn.torg.cen.domain.ArticleVariant;
 import de.paladinsinn.torg.cen.domain.EditorCaller;
 import de.paladinsinn.torg.cen.domain.SourceKind;
+import java.util.UUID;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -35,12 +38,13 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Two editors save the same version of an article in overlapping transactions (ADR-065): exactly one of them wins, and
+ * Two editors save the same article in overlapping transactions (ADR-065): exactly one of them wins, and
  * the other one gets a conflict.
  */
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 class ParallelChangesIT {
+    private static final SeenArticle DRAFT = new SeenArticle(ArticleState.DRAFT, null);
     private static final EditorCaller EDITOR = new EditorCaller(null, false, Set.of(EditorNewsData.FACTION));
 
     @Autowired
@@ -62,7 +66,7 @@ class ParallelChangesIT {
     /** Saves a title; the answer is whether the change won. */
     private boolean save(final Article draft, final String title) {
         try {
-            editor.saveVariant(EDITOR, draft.id(), draft.version(), new ArticleVariant("en", title, "SYN", "SYN"));
+            editor.saveVariant(EDITOR, draft.id(), DRAFT, new ArticleVariant("en", title, "SYN", "SYN"));
             return true;
         } catch (ConcurrentArticleChangeException | OptimisticLockingFailureException conflict) {
             return false;

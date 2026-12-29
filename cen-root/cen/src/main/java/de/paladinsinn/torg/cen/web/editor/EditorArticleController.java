@@ -10,12 +10,14 @@ import de.paladinsinn.torg.cen.application.port.in.ArticleEditorQuery;
 import de.paladinsinn.torg.cen.application.port.in.ArticleNotFoundException;
 import de.paladinsinn.torg.cen.application.port.in.ConcurrentArticleChangeException;
 import de.paladinsinn.torg.cen.application.port.in.EditorArticleView;
+import de.paladinsinn.torg.cen.application.port.in.SeenArticle;
 import de.paladinsinn.torg.cen.domain.Article;
 import de.paladinsinn.torg.cen.domain.ArticleLanguage;
 import de.paladinsinn.torg.cen.domain.ArticleRuleException;
 import de.paladinsinn.torg.cen.domain.ArticleState;
 import de.paladinsinn.torg.cen.domain.ArticleVariant;
 import de.paladinsinn.torg.cen.domain.EditorCaller;
+import de.paladinsinn.torg.cen.domain.SourceNotice;
 import de.paladinsinn.torg.cen.domain.SourceRef;
 import de.paladinsinn.torg.cen.security.EditorCallerFactory;
 import de.paladinsinn.torg.cen.web.CenFrame;
@@ -43,6 +45,7 @@ import org.springframework.web.servlet.ModelAndView;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -60,7 +63,8 @@ import java.util.function.UnaryOperator;
  *   <li>Saving and releasing store the text, the title image, the framings, and a new image.</li>
  *   <li>Every other action changes only its own part. If the form holds unsaved text, the answer shows the form again
  *       with this text; otherwise it redirects to the editing page.</li>
- *   <li>After a concurrent change, the answer (409) shows the form with the text of the editor and the stored text
+ *   <li>The last save wins. If another transaction changes the article at the same moment, or if the article has another
+ *       state or notice than the page showed, the answer (409) shows the form with the text of the editor and the stored text
  *       beside it; saving again replaces the stored text.</li>
  *   <li>If the article is gone, the answer (404) gives the text back.</li>
  * </ul>
@@ -87,6 +91,8 @@ public class EditorArticleController {
 
     private static final String PAGE = "page";
     private static final String LANGUAGE = "language";
+    private static final String STATE = "state";
+    private static final String NOTICE = "notice";
     /** The answers to the question before the deletion of a text. */
     private static final String CONFIRM = "confirm";
     private static final String CANCEL = "cancel";
@@ -119,11 +125,12 @@ public class EditorArticleController {
      * @param owner   the ID of the user profile of the editor, the owner of new images; {@code null} without a profile.
      * @param view    the stored article; {@code null} if it is missing or outside the scope of the editor.
      * @param form    the form.
+     * @param seen    what the page showed about the article.
      * @param request the request.
      * @param locale  the language of the page.
      */
     private record Submission(UUID id, EditorCaller caller, String owner, EditorArticleView view, ArticleForm form,
-                              HttpServletRequest request, Locale locale) {
+                              SeenArticle seen, HttpServletRequest request, Locale locale) {
     }
 
     private Submission submission(final UUID id, final Authentication authentication,
@@ -132,7 +139,18 @@ public class EditorArticleController {
         EditorArticleView view = articles.article(caller, id).orElse(null);
         ArticleForm form = ArticleForm.read(request::getParameter, language(request.getParameter(LANGUAGE)),
                 view == null ? List.of() : view.article().images());
-        return new Submission(id, caller, Objects.toString(caller.profileId(), null), view, form, request, locale);
+        return new Submission(id, caller, Objects.toString(caller.profileId(), null), view, form, seen(request),
+                request, locale);
+    }
+
+    /** What the page showed. Without a readable value, the use case refuses a command that needs it. */
+    private static SeenArticle seen(final HttpServletRequest request) {
+        return new SeenArticle(constant(ArticleState.values(), request.getParameter(STATE)),
+                constant(SourceNotice.values(), request.getParameter(NOTICE)));
+    }
+
+    private static <E extends Enum<E>> E constant(final E[] values, final String name) {
+        return Arrays.stream(values).filter(value -> value.name().equals(name)).findFirst().orElse(null);
     }
 
     private static String language(final String code) {
@@ -208,6 +226,10 @@ public class EditorArticleController {
     }
 
     private ModelAndView store(final Submission sent, final boolean release) {
+        // The use cases check it again; this check also protects the framings, which belong to the images.
+        if (!sent.seen().equals(SeenArticle.of(sent.view().article()))) {
+            return conflict(sent);
+        }
         MessageLocalizer t = frame(sent).page().t();
         ArticleForm form = sent.form();
         List<FieldError> errors = tooLong(t, form);
@@ -223,30 +245,30 @@ public class EditorArticleController {
         if (!errors.isEmpty()) {
             return page(sent, sent.view(), EditorViews.Rendering.of(form, errors), HttpStatus.UNPROCESSABLE_CONTENT);
         }
-        int version = form.version();
+        SeenArticle seen = sent.seen();
         try {
             if (added != null) {
-                version = attach(sent, version, added).version();
+                seen = SeenArticle.of(attach(sent, added));
             }
             Article stored = sent.view().article();
             if (!release || stored.state() == ArticleState.WITHDRAWN || !form.matches(stored)) {
-                version = editor.saveContent(sent.caller(), sent.id(), version, form.variant(), form.titleImage())
-                        .version();
+                seen = SeenArticle.of(editor.saveContent(sent.caller(), sent.id(), seen, form.variant(),
+                        form.titleImage()));
             }
             images.frame(sent.id(), form.framings(), sent.owner());
             if (release) {
-                editor.release(sent.caller(), sent.id(), version);
+                editor.release(sent.caller(), sent.id(), seen);
             }
             return redirect(sent);
         } catch (ArticleRuleException rule) {
-            return refused(sent, version, rule);
+            return refused(sent, rule);
         }
     }
 
     /** Attaches a stored image; an image that no article takes is deleted again. */
-    private Article attach(final Submission sent, final int version, final UUID image) {
+    private Article attach(final Submission sent, final UUID image) {
         try {
-            return editor.attachImage(sent.caller(), sent.id(), version, image);
+            return editor.attachImage(sent.caller(), sent.id(), sent.seen(), image);
         } catch (RuntimeException refused) {
             images.delete(image, sent.owner());
             throw refused;
@@ -269,8 +291,8 @@ public class EditorArticleController {
         }
     }
 
-    /** Shows the violated rule of the articles; the commands before it stay done, so the form takes their version. */
-    private ModelAndView refused(final Submission sent, final int version, final ArticleRuleException rule) {
+    /** Shows the violated rule of the articles; the commands before it stay done. */
+    private ModelAndView refused(final Submission sent, final ArticleRuleException rule) {
         EditorArticleView view = articles.article(sent.caller(), sent.id())
                 .orElseThrow(() -> new ArticleNotFoundException(sent.id()));
         MessageLocalizer t = frame(sent).page().t();
@@ -299,7 +321,7 @@ public class EditorArticleController {
         if (partlyStored && !isStored(form, view.article())) {
             ask(sent, Severity.WARNING, ArticleToastListener.UNSAVED);
         }
-        return page(sent, view, EditorViews.Rendering.of(form.withVersion(version), errors),
+        return page(sent, view, EditorViews.Rendering.of(form, errors),
                 HttpStatus.UNPROCESSABLE_CONTENT, partlyStored);
     }
 
@@ -323,7 +345,7 @@ public class EditorArticleController {
     public ModelAndView withdraw(@PathVariable("id") final UUID id, final Authentication authentication,
                                  final HttpServletRequest request, final Locale locale) {
         return run(submission(id, authentication, request, locale), sent -> change(sent,
-                () -> editor.withdraw(sent.caller(), id, sent.form().version())));
+                () -> editor.withdraw(sent.caller(), id)));
     }
 
     /**
@@ -339,7 +361,7 @@ public class EditorArticleController {
     public ModelAndView acknowledge(@PathVariable("id") final UUID id, final Authentication authentication,
                                     final HttpServletRequest request, final Locale locale) {
         return run(submission(id, authentication, request, locale), sent -> change(sent,
-                () -> editor.acknowledgeNotice(sent.caller(), id, sent.form().version())));
+                () -> editor.acknowledgeNotice(sent.caller(), id, sent.seen())));
     }
 
     /**
@@ -363,19 +385,16 @@ public class EditorArticleController {
             ArticleForm form = sent.form();
             if (CONFIRM.equals(answer)) {
                 return change(sent,
-                        () -> editor.deleteVariant(sent.caller(), id, form.version(), form.language()),
+                        () -> editor.deleteVariant(sent.caller(), id, sent.seen(), form.language()),
                         ArticleForm::withoutText);
             }
             Article stored = sent.view().article();
-            if (form.version() != stored.version()) {
-                return conflict(sent);
-            }
             if (CANCEL.equals(answer)) {
                 ask(sent, isStored(form, stored) ? Severity.INFO : Severity.WARNING, ArticleToastListener.KEPT);
                 return page(sent, sent.view(), EditorViews.Rendering.of(form, List.of()), HttpStatus.OK);
             }
             return stored.deletionProblem(form.language())
-                    .map(code -> refused(sent, form.version(), new ArticleRuleException(code)))
+                    .map(code -> refused(sent, new ArticleRuleException(code)))
                     .orElseGet(() -> page(sent, sent.view(), EditorViews.Rendering.deletion(form), HttpStatus.OK));
         });
     }
@@ -393,7 +412,7 @@ public class EditorArticleController {
     public ModelAndView addImage(@PathVariable("id") final UUID id, final Authentication authentication,
                                  final HttpServletRequest request, final Locale locale) {
         return run(submission(id, authentication, request, locale), sent -> change(sent,
-                () -> attach(sent, sent.form().version(), images.store(EditorImages.read(request), sent.owner()))));
+                () -> attach(sent, images.store(EditorImages.read(request), sent.owner()))));
     }
 
     /**
@@ -415,7 +434,7 @@ public class EditorArticleController {
                 return conflict(sent);
             }
             return change(sent, () -> {
-                Article changed = editor.detachImage(sent.caller(), id, sent.form().version(), image);
+                Article changed = editor.detachImage(sent.caller(), id, sent.seen(), image);
                 images.delete(image, sent.owner());
                 return changed;
             });
@@ -439,7 +458,7 @@ public class EditorArticleController {
         try {
             changed = command.run();
         } catch (ArticleRuleException rule) {
-            return refused(sent, sent.form().version(), rule);
+            return refused(sent, rule);
         } catch (ImageInputException refused) {
             MessageLocalizer t = frame(sent).page().t();
             return page(sent, sent.view(), EditorViews.Rendering.of(sent.form(),
@@ -471,9 +490,9 @@ public class EditorArticleController {
      *
      * @param id             the id of the article.
      * @param authentication the authentication of the editor.
-     * @param request        the request with the version and the file.
+     * @param request        the request with the file.
      * @param locale         the language of the page.
-     * @return the image for the list of the page with the new version of the article; an error as text.
+     * @return the image for the list of the page; an error as text.
      */
     @PostMapping("/images/inline")
     public Object inlineImage(@PathVariable("id") final UUID id, final Authentication authentication,
@@ -483,11 +502,11 @@ public class EditorArticleController {
             return error(HttpStatus.NOT_FOUND, sent, "editor.gone.title");
         }
         try {
-            Article changed = attach(sent, sent.form().version(),
+            Article changed = attach(sent,
                     images.store(EditorImages.read(request), sent.owner()));
             CenFrame frame = frame(sent).page();
             return new ModelAndView(IMAGE, "item", views.image(frame.t(), frame.ctx(), changed,
-                    changed.images().getLast(), changed.images().size(), changed.version(), null));
+                    changed.images().getLast(), changed.images().size(), changed.state(), null));
         } catch (ImageInputException refused) {
             return error(HttpStatus.UNPROCESSABLE_CONTENT, sent, refused.getKey());
         } catch (ConcurrentArticleChangeException | ConcurrencyFailureException e) {

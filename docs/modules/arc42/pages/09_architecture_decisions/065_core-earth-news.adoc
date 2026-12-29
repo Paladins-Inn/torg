@@ -215,7 +215,7 @@ The transitions are: a change by an editor turns `DRAFT` and `WITHDRAWN` into `I
 keeps `IN_EDIT` and `RELEASED`. Releasing turns `DRAFT` or `IN_EDIT` into `RELEASED` and needs a variant with title,
 teaser, and text. A released article MUST keep such a complete variant. Withdrawing turns `RELEASED` into `WITHDRAWN`. Nothing else changes the state.
 . **Deletion of a variant.** An editor of the faction MAY delete a language variant with its alternative text of the
-  title image. It is a change by an editor with the same version check and the same change of the state; the images and
+  title image. It is a change by an editor with the same check of the shown state and the same change of the state; the images and
   the notice stay. An article MUST keep at least one variant, and a released article a complete one. The deletion never
   touches the generated text of an unedited draft, because this text is the only variant there. CEN never generates a
   deleted text again.
@@ -447,10 +447,16 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   it. Every other action changes only its own part and gives unsaved text back in the form; it never publishes it.
 . **Question before a deletion.** The deletion of a variant needs two requests of the same form: the first one shows the
   question on the page, and the second one deletes. Until then, no unsaved text is lost.
-. **Concurrent changes.** Every action sends the version that the editor saw. After a concurrent change, nothing more is
-  saved. If the click stored a part before, the page says so and shows the message of this part. The page answers with the status `409`, keeps the text of the editor in the form, and shows the stored text
+. **Last save.** The last save wins. No page, form, or script carries the version of an article ({adr-006}, {adr-020}).
+. **Shown state.** The form sends back the publication state and the notice that the page showed. A command that changes the
+  content or releases the article compares both with the present ones in its transaction. If they differ, it is refused like a
+  concurrent change. So no form replaces a published text unseen, releases an article past an unread notice, or writes a name
+  back that an erasure removed. The acknowledgement removes only the notice that the page showed. An article is released and
+  withdrawn only once, because its state decides. This accepts one limit: the check does not recognise a notice
+  that came up and that somebody else acknowledged while a form was open.
+. **Concurrent changes.** Two changes at the same moment and a refused state save nothing more. If the click stored a part before, the page says so and shows the message of this part. The page answers with the status `409`, keeps the text of the editor in the form, and shows the stored text
   beside it; saving again replaces the stored text. If the article is gone, the answer gives the text back.
-. **Version check in the persistence.** The persistence adapter compares the version of every changed article with the
+. **Version check inside the persistence.** The persistence adapter compares the version of every changed article with the
   stored one, so the check does not depend on the transaction of the caller. The expiry job deletes a draft only in the
   version that it read, so a draft that an editor saves at the same moment stays.
 . **Without JavaScript.** The pages work as plain forms and links. The script of the page adds the Markdown editor, the
@@ -572,6 +578,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| The editing page carries no version. The last save wins, and the shown state and notice protect the content and the release.
 | 2026-12-29
 | The consent for operatives covers the website and Discord from the version `2026-12-29` of the declaration on.
   Discord is a recipient of the articles.

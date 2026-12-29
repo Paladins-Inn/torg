@@ -40,7 +40,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -78,7 +77,7 @@ class EditorConcurrencyTest {
         request = new MockHttpServletRequest();
         request.setAttribute(org.springframework.security.web.csrf.CsrfToken.class.getName(),
                 new org.springframework.security.web.csrf.DefaultCsrfToken("X-CSRF-TOKEN", "_csrf", "syn"));
-        request.setParameter("version", "0");
+        request.setParameter("state", "DRAFT");
         request.setParameter("language", "en");
         request.setParameter("title", "SYN");
         request.setParameter("teaser", "SYN");
@@ -88,7 +87,7 @@ class EditorConcurrencyTest {
     }
 
     private void theSavingFailsWith(final RuntimeException failure) {
-        doThrow(failure).when(command).saveContent(any(), any(), anyInt(), any(), any());
+        doThrow(failure).when(command).saveContent(any(), any(), any(), any(), any());
     }
 
     private ModelAndView save() {
@@ -140,7 +139,7 @@ class EditorConcurrencyTest {
     @Test
     void aDroppedImageOfAConcurrentChangeIsRefusedAsText() {
         when(images.store(any(), any())).thenReturn(new UUID(0, 3));
-        when(command.attachImage(any(), any(), anyInt(), any())).thenThrow(new OptimisticLockingFailureException("SYN"));
+        when(command.attachImage(any(), any(), any(), any())).thenThrow(new OptimisticLockingFailureException("SYN"));
 
         Object answer = controller.inlineImage(ID, EDITOR, request, Locale.UK);
 

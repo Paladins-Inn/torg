@@ -41,15 +41,15 @@ class ArticleDetailView {
 
 
 interface ArticleEditorCommand {
-	{method}  {abstract} +acknowledgeNotice ( caller : EditorCaller , article : UUID , version : int ) : Article
-	{method}  {abstract} +attachImage ( caller : EditorCaller , article : UUID , version : int , image : UUID ) : Article
-	{method}  {abstract} +deleteVariant ( caller : EditorCaller , article : UUID , version : int , language : String ) : Article
-	{method}  {abstract} +detachImage ( caller : EditorCaller , article : UUID , version : int , image : UUID ) : Article
-	{method}  {abstract} +release ( caller : EditorCaller , article : UUID , version : int ) : Article
-	{method}  {abstract} +saveContent ( caller : EditorCaller , article : UUID , version : int , variant : ArticleVariant , titleImage : UUID ) : Article
-	{method}  {abstract} +saveVariant ( caller : EditorCaller , article : UUID , version : int , variant : ArticleVariant ) : Article
-	{method}  {abstract} +setTitleImage ( caller : EditorCaller , article : UUID , version : int , image : UUID ) : Article
-	{method}  {abstract} +withdraw ( caller : EditorCaller , article : UUID , version : int ) : Article
+	{method}  {abstract} +acknowledgeNotice ( caller : EditorCaller , article : UUID , seen : SeenArticle ) : Article
+	{method}  {abstract} +attachImage ( caller : EditorCaller , article : UUID , seen : SeenArticle , image : UUID ) : Article
+	{method}  {abstract} +deleteVariant ( caller : EditorCaller , article : UUID , seen : SeenArticle , language : String ) : Article
+	{method}  {abstract} +detachImage ( caller : EditorCaller , article : UUID , seen : SeenArticle , image : UUID ) : Article
+	{method}  {abstract} +release ( caller : EditorCaller , article : UUID , seen : SeenArticle ) : Article
+	{method}  {abstract} +saveContent ( caller : EditorCaller , article : UUID , seen : SeenArticle , variant : ArticleVariant , titleImage : UUID ) : Article
+	{method}  {abstract} +saveVariant ( caller : EditorCaller , article : UUID , seen : SeenArticle , variant : ArticleVariant ) : Article
+	{method}  {abstract} +setTitleImage ( caller : EditorCaller , article : UUID , seen : SeenArticle , image : UUID ) : Article
+	{method}  {abstract} +withdraw ( caller : EditorCaller , article : UUID ) : Article
 }
 
 
@@ -73,27 +73,29 @@ class ArticleEditorService {
 	{field} -links : LinkPolicy
 	{field} {static} -log : Logger
 	{field} -reader : OperativeLinkReader
-	{method} +acknowledgeNotice ( caller : EditorCaller , article : UUID , version : int ) : Article
+	{method} +acknowledgeNotice ( caller : EditorCaller , article : UUID , seen : SeenArticle ) : Article
 	{method} +article ( caller : EditorCaller , article : UUID ) : Optional
 	{method} +articles ( caller : EditorCaller , filter : ArticleFilter , page : int ) : WorkList
-	{method} +attachImage ( caller : EditorCaller , article : UUID , version : int , image : UUID ) : Article
-	{method} -change ( change : Change , caller : EditorCaller , id : UUID , version : int , command : BiFunction ) : Article
+	{method} +attachImage ( caller : EditorCaller , article : UUID , seen : SeenArticle , image : UUID ) : Article
+	{method} -change ( change : Change , caller : EditorCaller , id : UUID , command : BiFunction ) : Article
+	{method} -changeSeen ( change : Change , caller : EditorCaller , id : UUID , seen : SeenArticle , command : BiFunction ) : Article
 	{method} +dcisLinks ( caller : EditorCaller , text : String , limit : int ) : List
 	{method} +dcisUrl ( source : SourceRef ) : String
-	{method} +deleteVariant ( caller : EditorCaller , article : UUID , version : int , language : String ) : Article
-	{method} +detachImage ( caller : EditorCaller , article : UUID , version : int , image : UUID ) : Article
+	{method} +deleteVariant ( caller : EditorCaller , article : UUID , seen : SeenArticle , language : String ) : Article
+	{method} +detachImage ( caller : EditorCaller , article : UUID , seen : SeenArticle , image : UUID ) : Article
 	{method} +editableFactions ( caller : EditorCaller ) : List
 	{method} +isCodexLink ( url : String ) : boolean
 	{method} +linkedOperatives ( variant : ArticleVariant ) : Set
 	{method} -option ( source : SourceObject ) : DcisLinkOption
 	{method} +preview ( caller : EditorCaller , article : UUID , variant : ArticleVariant , titleImage : UUID ) : Optional
-	{method} +release ( caller : EditorCaller , article : UUID , version : int ) : Article
+	{method} +release ( caller : EditorCaller , article : UUID , seen : SeenArticle ) : Article
 	{method} -requireConsents ( article : Article , operatives : Set ) : void
-	{method} +saveContent ( caller : EditorCaller , article : UUID , version : int , variant : ArticleVariant , titleImage : UUID ) : Article
-	{method} +saveVariant ( caller : EditorCaller , article : UUID , version : int , variant : ArticleVariant ) : Article
-	{method} +setTitleImage ( caller : EditorCaller , article : UUID , version : int , image : UUID ) : Article
+	{method}  {static} -requireSeen ( article : UUID , seen : boolean ) : void
+	{method} +saveContent ( caller : EditorCaller , article : UUID , seen : SeenArticle , variant : ArticleVariant , titleImage : UUID ) : Article
+	{method} +saveVariant ( caller : EditorCaller , article : UUID , seen : SeenArticle , variant : ArticleVariant ) : Article
+	{method} +setTitleImage ( caller : EditorCaller , article : UUID , seen : SeenArticle , image : UUID ) : Article
 	{method} -summary ( article : Article , source : SourceObject ) : EditorArticleSummary
-	{method} +withdraw ( caller : EditorCaller , article : UUID , version : int ) : Article
+	{method} +withdraw ( caller : EditorCaller , article : UUID ) : Article
 	{method} -withoutNewNames ( before : Article , after : Article ) : Article
 }
 
@@ -302,7 +304,6 @@ class EditorArticleSummary {
 	{field} -sourceId : UUID
 	{field} -state : ArticleState
 	{field} -title : String
-	{field} -version : int
 	{method} +ced () : LocalDate
 	{method} +edited () : boolean
 	{method} +equals ( o : Object ) : boolean
@@ -319,7 +320,6 @@ class EditorArticleSummary {
 	{method} +state () : ArticleState
 	{method} +title () : String
 	{method} +toString () : String
-	{method} +version () : int
 }
 
 
@@ -492,6 +492,18 @@ class Revisions {
 	{method} +hashCode () : int
 	{method} +toString () : String
 	{method} +total () : long
+}
+
+
+class SeenArticle {
+	{field} -notice : SourceNotice
+	{field} -state : ArticleState
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +notice () : SourceNotice
+	{method}  {static} +of ( article : Article ) : SeenArticle
+	{method} +state () : ArticleState
+	{method} +toString () : String
 }
 
 

@@ -74,7 +74,10 @@
         <%-- The first button of a form is the one of the Enter key. --%>
         <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true"></button>
         <input type="hidden" name="${frame.csrfName()}" value="${frame.csrfToken()}">
-        <input type="hidden" name="version" value="${form.version()}">
+        <%-- What this page shows: the server refuses a change and a release if the state or the notice is another one now
+             (ADR-065). --%>
+        <input type="hidden" name="state" value="${page.seen().state().name()}">
+        <input type="hidden" name="notice" value="${page.seen().notice() == null ? "" : page.seen().notice().name()}">
         <input type="hidden" name="language" value="${form.language()}">
         @if(page.deletion() != null && page.deletion().asked())
             <div class="cen-alert" id="cen-delete-variant-question" tabindex="-1" data-cen-focus role="group" aria-labelledby="cen-delete-variant-heading">

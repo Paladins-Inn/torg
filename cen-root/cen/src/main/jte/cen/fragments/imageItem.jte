@@ -2,13 +2,13 @@
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 <%-- An image of the article on the editing page (ADR-042, ADR-065): its preview with the focal point or frame, the
      choice as title image, the insertion into the text with an alternative text, and the removal. The number names the
-     controls of the image. An image that was dropped into the text comes as this fragment with the new version of the
+     controls of the image. An image that was dropped into the text comes as this fragment with the new state of the
      article. --%>
 @param de.paladinsinn.torg.cen.web.editor.EditArticlePage.ImageItem item
 
 !{var t = item.t();}
 !{var id = "f-image-" + item.number();}
-<li class="cen-image-item" id="cen-image-${item.number()}" data-cen-image="${item.id()}" data-cen-version="${item.version()}">
+<li class="cen-image-item" id="cen-image-${item.number()}" data-cen-image="${item.id()}" data-cen-state="${item.state().name()}">
     <h3 class="cen-image-name" tabindex="-1">${t.text("editor.image.name", item.number())}</h3>
     @template.torg.images.imageField(view = item.field(),
         text = de.paladinsinn.torg.core.content.image.web.ImageFieldTexts.forLocale(t.locale()))

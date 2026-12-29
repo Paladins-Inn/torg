@@ -28,7 +28,8 @@
     var SESSION_INTERVAL_MS = 600000;
     var messages = window.TorgMessages;
     var inlineError = document.getElementById('cen-inline-error');
-    var version = form.querySelector('input[name="version"]');
+    var state = form.querySelector('input[name="state"]');
+    var notice = form.querySelector('input[name="notice"]');
     var editors = {};
     var current = null;
     var dirty = form.hasAttribute('data-cen-unsaved');
@@ -79,7 +80,7 @@
     function addImage(html) {
         var parsed = new window.DOMParser().parseFromString(html, 'text/html');
         var item = document.importNode(parsed.querySelector('[data-cen-image]'), true);
-        version.value = item.getAttribute('data-cen-version');
+        state.value = item.getAttribute('data-cen-state');
         document.getElementById('cen-image-list').appendChild(item);
         reveal(item);
         // The shared scripts of the image field enhance new content on this event.
@@ -99,12 +100,12 @@
         var data = new FormData();
         var csrf = form.querySelector('input[type="hidden"]');
         data.append(csrf.name, csrf.value);
-        data.append('version', version.value);
         data.append('language', form.querySelector('input[name="language"]').value);
+        data.append('notice', notice.value);
         data.append('newImageFile', file);
         announce(text('uploading'));
         queue = queue.then(function () {
-            data.set('version', version.value);
+            data.set('state', state.value);
             return request(form.getAttribute('data-cen-inline-url'), { method: 'POST', body: data });
         }).then(function (html) {
             var image = addImage(html);
@@ -116,7 +117,7 @@
         });
     }
 
-    /* Uploads run one after the other, because each one changes the version of the article. */
+    /* Uploads run one after the other, because each one can change the state of the article. */
     var queue = Promise.resolve();
 
     /* The parts that need this script. */

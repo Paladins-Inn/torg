@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.cen.events;
 
+import de.paladinsinn.torg.cen.application.port.in.SeenArticle;
 import jakarta.servlet.http.Cookie;
 import de.paladinsinn.torg.cen.TestcontainersConfiguration;
 import de.paladinsinn.torg.cen.application.port.in.ArticleEditorCommand;
@@ -76,6 +77,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 class DcisEventIngestionIT {
+    private static final SeenArticle DRAFT = new SeenArticle(ArticleState.DRAFT, null);
     private static final String INTERNAL = "SYN-INTERNAL-NOTE-NEVER-PUBLIC";
     private static final List<String> FACTIONS = List.of("delphi-council", "synthetic-faction", "other-faction");
     private static final EditorCaller EDITOR = new EditorCaller(null, true, Set.of());
@@ -117,6 +119,11 @@ class DcisEventIngestionIT {
     private WebApplicationContext context;
 
     private CloudEventConsumer consumer;
+
+    /** What a page that is opened now shows about the article. */
+    private SeenArticle seen(final UUID article) {
+        return articles.findById(article).map(SeenArticle::of).orElse(DRAFT);
+    }
 
     @BeforeEach
     void setUp() {
@@ -212,7 +219,7 @@ class DcisEventIngestionIT {
 
         Article delphi = articlesOf(SourceKind.MISSION, id).stream()
                 .filter(article -> article.faction().equals("delphi-council")).findFirst().orElseThrow();
-        editor.saveVariant(EDITOR, delphi.id(), 0, new ArticleVariant("de", "SYN Titel", "SYN Anriss", "SYN Text"));
+        editor.saveVariant(EDITOR, delphi.id(), seen(delphi.id()), new ArticleVariant("de", "SYN Titel", "SYN Anriss", "SYN Text"));
 
         send("dcis.mission.published", id, mission(id, 2, "SYN Mission Two", true, null));
         assertThat(articlesOf(SourceKind.MISSION, id)).allSatisfy(article -> {
@@ -371,13 +378,13 @@ class DcisEventIngestionIT {
         UUID released = UUID.randomUUID();
         UUID untouched = UUID.randomUUID();
         UUID withdrawn = UUID.randomUUID();
-        editor.saveVariant(EDITOR, heroDraft(inEdit).id(), 0, EDITED);
-        editor.saveVariant(EDITOR, heroDraft(released).id(), 0, EDITED);
-        editor.release(EDITOR, hero(released).id(), 1);
-        editor.release(EDITOR, heroDraft(untouched).id(), 0);
-        editor.saveVariant(EDITOR, heroDraft(withdrawn).id(), 0, EDITED);
-        editor.release(EDITOR, hero(withdrawn).id(), 1);
-        editor.withdraw(EDITOR, hero(withdrawn).id(), 2);
+        editor.saveVariant(EDITOR, heroDraft(inEdit).id(), DRAFT, EDITED);
+        editor.saveVariant(EDITOR, heroDraft(released).id(), DRAFT, EDITED);
+        editor.release(EDITOR, hero(released).id(), seen(hero(released).id()));
+        editor.release(EDITOR, heroDraft(untouched).id(), DRAFT);
+        editor.saveVariant(EDITOR, heroDraft(withdrawn).id(), DRAFT, EDITED);
+        editor.release(EDITOR, hero(withdrawn).id(), seen(hero(withdrawn).id()));
+        editor.withdraw(EDITOR, hero(withdrawn).id());
 
         for (UUID id : List.of(inEdit, released, untouched, withdrawn)) {
             Article before = hero(id);
@@ -406,7 +413,7 @@ class DcisEventIngestionIT {
                 Awaitility.await().atMost(Duration.ofSeconds(60)).until(() -> jdbc.queryForObject(
                         "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query ILIKE ?",
                         Integer.class, "delete%cen_article%") == 1);
-                editor.saveVariant(EDITOR, draft.id(), draft.version(), EDITED);
+                editor.saveVariant(EDITOR, draft.id(), seen(draft.id()), EDITED);
                 return started;
             });
             event.get(60, TimeUnit.SECONDS);
@@ -425,7 +432,7 @@ class DcisEventIngestionIT {
         Article draft = heroDraft(id);
         pseudonymise(id);
 
-        assertThatThrownBy(() -> editor.saveVariant(EDITOR, draft.id(), draft.version(), EDITED))
+        assertThatThrownBy(() -> editor.saveVariant(EDITOR, draft.id(), seen(draft.id()), EDITED))
                 .as("the page gives the text back").isInstanceOf(ArticleNotFoundException.class);
         assertThat(articlesOf(SourceKind.OPERATIVE, id)).isEmpty();
     }
@@ -452,8 +459,8 @@ class DcisEventIngestionIT {
             assertThat(hero(id).variants().get("en").text()).contains(BRAVE);
             assertThat(hero(id).notice()).isNull();
         }
-        editor.saveVariant(EDITOR, hero(inEdit).id(), hero(inEdit).version(), EDITED);
-        editor.release(EDITOR, hero(released).id(), hero(released).version());
+        editor.saveVariant(EDITOR, hero(inEdit).id(), seen(hero(inEdit).id()), EDITED);
+        editor.release(EDITOR, hero(released).id(), seen(hero(released).id()));
 
         for (UUID id : List.of(draft, inEdit, released)) {
             Article before = hero(id);
@@ -498,7 +505,7 @@ class DcisEventIngestionIT {
             send("dcis.operative.updated", id, flagged(takenOver(id, 3, "null")));
             assertThat(hero(id).variants().get("en").text()).contains(BRAVE);
         }
-        editor.release(EDITOR, hero(released).id(), hero(released).version());
+        editor.release(EDITOR, hero(released).id(), seen(hero(released).id()));
 
         for (UUID id : List.of(draft, released)) {
             Article before = hero(id);
@@ -523,15 +530,15 @@ class DcisEventIngestionIT {
     @Test
     void aReleasedArticleThatQuotesAnEmptiedDescriptionGetsTheNotice() {
         UUID id = UUID.randomUUID();
-        editor.release(EDITOR, heroDraft(id).id(), 0);
+        editor.release(EDITOR, heroDraft(id).id(), DRAFT);
         send("dcis.operative.updated", id, operative(id, 2, false).replace("\"" + BRAVE + "\"", "null"));
-        editor.acknowledgeNotice(EDITOR, hero(id).id(), hero(id).version());
+        editor.acknowledgeNotice(EDITOR, hero(id).id(), seen(hero(id).id()));
 
         send("dcis.operative.updated", id, operative(id, 3, true));
 
         assertThat(hero(id).variants().get("en").text()).contains(BRAVE);
         assertThat(hero(id).notice()).isEqualTo(SourceNotice.SOURCE_PSEUDONYMIZED);
-        editor.acknowledgeNotice(EDITOR, hero(id).id(), hero(id).version());
+        editor.acknowledgeNotice(EDITOR, hero(id).id(), seen(hero(id).id()));
         send("dcis.operative.updated", id, operative(id, 3, true));
         assertThat(hero(id).notice()).isNull();
     }
@@ -576,7 +583,7 @@ class DcisEventIngestionIT {
             }
 
             Article released = articlesOf(SourceKind.MISSION, id).getFirst();
-            editor.release(EDITOR, released.id(), released.version());
+            editor.release(EDITOR, released.id(), seen(released.id()));
             send("dcis.mission.updated", id, mission(id, 1, "SYN Dated Mission", false, null)
                     .replace("\"imageUrl\"", "\"ced\":\"2018-03-05\",\"imageUrl\""));
 

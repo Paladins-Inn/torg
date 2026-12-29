@@ -22,7 +22,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The form of the editing page (ADR-065): reading a request, unsaved text, and the version after another command. */
+/** The form of the editing page (ADR-065): reading a request, and unsaved text. */
 class ArticleFormTest {
     private static final Instant NOW = Instant.parse("2026-12-27T12:00:00Z");
     private static final UUID FIRST = new UUID(0, 1);
@@ -34,7 +34,7 @@ class ArticleFormTest {
             .toBuilder().version(4).build();
 
     private static Map<String, String> parameters() {
-        return new HashMap<>(Map.of("version", "4", "title", " SYN ", "teaser", "SYN", "text", "a\r\nb",
+        return new HashMap<>(Map.of("title", " SYN ", "teaser", "SYN", "text", "a\r\nb",
                 "titleImage", FIRST.toString(), "titleImageAlt", "SYN alt"));
     }
 
@@ -47,7 +47,6 @@ class ArticleFormTest {
 
         ArticleForm form = ArticleForm.read(parameters::get, "en", List.of(FIRST));
 
-        assertThat(form.version()).isEqualTo(4);
         assertThat(form.text()).isEqualTo("a\nb");
         assertThat(form.matches(ARTICLE)).isTrue();
         assertThat(form.framings()).containsOnlyKeys(FIRST);
@@ -56,13 +55,12 @@ class ArticleFormTest {
     }
 
     @Test
-    void unreadableValuesCountAsAnOutdatedVersionAndNoTitleImage() {
-        ArticleForm form = ArticleForm.read(Map.of("version", "x", "titleImage", "")::get, "de", List.of());
+    void anUnreadableTitleImageCountsAsNone() {
+        ArticleForm form = ArticleForm.read(Map.of("titleImage", "")::get, "de", List.of());
 
-        assertThat(form.version()).isEqualTo(ArticleForm.NO_VERSION);
         assertThat(form.titleImage()).isNull();
         assertThat(form.title()).isEmpty();
-        assertThat(ArticleForm.read(name -> null, "de", List.of()).version()).isEqualTo(ArticleForm.NO_VERSION);
+        assertThat(ArticleForm.read(name -> null, "de", List.of()).titleImage()).isNull();
     }
 
     @ParameterizedTest
@@ -81,17 +79,16 @@ class ArticleFormTest {
         assertThat(form.title()).isEmpty();
         assertThat(form.titleImage()).isEqualTo(FIRST);
         assertThat(form.matches(ARTICLE)).isTrue();
-        assertThat(form.withVersion(7).version()).isEqualTo(7);
     }
 
     @Test
     void aRemovedImageLeavesTheForm() {
-        ArticleForm form = new ArticleForm(1, "en", "t", "t", "t", FIRST, "SYN alt",
+        ArticleForm form = new ArticleForm("en", "t", "t", "t", FIRST, "SYN alt",
                 Map.of(FIRST, ImageFraming.CENTRE));
         Article without = ARTICLE.detachImage(FIRST, NOW);
 
-        assertThat(form.rebased(ARTICLE)).isEqualTo(form.withVersion(4));
-        assertThat(form.rebased(without)).isEqualTo(new ArticleForm(4, "en", "t", "t", "t", null, "", Map.of()));
+        assertThat(form.rebased(ARTICLE)).isEqualTo(form);
+        assertThat(form.rebased(without)).isEqualTo(new ArticleForm("en", "t", "t", "t", null, "", Map.of()));
         assertThat(ArticleForm.of(without, "en").rebased(without).titleImage()).isNull();
     }
 

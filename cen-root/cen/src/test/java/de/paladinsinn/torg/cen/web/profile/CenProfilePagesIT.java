@@ -221,9 +221,9 @@ class CenProfilePagesIT {
 
         assertThat(page(get(form).with(editor), 200)).contains("value=\"SYN Old Name\"", "name=\"timeZone\"");
         mvc.perform(post(form).with(editor).param("name", "SYN Forged")).andExpect(status().isForbidden());
-        String refused = page(post(form).with(editor).with(csrf()).param("version", "0").param("name", " "), 422);
+        String refused = page(post(form).with(editor).with(csrf()).param("name", " "), 422);
         assertThat(refused).contains("torg-up-errors", "href=\"" + form + "?lang=fr\"");
-        mvc.perform(post(form).with(editor).with(csrf()).param("version", "0").param("name", "SYN New Name")
+        mvc.perform(post(form).with(editor).with(csrf()).param("name", "SYN New Name")
                 .param("timeZone", "Europe/Berlin")).andExpect(redirectedUrl(BASE + "/" + own));
 
         assertThat(banner(page(get("/articles/imprint").with(editor), 200))).contains("SYN New Name")
@@ -271,7 +271,7 @@ class CenProfilePagesIT {
                 .doesNotContain("Visibility", "Publicly visible", "Preferred notification channel");
         assertThat(main(page(get(BASE + "/" + own + "/edit").with(editor), 200))).contains("name=\"timeZone\"")
                 .doesNotContain("publiclyVisible", "preferredNotificationChannel");
-        mvc.perform(post(BASE + "/" + own + "/edit").with(editor).with(csrf()).param("version", "0")
+        mvc.perform(post(BASE + "/" + own + "/edit").with(editor).with(csrf())
                 .param("name", "SYN Renamed").param("preferredNotificationChannel", "none")
                 .param("_publiclyVisible", "on")).andExpect(redirectedUrl(BASE + "/" + own));
 
@@ -311,10 +311,10 @@ class CenProfilePagesIT {
         UUID other = profile("SYN Managed");
         String roles = BASE + "/" + other + "/roles";
 
-        assertThat(page(post(roles).with(admin).with(csrf()).param("version", "0").param("roles", "editor/unknown"),
+        assertThat(page(post(roles).with(admin).with(csrf()).param("roles", "editor/unknown"),
                 422)).contains("torg-up-errors");
         // no identity provider in this test: the change fails there first, and nothing is stored
-        page(post(roles).with(admin).with(csrf()).param("version", "0").param("roles", "editor/delphi-council"), 503);
+        page(post(roles).with(admin).with(csrf()).param("roles", "editor/delphi-council"), 503);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM torg_user_profile_role WHERE user_profile_id = ?",
                 Integer.class, other)).isZero();
     }

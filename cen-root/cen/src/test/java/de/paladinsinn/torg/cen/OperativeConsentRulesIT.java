@@ -7,6 +7,7 @@ package de.paladinsinn.torg.cen;
 
 import de.paladinsinn.torg.cen.application.port.in.ArticleEditorCommand;
 import de.paladinsinn.torg.cen.application.port.in.ArticleLinkCommand;
+import de.paladinsinn.torg.cen.application.port.in.SeenArticle;
 import de.paladinsinn.torg.cen.application.port.in.SourceEventCommand;
 import de.paladinsinn.torg.cen.application.port.in.SourceEventCommand.IngestionResult;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
@@ -59,6 +60,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 class OperativeConsentRulesIT {
+    private static final SeenArticle DRAFT = new SeenArticle(ArticleState.DRAFT, null);
     private static final EditorCaller EDITOR = new EditorCaller(null, false, Set.of(EditorNewsData.FACTION));
 
     @Autowired
@@ -78,6 +80,11 @@ class OperativeConsentRulesIT {
     @Autowired
     private PlatformTransactionManager transactions;
     private EditorNewsData data;
+
+    /** What a page that is opened now shows about the article. */
+    private SeenArticle seen(final UUID article) {
+        return articles.findById(article).map(SeenArticle::of).orElse(DRAFT);
+    }
 
     @BeforeEach
     void setUp() {
@@ -114,13 +121,13 @@ class OperativeConsentRulesIT {
     }
 
     private Article release(final Article article) {
-        return editor.release(EDITOR, article.id(), article.version());
+        return editor.release(EDITOR, article.id(), seen(article.id()));
     }
 
     /** An article about a mission that links to the operative, released while the consent existed. */
     private Article releasedWithLink(final SourceObject operative) {
         Article draft = data.draft(SourceKind.MISSION, "SYN-ED Mission");
-        return release(editor.saveVariant(EDITOR, draft.id(), draft.version(), link(operative.ref().id())));
+        return release(editor.saveVariant(EDITOR, draft.id(), seen(draft.id()), link(operative.ref().id())));
     }
 
     @ParameterizedTest
@@ -136,7 +143,7 @@ class OperativeConsentRulesIT {
         SourceObject hero = operative(false);
         UUID id = hero.ref().id();
         Article draft = data.draft(SourceKind.MISSION, "SYN-ED Mission");
-        Article edited = editor.saveVariant(EDITOR, draft.id(), draft.version(),
+        Article edited = editor.saveVariant(EDITOR, draft.id(), seen(draft.id()),
                 text(markdown.replace("ID", id.toString())));
 
         assertThatThrownBy(() -> release(edited)).isInstanceOfSatisfying(ArticleRuleException.class,
@@ -151,7 +158,7 @@ class OperativeConsentRulesIT {
     void anAddressThatReadersCannotFollowIsNoLink() {
         SourceObject hero = operative(false);
         Article draft = data.draft(SourceKind.MISSION, "SYN-ED Mission");
-        Article edited = editor.saveVariant(EDITOR, draft.id(), draft.version(),
+        Article edited = editor.saveVariant(EDITOR, draft.id(), seen(draft.id()),
                 text("`https://dcis.example.org/operative/" + hero.ref().id() + "`"));
         assertThat(release(edited).state()).isEqualTo(ArticleState.RELEASED);
     }
@@ -175,7 +182,7 @@ class OperativeConsentRulesIT {
         SourceObject hero = operative(true);
         Article released = release(data.draft(SourceKind.MISSION, "SYN-ED Mission"));
         try (ExecutorService broker = Executors.newSingleThreadExecutor()) {
-            beside(broker, () -> editor.saveVariant(EDITOR, released.id(), released.version(), link(hero.ref().id())),
+            beside(broker, () -> editor.saveVariant(EDITOR, released.id(), SeenArticle.of(released), link(hero.ref().id())),
                     () -> ingestion.ingest(with(hero, 3, false))).get(60, TimeUnit.SECONDS);
         }
         assertThat(stored(released).state()).isEqualTo(ArticleState.RELEASED);
@@ -187,11 +194,11 @@ class OperativeConsentRulesIT {
         SourceObject hero = operative(true);
         Article released = release(data.draft(SourceKind.MISSION, "SYN-ED Mission"));
         Article inEdit = data.draft(SourceKind.MISSION, "SYN-ED Mission");
-        Article prepared = editor.saveVariant(EDITOR, inEdit.id(), inEdit.version(),
+        Article prepared = editor.saveVariant(EDITOR, inEdit.id(), seen(inEdit.id()),
                 text("[x](https://dcis.example.org/%6Fperative/" + hero.ref().id() + ")"));
         try (ExecutorService editors = Executors.newSingleThreadExecutor()) {
             Future<Article> change = beside(editors, () -> ingestion.ingest(with(hero, 3, false)),
-                    () -> editor.saveVariant(EDITOR, released.id(), released.version(), link(hero.ref().id())));
+                    () -> editor.saveVariant(EDITOR, released.id(), SeenArticle.of(released), link(hero.ref().id())));
             assertThatThrownBy(() -> change.get(60, TimeUnit.SECONDS)).cause().isInstanceOf(ArticleRuleException.class);
             ingestion.ingest(with(hero, 4, true));
             Article again = stored(prepared);
@@ -214,7 +221,7 @@ class OperativeConsentRulesIT {
         assertThat(ingestion.ingest(with(hero, 3, false))).isEqualTo(IngestionResult.DUPLICATE);
         assertThat(stored(released).notice()).isEqualTo(SourceNotice.SOURCE_CONSENT_ENDED);
 
-        Article acknowledged = editor.acknowledgeNotice(EDITOR, released.id(), stored(released).version());
+        Article acknowledged = editor.acknowledgeNotice(EDITOR, released.id(), seen(released.id()));
         assertThat(ingestion.ingest(with(hero, 3, false))).isEqualTo(IngestionResult.DUPLICATE);
         assertThat(stored(released).notice()).as("an editor has read it").isNull();
         assertThat(stored(released).version()).isEqualTo(acknowledged.version());
@@ -224,7 +231,7 @@ class OperativeConsentRulesIT {
     void aNewConsentTellsTheEditorsThatTheSourceMayHaveChanged() {
         SourceObject hero = operative(true);
         Article about = articles.findBySource(hero.ref()).getFirst();
-        Article released = release(editor.saveVariant(EDITOR, about.id(), about.version(), text("SYN-ED text.")));
+        Article released = release(editor.saveVariant(EDITOR, about.id(), seen(about.id()), text("SYN-ED text.")));
         Article linking = releasedWithLink(hero);
         ingestion.ingest(with(hero, 3, false));
         sources.save(new SourceRecord(sources.find(linking.source()).orElseThrow().source().toBuilder()
@@ -302,7 +309,7 @@ class OperativeConsentRulesIT {
         Article draft = data.draft(SourceKind.MISSION, "SYN-ED Mission");
         try (ExecutorService broker = Executors.newSingleThreadExecutor()) {
             Future<IngestionResult> event = beside(broker,
-                    () -> editor.saveVariant(EDITOR, draft.id(), draft.version(), link(hero.ref().id())),
+                    () -> editor.saveVariant(EDITOR, draft.id(), DRAFT, link(hero.ref().id())),
                     () -> ingestion.ingest(pseudonymised(hero)));
             assertThat(event.get(60, TimeUnit.SECONDS)).isEqualTo(IngestionResult.UPDATED);
         }
@@ -315,7 +322,7 @@ class OperativeConsentRulesIT {
         Article draft = data.draft(SourceKind.MISSION, "SYN-ED Mission");
         try (ExecutorService editors = Executors.newSingleThreadExecutor()) {
             Future<Article> save = beside(editors, () -> ingestion.ingest(pseudonymised(hero)),
-                    () -> editor.saveVariant(EDITOR, draft.id(), draft.version(), link(hero.ref().id())));
+                    () -> editor.saveVariant(EDITOR, draft.id(), DRAFT, link(hero.ref().id())));
             assertThat(save.get(60, TimeUnit.SECONDS).linkedOperatives()).contains(hero.ref());
         }
         assertThat(formerNames(hero)).isZero();

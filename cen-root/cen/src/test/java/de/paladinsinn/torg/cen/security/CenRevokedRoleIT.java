@@ -143,7 +143,7 @@ class CenRevokedRoleIT {
 
     private int changeRoles(final Session caller, final Session target, final String... roles) throws Exception {
         return mvc.perform(post("/user-profile/" + target.profileId() + "/roles").with(caller.login()).with(csrf())
-                .param("roles", roles)).andReturn().getResponse().getStatus();
+                .param("shownRoles", storedRoles(target).toArray(String[]::new)).param("roles", roles)).andReturn().getResponse().getStatus();
     }
 
     private int page(final Session caller, final String path) throws Exception {

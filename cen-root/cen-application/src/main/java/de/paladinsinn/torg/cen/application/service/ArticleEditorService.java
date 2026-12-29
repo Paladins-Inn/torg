@@ -15,6 +15,7 @@ import de.paladinsinn.torg.cen.application.port.in.ConcurrentArticleChangeExcept
 import de.paladinsinn.torg.cen.application.port.in.DcisLinkOption;
 import de.paladinsinn.torg.cen.application.port.in.EditorArticleSummary;
 import de.paladinsinn.torg.cen.application.port.in.EditorArticleView;
+import de.paladinsinn.torg.cen.application.port.in.SeenArticle;
 import de.paladinsinn.torg.cen.application.port.in.WorkList;
 import de.paladinsinn.torg.cen.application.port.out.ArticleEventPort;
 import de.paladinsinn.torg.cen.application.port.out.ArticleLinks;
@@ -94,48 +95,50 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
     }
 
     @Override
-    public Article saveVariant(final EditorCaller caller, final UUID article, final int version,
+    public Article saveVariant(final EditorCaller caller, final UUID article, final SeenArticle seen,
                                final ArticleVariant variant) {
-        return change(Change.SAVED, caller, article, version,
+        return changeSeen(Change.SAVED, caller, article, seen,
                 (current, now) -> withoutNewNames(current, reader.read(current.withVariant(variant, now))));
     }
 
     @Override
-    public Article saveContent(final EditorCaller caller, final UUID article, final int version,
+    public Article saveContent(final EditorCaller caller, final UUID article, final SeenArticle seen,
                                final ArticleVariant variant, final UUID titleImage) {
-        return change(Change.SAVED, caller, article, version,
+        return changeSeen(Change.SAVED, caller, article, seen,
                 (current, now) -> withoutNewNames(current,
                         reader.read(current.withTitleImage(titleImage, now).withVariant(variant, now))));
     }
 
     @Override
-    public Article deleteVariant(final EditorCaller caller, final UUID article, final int version,
+    public Article deleteVariant(final EditorCaller caller, final UUID article, final SeenArticle seen,
                                  final String language) {
-        return change(Change.VARIANT_DELETED, caller, article, version,
+        return changeSeen(Change.VARIANT_DELETED, caller, article, seen,
                 (current, now) -> reader.read(current.withoutVariant(language, now)));
     }
 
     @Override
-    public Article attachImage(final EditorCaller caller, final UUID article, final int version, final UUID image) {
+    public Article attachImage(final EditorCaller caller, final UUID article, final SeenArticle seen, final UUID image) {
         Objects.requireNonNull(image, "image");
-        return change(Change.IMAGE_ADDED, caller, article, version, (current, now) -> current.attachImage(image, now));
+        return changeSeen(Change.IMAGE_ADDED, caller, article, seen,
+                (current, now) -> current.attachImage(image, now));
     }
 
     @Override
-    public Article detachImage(final EditorCaller caller, final UUID article, final int version, final UUID image) {
+    public Article detachImage(final EditorCaller caller, final UUID article, final SeenArticle seen, final UUID image) {
         Objects.requireNonNull(image, "image");
-        return change(Change.IMAGE_REMOVED, caller, article, version,
+        return changeSeen(Change.IMAGE_REMOVED, caller, article, seen,
                 (current, now) -> current.detachImage(image, now));
     }
 
     @Override
-    public Article setTitleImage(final EditorCaller caller, final UUID article, final int version, final UUID image) {
-        return change(Change.SAVED, caller, article, version, (current, now) -> current.withTitleImage(image, now));
+    public Article setTitleImage(final EditorCaller caller, final UUID article, final SeenArticle seen, final UUID image) {
+        return changeSeen(Change.SAVED, caller, article, seen,
+                (current, now) -> current.withTitleImage(image, now));
     }
 
     @Override
-    public Article release(final EditorCaller caller, final UUID article, final int version) {
-        return change(Change.RELEASED, caller, article, version, (current, now) -> {
+    public Article release(final EditorCaller caller, final UUID article, final SeenArticle seen) {
+        return changeSeen(Change.RELEASED, caller, article, seen, (current, now) -> {
             Article released = reader.read(current.release(now));
             requireConsents(released, released.namedOperatives());
             return released;
@@ -143,13 +146,16 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
     }
 
     @Override
-    public Article withdraw(final EditorCaller caller, final UUID article, final int version) {
-        return change(Change.WITHDRAWN, caller, article, version, Article::withdraw);
+    public Article withdraw(final EditorCaller caller, final UUID article) {
+        return change(Change.WITHDRAWN, caller, article, Article::withdraw);
     }
 
     @Override
-    public Article acknowledgeNotice(final EditorCaller caller, final UUID article, final int version) {
-        return change(Change.NOTICE_ACKNOWLEDGED, caller, article, version, Article::acknowledgeNotice);
+    public Article acknowledgeNotice(final EditorCaller caller, final UUID article, final SeenArticle seen) {
+        return change(Change.NOTICE_ACKNOWLEDGED, caller, article, (current, now) -> {
+            requireSeen(article, current.notice() == seen.notice());
+            return current.acknowledgeNotice(now);
+        });
     }
 
     @Override
@@ -253,13 +259,25 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
         return new DcisLinkOption(source.ref().kind(), source.ref().id(), source.name(), links.dcisUrl(source.ref()));
     }
 
-    private Article change(final Change change, final EditorCaller caller, final UUID id, final int version,
+    /** Changes the content or releases it: the page of the editor showed the present state and the present notice. */
+    private Article changeSeen(final Change change, final EditorCaller caller, final UUID id, final SeenArticle seen,
+                               final BiFunction<Article, Instant, Article> command) {
+        return change(change, caller, id, (current, now) -> {
+            requireSeen(id, seen.equals(SeenArticle.of(current)));
+            return command.apply(current, now);
+        });
+    }
+
+    private static void requireSeen(final UUID article, final boolean seen) {
+        if (!seen) {
+            throw new ConcurrentArticleChangeException(article);
+        }
+    }
+
+    private Article change(final Change change, final EditorCaller caller, final UUID id,
                            final BiFunction<Article, Instant, Article> command) {
         Article current = articles.findById(id).filter(found -> caller.mayEdit(found.faction()))
                 .orElseThrow(() -> new ArticleNotFoundException(id));
-        if (current.version() != version) {
-            throw new ConcurrentArticleChangeException(id);
-        }
         Article saved = articles.save(command.apply(current, clock.instant()));
         log.info("Article changed. article={} state={} profile={}", id, saved.state(), caller.profileId());
         events.publish(new ArticleChanged(id, change));
@@ -269,7 +287,7 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
     private EditorArticleSummary summary(final Article article, final SourceObject source) {
         String title = article.variantFor(ArticleLanguage.DEFAULT).map(resolved -> resolved.variant().title())
                 .orElse("");
-        return new EditorArticleSummary(article.id(), article.version(), article.faction(), article.source().kind(),
+        return new EditorArticleSummary(article.id(), article.faction(), article.source().kind(),
                 article.source().id(), title, article.state(), article.edited(), article.notice(),
                 article.modified(), source == null ? null : source.ced(),
                 source == null ? null : source.happened(), article.expires(expiry).orElse(null),

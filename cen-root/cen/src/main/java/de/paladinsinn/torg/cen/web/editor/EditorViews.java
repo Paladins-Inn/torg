@@ -8,6 +8,7 @@ package de.paladinsinn.torg.cen.web.editor;
 import de.paladinsinn.torg.cen.application.port.in.ArticleEditorQuery;
 import de.paladinsinn.torg.cen.application.port.in.EditorArticleSummary;
 import de.paladinsinn.torg.cen.application.port.in.EditorArticleView;
+import de.paladinsinn.torg.cen.application.port.in.SeenArticle;
 import de.paladinsinn.torg.cen.application.port.in.WorkList;
 import de.paladinsinn.torg.cen.domain.Article;
 import de.paladinsinn.torg.cen.domain.ArticleFilter;
@@ -189,7 +190,7 @@ public class EditorViews {
         boolean released = state == ArticleState.RELEASED;
         List<EditArticlePage.ImageItem> items = new ArrayList<>();
         for (UUID image : article.images()) {
-            items.add(image(t, ctx, article, image, items.size() + 1, null, form));
+            items.add(image(t, ctx, article, image, items.size() + 1, state, form));
         }
         ArticleVariant stored = article.variants().get(form.language());
         ArticleVariant english = article.variants().get(ArticleLanguage.DEFAULT);
@@ -198,7 +199,7 @@ public class EditorViews {
         return new EditArticlePage(frame, path, heading(t, view), t.text("editor.state-hint." + state.name()),
                 new EditArticlePage.Actions(!released, released),
                 released ? ctx + "/news/" + article.id() + "?" + CenFrames.FACTION + "=" + article.faction() : null,
-                notice(t, article.notice()), rendering.result(), rendering.errors(),
+                notice(t, article.notice()), SeenArticle.of(article), rendering.result(), rendering.errors(),
                 languages(t, ctx, path, article, form),
                 form, !form.matches(article) || images.anyChanged(form.framings()),
                 teaser(t, form, rendering.errors()), text(t, form, rendering.errors()), items,
@@ -274,12 +275,12 @@ public class EditorViews {
      * @param article the article.
      * @param image   the image.
      * @param number  the number of the image on the page.
-     * @param version the version of the article after a drop into the text; {@code null} on the page itself.
+     * @param state   the state of the article after the change; the script gives it to the form.
      * @param form    the form with the title image and the unsaved framings; {@code null} for a dropped image.
      * @return the model of the image.
      */
     EditArticlePage.ImageItem image(final MessageLocalizer t, final String ctx, final Article article,
-                                    final UUID image, final int number, final Integer version,
+                                    final UUID image, final int number, final ArticleState state,
                                     final ArticleForm form) {
         Map<UUID, ImageFraming> unsaved = form == null ? Map.of() : form.framings();
         ImageFieldView field = ImageFieldView.builder().id("f-image-" + number)
@@ -287,7 +288,7 @@ public class EditorViews {
                 .framing(unsaved.containsKey(image) ? unsaved.get(image) : images.framing(image))
                 .src(ctx + ImageUrls.urlOf(image)).alt(t.text("editor.image.name", number))
                 .previewClass("cen-image-preview").build();
-        return new EditArticlePage.ImageItem(t, image.toString(), number, version,
+        return new EditArticlePage.ImageItem(t, image.toString(), number, state,
                 form != null && image.equals(form.titleImage()),
                 ctx + EditorArticleController.path(article.id()), field);
     }

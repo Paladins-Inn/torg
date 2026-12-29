@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.cen.web.editor;
 
+import de.paladinsinn.torg.cen.application.port.in.SeenArticle;
+import de.paladinsinn.torg.cen.domain.ArticleState;
 import de.paladinsinn.torg.core.content.image.web.ImageFieldView;
 import de.paladinsinn.torg.core.content.markdown.MarkdownEditorView;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
@@ -22,6 +24,7 @@ import java.util.Objects;
  * @param actions     the actions that the state allows.
  * @param publicUrl   the public page of a released article, or {@code null}.
  * @param notice      the notice about the source object, or {@code null}.
+ * @param seen      what this page shows about the article; the form sends it back.
  * @param result      whether the page shows toasts about an action; the notice is no toast beside them.
  * @param errors      the errors of the form.
  * @param languages   the languages with their variants.
@@ -41,7 +44,8 @@ import java.util.Objects;
  * @param source      the facts of the source object.
  */
 public record EditArticlePage(EditorFrame frame, String path, String heading, String state, Actions actions,
-                              String publicUrl, String notice, boolean result, List<FieldError> errors,
+                              String publicUrl, String notice, SeenArticle seen, boolean result,
+                              List<FieldError> errors,
                               List<LanguageTab> languages, ArticleForm form, boolean unsaved,
                               MarkdownEditorView teaser, MarkdownEditorView text, List<ImageItem> images, ImageFieldView newImage,
                               LinkResults links, String linkQuery, CodexLink codexLink, String conflict,
@@ -111,12 +115,12 @@ public record EditArticlePage(EditorFrame frame, String path, String heading, St
      * @param t       the texts of the page.
      * @param id      the id of the image.
      * @param number  the number of the image on the page, which names its controls.
-     * @param version the version of the article after a drop into the text; {@code null} on the page itself.
+     * @param state   the state of the article, for the form.
      * @param title   whether it is the chosen title image.
      * @param path    the path of the article in the editor area.
      * @param field   the image field that frames the image.
      */
-    public record ImageItem(MessageLocalizer t, String id, int number, Integer version, boolean title, String path,
+    public record ImageItem(MessageLocalizer t, String id, int number, ArticleState state, boolean title, String path,
                             ImageFieldView field) {
         /**
          * @return the address of the image in Markdown.

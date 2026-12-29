@@ -67,7 +67,6 @@ class AdminRole {
 
 class ArticleForm {
 	{field} {static} ~FRAMING : String
-	{field} {static} ~NO_VERSION : int
 	{field} -framings : Map
 	{field} -language : String
 	{field} -teaser : String
@@ -75,7 +74,6 @@ class ArticleForm {
 	{field} -title : String
 	{field} -titleImage : UUID
 	{field} -titleImageAlt : String
-	{field} -version : int
 	{method} +equals ( o : Object ) : boolean
 	{method} +framings () : Map
 	{method} ~hasTextOf ( stored : ArticleVariant ) : boolean
@@ -95,9 +93,6 @@ class ArticleForm {
 	{method} +toString () : String
 	{method}  {static} ~uuid ( value : String ) : UUID
 	{method} ~variant () : ArticleVariant
-	{method} +version () : int
-	{method}  {static} -version ( value : String ) : int
-	{method} ~withVersion ( newVersion : int ) : ArticleForm
 	{method} ~withoutText () : ArticleForm
 }
 
@@ -546,6 +541,7 @@ class EditArticlePage {
 	{field} -path : String
 	{field} -publicUrl : String
 	{field} -result : boolean
+	{field} -seen : SeenArticle
 	{field} -state : String
 	{field} -teaser : MarkdownEditorView
 	{field} -text : MarkdownEditorView
@@ -572,6 +568,7 @@ class EditArticlePage {
 	{method} +path () : String
 	{method} +publicUrl () : String
 	{method} +result () : boolean
+	{method} +seen () : SeenArticle
 	{method} +source () : SourceFacts
 	{method} +state () : String
 	{method} +stored () : StoredText
@@ -590,8 +587,10 @@ class EditorArticleController {
 	{field} {static} ~GONE : String
 	{field} {static} ~IMAGE : String
 	{field} {static} -LANGUAGE : String
+	{field} {static} -NOTICE : String
 	{field} {static} -PAGE : String
 	{field} {static} ~PREVIEW_TEMPLATE : String
+	{field} {static} -STATE : String
 	{field} {static} -TEXT : MediaType
 	{field} {static} ~VIEW : String
 	{field} -articles : ArticleEditorQuery
@@ -599,10 +598,11 @@ class EditorArticleController {
 	{method} +acknowledge ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
 	{method} +addImage ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
 	{method}  {static} -ask ( sent : Submission , severity : Severity , code : String ) : void
-	{method} -attach ( sent : Submission , version : int , image : UUID ) : Article
+	{method} -attach ( sent : Submission , image : UUID ) : Article
 	{method} -change ( sent : Submission , command : Command ) : ModelAndView
 	{method} -change ( sent : Submission , command : Command , left : UnaryOperator ) : ModelAndView
 	{method} -conflict ( sent : Submission ) : ModelAndView
+	{method}  {static} -constant ( values : Enum[] , name : String ) : Enum
 	{method} +deleteVariant ( id : UUID , answer : String , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
 	{method} +edit ( id : UUID , language : String , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
 	{method} -error ( status : HttpStatus , sent : Submission , key : String ) : ResponseEntity
@@ -619,11 +619,12 @@ class EditorArticleController {
 	{method}  {static} ~path ( article : UUID ) : String
 	{method} +preview ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
 	{method}  {static} -redirect ( sent : Submission ) : ModelAndView
-	{method} -refused ( sent : Submission , version : int , rule : ArticleRuleException ) : ModelAndView
+	{method} -refused ( sent : Submission , rule : ArticleRuleException ) : ModelAndView
 	{method} +release ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
 	{method} +removeImage ( id : UUID , image : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
 	{method} -run ( sent : Submission , action : Function ) : ModelAndView
 	{method} +save ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
+	{method}  {static} -seen ( request : HttpServletRequest ) : SeenArticle
 	{method} -store ( sent : Submission , release : boolean ) : ModelAndView
 	{method} -submission ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : Submission
 	{method}  {static} -tooLong ( t : MessageLocalizer , form : ArticleForm ) : List
@@ -718,7 +719,7 @@ class EditorViews {
 	{method}  {static} -fact ( facts : List , t : MessageLocalizer , key : String , value : String ) : void
 	{method} -facts ( t : MessageLocalizer , view : EditorArticleView ) : SourceFacts
 	{method}  {static} ~heading ( t : MessageLocalizer , view : EditorArticleView ) : String
-	{method} ~image ( t : MessageLocalizer , ctx : String , article : Article , image : UUID , number : int , version : Integer , form : ArticleForm ) : ImageItem
+	{method} ~image ( t : MessageLocalizer , ctx : String , article : Article , image : UUID , number : int , state : ArticleState , form : ArticleForm ) : ImageItem
 	{method}  {static} -languages ( t : MessageLocalizer , ctx : String , path : String , article : Article , form : ArticleForm ) : List
 	{method} ~links ( t : MessageLocalizer , caller : EditorCaller , query : String ) : LinkResults
 	{method} -newImage ( t : MessageLocalizer , url : String , errors : List ) : ImageFieldView
@@ -866,9 +867,9 @@ class ImageItem {
 	{field} -id : String
 	{field} -number : int
 	{field} -path : String
+	{field} -state : ArticleState
 	{field} -t : MessageLocalizer
 	{field} -title : boolean
-	{field} -version : Integer
 	{method} +equals ( o : Object ) : boolean
 	{method} +field () : ImageFieldView
 	{method} +hashCode () : int
@@ -876,10 +877,10 @@ class ImageItem {
 	{method} +number () : int
 	{method} +path () : String
 	{method} +reference () : String
+	{method} +state () : ArticleState
 	{method} +t () : MessageLocalizer
 	{method} +title () : boolean
 	{method} +toString () : String
-	{method} +version () : Integer
 }
 
 

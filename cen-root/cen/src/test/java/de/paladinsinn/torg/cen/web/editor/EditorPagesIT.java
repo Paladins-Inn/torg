@@ -7,6 +7,8 @@ package de.paladinsinn.torg.cen.web.editor;
 
 import de.paladinsinn.torg.cen.EditorNewsData;
 import de.paladinsinn.torg.cen.TestcontainersConfiguration;
+import de.paladinsinn.torg.cen.application.port.in.SeenArticle;
+import de.paladinsinn.torg.cen.application.port.in.SourceEventCommand;
 import de.paladinsinn.torg.cen.application.port.in.WorkList;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
@@ -56,7 +58,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Every route of the editor area against the real use cases, the database, and the templates (ADR-065): the work list,
  * the editing page, saving, releasing, withdrawing, the notice, the images, the links, the preview, the scope of the
- * editor, CSRF, and stale versions that never lose the text of the editor.
+ * editor, CSRF, and outdated pages that never change a published text or pass an unread notice.
  */
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
@@ -79,10 +81,14 @@ class EditorPagesIT {
     @Autowired
     private ImageQuery images;
     @Autowired
+    private SourceEventCommand events;
+    @Autowired
     private JdbcTemplate jdbc;
 
     private MockMvc mvc;
     private Article draft;
+    /** What an outdated page showed; {@code null} for a page that is opened now. */
+    private SeenArticle shown;
 
     @BeforeEach
     void setUp() {
@@ -106,12 +112,18 @@ class EditorPagesIT {
                 .andReturn().getResponse().getContentAsString();
     }
 
-    /** A form of the editing page with the stored text and the given version. */
-    private MockMultipartHttpServletRequestBuilder form(final String action, final int version) {
+    private void shown(final MockMultipartHttpServletRequestBuilder form) {
+        SeenArticle seen = shown == null ? SeenArticle.of(stored()) : shown;
+        form.param("state", seen.state().name())
+                .param("notice", seen.notice() == null ? "" : seen.notice().name());
+    }
+
+    /** A form of the editing page as it is now, or as it was when it showed {@link #shown}. */
+    private MockMultipartHttpServletRequestBuilder form(final String action) {
         MockMultipartHttpServletRequestBuilder form =
                 multipart(HttpMethod.POST, "/editor/articles/" + draft.id() + action);
-        form.with(csrf()).with(EDITOR).header("Accept-Language", "en-GB").param("version", "" + version)
-                .param("language", "en");
+        form.with(csrf()).with(EDITOR).header("Accept-Language", "en-GB").param("language", "en");
+        shown(form);
         return form;
     }
 
@@ -121,12 +133,12 @@ class EditorPagesIT {
         return form;
     }
 
-    private MockMultipartHttpServletRequestBuilder unchanged(final String action, final int version) {
-        return text(form(action, version), "SYN-ED Mission", "SYN-ED teaser.", "SYN-ED text.");
+    private MockMultipartHttpServletRequestBuilder unchanged(final String action) {
+        return text(form(action), "SYN-ED Mission", "SYN-ED teaser.", "SYN-ED text.");
     }
 
-    private MockMultipartHttpServletRequestBuilder unsaved(final String action, final int version) {
-        return text(form(action, version), "SYN-ED Mission", "SYN-ED teaser.", UNSAVED);
+    private MockMultipartHttpServletRequestBuilder unsaved(final String action) {
+        return text(form(action), "SYN-ED Mission", "SYN-ED teaser.", UNSAVED);
     }
 
     private static MockMultipartFile file(final byte[] data) {
@@ -246,13 +258,13 @@ class EditorPagesIT {
         String html = page("/editor/articles/" + draft.id());
 
         assertThat(html).contains("<h1 class=\"cen-page-title\">Edit: SYN-ED Mission</h1>",
-                "name=\"version\" value=\"0\"", "name=\"language\" value=\"en\"",
+                "name=\"state\" value=\"DRAFT\"", "name=\"notice\" value=\"\"", "name=\"language\" value=\"en\"",
                 "name=\"title\" value=\"SYN-ED Mission\" maxlength=\"200\" lang=\"en\"", "SYN-ED teaser.</textarea>",
                 "SYN-ED text.</textarea>", "id=\"f-text\"", "(required for the release)", "not yet written", "complete",
                 "SYN-ED summary of SYN-ED Mission", "24 Dec 2026", "Synthetic Faction",
                 "href=\"https://dcis.example.org/missions/", "id=\"cen-live\"", "id=\"cen-release\"",
                 "name=\"newImageUrl\"", "/editor/articles/" + draft.id() + "?language=en&amp;lang=de")
-                .doesNotContain("id=\"cen-withdraw\"", "cen-error-summary", "id=\"cen-conflict\"", "data-torg-message",
+                .doesNotContain("name=\"version\"", "id=\"cen-withdraw\"", "cen-error-summary", "id=\"cen-conflict\"", "data-torg-message",
                         "data-cen-unsaved=", "aria-invalid", "id=\"cen-original-text\"");
         assertThat(count(html, "aria-live=")).isEqualTo(1);
         assertThat(count(html, "<h1[ >]")).isEqualTo(1);
@@ -282,10 +294,10 @@ class EditorPagesIT {
             "/editor/articles/" + UUID.randomUUID()}) {
             mvc.perform(get(path).with(EDITOR)).andExpect(status().isNotFound());
         }
-        assertThat(answer(text(form("/save", 0), "t", "t", "t").param("language", "en"), 302)).isEmpty();
+        assertThat(answer(text(form("/save"), "t", "t", "t").param("language", "en"), 302)).isEmpty();
         MockMultipartHttpServletRequestBuilder unknown =
                 multipart(HttpMethod.POST, "/editor/articles/" + draft.id() + "/save");
-        unknown.with(csrf()).with(EDITOR).param("version", "1").param("language", "xx");
+        unknown.with(csrf()).with(EDITOR).param("language", "xx");
         mvc.perform(unknown).andExpect(status().isNotFound());
     }
 
@@ -298,7 +310,7 @@ class EditorPagesIT {
     void everyActionNeedsTheScopeOfTheArticleAndTheCsrfToken(final String action) throws Exception {
         String path = "/editor/articles/" + draft.id() + action;
         MockMultipartHttpServletRequestBuilder foreign = multipart(HttpMethod.POST, path);
-        foreign.file(file(PNG)).with(csrf()).with(FOREIGN).param("version", "0").param("language", "en")
+        foreign.file(file(PNG)).with(csrf()).with(FOREIGN).param("language", "en")
                 .param("title", "SYN-ED sent title").param("teaser", "").param("text", UNSAVED);
 
         String html = answer(foreign, 404);
@@ -309,7 +321,7 @@ class EditorPagesIT {
             assertThat(html).contains(UNSAVED, "SYN-ED sent title", "readonly");
         }
         MockMultipartHttpServletRequestBuilder withoutToken = multipart(HttpMethod.POST, path);
-        mvc.perform(withoutToken.with(EDITOR).param("version", "0").param("language", "en"))
+        mvc.perform(withoutToken.with(EDITOR).param("language", "en"))
                 .andExpect(status().isForbidden());
         MockMultipartHttpServletRequestBuilder reader = multipart(HttpMethod.POST, path);
         mvc.perform(reader.with(csrf()).with(user("syn-reader").roles("READER"))).andExpect(status().isForbidden());
@@ -333,7 +345,8 @@ class EditorPagesIT {
         MockHttpSession session = new MockHttpSession();
         MockMultipartHttpServletRequestBuilder french =
                 multipart(HttpMethod.POST, "/editor/articles/" + draft.id() + "/save");
-        french.with(csrf()).with(EDITOR).session(session).param("version", "0").param("language", "fr");
+        french.with(csrf()).with(EDITOR).session(session).param("language", "fr");
+        shown(french);
         redirected(text(french, "SYN Titre", "SYN accroche", "a\r\nb"), "fr");
 
         assertThat(stored().state()).isEqualTo(ArticleState.IN_EDIT);
@@ -343,38 +356,59 @@ class EditorPagesIT {
         assertThat(html).contains("torg-toast-success", "The article is saved.", "SYN Titre");
     }
 
+    /** Another editor released the article meanwhile: a save of the draft would change the published text unseen. */
     @Test
-    void aStaleFormKeepsTheTextOfTheEditorBesideTheStoredText() throws Exception {
+    void aFormOfADraftNeverChangesAPublishedText() throws Exception {
+        shown = SeenArticle.of(draft);
         articles.save(draft.withVariant(new ArticleVariant("en", "SYN-ED Other", "SYN-ED teaser.",
-                "SYN-ED text of another editor."), Instant.now()));
+                "SYN-ED text of another editor."), Instant.now()).release(Instant.now()));
 
-        for (String action : new String[] {"/save", "/release", "/withdraw", "/acknowledge"}) {
-            String html = answer(unsaved(action, 0), 409);
+        for (String action : new String[] {"/save", "/release"}) {
+            String html = answer(unsaved(action), 409);
             assertThat(html).as(action).contains("The article changed while you edited it", UNSAVED,
                     "SYN-ED text of another editor.</textarea>", "id=\"cen-stored-text\"",
-                    "name=\"version\" value=\"1\"", "data-cen-unsaved=\"true\"");
+                    "name=\"state\" value=\"RELEASED\"", "data-cen-unsaved=\"true\"");
         }
-        assertThat(stored().version()).isEqualTo(1);
+        assertThat(page("/news/" + draft.id())).contains("SYN-ED text of another editor.").doesNotContain(UNSAVED);
 
-        redirected(unsaved("/save", 1), "en");
+        shown = null;
+        redirected(unsaved("/save"), "en");
         assertThat(stored().variants().get("en").text()).isEqualTo(UNSAVED);
     }
 
     @Test
-    void aStaleFormWithTheStoredTextSaysThatOnlyOtherPartsChanged() throws Exception {
-        articles.save(draft.noticed(SourceNotice.SOURCE_CHANGED, Instant.now()));
+    void theLastSaveOfADraftWins() throws Exception {
+        articles.save(draft.withVariant(new ArticleVariant("en", "SYN-ED Other", "SYN-ED teaser.",
+                "SYN-ED text of another editor."), Instant.now()));
 
-        assertThat(answer(unchanged("/save", 0), 409)).contains("The text in this language did not change",
-                "The source changed after the article was edited.").doesNotContain("id=\"cen-stored-text\"");
+        redirected(unsaved("/save"), "en");
+
+        assertThat(stored().variants().get("en").text()).isEqualTo(UNSAVED);
+    }
+
+    @Test
+    void anUnreadNoticeStopsTheSaveTheReleaseAndItsAcknowledgement() throws Exception {
+        shown = SeenArticle.of(draft);
+        articles.save(draft.noticed(SourceNotice.SOURCE_CONSENT_ENDED, Instant.now()));
+
+        for (String action : new String[] {"/save", "/release", "/acknowledge"}) {
+            assertThat(answer(unchanged(action), 409)).as(action).contains("The text in this language did not change",
+                    "The handler of an operative no longer consents", "name=\"notice\" value=\"SOURCE_CONSENT_ENDED\"")
+                    .doesNotContain("id=\"cen-stored-text\"");
+        }
         MockMultipartHttpServletRequestBuilder french =
                 multipart(HttpMethod.POST, "/editor/articles/" + draft.id() + "/save");
-        french.with(csrf()).with(EDITOR).param("version", "0").param("language", "fr").param("text", UNSAVED);
-        assertThat(answer(french, 409)).contains(UNSAVED).doesNotContain("id=\"cen-stored-text\"");
+        french.with(csrf()).with(EDITOR).param("language", "fr").param("text", UNSAVED);
+        shown(french);
+        assertThat(answer(french, 409)).as("a language without a stored text").contains(UNSAVED)
+                .doesNotContain("id=\"cen-stored-text\"");
+        assertThat(stored().notice()).isEqualTo(SourceNotice.SOURCE_CONSENT_ENDED);
+        assertThat(stored().state()).isEqualTo(ArticleState.DRAFT);
     }
 
     @Test
     void tooLongTextsAreRefusedAtTheirFields() throws Exception {
-        MockMultipartHttpServletRequestBuilder form = text(form("/save", 0), "x".repeat(201), "x".repeat(2001),
+        MockMultipartHttpServletRequestBuilder form = text(form("/save"), "x".repeat(201), "x".repeat(2001),
                 "x".repeat(50001));
         String html = answer(form.param("titleImageAlt", "x".repeat(251)), 422);
 
@@ -384,12 +418,12 @@ class EditorPagesIT {
                 "id=\"f-text-error\"");
         assertThat(count(html, "aria-invalid=\"true\"")).isEqualTo(4);
         assertThat(stored()).isEqualTo(draft);
-        assertThat(answer(text(form("/preview", 0), "x".repeat(201), "", ""), 422)).contains("cen-error-summary");
+        assertThat(answer(text(form("/preview"), "x".repeat(201), "", ""), 422)).contains("cen-error-summary");
     }
 
     @Test
     void aReleaseSavesTheTextAndPublishesTheArticle() throws Exception {
-        redirected(unsaved("/release", 0), "en");
+        redirected(unsaved("/release"), "en");
 
         assertThat(stored().state()).isEqualTo(ArticleState.RELEASED);
         assertThat(page("/?faction=synthetic-faction")).contains("SYN-ED Mission");
@@ -398,30 +432,30 @@ class EditorPagesIT {
         assertThat(html).contains("id=\"cen-withdraw\"", "Save and publish the changes",
                 "href=\"/news/" + draft.id() + "?faction=synthetic-faction\"").doesNotContain("id=\"cen-release\"");
         // a second release is not possible in this state
-        assertThat(answer(unsaved("/release", stored().version()), 422)).contains(
+        assertThat(answer(unsaved("/release"), 422)).contains(
                 "This action is not possible in the state of the article.");
     }
 
     @Test
     void aDraftIsReleasedWithoutAChangeAndAWithdrawnArticleAgain() throws Exception {
-        redirected(unchanged("/release", 0), "en");
+        redirected(unchanged("/release"), "en");
         assertThat(stored().edited()).isFalse();
-        redirected(unchanged("/withdraw", 1), "en");
+        redirected(unchanged("/withdraw"), "en");
         assertThat(stored().state()).isEqualTo(ArticleState.WITHDRAWN);
         assertThat(page("/editor/articles/" + draft.id())).contains("Withdrawn: readers do not see");
-        redirected(unchanged("/release", 2), "en");
+        redirected(unchanged("/release"), "en");
         assertThat(stored().state()).isEqualTo(ArticleState.RELEASED);
     }
 
     @Test
     void anIncompleteArticleIsSavedButNotReleased() throws Exception {
-        String html = answer(text(form("/release", 0), " ", "", ""), 422);
+        String html = answer(text(form("/release"), " ", "", ""), 422);
 
         assertThat(html).contains("Enter a title.", "Enter a teaser.", "Enter an article text.", "href=\"#f-text\"",
-                "name=\"version\" value=\"1\"", "Untitled article");
+                "Untitled article");
         assertThat(stored().state()).isEqualTo(ArticleState.IN_EDIT);
         assertThat(stored().version()).isEqualTo(1);
-        assertThat(answer(text(form("/release", 1), "SYN", "SYN", ""), 422)).contains("Enter an article text.")
+        assertThat(answer(text(form("/release"), "SYN", "SYN", ""), 422)).contains("Enter an article text.")
                 .doesNotContain("Enter a title.", "Enter a teaser.");
     }
 
@@ -429,14 +463,14 @@ class EditorPagesIT {
     void aWithdrawalKeepsUnsavedTextInTheFormAndDoesNotPublishIt() throws Exception {
         articles.save(draft.release(Instant.now()));
 
-        String html = answer(unsaved("/withdraw", 1), 200);
+        String html = answer(unsaved("/withdraw"), 200);
 
         assertThat(html).contains(UNSAVED, "The article is withdrawn.", "Your text in the form is not saved yet.",
-                "name=\"version\" value=\"2\"", "data-cen-unsaved=\"true\"", "id=\"cen-release\"");
+                "name=\"state\" value=\"WITHDRAWN\"", "data-cen-unsaved=\"true\"", "id=\"cen-release\"");
         assertThat(stored().state()).isEqualTo(ArticleState.WITHDRAWN);
         assertThat(stored().variants().get("en").text()).isEqualTo("SYN-ED text.");
         mvc.perform(get("/news/" + draft.id())).andExpect(status().isNotFound());
-        assertThat(answer(unsaved("/withdraw", 2), 422)).contains(UNSAVED, "not possible in the state");
+        assertThat(answer(unsaved("/withdraw"), 422)).contains(UNSAVED, "not possible in the state");
     }
 
     @Test
@@ -445,7 +479,7 @@ class EditorPagesIT {
         assertThat(page("/editor/articles/" + draft.id())).contains("Acknowledge the notice",
                 "The source changed after the article was edited.");
 
-        redirected(unchanged("/acknowledge", 1), "en");
+        redirected(unchanged("/acknowledge"), "en");
 
         assertThat(stored().notice()).isNull();
     }
@@ -459,42 +493,43 @@ class EditorPagesIT {
     }
 
     private MockMultipartHttpServletRequestBuilder deletion(final String language, final String answer,
-                                                            final int version, final RequestPostProcessor user) {
+                                                            final RequestPostProcessor user) {
         MockMultipartHttpServletRequestBuilder form =
                 multipart(HttpMethod.POST, "/editor/articles/" + draft.id() + "/delete-variant");
-        form.with(user).header("Accept-Language", "en-GB").param("version", "" + version).param("language", language)
+        form.with(user).header("Accept-Language", "en-GB").param("language", language)
                 .param("deletion", answer).param("title", "SYN Titel").param("teaser", "SYN Anreisser")
                 .param("text", UNSAVED);
+        shown(form);
         return form;
     }
 
     private MockMultipartHttpServletRequestBuilder deletion(final String language, final String answer) {
-        MockMultipartHttpServletRequestBuilder form = deletion(language, answer, draft.version(), EDITOR);
+        MockMultipartHttpServletRequestBuilder form = deletion(language, answer, EDITOR);
         form.with(csrf());
         return form;
     }
 
     @Test
-    void nobodyDeletesATextWithoutTheScopeTheTokenOrTheVersion() throws Exception {
+    void nobodyDeletesATextWithoutTheScopeOrTheToken() throws Exception {
         translated();
         for (String answer : new String[] {"", "confirm", "cancel"}) {
-            MockMultipartHttpServletRequestBuilder foreign = deletion("de", answer, 1, FOREIGN);
+            MockMultipartHttpServletRequestBuilder foreign = deletion("de", answer, FOREIGN);
             foreign.with(csrf());
             assertThat(answer(foreign, 404)).as(answer).contains(UNSAVED).doesNotContain("SYN Text<");
-            MockMultipartHttpServletRequestBuilder reader = deletion("de", answer, 1, user("syn-reader").roles("READER"));
+            MockMultipartHttpServletRequestBuilder reader = deletion("de", answer, user("syn-reader").roles("READER"));
             reader.with(csrf());
             mvc.perform(reader).andExpect(status().isForbidden());
             MockMultipartHttpServletRequestBuilder administrator =
-                    deletion("de", answer, 1, user("syn-admin").roles("ADMIN"));
+                    deletion("de", answer, user("syn-admin").roles("ADMIN"));
             administrator.with(csrf());
             mvc.perform(administrator).andExpect(status().isForbidden());
-            mvc.perform(deletion("de", answer, 1, EDITOR)).andExpect(status().isForbidden());
-            MockMultipartHttpServletRequestBuilder stale = deletion("de", answer, 0, EDITOR);
-            stale.with(csrf());
-            assertThat(answer(stale, 409)).as(answer).contains("The article changed while you edited it", UNSAVED,
-                    "SYN Text</textarea>");
+            mvc.perform(deletion("de", answer, EDITOR)).andExpect(status().isForbidden());
         }
         assertThat(stored()).isEqualTo(draft);
+        shown = SeenArticle.of(draft);
+        articles.save(draft.release(Instant.now()));
+        assertThat(answer(deletion("de", "confirm"), 409)).contains("The article changed while you edited it", UNSAVED,
+                "SYN Text</textarea>");
     }
 
     @Test
@@ -535,7 +570,7 @@ class EditorPagesIT {
 
     @Test
     void anUnsavedTitleImageSurvivesTheDeletion() throws Exception {
-        UUID image = upload(0);
+        UUID image = upload();
         draft = stored();
         translated();
 
@@ -567,18 +602,18 @@ class EditorPagesIT {
 
     // Images
 
-    private UUID upload(final int version) throws Exception {
-        redirected((MockMultipartHttpServletRequestBuilder) unchanged("/images", version).file(file(PNG)), "en");
+    private UUID upload() throws Exception {
+        redirected((MockMultipartHttpServletRequestBuilder) unchanged("/images").file(file(PNG)), "en");
         return stored().images().getLast();
     }
 
     @Test
     void anImageIsUploadedChosenFramedAndShownWithItsAlternativeText() throws Exception {
-        UUID image = upload(0);
+        UUID image = upload();
         assertThat(page("/editor/articles/" + draft.id())).contains("Use image 1 as title image",
                 "image:" + image, "name=\"framing-" + image + "Mode\"", "Remove image 1");
         String framing = "framing-" + image;
-        MockMultipartHttpServletRequestBuilder release = unchanged("/release", 1);
+        MockMultipartHttpServletRequestBuilder release = unchanged("/release");
         release.param("titleImage", image.toString()).param("titleImageAlt", "SYN-ED red half")
                 .param(framing + "Mode", "FOCAL_POINT").param(framing + "FocalX", "0").param(framing + "FocalY", "0");
         redirected(release, "en");
@@ -592,19 +627,19 @@ class EditorPagesIT {
 
     @Test
     void unsavedTextAndFramingsSurviveTheUploadAndTheRemovalOfAnImage() throws Exception {
-        UUID first = upload(0);
-        MockMultipartHttpServletRequestBuilder second = unsaved("/images", 1);
+        UUID first = upload();
+        MockMultipartHttpServletRequestBuilder second = unsaved("/images");
         second.file(file(PNG)).param("titleImage", first.toString()).param("titleImageAlt", "SYN-ED alt");
 
         String added = answer(second, 200);
         assertThat(added).contains(UNSAVED, "The image is added.", "Your text in the form is not saved yet.",
                 "Remove image 2", "value=\"SYN-ED alt\"", "value=\"" + first + "\" checked");
 
-        MockMultipartHttpServletRequestBuilder framed = unchanged("/acknowledge", 2);
+        MockMultipartHttpServletRequestBuilder framed = unchanged("/acknowledge");
         framed.param("framing-" + first + "Mode", "FOCAL_POINT").param("framing-" + first + "FocalX", "12.5");
         assertThat(answer(framed, 200)).contains("value=\"12.5\"", "not saved yet");
 
-        MockMultipartHttpServletRequestBuilder removal = unsaved("/images/" + first + "/remove", 3);
+        MockMultipartHttpServletRequestBuilder removal = unsaved("/images/" + first + "/remove");
         removal.param("titleImage", first.toString()).param("titleImageAlt", "SYN-ED alt");
         String removed = answer(removal, 200);
         assertThat(removed).contains(UNSAVED, "The image is removed.", "id=\"f-title-image-none\" value=\"\" checked")
@@ -613,19 +648,19 @@ class EditorPagesIT {
         assertThat(images.findById(first)).isEmpty();
 
         // the image is gone, so the page of the editor is outdated
-        assertThat(answer(unsaved("/images/" + first + "/remove", stored().version()), 409)).contains(UNSAVED);
-        redirected(unchanged("/images/" + stored().images().getFirst() + "/remove", stored().version()), "en");
+        assertThat(answer(unsaved("/images/" + first + "/remove"), 409)).contains(UNSAVED);
+        redirected(unchanged("/images/" + stored().images().getFirst() + "/remove"), "en");
         assertThat(stored().images()).isEmpty();
     }
 
     @Test
     void aRefusedImageNamesItsReasonAndKeepsTheText() throws Exception {
-        assertThat(answer(unsaved("/images", 0), 422)).contains("Choose an image first.", UNSAVED,
+        assertThat(answer(unsaved("/images"), 422)).contains("Choose an image first.", UNSAVED,
                 "href=\"#f-new-image-file\"", "id=\"f-new-image-error\"");
-        MockMultipartHttpServletRequestBuilder text = unsaved("/save", 0);
+        MockMultipartHttpServletRequestBuilder text = unsaved("/save");
         text.file(file("no image".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         assertThat(answer(text, 422)).contains("The image was not accepted.", UNSAVED);
-        MockMultipartHttpServletRequestBuilder address = unsaved("/images", 0);
+        MockMultipartHttpServletRequestBuilder address = unsaved("/images");
         address.param("newImageUrl", "https://localhost/syn.png");
         assertThat(answer(address, 422)).contains("This address is not allowed.", UNSAVED,
                 "href=\"#f-new-image-url\"", "value=\"https://localhost/syn.png\"");
@@ -633,40 +668,36 @@ class EditorPagesIT {
     }
 
     @Test
-    void savingTakesAChosenImageAndAStaleFormStoresNone() throws Exception {
-        MockMultipartHttpServletRequestBuilder save = unsaved("/save", 0);
+    void savingTakesAChosenImageAndARefusedFormStoresNone() throws Exception {
+        MockMultipartHttpServletRequestBuilder save = unsaved("/save");
         save.file(file(PNG));
         redirected(save, "en");
         assertThat(stored().images()).hasSize(1);
         assertThat(stored().variants().get("en").text()).isEqualTo(UNSAVED);
 
-        MockMultipartHttpServletRequestBuilder stale = unsaved("/save", 0);
-        stale.file(file(PNG));
-        answer(stale, 409);
+        MockMultipartHttpServletRequestBuilder refused = text(form("/save"), "x".repeat(201), "", "");
+        refused.file(file(PNG));
+        answer(refused, 422);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM torg_image WHERE owner_name = ?", Integer.class,
                 EditorNewsData.EDITOR_PROFILE.toString())).isEqualTo(1);
 
-        MockMultipartHttpServletRequestBuilder foreignTitle = unsaved("/save", stored().version());
+        MockMultipartHttpServletRequestBuilder foreignTitle = unsaved("/save");
         foreignTitle.param("titleImage", UUID.randomUUID().toString());
         assertThat(answer(foreignTitle, 422)).contains("Choose one of the images of the article as title image.");
     }
 
     @Test
-    void anImageDroppedIntoTheTextComesBackAsListEntryWithTheNewVersion() throws Exception {
-        MockMultipartHttpServletRequestBuilder inline = form("/images/inline", 0);
+    void anImageDroppedIntoTheTextComesBackAsListEntry() throws Exception {
+        MockMultipartHttpServletRequestBuilder inline = form("/images/inline");
         inline.file(file(PNG));
 
         String item = answer(inline, 200);
 
         UUID image = stored().images().getFirst();
-        assertThat(item).contains("data-cen-image=\"" + image + "\"", "data-cen-version=\"1\"", "Image 1")
-                .doesNotContain("<html", "checked=\"true\"");
-        MockMultipartHttpServletRequestBuilder stale = form("/images/inline", 0);
-        stale.file(file(PNG));
-        MvcResult conflict = mvc.perform(stale).andExpect(status().isConflict()).andReturn();
-        assertThat(conflict.getResponse().getContentType()).startsWith("text/plain");
-        assertThat(conflict.getResponse().getContentAsString()).contains("so the image was not added");
-        MockMultipartHttpServletRequestBuilder invalid = form("/images/inline", 1);
+        assertThat(item).contains("data-cen-image=\"" + image + "\"",
+                "data-cen-state=\"IN_EDIT\"", "Image 1")
+                .doesNotContain("<html", "checked=\"true\"", "version");
+        MockMultipartHttpServletRequestBuilder invalid = form("/images/inline");
         invalid.file(file(new byte[] {1, 2}));
         assertThat(answer(invalid, 422)).contains("The image was not accepted.");
         assertThat(stored().images()).hasSize(1);
@@ -683,7 +714,7 @@ class EditorPagesIT {
     @Test
     void oneClickShowsTheMessageOfEveryChangeOnce() throws Exception {
         MockHttpSession session = new MockHttpSession();
-        redirected((MockMultipartHttpServletRequestBuilder) unsaved("/release", 0).file(file(PNG)).session(session), "en");
+        redirected((MockMultipartHttpServletRequestBuilder) unsaved("/release").file(file(PNG)).session(session), "en");
 
         String path = "/editor/articles/" + draft.id();
         String html = mvc.perform(get(path + "?language=en").session(session).with(EDITOR)).andReturn().getResponse()
@@ -697,50 +728,80 @@ class EditorPagesIT {
 
     @Test
     void aRefusedReleaseShowsTheStoredChangesAndTheError() throws Exception {
-        String html = answer((MockMultipartHttpServletRequestBuilder) text(form("/release", 0), "SYN", "SYN", "")
+        String html = answer((MockMultipartHttpServletRequestBuilder) text(form("/release"), "SYN", "SYN", "")
                 .file(file(PNG)), 422);
 
         assertThat(toasts(html)).containsExactly("success image-added", "success saved");
-        assertThat(html).contains("Enter an article text.", "name=\"version\" value=\"2\"");
+        assertThat(html).contains("Enter an article text.");
         assertThat(stored().state()).isEqualTo(ArticleState.IN_EDIT);
-        assertThat(toasts(answer(text(form("/save", 2), "x".repeat(201), "", ""), 422))).isEmpty();
+        assertThat(toasts(answer(text(form("/save"), "x".repeat(201), "", ""), 422))).isEmpty();
     }
 
     @Test
     void aTextThatIsNotStoredBesideAnotherChangeHasItsOwnWarning() throws Exception {
         Article hero = new EditorNewsData(sources, articles).draft(SourceKind.OPERATIVE, "SYN-ED Hero");
-        redirected(unchanged("/release", 0), "en");
+        redirected(unchanged("/release"), "en");
         String linked = "SYN-ED " + link(hero);
 
-        String html = answer((MockMultipartHttpServletRequestBuilder) text(form("/save", 1), "SYN-ED Mission",
+        String html = answer((MockMultipartHttpServletRequestBuilder) text(form("/save"), "SYN-ED Mission",
                 "SYN-ED teaser.", linked).file(file(PNG)), 422);
 
         assertThat(toasts(html)).containsExactly("success image-added", "warning unsaved");
-        assertThat(html).contains(linked, "Remove the link", "name=\"version\" value=\"2\"");
+        assertThat(html).contains(linked, "Remove the link");
         assertThat(stored().images()).hasSize(1);
         assertThat(stored().variants().get("en").text()).isEqualTo("SYN-ED text.");
-        assertThat(toasts(answer(text(form("/save", 2), "SYN-ED Mission", "SYN-ED teaser.", linked), 422)))
+        assertThat(toasts(answer(text(form("/save"), "SYN-ED Mission", "SYN-ED teaser.", linked), 422)))
                 .as("nothing is stored").isEmpty();
     }
 
     @Test
-    void aConflictAfterAStoredChangeDoesNotClaimThatNothingWasSaved() throws Exception {
-        UUID image = upload(0);
+    void anOutdatedPageStoresNoFramingAndNoImage() throws Exception {
+        UUID image = upload();
+        var framing = images.findDetails(image).orElseThrow().getFraming();
+        shown = SeenArticle.of(stored());
         articles.save(stored().noticed(SourceNotice.SOURCE_CHANGED, Instant.now()));
-        MockMultipartHttpServletRequestBuilder release = unchanged("/release", 1);
-        release.param("framing-" + image + "Mode", "FOCAL_POINT").param("framing-" + image + "FocalX", "12.5");
+        MockMultipartHttpServletRequestBuilder release = unchanged("/release");
+        release.file(file(PNG)).param("framing-" + image + "Mode", "FOCAL_POINT")
+                .param("framing-" + image + "FocalX", "12.5");
 
         String html = answer(release, 409);
 
-        assertThat(toasts(html)).containsExactly("success saved");
-        assertThat(html).contains("Only the part that the other messages name was saved.")
-                .doesNotContain("Nothing was saved.");
-        assertThat(stored().state()).isEqualTo(ArticleState.IN_EDIT);
+        assertThat(toasts(html)).isEmpty();
+        assertThat(html).contains("Nothing was saved.");
+        assertThat(stored().images()).containsExactly(image);
+        assertThat(images.findDetails(image).orElseThrow().getFraming()).isEqualTo(framing);
+        MockMultipartHttpServletRequestBuilder inline = form("/images/inline");
+        inline.file(file(PNG));
+        assertThat(answer(inline, 409)).contains("so the image was not added");
+    }
+
+    /** A form that was open during a pseudonymisation does not write the erased name back (ADR-041). */
+    @Test
+    void anOpenFormWritesNoErasedNameBack() throws Exception {
+        Article hero = new EditorNewsData(sources, articles).draft(SourceKind.OPERATIVE, "SYN-ED Hero");
+        consent(hero, true);
+        String naming = "SYN-ED Hero of the open form " + link(hero);
+        redirected(text(form("/save"), "SYN-ED Mission", "SYN-ED teaser.", naming), "en");
+        shown = SeenArticle.of(stored());
+        var record = sources.find(hero.source()).orElseThrow();
+        events.ingest(record.source().toBuilder().version(9).newsConsent(false).pseudonymized(true).deleted(Instant.now())
+                .build());
+        shown = null;
+        redirected(text(form("/save"), "SYN-ED Mission", "SYN-ED teaser.", "SYN-ED clean."), "en");
+        shown = new SeenArticle(ArticleState.IN_EDIT, null);
+
+        for (String action : new String[] {"/save", "/release"}) {
+            assertThat(answer(text(form(action), "SYN-ED Mission", "SYN-ED teaser.", naming), 409)).contains("SYN-ED clean.");
+        }
+
+        assertThat(stored().variants().get("en").text()).isEqualTo("SYN-ED clean.");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM cen_article_variant_aud WHERE text LIKE ?", Integer.class,
+                "%Hero of the open form%")).isZero();
     }
 
     @Test
     void aCancelledDeletionIsAHint() throws Exception {
-        MockMultipartHttpServletRequestBuilder cancelled = unchanged("/delete-variant", 0);
+        MockMultipartHttpServletRequestBuilder cancelled = unchanged("/delete-variant");
         cancelled.param("deletion", "cancel");
 
         assertThat(toasts(answer(cancelled, 200))).containsExactly("info variant-kept");
@@ -781,30 +842,30 @@ class EditorPagesIT {
 
     @Test
     void theLinksWorkWithoutJavaScriptAndKeepTheText() throws Exception {
-        MockMultipartHttpServletRequestBuilder valid = unsaved("/links", 0);
+        MockMultipartHttpServletRequestBuilder valid = unsaved("/links");
         valid.param("linkQuery", "syn-ed mission").param("codexUrl", "https://codex.example.org/a")
                 .param("codexText", "SYN codex");
         assertThat(answer(valid, 200)).contains(UNSAVED, "Matches: 1.", "[SYN codex](https://codex.example.org/a)",
                 "value=\"syn-ed mission\"");
-        MockMultipartHttpServletRequestBuilder invalid = unsaved("/links", 0);
+        MockMultipartHttpServletRequestBuilder invalid = unsaved("/links");
         invalid.param("codexUrl", "https://example.org/a");
         assertThat(answer(invalid, 422)).contains(UNSAVED, "This is no address of the Torg Codex.",
                 "id=\"f-codex-url-error\"");
-        assertThat(answer(unsaved("/links", 0), 200)).contains(UNSAVED).doesNotContain("id=\"cen-error-summary\"");
+        assertThat(answer(unsaved("/links"), 200)).contains(UNSAVED).doesNotContain("id=\"cen-error-summary\"");
     }
 
     // Preview
 
     @Test
     void thePreviewEqualsThePublicPageAfterTheRelease() throws Exception {
-        UUID image = upload(0);
+        UUID image = upload();
         String text = "**SYN** <script>alert(1)</script> ![map](image:" + image + ")";
-        String preview = answer(framed(text(form("/preview", 1), "SYN-ED New", "SYN *new*", text), image), 200);
+        String preview = answer(framed(text(form("/preview"), "SYN-ED New", "SYN *new*", text), image), 200);
         assertThat(stored().version()).isEqualTo(1);
         assertThat(preview).contains("Preview of the unsaved text.", "Preview: SYN-ED New", "noindex",
                 "/editor/articles/" + draft.id() + "?language=en&amp;lang=de").doesNotContain("<script>alert");
 
-        redirected(framed(text(form("/release", 1), "SYN-ED New", "SYN *new*", text), image), "en");
+        redirected(framed(text(form("/release"), "SYN-ED New", "SYN *new*", text), image), "en");
 
         assertThat(article(preview, "cen-article ")).isEqualTo(article(page("/news/" + draft.id()), "cen-article "));
         assertThat(article(preview, "cen-teaser cen-teaser-compact"))
@@ -841,7 +902,8 @@ class EditorPagesIT {
         assertThat(page("/editor?notice=true")).contains("SYN-ED Pseudonym", notice);
         assertThat(page("/editor/articles/" + draft.id())).contains(notice, "Acknowledge the notice");
         // an editor who had the former draft open keeps the text and reads the notice beside it
-        assertThat(answer(unsaved("/save", 0), 409)).contains(UNSAVED, notice, "SYN-ED Pseudonym");
+        shown = SeenArticle.of(draft);
+        assertThat(answer(unsaved("/save"), 409)).contains(UNSAVED, notice, "SYN-ED Pseudonym");
         assertThat(stored().variants().get("en").title()).isEqualTo("SYN-ED Pseudonym");
     }
 
@@ -864,33 +926,33 @@ class EditorPagesIT {
         assertThat(page("/editor/articles/" + hero.id())).contains("No; the article cannot be released",
                 "id=\"cen-consent-hint\"", "Name an operative only with the consent of its handler.");
 
-        String refused = answer(text(form("/release", 0), "SYN-ED Mission", "SYN-ED teaser.", link(hero)), 422);
+        String refused = answer(text(form("/release"), "SYN-ED Mission", "SYN-ED teaser.", link(hero)), 422);
         assertThat(refused).contains("Remove the link " + address, "href=\"#f-text\"");
         assertThat(stored().state()).as("the text is stored, the article is not released")
                 .isEqualTo(ArticleState.IN_EDIT);
         articles.save(stored().withVariant(new ArticleVariant("de", "SYN", "SYN", link(hero)), Instant.now()));
-        String otherLanguage = answer(unchanged("/release", stored().version()), 422);
+        String otherLanguage = answer(unchanged("/release"), 422);
         assertThat(otherLanguage).contains("Remove the link " + address, "href=\"#cen-article-state\"");
 
         Article mission = draft;
         draft = hero;
-        assertThat(answer(unchanged("/release", 0), 422)).contains("the handler of the operative does not consent");
+        assertThat(answer(unchanged("/release"), 422)).contains("the handler of the operative does not consent");
         consent(hero, true);
         assertThat(page("/editor/articles/" + hero.id())).contains("Consent of the handler", "<dd>Yes</dd>");
-        redirected(unchanged("/release", stored().version()), "en");
+        redirected(unchanged("/release"), "en");
         draft = mission;
-        redirected(unchanged("/release", stored().version()), "en");
+        redirected(unchanged("/release"), "en");
 
         consent(hero, false);
         // The German text links to the operative already, so the released article may name it in English as well.
-        redirected(text(form("/save", stored().version()), "SYN-ED Mission", "SYN-ED teaser.", link(hero)), "en");
+        redirected(text(form("/save"), "SYN-ED Mission", "SYN-ED teaser.", link(hero)), "en");
     }
 
     @Test
     void aReleasedArticleKeepsItsPublicTextIfANewLinkHasNoConsent() throws Exception {
         Article hero = new EditorNewsData(sources, articles).draft(SourceKind.OPERATIVE, "SYN-ED Hero");
-        redirected(unchanged("/release", 0), "en");
-        String refused = answer(text(form("/save", stored().version()), "SYN-ED Mission", "SYN-ED teaser.",
+        redirected(unchanged("/release"), "en");
+        String refused = answer(text(form("/save"), "SYN-ED Mission", "SYN-ED teaser.",
                 UNSAVED + link(hero)), 422);
         assertThat(refused).as("the form keeps the text").contains(UNSAVED, "href=\"#f-text\"");
         assertThat(stored().variants().get("en").text()).isEqualTo("SYN-ED text.");

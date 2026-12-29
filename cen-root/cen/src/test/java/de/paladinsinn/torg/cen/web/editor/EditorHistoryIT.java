@@ -8,10 +8,12 @@ package de.paladinsinn.torg.cen.web.editor;
 import de.paladinsinn.torg.cen.EditorNewsData;
 import de.paladinsinn.torg.cen.TestcontainersConfiguration;
 import de.paladinsinn.torg.cen.application.port.in.ArticleEditorCommand;
+import de.paladinsinn.torg.cen.application.port.in.SeenArticle;
 import de.paladinsinn.torg.cen.application.port.in.SourceEventCommand;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
 import de.paladinsinn.torg.cen.domain.Article;
+import de.paladinsinn.torg.cen.domain.ArticleState;
 import de.paladinsinn.torg.cen.domain.ArticleVariant;
 import de.paladinsinn.torg.cen.domain.EditorCaller;
 import de.paladinsinn.torg.cen.domain.SourceKind;
@@ -52,6 +54,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @Import(TestcontainersConfiguration.class)
 @ExtendWith(OutputCaptureExtension.class)
 class EditorHistoryIT {
+    private static final SeenArticle DRAFT = new SeenArticle(ArticleState.DRAFT, null);
     private static final String FORMER = "SYN-ED former wording";
     private static final String LATER = "SYN-ED later wording";
     private static final EditorCaller EDITOR = new EditorCaller(null, false, Set.of(EditorNewsData.FACTION));
@@ -78,6 +81,11 @@ class EditorHistoryIT {
         EditorNewsData.remove(jdbc);
     }
 
+    /** What a page that is opened now shows about the article. */
+    private SeenArticle seen(final UUID article) {
+        return articles.findById(article).map(SeenArticle::of).orElse(DRAFT);
+    }
+
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
@@ -98,8 +106,8 @@ class EditorHistoryIT {
 
     private Article edited(final SourceKind kind) {
         Article draft = data.draft(kind, "SYN-ED Subject");
-        Article first = editor.saveVariant(EDITOR, draft.id(), 0, new ArticleVariant("en", "SYN-ED Subject", "SYN", FORMER));
-        return editor.saveVariant(EDITOR, draft.id(), first.version(),
+        Article first = editor.saveVariant(EDITOR, draft.id(), seen(draft.id()), new ArticleVariant("en", "SYN-ED Subject", "SYN", FORMER));
+        return editor.saveVariant(EDITOR, draft.id(), seen(draft.id()),
                 new ArticleVariant("en", "SYN-ED Subject", "SYN", LATER));
     }
 
@@ -143,7 +151,7 @@ class EditorHistoryIT {
         assertThat(answer(path(article) + "/" + Long.MAX_VALUE + "/changes", role("ROLE_EDITOR"), 404)).isNotNull();
         assertThat(answer("/editor/articles/" + UUID.randomUUID() + "/history", role("ROLE_EDITOR"), 404)).isNotNull();
 
-        editor.release(EDITOR, article.id(), article.version());
+        editor.release(EDITOR, article.id(), seen(article.id()));
         assertThat(answer("/news/" + article.id(), anonymous(), 200)).contains(LATER).doesNotContain(FORMER);
         assertThat(output).doesNotContain(FORMER);
     }
@@ -161,8 +169,8 @@ class EditorHistoryIT {
         SourceObject hero = data.source(SourceKind.OPERATIVE, "SYN-ED Erased Hero").toBuilder().newsConsent(true).build();
         events.ingest(hero.toBuilder().version(2).build());
         Article about = articles.findBySource(hero.ref()).getFirst();
-        about = editor.saveVariant(EDITOR, about.id(), about.version(), new ArticleVariant("en", "SYN-ED Erased Hero", "SYN", FORMER));
-        about = editor.saveVariant(EDITOR, about.id(), about.version(), new ArticleVariant("en", "SYN-ED Erased Hero", "SYN", LATER));
+        about = editor.saveVariant(EDITOR, about.id(), seen(about.id()), new ArticleVariant("en", "SYN-ED Erased Hero", "SYN", FORMER));
+        about = editor.saveVariant(EDITOR, about.id(), seen(about.id()), new ArticleVariant("en", "SYN-ED Erased Hero", "SYN", LATER));
 
         events.ingest(hero.toBuilder().version(3).newsConsent(false).build());
         assertThat(former(FORMER)).as("the withdrawal works for the future only").isPositive();
@@ -174,7 +182,7 @@ class EditorHistoryIT {
         // the editor removes the name: the removed text does not come back into the change log
         about = articles.findById(about.id()).orElseThrow();
         assertThat(about.variants().get("en").text()).isEqualTo(LATER);
-        editor.saveVariant(EDITOR, about.id(), about.version(), new ArticleVariant("en", "SYN-ED Somebody", "SYN", "SYN"));
+        editor.saveVariant(EDITOR, about.id(), seen(about.id()), new ArticleVariant("en", "SYN-ED Somebody", "SYN", "SYN"));
         assertThat(former(LATER)).isZero();
         assertThat(former("SYN-ED Erased Hero")).isZero();
         assertThat(answer(path(about), role("ROLE_EDITOR"), 200)).doesNotContain("/changes");

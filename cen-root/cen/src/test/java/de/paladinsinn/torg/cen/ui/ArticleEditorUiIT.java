@@ -218,7 +218,6 @@ class ArticleEditorUiIT extends CenUiTestSupport {
         page.waitForFunction("s => /^SYN-ED new text\\. !\\[SYN-ED dropped]\\(image:[0-9a-f-]{36}\\)$/"
                 + ".test(document.querySelector(s).CodeMirror.getValue())", TEXT_EDITOR);
         assertThat(page.locator("#cen-image-list > li")).hasCount(1);
-        assertThat(page.locator("input[name='version']")).hasValue("1");
 
         page.locator("#f-image-1-title").check();
         page.locator("#f-title-image-alt").fill("SYN-ED title picture");
@@ -450,15 +449,12 @@ class ArticleEditorUiIT extends CenUiTestSupport {
 
     @ParameterizedTest
     @EnumSource(UiDevice.class)
-    void aConcurrentChangeNeverLosesTheText(final UiDevice device) {
+    void aPublicationBesideTheEditorNeverLosesTheText(final UiDevice device) {
         Page page = edit(device);
         write(page, TEXT_EDITOR, "SYN-ED my own words");
         articles.save(draft.withVariant(new ArticleVariant("en", "SYN-ED Mission", "SYN-ED teaser.",
-                "SYN-ED words of another editor"), Instant.now()));
+                "SYN-ED words of another editor"), Instant.now()).release(Instant.now()));
 
-        drop(page, "late.png", "image/png", PNG);
-        assertThat(page.locator("#cen-inline-error")).containsText("so the image was not added");
-        assertThat(value(page, TEXT_EDITOR)).isEqualTo("SYN-ED my own words");
         page.locator("#cen-save").click();
 
         assertThat(page.locator("#cen-conflict")).isFocused();

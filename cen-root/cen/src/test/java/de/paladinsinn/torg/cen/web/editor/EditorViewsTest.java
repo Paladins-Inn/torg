@@ -35,6 +35,22 @@ import static org.mockito.Mockito.mock;
 class EditorViewsTest {
     private static final Instant NOW = Instant.parse("2026-12-27T12:00:00Z");
 
+    /** A parallel change after a stored part of the same click: the page does not claim that nothing was saved. */
+    @Test
+    void aConflictBesideAStoredPartSaysSo() {
+        Article article = Article.draft(new UUID(0, 2), "synthetic-faction", new SourceRef(SourceKind.MISSION, new UUID(0, 1)),
+                new ArticleVariant("en", "SYN", "SYN", "SYN"), NOW);
+        CenFrame page = new CenFrame(WebTestTexts.texts().forLocale(Locale.UK), "", "SYN", "synthetic-faction",
+                List.of(), List.of(), null, null, null);
+        EditorViews views = new EditorViews(mock(ArticleEditorQuery.class), mock(EditorImages.class), mock(UserTime.class));
+
+        EditArticlePage model = views.article(new EditorCaller(null, true, Set.of()),
+                new EditorFrame(page, "_csrf", "syn", "/editor"), new EditorArticleView(article, null, "https://dcis.example.org/"),
+                EditorViews.Rendering.conflict(ArticleForm.of(article, "en")).withResult(true), "");
+
+        assertThat(model.conflict()).startsWith("Only the part that the other messages name was saved.");
+    }
+
     @Test
     void anOperativeWithoutEnglishTextShowsItsFactsAndNoAddressInput() {
         SourceRef ref = new SourceRef(SourceKind.OPERATIVE, new UUID(0, 1));

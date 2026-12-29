@@ -8,6 +8,7 @@ package de.paladinsinn.torg.cen.application.service;
 import de.paladinsinn.torg.cen.application.port.in.ArticlePreview;
 import de.paladinsinn.torg.cen.application.port.in.ConcurrentArticleChangeException;
 import de.paladinsinn.torg.cen.application.port.in.EditorArticleSummary;
+import de.paladinsinn.torg.cen.application.port.in.SeenArticle;
 import de.paladinsinn.torg.cen.domain.Article;
 import de.paladinsinn.torg.cen.domain.ArticleFilter;
 import de.paladinsinn.torg.cen.domain.ArticleRuleException;
@@ -41,6 +42,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * readers, and the dates and languages of the work list.
  */
 class ArticleEditingPageTest {
+    private static final SeenArticle DRAFT = new SeenArticle(ArticleState.DRAFT, null);
     private static final Instant NOW = Instant.parse("2026-12-27T12:00:00Z");
     private static final Instant HAPPENED = NOW.minusSeconds(3600);
     private static final LocalDate CED = LocalDate.of(2018, 3, 5);
@@ -56,6 +58,11 @@ class ArticleEditingPageTest {
     private InMemoryStores.Sources sources;
     private ArticleEditorService service;
     private Article draft;
+
+    /** What a page that is opened now shows about the article. */
+    private SeenArticle seen(final UUID article) {
+        return articles.findById(article).map(SeenArticle::of).orElse(DRAFT);
+    }
 
     @BeforeEach
     void setUp() {
@@ -73,30 +80,30 @@ class ArticleEditingPageTest {
 
     @Test
     void theFormIsSavedInOneStepOrNotAtAll() {
-        service.attachImage(EDITOR, draft.id(), 0, IMAGE);
+        service.attachImage(EDITOR, draft.id(), seen(draft.id()), IMAGE);
 
-        Article saved = service.saveContent(EDITOR, draft.id(), 1, DE, IMAGE);
+        Article saved = service.saveContent(EDITOR, draft.id(), seen(draft.id()), DE, IMAGE);
 
         assertThat(saved.version()).isEqualTo(2);
         assertThat(saved.titleImage()).isEqualTo(IMAGE);
         assertThat(saved.sortedVariants()).containsExactly(DE, EN);
         UUID unknown = UUID.randomUUID();
-        assertThatThrownBy(() -> service.saveContent(EDITOR, draft.id(), 2, EN, unknown))
+        assertThatThrownBy(() -> service.saveContent(EDITOR, draft.id(), seen(draft.id()), EN, unknown))
                 .isInstanceOf(ArticleRuleException.class);
-        assertThatThrownBy(() -> service.saveContent(EDITOR, draft.id(), 1, EN, null))
+        assertThatThrownBy(() -> service.saveContent(EDITOR, draft.id(), new SeenArticle(ArticleState.RELEASED, null), EN, null))
                 .isInstanceOf(ConcurrentArticleChangeException.class);
         assertThat(articles.findById(draft.id())).contains(saved);
     }
 
     @Test
     void thePreviewShowsTheUnsavedFormAndEqualsThePagesOfTheReadersAfterTheRelease() {
-        Article withImage = service.attachImage(EDITOR, draft.id(), 0, IMAGE);
+        Article withImage = service.attachImage(EDITOR, draft.id(), seen(draft.id()), IMAGE);
 
         ArticlePreview preview = service.preview(EDITOR, draft.id(), DE, IMAGE).orElseThrow();
 
         assertThat(articles.findById(draft.id())).contains(withImage);
-        service.saveContent(EDITOR, draft.id(), 1, DE, IMAGE);
-        service.release(EDITOR, draft.id(), 2);
+        service.saveContent(EDITOR, draft.id(), seen(draft.id()), DE, IMAGE);
+        service.release(EDITOR, draft.id(), seen(draft.id()));
         NewsQueryService news = new NewsQueryService(articles, sources, new InMemoryStores.Campaigns(), FACTIONS,
                 Clock.fixed(NOW, ZoneOffset.UTC), 5, new Random(1));
         assertThat(preview.detail()).isEqualTo(news.article(draft.id(), null, "de").orElseThrow());
@@ -137,8 +144,8 @@ class ArticleEditingPageTest {
 
     @Test
     void anIncompleteTranslationStaysHiddenFromReaders() {
-        service.release(EDITOR, draft.id(), 0);
-        service.saveContent(EDITOR, draft.id(), 1, new ArticleVariant("fr", "SYN Titre", "", ""), null);
+        service.release(EDITOR, draft.id(), seen(draft.id()));
+        service.saveContent(EDITOR, draft.id(), seen(draft.id()), new ArticleVariant("fr", "SYN Titre", "", ""), null);
         NewsQueryService news = new NewsQueryService(articles, sources, new InMemoryStores.Campaigns(), FACTIONS,
                 Clock.fixed(NOW, ZoneOffset.UTC), 5, new Random(1));
 

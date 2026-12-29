@@ -91,6 +91,13 @@ language with a notice.
 .Editing page of a draft
 image::cen/editor/article-editor-desktop.png[The editing page with the flags of the languages, the Markdown editors, an image with its focal point, and the facts of the source with the link pickers beside the text, on a desktop screen]
 
+If two editors change the same article one after the other, the last save wins. The page refuses your action only in the
+following cases. It keeps your text and shows the stored text beside it.
+
+* Another editor saved the article at the same moment.
+* The state of the article is another one than your page showed, for example because somebody released it.
+* The article has another notice than your page showed. Read the notice before you go on.
+
 Every button of the page keeps the text in the form. If you leave the page with unsaved text, the browser asks first.
 
 [[history, History of an Article]]

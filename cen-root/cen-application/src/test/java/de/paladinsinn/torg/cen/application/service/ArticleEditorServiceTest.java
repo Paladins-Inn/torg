@@ -9,6 +9,7 @@ import de.paladinsinn.torg.cen.application.port.in.ArticleNotFoundException;
 import de.paladinsinn.torg.cen.application.port.in.ConcurrentArticleChangeException;
 import de.paladinsinn.torg.cen.application.port.in.DcisLinkOption;
 import de.paladinsinn.torg.cen.application.port.in.EditorArticleSummary;
+import de.paladinsinn.torg.cen.application.port.in.SeenArticle;
 import de.paladinsinn.torg.cen.application.port.in.WorkList;
 import de.paladinsinn.torg.cen.domain.Article;
 import de.paladinsinn.torg.cen.domain.ArticleFilter;
@@ -40,10 +41,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * The use cases of the editors (ADR-065): the commands with the scope and version checks, the article lists, the
+ * The use cases of the editors (ADR-065): the commands with the scope and state checks, the article lists, the
  * DCIS link picker, and the check of Torg Codex links.
  */
 class ArticleEditorServiceTest {
+    private static final SeenArticle DRAFT = new SeenArticle(ArticleState.DRAFT, null);
     private static final Instant NOW = Instant.parse("2026-12-27T12:00:00Z");
     private static final FactionCatalogue FACTIONS = new FactionCatalogue(List.of("delphi-council",
             "synthetic-faction"));
@@ -60,6 +62,11 @@ class ArticleEditorServiceTest {
     private ArticleEditorService service;
     private Article draft;
 
+    /** What a page that is opened now shows about the article. */
+    private SeenArticle seen(final UUID article) {
+        return articles.findById(article).map(SeenArticle::of).orElse(DRAFT);
+    }
+
     @BeforeEach
     void setUp() {
         articles = new InMemoryStores.Articles();
@@ -74,42 +81,42 @@ class ArticleEditorServiceTest {
     @Test
     void anEditorWritesReleasesAndWithdrawsAnArticle() {
         UUID image = UUID.randomUUID();
-        Article edited = service.saveVariant(SYNTHETIC, draft.id(), 0,
+        Article edited = service.saveVariant(SYNTHETIC, draft.id(), seen(draft.id()),
                 new ArticleVariant("de", "SYN Titel", "SYN Anriss", "SYN Text"));
         assertThat(edited.state()).isEqualTo(ArticleState.IN_EDIT);
         assertThat(edited.version()).isEqualTo(1);
         assertThat(edited.modified()).isEqualTo(NOW);
 
-        Article withImage = service.attachImage(SYNTHETIC, draft.id(), 1, image);
-        Article titled = service.setTitleImage(SYNTHETIC, draft.id(), 2, image);
+        Article withImage = service.attachImage(SYNTHETIC, draft.id(), seen(draft.id()), image);
+        Article titled = service.setTitleImage(SYNTHETIC, draft.id(), seen(draft.id()), image);
         assertThat(titled.titleImage()).isEqualTo(image);
         assertThat(withImage.images()).containsExactly(image);
-        Article detached = service.detachImage(SYNTHETIC, draft.id(), 3, image);
+        Article detached = service.detachImage(SYNTHETIC, draft.id(), seen(draft.id()), image);
         assertThat(detached.images()).isEmpty();
         assertThat(detached.titleImage()).isNull();
 
-        Article released = service.release(ALL, draft.id(), 4);
+        Article released = service.release(ALL, draft.id(), seen(draft.id()));
         assertThat(released.state()).isEqualTo(ArticleState.RELEASED);
-        assertThat(service.withdraw(ALL, draft.id(), 5).state()).isEqualTo(ArticleState.WITHDRAWN);
+        assertThat(service.withdraw(ALL, draft.id()).state()).isEqualTo(ArticleState.WITHDRAWN);
 
         articles.put(articles.findById(draft.id()).orElseThrow().noticed(SourceNotice.SOURCE_CHANGED, NOW));
-        assertThat(service.acknowledgeNotice(SYNTHETIC, draft.id(), 6).notice()).isNull();
+        assertThat(service.acknowledgeNotice(SYNTHETIC, draft.id(), seen(draft.id())).notice()).isNull();
     }
 
     @Test
     void everyStoredChangePublishesItsEventAndARefusedOneNone() {
         UUID image = UUID.randomUUID();
         ArticleVariant german = new ArticleVariant("de", "SYN Titel", "SYN Anriss", "SYN Text");
-        service.attachImage(SYNTHETIC, draft.id(), 0, image);
-        service.saveContent(SYNTHETIC, draft.id(), 1, german, image);
-        service.release(SYNTHETIC, draft.id(), 2);
-        service.setTitleImage(SYNTHETIC, draft.id(), 3, null);
-        service.detachImage(SYNTHETIC, draft.id(), 4, image);
-        service.deleteVariant(SYNTHETIC, draft.id(), 5, "de");
-        service.withdraw(SYNTHETIC, draft.id(), 6);
+        service.attachImage(SYNTHETIC, draft.id(), seen(draft.id()), image);
+        service.saveContent(SYNTHETIC, draft.id(), seen(draft.id()), german, image);
+        service.release(SYNTHETIC, draft.id(), seen(draft.id()));
+        service.setTitleImage(SYNTHETIC, draft.id(), seen(draft.id()), null);
+        service.detachImage(SYNTHETIC, draft.id(), seen(draft.id()), image);
+        service.deleteVariant(SYNTHETIC, draft.id(), seen(draft.id()), "de");
+        service.withdraw(SYNTHETIC, draft.id());
         articles.put(articles.findById(draft.id()).orElseThrow().noticed(SourceNotice.SOURCE_CHANGED, NOW));
-        service.acknowledgeNotice(SYNTHETIC, draft.id(), 7);
-        service.saveVariant(SYNTHETIC, draft.id(), 8, german);
+        service.acknowledgeNotice(SYNTHETIC, draft.id(), seen(draft.id()));
+        service.saveVariant(SYNTHETIC, draft.id(), seen(draft.id()), german);
 
         assertThat(events).extracting(ArticleChanged::change).containsExactly(Change.IMAGE_ADDED, Change.SAVED,
                 Change.RELEASED, Change.SAVED, Change.IMAGE_REMOVED, Change.VARIANT_DELETED, Change.WITHDRAWN,
@@ -117,45 +124,41 @@ class ArticleEditorServiceTest {
         assertThat(events).extracting(ArticleChanged::article).containsOnly(draft.id());
 
         events.clear();
-        assertThatThrownBy(() -> service.withdraw(ALL, draft.id(), 9)).isInstanceOf(ArticleRuleException.class);
-        assertThatThrownBy(() -> service.release(ALL, draft.id(), 0))
+        assertThatThrownBy(() -> service.withdraw(ALL, draft.id())).isInstanceOf(ArticleRuleException.class);
+        assertThatThrownBy(() -> service.release(ALL, draft.id(), new SeenArticle(ArticleState.DRAFT, SourceNotice.SOURCE_DELETED)))
                 .isInstanceOf(ConcurrentArticleChangeException.class);
-        assertThatThrownBy(() -> service.release(NOBODY, draft.id(), 9)).isInstanceOf(ArticleNotFoundException.class);
+        assertThatThrownBy(() -> service.release(NOBODY, draft.id(), seen(draft.id()))).isInstanceOf(ArticleNotFoundException.class);
         assertThat(events).isEmpty();
     }
 
     @Test
-    void commandsCheckScopeExistenceVersionAndRules() {
+    void commandsCheckScopeExistenceAndRules() {
         assertThatThrownBy(() -> service.release(new EditorCaller(null, false, Set.of("delphi-council")),
-                draft.id(), 0)).isInstanceOf(ArticleNotFoundException.class);
-        assertThatThrownBy(() -> service.release(ALL, UUID.randomUUID(), 0))
+                draft.id(), seen(draft.id()))).isInstanceOf(ArticleNotFoundException.class);
+        assertThatThrownBy(() -> service.release(ALL, UUID.randomUUID(), seen(UUID.randomUUID())))
                 .isInstanceOf(ArticleNotFoundException.class);
-        assertThatThrownBy(() -> service.release(ALL, draft.id(), 7))
-                .isInstanceOf(ConcurrentArticleChangeException.class);
-        assertThatThrownBy(() -> service.withdraw(ALL, draft.id(), 0)).isInstanceOf(ArticleRuleException.class);
-        assertThatThrownBy(() -> service.attachImage(ALL, draft.id(), 0, null))
+        assertThatThrownBy(() -> service.withdraw(ALL, draft.id())).isInstanceOf(ArticleRuleException.class);
+        assertThatThrownBy(() -> service.attachImage(ALL, draft.id(), seen(draft.id()), null))
                 .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> service.detachImage(ALL, draft.id(), 0, null))
+        assertThatThrownBy(() -> service.detachImage(ALL, draft.id(), seen(draft.id()), null))
                 .isInstanceOf(NullPointerException.class);
         assertThat(articles.findById(draft.id())).contains(draft);
     }
 
     @Test
     void aVariantIsDeletedByAnEditorOfTheFactionOnly() {
-        Article translated = service.saveVariant(SYNTHETIC, draft.id(), 0,
+        Article translated = service.saveVariant(SYNTHETIC, draft.id(), seen(draft.id()),
                 new ArticleVariant("de", "SYN Titel", "SYN Anriss", "SYN Text"));
 
         assertThatThrownBy(() -> service.deleteVariant(new EditorCaller(null, false, Set.of("delphi-council")),
-                draft.id(), 1, "de")).isInstanceOf(ArticleNotFoundException.class);
-        assertThatThrownBy(() -> service.deleteVariant(NOBODY, draft.id(), 1, "de"))
+                draft.id(), seen(draft.id()), "de")).isInstanceOf(ArticleNotFoundException.class);
+        assertThatThrownBy(() -> service.deleteVariant(NOBODY, draft.id(), seen(draft.id()), "de"))
                 .isInstanceOf(ArticleNotFoundException.class);
-        assertThatThrownBy(() -> service.deleteVariant(SYNTHETIC, draft.id(), 0, "de"))
-                .isInstanceOf(ConcurrentArticleChangeException.class);
-        assertThatThrownBy(() -> service.deleteVariant(SYNTHETIC, draft.id(), 1, "fr"))
+        assertThatThrownBy(() -> service.deleteVariant(SYNTHETIC, draft.id(), seen(draft.id()), "fr"))
                 .isInstanceOf(ArticleRuleException.class);
         assertThat(articles.findById(draft.id())).contains(translated);
 
-        assertThat(service.deleteVariant(SYNTHETIC, draft.id(), 1, "de")).satisfies(changed -> {
+        assertThat(service.deleteVariant(SYNTHETIC, draft.id(), seen(draft.id()), "de")).satisfies(changed -> {
             assertThat(changed.variants()).containsOnlyKeys("en");
             assertThat(changed.version()).isEqualTo(2);
             assertThat(changed.modified()).isEqualTo(NOW);
@@ -287,25 +290,25 @@ class ArticleEditorServiceTest {
         SourceObject allowed = operative(1, true);
         SourceObject refused = operative(2, false);
         Article about = articles.put(Article.draft(UUID.randomUUID(), "synthetic-faction", refused.ref(), EN, NOW));
-        assertThatThrownBy(() -> service.release(ALL, about.id(), 0)).isInstanceOfSatisfying(ArticleRuleException.class,
+        assertThatThrownBy(() -> service.release(ALL, about.id(), seen(about.id()))).isInstanceOfSatisfying(ArticleRuleException.class,
                 rule -> assertThat(rule.getCode()).isEqualTo(ArticleRuleException.OPERATIVE_CONSENT));
         Article own = articles.put(Article.draft(UUID.randomUUID(), "synthetic-faction", allowed.ref(), EN, NOW));
-        assertThat(service.release(ALL, own.id(), 0).state()).isEqualTo(ArticleState.RELEASED);
+        assertThat(service.release(ALL, own.id(), seen(own.id())).state()).isEqualTo(ArticleState.RELEASED);
 
         UUID unknown = UUID.randomUUID();
         int version = 0;
         for (UUID linked : List.of(refused.ref().id(), unknown)) {
-            service.saveVariant(ALL, draft.id(), version, linking("de", linked));
+            service.saveVariant(ALL, draft.id(), seen(draft.id()), linking("de", linked));
             version++;
             int current = version;
-            assertThatThrownBy(() -> service.release(ALL, draft.id(), current))
+            assertThatThrownBy(() -> service.release(ALL, draft.id(), seen(draft.id())))
                     .isInstanceOfSatisfying(ArticleRuleException.class, rule -> {
                         assertThat(rule.getCode()).isEqualTo(ArticleRuleException.LINK_CONSENT);
                         assertThat(rule.getOperatives()).extracting(SourceRef::id).containsExactly(linked);
                     });
         }
-        service.saveVariant(ALL, draft.id(), version, linking("de", allowed.ref().id()));
-        assertThat(service.release(ALL, draft.id(), version + 1).state()).isEqualTo(ArticleState.RELEASED);
+        service.saveVariant(ALL, draft.id(), seen(draft.id()), linking("de", allowed.ref().id()));
+        assertThat(service.release(ALL, draft.id(), seen(draft.id())).state()).isEqualTo(ArticleState.RELEASED);
         assertThat(service.dcisUrl(allowed.ref())).endsWith("/operative/" + allowed.ref().id());
     }
 
@@ -313,21 +316,21 @@ class ArticleEditorServiceTest {
     @Test
     void aReleasedArticleGetsNoNewNameButKeepsTheOldOnes() {
         SourceObject first = operative(1, true);
-        service.saveVariant(ALL, draft.id(), 0, linking("en", first.ref().id()));
-        service.release(ALL, draft.id(), 1);
+        service.saveVariant(ALL, draft.id(), seen(draft.id()), linking("en", first.ref().id()));
+        service.release(ALL, draft.id(), seen(draft.id()));
         UUID other = operative(2, false).ref().id();
-        assertThatThrownBy(() -> service.saveContent(ALL, draft.id(), 2, linking("de", other), null))
+        assertThatThrownBy(() -> service.saveContent(ALL, draft.id(), seen(draft.id()), linking("de", other), null))
                 .isInstanceOf(ArticleRuleException.class);
-        assertThatThrownBy(() -> service.saveVariant(ALL, draft.id(), 2, linking("de", other)))
+        assertThatThrownBy(() -> service.saveVariant(ALL, draft.id(), seen(draft.id()), linking("de", other)))
                 .isInstanceOf(ArticleRuleException.class);
         assertThat(articles.findById(draft.id()).orElseThrow().variants()).containsOnlyKeys("en");
 
         operative(1, false);
-        assertThat(service.saveVariant(ALL, draft.id(), 2, new ArticleVariant("de", "SYN neu", "SYN", "SYN")).state())
+        assertThat(service.saveVariant(ALL, draft.id(), seen(draft.id()), new ArticleVariant("de", "SYN neu", "SYN", "SYN")).state())
                 .as("an old link stays").isEqualTo(ArticleState.RELEASED);
-        service.withdraw(ALL, draft.id(), 3);
-        service.saveVariant(ALL, draft.id(), 4, new ArticleVariant("de", "SYN neu 2", "SYN", "SYN"));
-        assertThatThrownBy(() -> service.release(ALL, draft.id(), 5)).as("not again without a consent")
+        service.withdraw(ALL, draft.id());
+        service.saveVariant(ALL, draft.id(), seen(draft.id()), new ArticleVariant("de", "SYN neu 2", "SYN", "SYN"));
+        assertThatThrownBy(() -> service.release(ALL, draft.id(), seen(draft.id()))).as("not again without a consent")
                 .isInstanceOf(ArticleRuleException.class);
         assertThat(service.dcisLinks(SYNTHETIC, "SYN Hero", 10)).as("the link picker").isEmpty();
         operative(1, true);
@@ -338,8 +341,71 @@ class ArticleEditorServiceTest {
     void theLinksOfAVariantAreReadBeforeItIsStored() {
         UUID hero = UUID.randomUUID();
         assertThat(service.linkedOperatives(linking("de", hero))).extracting(SourceRef::id).containsExactly(hero);
-        service.saveVariant(ALL, draft.id(), 0, linking("de", hero));
+        service.saveVariant(ALL, draft.id(), seen(draft.id()), linking("de", hero));
         assertThat(articles.findById(draft.id()).orElseThrow().linkedOperatives()).hasSize(1);
-        assertThat(service.deleteVariant(ALL, draft.id(), 1, "de").linkedOperatives()).isEmpty();
+        assertThat(service.deleteVariant(ALL, draft.id(), seen(draft.id()), "de").linkedOperatives()).isEmpty();
+    }
+
+    /** The last save wins, but no form changes an article whose state or notice is another one than its page showed. */
+    @Test
+    void aContentChangesOnlyIfThePageShowedThePresentStateAndNotice() {
+        UUID image = UUID.randomUUID();
+        service.attachImage(SYNTHETIC, draft.id(), DRAFT, image);
+        SeenArticle present = seen(draft.id());
+        assertThat(present).isEqualTo(new SeenArticle(ArticleState.IN_EDIT, null));
+        for (SeenArticle outdated : List.of(DRAFT, new SeenArticle(ArticleState.RELEASED, null), new SeenArticle(null, null),
+                new SeenArticle(ArticleState.IN_EDIT, SourceNotice.SOURCE_PSEUDONYMIZED))) {
+            Article before = articles.findById(draft.id()).orElseThrow();
+            List<org.assertj.core.api.ThrowableAssert.ThrowingCallable> commands = List.of(
+                    () -> service.saveVariant(SYNTHETIC, draft.id(), outdated, EN),
+                    () -> service.saveContent(SYNTHETIC, draft.id(), outdated, EN, null),
+                    () -> service.deleteVariant(SYNTHETIC, draft.id(), outdated, "en"),
+                    () -> service.attachImage(SYNTHETIC, draft.id(), outdated, UUID.randomUUID()),
+                    () -> service.setTitleImage(SYNTHETIC, draft.id(), outdated, image),
+                    () -> service.detachImage(SYNTHETIC, draft.id(), outdated, image),
+                    () -> service.release(SYNTHETIC, draft.id(), outdated));
+            events.clear();
+
+            assertThat(commands).allSatisfy(command -> assertThatThrownBy(command)
+                    .isInstanceOf(ConcurrentArticleChangeException.class));
+
+            assertThat(articles.findById(draft.id())).contains(before);
+            assertThat(events).isEmpty();
+        }
+        // the same state and notice: the last save wins without a further question
+        service.saveVariant(SYNTHETIC, draft.id(), present, EN);
+        assertThat(service.saveVariant(SYNTHETIC, draft.id(), present,
+                new ArticleVariant("en", "SYN last", "SYN", "SYN")).variants().get("en").title()).isEqualTo("SYN last");
+    }
+
+    @Test
+    void onlyTheNoticeOfThePageIsAcknowledgedAndNoReleasePassesAnUnreadOne() {
+        articles.put(draft.noticed(SourceNotice.SOURCE_CONSENT_ENDED, NOW));
+
+        for (SeenArticle outdated : List.of(DRAFT, new SeenArticle(ArticleState.DRAFT, SourceNotice.SOURCE_CHANGED))) {
+            assertThatThrownBy(() -> service.acknowledgeNotice(SYNTHETIC, draft.id(), outdated))
+                    .isInstanceOf(ConcurrentArticleChangeException.class);
+            assertThatThrownBy(() -> service.release(SYNTHETIC, draft.id(), outdated))
+                    .isInstanceOf(ConcurrentArticleChangeException.class);
+        }
+        assertThat(articles.findById(draft.id()).orElseThrow()).satisfies(article -> {
+            assertThat(article.notice()).isEqualTo(SourceNotice.SOURCE_CONSENT_ENDED);
+            assertThat(article.state()).isEqualTo(ArticleState.DRAFT);
+        });
+
+        SeenArticle read = new SeenArticle(ArticleState.DRAFT, SourceNotice.SOURCE_CONSENT_ENDED);
+        assertThat(service.release(SYNTHETIC, draft.id(), read).state()).isEqualTo(ArticleState.RELEASED);
+        assertThat(service.acknowledgeNotice(SYNTHETIC, draft.id(), read).notice()).isNull();
+    }
+
+    @Test
+    void anArticleIsReleasedAndWithdrawnOnlyOnce() {
+        service.release(SYNTHETIC, draft.id(), DRAFT);
+        assertThatThrownBy(() -> service.release(ALL, draft.id(), DRAFT))
+                .isInstanceOf(ConcurrentArticleChangeException.class);
+        assertThatThrownBy(() -> service.release(ALL, draft.id(), seen(draft.id())))
+                .as("the state forbids it, whatever the page showed").isInstanceOf(ArticleRuleException.class);
+        service.withdraw(SYNTHETIC, draft.id());
+        assertThatThrownBy(() -> service.withdraw(ALL, draft.id())).isInstanceOf(ArticleRuleException.class);
     }
 }
