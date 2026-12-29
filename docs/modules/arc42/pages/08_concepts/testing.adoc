@@ -450,7 +450,7 @@ documentation includes only a few of them, with `image::` and a descriptive alt 
    and tablet). A quarter of the palette goes to the colours with the largest error, so small saturated areas keep
    their hue. The text stays legible, and the file gets much smaller.
 ** **Switched on by a parameter.** By default, no build writes screenshots, neither locally nor in CI. Locally, they
-   need `-Pui-screenshots`. In CI, they need a manual run of the workflow "SonarQube Cloud" with the input
+   need `-Pui-screenshots`. In CI, they need a manual run of the workflow `QA: sonarcloud` with the input
    `screenshots`; the run uploads the images as the artifact `ui-screenshots` and commits nothing. Copy the images for
    the documentation from the artifact, and unignore them as described below.
 ** **Ignored by default.** Git ignores every generated screenshot: the `.gitignore` in `docs/modules/ROOT/images/<app>/`

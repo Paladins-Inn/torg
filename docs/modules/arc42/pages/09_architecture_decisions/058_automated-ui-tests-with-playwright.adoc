@@ -73,7 +73,7 @@ The following tools were considered:
   screenshots show the viewport only. The build reduces every screenshot to a palette that keeps small saturated areas in colour. Git
   ignores generated screenshots by default; the documentation uses only those that a `.gitignore` in the image
   directory of the application names explicitly. No build writes screenshots by default: locally they need
-  `-Pui-screenshots`, and in CI a manual run of the workflow "SonarQube Cloud" with the input `screenshots`.
+  `-Pui-screenshots`, and in CI a manual run of the workflow `QA: sonarcloud` with the input `screenshots`.
 . **Existing browser tests.** The CDP-based browser tests of the Torg Codex stay until a separate decision moves them
   to Playwright. New browser tests of the Torg Codex are UI tests with Playwright, like those of the DCIS.
 

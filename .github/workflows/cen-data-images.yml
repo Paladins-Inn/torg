@@ -17,7 +17,7 @@
 # separate terms of service, privacy policy, and support
 # documentation.
 
-name: cen-data Images
+name: "OCI: cen-data-schema, cen-data-open"
 
 on:
   push:

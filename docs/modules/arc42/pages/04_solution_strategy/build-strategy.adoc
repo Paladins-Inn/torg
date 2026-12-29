@@ -67,6 +67,9 @@ Each workflow builds only what a change affects. Its path filter lists the input
 workflows ignore the POMs: a version file of the component starts them for its release pull request and the version
 pull requests of `versions.yml` ({adr-048}).
 
+The displayed names group the workflows and jobs: `OCI: <container>` builds container images, `Release: <system>` runs
+release-please, and `QA: <tool>` checks the quality (`dependabot`, `sonarcloud`, and `codeql`).
+
 * `torg-codex-container.yml`, `dcis-container.yml`, and `cen-container.yml` build their application with `-pl :<module> -am` and the unit
   tests, then the application image.
 * `codex-data-images.yml`, `dcis-data-images.yml`, and `cen-data-images.yml` build the schema and open data modules of their system with all

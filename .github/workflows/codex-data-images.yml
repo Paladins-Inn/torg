@@ -18,7 +18,7 @@
 # separate terms of service, privacy policy, and support
 # documentation.
 
-name: codex-data Images
+name: "OCI: codex-data-schema, codex-data-open"
 
 on:
   push:

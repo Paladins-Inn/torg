@@ -12,7 +12,7 @@
 # its pull requests by all of these labels and opens no pull request while a merged one with these labels has no tag;
 # with only the common label, a release of one system would hold back the pull requests of the others.
 
-name: Release Please of a System
+name: "Release: one system"
 
 on:
   workflow_call:

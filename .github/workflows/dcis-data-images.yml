@@ -18,7 +18,7 @@
 # separate terms of service, privacy policy, and support
 # documentation.
 
-name: dcis-data Images
+name: "OCI: dcis-data-schema, dcis-data-open"
 
 on:
   push:

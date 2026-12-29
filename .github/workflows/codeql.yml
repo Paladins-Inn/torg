@@ -12,7 +12,7 @@
 # The default setup of CodeQL MUST stay off in the settings of the repository: GitHub refuses the results of this
 # workflow while it is on.
 
-name: CodeQL
+name: "QA: codeql"
 
 on:
   push:

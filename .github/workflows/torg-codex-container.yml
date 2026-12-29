@@ -6,7 +6,7 @@
 # separate terms of service, privacy policy, and support
 # documentation.
 
-name: torg-codex Container
+name: "OCI: torg-codex"
 
 on:
   push:

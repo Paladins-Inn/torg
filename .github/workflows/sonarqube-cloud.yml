@@ -13,7 +13,7 @@
 # * The workflow stores no SonarQube Cloud token. It uses the secretless analysis: the job exchanges its GitHub OIDC
 #   identity token for a short-lived token of this project. The organisation setting "Enable secretless analysis for
 #   GitHub Actions" MUST be on.
-# * Pull requests of forks and of Dependabot run the full build with all tests in the job "Build and Test", which has
+# * Pull requests of forks and of Dependabot run the full build with all tests in the job "QA: dependabot", which has
 #   only read access and no OIDC token: the build runs code of the updated dependencies. They skip the analysis. The
 #   image workflows ignore the POMs, so this build is the only one that tests a dependency update of Dependabot
 #   (ADR-048, ADR-057).
@@ -26,7 +26,7 @@
 # The repository is public, so its code MAY be uploaded. The private repository torg-data-closed follows other rules
 # (allowlist and guard, ADR-057).
 
-name: SonarQube Cloud
+name: "QA: sonarcloud"
 
 on:
   schedule:
@@ -97,7 +97,7 @@ jobs:
   # The pull requests of Dependabot and of forks: the full build with all tests, without the analysis. The job has only
   # read access and no OIDC token, because the build runs code of the updated dependencies or of the fork.
   test:
-    name: Build and Test
+    name: "QA: dependabot"
     needs: scope
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -160,7 +160,7 @@ jobs:
     needs: scope
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    # Forks and Dependabot never get an OIDC token: the job "Build and Test" builds and tests them without one.
+    # Forks and Dependabot never get an OIDC token: the job "QA: dependabot" builds and tests them without one.
     if: >-
       needs.scope.outputs.build == 'true'
       && github.actor != 'dependabot[bot]'

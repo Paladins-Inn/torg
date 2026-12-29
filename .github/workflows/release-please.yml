@@ -45,7 +45,7 @@
 # no workflow without approval. The merge of a release pull request is a push to main by a user, so it starts the usual
 # workflows (maven-packages.yml and the image workflows) with the release version.
 
-name: Release Please
+name: "Release: all systems"
 
 on:
   push:
@@ -93,7 +93,7 @@ jobs:
         python3 tools/versions/systems.py --since "${SINCE}" | tee -a "${GITHUB_OUTPUT}"
 
   shared:
-    name: The shared components
+    name: "Release: shared"
     needs: scope
     if: needs.scope.outputs.shared == 'true'
     permissions:
@@ -106,7 +106,7 @@ jobs:
     secrets: inherit
 
   codex:
-    name: The Torg Codex
+    name: "Release: codex"
     needs: scope
     if: needs.scope.outputs.codex == 'true'
     permissions:
@@ -119,7 +119,7 @@ jobs:
     secrets: inherit
 
   dcis:
-    name: The DCIS
+    name: "Release: dcis"
     needs: scope
     if: needs.scope.outputs.dcis == 'true'
     permissions:
@@ -132,7 +132,7 @@ jobs:
     secrets: inherit
 
   cen:
-    name: Core Earth News
+    name: "Release: cen"
     needs: scope
     if: needs.scope.outputs.cen == 'true'
     permissions:
@@ -150,7 +150,7 @@ jobs:
   # The image workflows skip their tests if the release pull request passed them on the same source. To find out,
   # they read the pull request and the workflow runs of the release commit (actions and pull-requests: read).
   torg-codex-release-image:
-    name: Release image of torg-codex
+    name: "OCI: torg-codex"
     needs: codex
     if: needs.codex.outputs.application != ''
     permissions:
@@ -167,7 +167,7 @@ jobs:
     secrets: inherit
 
   dcis-release-image:
-    name: Release image of dcis
+    name: "OCI: dcis"
     needs: dcis
     if: needs.dcis.outputs.application != ''
     permissions:
@@ -184,7 +184,7 @@ jobs:
     secrets: inherit
 
   cen-release-image:
-    name: Release image of cen
+    name: "OCI: cen"
     needs: cen
     if: needs.cen.outputs.application != ''
     permissions:
@@ -201,7 +201,7 @@ jobs:
     secrets: inherit
 
   codex-data-release-images:
-    name: Release images of codex-data-schema and codex-data-open
+    name: "OCI: codex-data-schema, codex-data-open"
     needs: codex
     if: needs.codex.outputs.data != ''
     permissions:
@@ -217,7 +217,7 @@ jobs:
     secrets: inherit
 
   dcis-data-release-images:
-    name: Release images of dcis-data-schema and dcis-data-open
+    name: "OCI: dcis-data-schema, dcis-data-open"
     needs: dcis
     if: needs.dcis.outputs.data != ''
     permissions:
@@ -233,7 +233,7 @@ jobs:
     secrets: inherit
 
   cen-data-release-images:
-    name: Release images of cen-data-schema and cen-data-open
+    name: "OCI: cen-data-schema, cen-data-open"
     needs: cen
     if: needs.cen.outputs.data != ''
     permissions:
@@ -251,7 +251,7 @@ jobs:
   # The theme image is built only for a release of the component keycloak-theme, never for a release of core-root
   # (ADR-063). The workflow runs the structure tests and the smoke test with Keycloak before it pushes.
   keycloak-theme-release-image:
-    name: Release image of the Keycloak theme
+    name: "OCI: torganized-play-keycloak-theme"
     needs: shared
     if: needs.shared.outputs.keycloak-theme != ''
     permissions:
