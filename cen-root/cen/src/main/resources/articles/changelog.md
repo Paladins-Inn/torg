@@ -6,6 +6,31 @@ id: b6a1d2c3-4e5f-4a7b-8c9d-0e1f2a3b4c5d
 All notable changes of Core Earth News. release-please writes the entries of each release from the Conventional
 Commits (ADR-048).
 
+## [1.0.0](https://github.com/Paladins-Inn/torg/compare/cen/v0.1.1...cen/v1.0.0) (2026-12-29)
+
+
+### Features
+
+* **cen:** keep the version of an article inside the application ([c6c2aec](https://github.com/Paladins-Inn/torg/commit/c6c2aec002c45acdafd4d2f24667d1df33ea9fb9))
+* **cen:** show editors the history of an article with the values before and after ([9fe406a](https://github.com/Paladins-Inn/torg/commit/9fe406a711bc700f146aab17102128c981f41236))
+* **cen:** show the news on their Core Earth Date ([9fe406a](https://github.com/Paladins-Inn/torg/commit/9fe406a711bc700f146aab17102128c981f41236))
+* **cen:** start the regular operation of Core Earth News with all update rules ([8f2ec0c](https://github.com/Paladins-Inn/torg/commit/8f2ec0c19822d061b9394dbc0be04cc29016ce46))
+* **codex,dcis,cen:** show the consent dialog and link the cookie settings ([b05a24f](https://github.com/Paladins-Inn/torg/commit/b05a24faabdbb620c89825d9bca979b3784ab480))
+* select page sizes, delete news articles, and show an icon on every action ([605df1b](https://github.com/Paladins-Inn/torg/commit/605df1b936c04dee59e7a05cf1b4d66b3dcba1c8))
+
+
+### Bugfixes
+
+* **cen:** break long addresses in the messages below the form fields ([5bda347](https://github.com/Paladins-Inn/torg/commit/5bda347003200edd0523caf111f5c446559bddf3))
+
+
+### Dependencies
+
+* use the new releases of the dependencies ([8abe4a8](https://github.com/Paladins-Inn/torg/commit/8abe4a8aab5270e42a2e7fa7604a37c7ac9d54b5))
+* use the new releases of the dependencies ([1731cb8](https://github.com/Paladins-Inn/torg/commit/1731cb8f03e42ede75030e2f6c79973327bdf32e))
+* use the new releases of the dependencies ([e7a0362](https://github.com/Paladins-Inn/torg/commit/e7a03622c7e57e265a8e51c95551e9c9bea4fbe0))
+* use the new releases of the dependencies ([47f6402](https://github.com/Paladins-Inn/torg/commit/47f640288504e36f9811a59f89bd125db3728f65))
+
 ## [0.1.1](https://github.com/Paladins-Inn/torg/compare/cen/v0.1.0...cen/v0.1.1) (2026-12-28)
 
 
