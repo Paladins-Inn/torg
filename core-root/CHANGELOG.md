@@ -3,6 +3,43 @@
 All notable changes of the shared Torg core modules. release-please writes the entries of each release
 from the Conventional Commits (ADR-048). The entries up to the first automated release were written by hand.
 
+## [4.0.0](https://github.com/Paladins-Inn/torg/compare/core/v3.2.0...core/v4.0.0) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* **core:** the REST API of the user profiles has no field version any more, in requests and responses.
+
+### Features
+
+* **codex,dcis,cen:** show the consent dialog and link the cookie settings ([b05a24f](https://github.com/Paladins-Inn/torg/commit/b05a24faabdbb620c89825d9bca979b3784ab480))
+* **core:** Added XP handling to ClearanceLevel. ([d08bd25](https://github.com/Paladins-Inn/torg/commit/d08bd257ad85dd63ed2eb8593bb972777dcc80dd))
+* **core:** ask for consent before optional cookies are set ([33b6437](https://github.com/Paladins-Inn/torg/commit/33b6437e2a84c1aaa38f5dfdc0b069cafa71d186))
+* **core:** explain the consent to optional cookies in the data protection article ([7bb7dce](https://github.com/Paladins-Inn/torg/commit/7bb7dcea317006d499b7966208fd8814b1d2b1ab))
+* **core:** filter and sort the user profiles by a key of the application ([edecb00](https://github.com/Paladins-Inn/torg/commit/edecb00a4cee3ad1134657539648a391c709de0c))
+* **core:** keep the version of a user profile inside the application ([7e074e4](https://github.com/Paladins-Inn/torg/commit/7e074e493d65682d0d6feae402cb8b7ac69b3256))
+* **core:** name Discord in the privacy policy and in the terms of service ([edecb00](https://github.com/Paladins-Inn/torg/commit/edecb00a4cee3ad1134657539648a391c709de0c))
+* **core:** record changes of data objects and share the display of their history ([edecb00](https://github.com/Paladins-Inn/torg/commit/edecb00a4cee3ad1134657539648a391c709de0c))
+* **core:** remember the language of a foreign link only with consent ([4374c9b](https://github.com/Paladins-Inn/torg/commit/4374c9bd888dc1148448f998c00d6c6d09897969))
+* **core:** show the applied database changes as a shared page fragment ([edecb00](https://github.com/Paladins-Inn/torg/commit/edecb00a4cee3ad1134657539648a391c709de0c))
+* **core:** show the cookie settings in a tab of the own user profile ([96ca9ee](https://github.com/Paladins-Inn/torg/commit/96ca9ee223bead55357931ad9f9b65b70b1136ba))
+* select page sizes, delete news articles, and show an icon on every action ([605df1b](https://github.com/Paladins-Inn/torg/commit/605df1b936c04dee59e7a05cf1b4d66b3dcba1c8))
+
+
+### Bugfixes
+
+* **core:** check long names and texts without a deep stack or backtracking ([edecb00](https://github.com/Paladins-Inn/torg/commit/edecb00a4cee3ad1134657539648a391c709de0c))
+* **core:** complete the XP thresholds of ClearanceLevel ([ac2b5f0](https://github.com/Paladins-Inn/torg/commit/ac2b5f0d6758ff65466aaf6b1e85f7958e15e337))
+* **core:** report every failure of the HTTP client as a failed image import ([3cc0853](https://github.com/Paladins-Inn/torg/commit/3cc08537470b5fdb05cf3112105aa94c9c7ea5ae))
+
+
+### Dependencies
+
+* bump com.googlecode.owasp-java-html-sanitizer:owasp-java-html-sanitizer ([b1b401a](https://github.com/Paladins-Inn/torg/commit/b1b401abfc6ac00a0524b1013b104a60975a1272))
+* merge the Dependabot pull request [#116](https://github.com/Paladins-Inn/torg/issues/116) ([6cb7a30](https://github.com/Paladins-Inn/torg/commit/6cb7a3035976af40b90e3aec678eee6940a504b4))
+* merge the Dependabot pull request [#126](https://github.com/Paladins-Inn/torg/issues/126) ([7e456e4](https://github.com/Paladins-Inn/torg/commit/7e456e441befd156c233140ee31f0cb18bd063d3))
+* use the new releases of the dependencies ([47f6402](https://github.com/Paladins-Inn/torg/commit/47f640288504e36f9811a59f89bd125db3728f65))
+
 ## [3.2.0](https://github.com/Paladins-Inn/torg/compare/core/v3.1.1...core/v3.2.0) (2026-12-28)
 
 
