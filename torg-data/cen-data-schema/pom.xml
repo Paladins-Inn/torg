@@ -16,7 +16,7 @@
 
   <groupId>de.paladins-inn.torg.cen</groupId>
   <artifactId>cen-data-schema</artifactId>
-  <version>0.1.1-SNAPSHOT</version>
+  <version>1.0.0</version>
   <name>cen-data-schema</name>
   <description>Schema of Core Earth News (CEN): the Liquibase schema changelogs, the schema master, the version tag of the schema, the
     changelog guards, and the schema image cen-data-schema (ADR-047, ADR-065). It holds no data and no Java code.</description>
