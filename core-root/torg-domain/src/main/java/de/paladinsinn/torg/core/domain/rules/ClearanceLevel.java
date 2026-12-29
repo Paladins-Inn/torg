@@ -16,10 +16,10 @@ import lombok.Getter;
 @Getter
 public enum ClearanceLevel {
     ALPHA("alpha", "α"),
-    BETA("beta", "β"),
-    GAMMA("gamma", "γ"),
-    DELTA("delta", "Δ"),
-    OMEGA("omega", "Ω");
+    BETA("beta", "β", 50),
+    GAMMA("gamma", "γ", 200),
+    DELTA("delta", "Δ", 500),
+    OMEGA("omega", "Ω", 1000);
 
     /**
      *  Returns the full name of this clearance level.
@@ -30,9 +30,12 @@ public enum ClearanceLevel {
      */
     private final String symbol;
 
-    ClearanceLevel(String fullName, String symbol) {
+    private final int xp;
+
+    ClearanceLevel(String fullName, String symbol, int xp) {
         this.fullName = fullName;
         this.symbol = symbol;
+        this.xp = xp;
     }
 
     /**
@@ -57,4 +60,18 @@ public enum ClearanceLevel {
 
         throw new IllegalArgumentException("Unknown ClearanceLevel value: " + value);
     }
+
+    public static ClearanceLevel fromXp(int xp) {
+        ClearanceLevel result = ALPHA;
+        for (ClearanceLevel clearanceLevel : values()) {
+            if (xp >= clearanceLevel.getXp()) {
+                result = clearanceLevel;
+            } else {
+                break;
+            }
+        }
+        return result;
+    }
+
+
 }
