@@ -9,8 +9,8 @@ Jede Fraktion hat ihre eigene Sicht auf die Possibility Wars.
 
 ## Was es leistet
 
-* Spielerinnen und Spieler führen ihre Agenten mit deren Personalakten und melden sie zu Einsatzbesprechungen an.
-* Spielleitungen planen Einsatzbesprechungen, leiten Missionen und schreiben die Nachbesprechungen.
+* Spielerinnen und Spieler führen ihre Agenten mit deren Personalakten und melden sie zu Briefings an.
+* Spielleitungen planen Briefings, leiten Missionen und schreiben die Debriefs.
 * Die Organisation und die Schiedsrichter betreuen die Kampagne, und der Ausgang der Missionen bestimmt, wie die
   Geschichte weitergeht.
 
