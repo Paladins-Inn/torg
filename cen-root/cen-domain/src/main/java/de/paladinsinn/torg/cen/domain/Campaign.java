@@ -19,7 +19,7 @@ import java.util.Objects;
  */
 public record Campaign(String slug, int version, LocalDate ced) {
     /** The slug of the one campaign; it never changes. */
-    public static final String SLUG = "delphi-council";
+    public static final String ONLY_SLUG = "delphi-council";
     /** The default CED: it applies until the first event of the campaign arrives. */
     public static final LocalDate START = LocalDate.of(2017, 4, 2);
 

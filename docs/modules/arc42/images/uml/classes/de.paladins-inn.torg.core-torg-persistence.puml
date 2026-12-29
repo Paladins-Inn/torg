@@ -151,8 +151,8 @@ class HistoryFilter {
 
 
 class HistoryForm {
-	{field} {static} +DATA : String
-	{field} {static} +TYPE : String
+	{field} {static} +TEXT_INPUT : String
+	{field} {static} +TYPE_INPUT : String
 	{field} -csrfName : String
 	{field} -csrfToken : String
 	{field} -data : String

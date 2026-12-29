@@ -92,13 +92,13 @@ class DcisEventListenerTest {
     @Test
     void anEventOfTheCampaignReachesOnlyItsUseCase() {
         CampaignUpdatedV1 campaign = new CampaignUpdatedV1();
-        campaign.setSlug(Campaign.SLUG);
+        campaign.setSlug(Campaign.ONLY_SLUG);
         campaign.setVersion(4);
         campaign.setCed(LocalDate.of(2018, 3, 31));
 
         listener.on(campaign);
 
-        verify(campaigns).update(new Campaign(Campaign.SLUG, 4, LocalDate.of(2018, 3, 31)));
+        verify(campaigns).update(new Campaign(Campaign.ONLY_SLUG, 4, LocalDate.of(2018, 3, 31)));
         verifyNoInteractions(ingestion);
     }
 }

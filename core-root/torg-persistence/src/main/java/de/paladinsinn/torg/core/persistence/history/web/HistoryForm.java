@@ -24,9 +24,9 @@ import java.util.List;
 public record HistoryForm(String typeName, List<HistoryOption> types, int maxLength, String csrfName, String csrfToken,
                           String data, List<Error> errors) {
     /** The input of the type. */
-    public static final String TYPE = "type";
+    public static final String TYPE_INPUT = "type";
     /** The input of the text. */
-    public static final String DATA = "data";
+    public static final String TEXT_INPUT = "data";
 
     /** Copies the errors. */
     public HistoryForm {
@@ -34,7 +34,7 @@ public record HistoryForm(String typeName, List<HistoryOption> types, int maxLen
     }
 
     /**
-     * @param input an input, {@link #TYPE} or {@link #DATA}.
+     * @param input an input, {@link #TYPE_INPUT} or {@link #TEXT_INPUT}.
      * @return the error text of the input; {@code null} if it is valid.
      */
     public String error(final String input) {
@@ -45,7 +45,7 @@ public record HistoryForm(String typeName, List<HistoryOption> types, int maxLen
     /**
      * An error of a refused entry (concept accessability.adoc, A11Y-16).
      *
-     * @param input   the input, {@link #TYPE} or {@link #DATA}; {@code null} if the error belongs to no input.
+     * @param input   the input, {@link #TYPE_INPUT} or {@link #TEXT_INPUT}; {@code null} if the error belongs to no input.
      * @param message the localized message.
      */
     public record Error(String input, String message) {

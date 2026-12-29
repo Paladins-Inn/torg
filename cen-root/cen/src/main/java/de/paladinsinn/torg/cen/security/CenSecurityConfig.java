@@ -152,10 +152,9 @@ public class CenSecurityConfig {
                                                       final EditorCallerFactory callers,
                                                       final Environment environment,
                                                       final ObjectProvider<ProfileSessionState> sessionStates) {
-        // The choice of the cookies changes only cookies of the visitor; a CSRF token would create a session (ADR-067).
         RequestMatcher cookieChoice =
                 PathPatternRequestMatcher.pathPattern(HttpMethod.POST, CookieConsentController.PATH);
-        http.csrf(csrf -> csrf.ignoringRequestMatchers(cookieChoice));
+        exemptFromCsrfToken(http, cookieChoice);
         http.authorizeHttpRequests(authorize -> authorize
                 .requestMatchers(PUBLIC_PATHS).permitAll()
                 .requestMatchers(HttpMethod.GET, PUBLIC_PAGES).permitAll()
@@ -183,6 +182,19 @@ public class CenSecurityConfig {
                     .logout(logout -> logout.logoutSuccessHandler(signedOut));
         }
         return http.build();
+    }
+
+    /**
+     * Exempts the choice of the cookies from the CSRF token, and nothing else (ADR-067).
+     *
+     * @param http         the security builder.
+     * @param cookieChoice the request that stores the choice.
+     */
+    // java:S4502: the request changes only cookies of the visitor and refuses a request of another site; a token would
+    // create a session for an anonymous visitor.
+    @SuppressWarnings("java:S4502")
+    private static void exemptFromCsrfToken(final HttpSecurity http, final RequestMatcher cookieChoice) {
+        http.csrf(csrf -> csrf.ignoringRequestMatchers(cookieChoice));
     }
 
     /**

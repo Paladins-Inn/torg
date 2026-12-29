@@ -207,7 +207,7 @@ class DataObjectHistoryPagesControllerTest {
                 .thenThrow(new InvalidMissionException(List.of(violation)));
         when(query.history(HistoryOwner.of(briefing), null, false, page(0), caller)).thenReturn(entries);
         when(views.history(request, "/briefings/" + BRIEFING_ID + "/history", caller, null, false, entries, allowed,
-                "", List.of(new HistoryForm.Error(HistoryForm.DATA,
+                "", List.of(new HistoryForm.Error(HistoryForm.TEXT_INPUT,
                         ViolationMessages.message(violation, t))))).thenReturn(history);
 
         String view = controller.addToBriefing(BRIEFING_ID, "f", "private", "", null, auth, request, response, model);
@@ -227,7 +227,7 @@ class DataObjectHistoryPagesControllerTest {
                 .thenThrow(new InvalidMissionException(List.of(violation)));
         when(query.history(owner, null, false, page(0), caller)).thenReturn(entries);
         when(views.history(request, "/debriefs/" + ID + "/history", caller, null, false, entries, allowed, null,
-                List.of(new HistoryForm.Error(HistoryForm.DATA,
+                List.of(new HistoryForm.Error(HistoryForm.TEXT_INPUT,
                         ViolationMessages.message(violation, t))))).thenReturn(history);
 
         String view = controller.addToDebrief(ID, "f", "secret", null, "true", auth, request, response, model);

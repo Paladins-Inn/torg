@@ -33,7 +33,7 @@ public class JpaCampaignPersistenceAdapter implements CampaignPersistencePort {
 
     @Override
     public Optional<Campaign> find() {
-        return repository.findById(Campaign.SLUG).map(mapper::toDomain);
+        return repository.findById(Campaign.ONLY_SLUG).map(mapper::toDomain);
     }
 
     @Override

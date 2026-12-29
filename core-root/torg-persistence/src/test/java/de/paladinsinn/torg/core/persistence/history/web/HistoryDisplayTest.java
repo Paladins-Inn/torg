@@ -108,11 +108,11 @@ class HistoryDisplayTest {
 
     @Test
     void theErrorsOfARefusedEntryAreNamedAtTheirInputs() {
-        HistoryForm refused = form().data("SYN \"text").errors(List.of(new HistoryForm.Error(HistoryForm.TYPE, "Type?"),
-                new HistoryForm.Error(HistoryForm.DATA, "Text?"), new HistoryForm.Error(HistoryForm.DATA, "Long?"),
+        HistoryForm refused = form().data("SYN \"text").errors(List.of(new HistoryForm.Error(HistoryForm.TYPE_INPUT, "Type?"),
+                new HistoryForm.Error(HistoryForm.TEXT_INPUT, "Text?"), new HistoryForm.Error(HistoryForm.TEXT_INPUT, "Long?"),
                 new HistoryForm.Error(null, "Refused."))).build();
 
-        assertThat(refused.error(HistoryForm.DATA)).isEqualTo("Text? Long?");
+        assertThat(refused.error(HistoryForm.TEXT_INPUT)).isEqualTo("Text? Long?");
         assertThat(render(HistoryView.VIEW, view().form(refused).build()))
                 .contains("href=\"#syn-history-add-type\"", "href=\"#syn-history-add-data\"", "<li>Refused.</li>",
                         "aria-describedby=\"syn-history-add-type-error\"",

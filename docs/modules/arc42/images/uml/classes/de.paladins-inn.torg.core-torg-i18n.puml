@@ -8,9 +8,9 @@ class BrowserTimeZone {
 
 class CookieConsent {
 	{field} {static} -FORMAT : Pattern
-	{field} {static} -LANGUAGE : String
+	{field} {static} -LANGUAGE_ENTRY : String
 	{field} {static} -REQUEST_ATTRIBUTE : String
-	{field} {static} -TIME_ZONE : String
+	{field} {static} -TIME_ZONE_ENTRY : String
 	{field} {static} ~VERSION : String
 	{field} -decided : boolean
 	{field} -language : boolean
@@ -30,10 +30,10 @@ class CookieConsent {
 
 
 class CookieConsentController {
+	{field} {static} +FRAGMENT_PATH : String
 	{field} {static} -MAX_AGE : Duration
 	{field} {static} +PATH : String
 	{field} {static} +RETURN_TO : String
-	{field} {static} +SETTINGS : String
 	{method}  {static} -addCookie ( request : HttpServletRequest , response : HttpServletResponse , name : String , value : String , maxAge : Duration ) : void
 	{method} +fragment ( returnTo : String , request : HttpServletRequest ) : ModelAndView
 	{method}  {static} -origin ( returnTo : String , request : HttpServletRequest ) : String

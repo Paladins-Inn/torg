@@ -378,12 +378,12 @@ class CenPersistenceIT {
         LocalDate march = LocalDate.of(2018, 3, 31);
         assertThat(campaigns.currentCed()).isEqualTo(Campaign.START);
 
-        assertThat(campaigns.advance(new Campaign(Campaign.SLUG, 2, march))).isTrue();
-        assertThat(campaigns.advance(new Campaign(Campaign.SLUG, 2, march.plusDays(1)))).isFalse();
-        assertThat(campaigns.advance(new Campaign(Campaign.SLUG, 1, march.plusDays(1)))).isFalse();
-        assertThat(campaigns.find()).contains(new Campaign(Campaign.SLUG, 2, march));
+        assertThat(campaigns.advance(new Campaign(Campaign.ONLY_SLUG, 2, march))).isTrue();
+        assertThat(campaigns.advance(new Campaign(Campaign.ONLY_SLUG, 2, march.plusDays(1)))).isFalse();
+        assertThat(campaigns.advance(new Campaign(Campaign.ONLY_SLUG, 1, march.plusDays(1)))).isFalse();
+        assertThat(campaigns.find()).contains(new Campaign(Campaign.ONLY_SLUG, 2, march));
 
-        assertThat(campaigns.advance(new Campaign(Campaign.SLUG, 3, march.plusDays(1)))).isTrue();
+        assertThat(campaigns.advance(new Campaign(Campaign.ONLY_SLUG, 3, march.plusDays(1)))).isTrue();
         assertThat(campaigns.currentCed()).isEqualTo("2018-04-01");
         jdbc.update("DELETE FROM cen_campaign");
     }

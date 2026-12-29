@@ -171,7 +171,7 @@ class ArticleVariant {
 
 
 class Campaign {
-	{field} {static} +SLUG : String
+	{field} {static} +ONLY_SLUG : String
 	{field} {static} +START : LocalDate
 	{field} -ced : LocalDate
 	{field} -slug : String

@@ -358,6 +358,7 @@ class CenSecurityConfig {
 	{method} +cenLogoutSuccessHandler ( registrations : ObjectProvider ) : LogoutSuccessHandler
 	{method} +cenSecurityFilterChain ( http : HttpSecurity , registrations : ObjectProvider , login : UserProfileLoginAuthoritiesMapper , signedOut : LogoutSuccessHandler , callers : EditorCallerFactory , environment : Environment , sessionStates : ObjectProvider ) : SecurityFilterChain
 	{method}  {static} ~editorsOnly ( callers : EditorCallerFactory ) : AuthorizationManager
+	{method}  {static} -exemptFromCsrfToken ( http : HttpSecurity , cookieChoice : RequestMatcher ) : void
 	{method}  {static} ~oidcLogin ( repository : ClientRegistrationRepository , environment : Environment ) : boolean
 	{method}  {static} ~profilesOnly () : AuthorizationManager
 	{method}  {static} ~showsRefusal ( request : HttpServletRequest ) : boolean

@@ -119,7 +119,7 @@ class ReportsHistoryPagesControllerTest {
         controller.addToNote(NOTE_ID, null, "public", "", "true", authentication, request, htmx, model);
         assertThat(htmx.getStatus()).isEqualTo(200);
         verify(views, org.mockito.Mockito.times(2)).history(eq(request), any(String.class), any(), any(), anyBoolean(), any(), any(), eq(""),
-                eq(List.of(new HistoryForm.Error(HistoryForm.DATA, "Data is required."))));
+                eq(List.of(new HistoryForm.Error(HistoryForm.TEXT_INPUT, "Data is required."))));
     }
 
     @Test

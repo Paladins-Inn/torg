@@ -55,8 +55,8 @@ class CoreEarthDateTest {
 
     @Test
     void aCampaignNeedsItsSlugAndItsDay() {
-        assertThat(new Campaign(Campaign.SLUG, 0, DAY).ced()).isEqualTo(DAY).isAfter(Campaign.START);
+        assertThat(new Campaign(Campaign.ONLY_SLUG, 0, DAY).ced()).isEqualTo(DAY).isAfter(Campaign.START);
         assertThatThrownBy(() -> new Campaign(null, 0, DAY)).isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new Campaign(Campaign.SLUG, 0, null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new Campaign(Campaign.ONLY_SLUG, 0, null)).isInstanceOf(NullPointerException.class);
     }
 }

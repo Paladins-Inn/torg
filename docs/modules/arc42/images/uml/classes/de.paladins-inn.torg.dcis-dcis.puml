@@ -1675,7 +1675,7 @@ class CampaignObjectConfiguration {
 
 class CampaignPagesController {
 	{field} {static} -FIELD_IDS : Map
-	{field} {static} -HISTORY : String
+	{field} {static} -HISTORY_PATH : String
 	{field} {static} -PATH : String
 	{field} {static} -VIEW : String
 	{field} -callers : OperativeCallerFactory
@@ -2140,6 +2140,7 @@ class DcisSecurityConfig {
 	{field} -sessionState : ProfileSessionState
 	{method} +dcisApiSecurityFilterChain ( http : HttpSecurity , decoders : ObjectProvider , converter : RoleGroupJwtAuthenticationConverter , apiKeys : ApiKeyAuthenticationFilterFactory , environment : Environment ) : SecurityFilterChain
 	{method} +dcisSecurityFilterChain ( http : HttpSecurity , registrations : ObjectProvider , mapper : UserProfileLoginAuthoritiesMapper , environment : Environment ) : SecurityFilterChain
+	{method}  {static} -exemptFromCsrfToken ( http : HttpSecurity , requests : RequestMatcher[] ) : void
 	{method} +operativeCallerFactory () : OperativeCallerFactory
 	{method}  {static} ~requireAudience ( environment : Environment ) : void
 	{method}  {static} ~savedPages () : RequestCache

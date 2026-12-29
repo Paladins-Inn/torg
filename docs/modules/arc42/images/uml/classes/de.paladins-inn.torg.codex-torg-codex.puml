@@ -3894,6 +3894,7 @@ class TorgCodexSecurityConfig {
 	{method}  {static} ~addSessionState ( http : HttpSecurity , sessionState : ProfileSessionState ) : void
 	{method} +apiKeySessionAuthentication ( authenticationManager : AuthenticationManager , csrfTokenRepository : HttpSessionCsrfTokenRepository , contextRepository : GenerationAwareSecurityContextRepository , driveThruRPGService : ObjectProvider , synchronizer : ObjectProvider , observationRegistry : ObjectProvider ) : ApiKeySessionAuthentication
 	{method} +csrfTokenRepository () : HttpSessionCsrfTokenRepository
+	{method}  {static} -exemptCookieChoiceFromCsrfToken ( http : HttpSecurity ) : void
 	{method} +generationAwareSecurityContextRepository () : GenerationAwareSecurityContextRepository
 	{method}  {static} -isNonBrowserEndpoint ( request : HttpServletRequest ) : boolean
 	{method} +torgCodexApiSecurityFilterChain ( http : HttpSecurity , authenticationManager : AuthenticationManager , uiCorsConfigurationSource : CorsConfigurationSource ) : SecurityFilterChain

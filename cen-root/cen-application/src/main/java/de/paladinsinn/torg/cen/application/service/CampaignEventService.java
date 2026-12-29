@@ -28,7 +28,7 @@ public class CampaignEventService implements CampaignEventCommand {
 
     @Override
     public boolean update(final Campaign campaign) {
-        if (!Campaign.SLUG.equals(campaign.slug())) {
+        if (!Campaign.ONLY_SLUG.equals(campaign.slug())) {
             log.warn("Event of an unknown campaign ignored. version={}", campaign.version());
             return false;
         }

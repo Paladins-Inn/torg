@@ -267,7 +267,7 @@ class UserProfilePagesRulesTest {
                 .principal(judge())).andReturn();
         assertThat(refused.getResponse().getStatus()).isEqualTo(422);
         assertThat(((HistoryView) refused.getModelAndView().getModel().get("view")).form().errors())
-                .containsExactly(new HistoryForm.Error(HistoryForm.DATA, "Text is required."));
+                .containsExactly(new HistoryForm.Error(HistoryForm.TEXT_INPUT, "Text is required."));
     }
 
     @Test

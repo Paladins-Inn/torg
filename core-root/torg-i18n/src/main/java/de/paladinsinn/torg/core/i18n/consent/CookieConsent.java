@@ -26,8 +26,8 @@ public record CookieConsent(boolean decided, boolean language, boolean timeZone)
     /** The version of the explained cookies. A new version asks every visitor again. */
     static final String VERSION = "1";
     private static final String REQUEST_ATTRIBUTE = CookieConsent.class.getName();
-    private static final String LANGUAGE = ".lang";
-    private static final String TIME_ZONE = ".tz";
+    private static final String LANGUAGE_ENTRY = ".lang";
+    private static final String TIME_ZONE_ENTRY = ".tz";
     private static final Pattern FORMAT = Pattern.compile(VERSION + "(\\.lang)?(\\.tz)?");
 
     /**
@@ -63,7 +63,7 @@ public record CookieConsent(boolean decided, boolean language, boolean timeZone)
 
     /** @return the value of the cookie for a decision. */
     String value() {
-        return VERSION + (language ? LANGUAGE : "") + (timeZone ? TIME_ZONE : "");
+        return VERSION + (language ? LANGUAGE_ENTRY : "") + (timeZone ? TIME_ZONE_ENTRY : "");
     }
 
     /**

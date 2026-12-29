@@ -356,7 +356,7 @@ public class UserProfileViews {
     }
 
     private String cookieSettings(final HttpServletRequest request, final UUID id) {
-        return request.getContextPath() + CookieConsentController.SETTINGS + "?" + CookieConsentController.RETURN_TO
+        return request.getContextPath() + CookieConsentController.FRAGMENT_PATH + "?" + CookieConsentController.RETURN_TO
                 + "=" + URLEncoder.encode(tab(request, id, TAB_COOKIES), StandardCharsets.UTF_8);
     }
 
@@ -655,7 +655,7 @@ public class UserProfileViews {
                 .maxLength(ProfileHistoryEvent.MAX_DATA_LENGTH).csrfName(csrf == null ? null : csrf.parameterName())
                 .csrfToken(csrf == null ? null : csrf.token()).data(data)
                 .errors(IntStream.range(0, messages.size()).mapToObj(i -> new HistoryForm.Error(
-                        FIELD_VISIBILITY.equals(violations.get(i).field()) ? HistoryForm.TYPE : HistoryForm.DATA,
+                        FIELD_VISIBILITY.equals(violations.get(i).field()) ? HistoryForm.TYPE_INPUT : HistoryForm.TEXT_INPUT,
                         messages.get(i))).toList()).build();
     }
 

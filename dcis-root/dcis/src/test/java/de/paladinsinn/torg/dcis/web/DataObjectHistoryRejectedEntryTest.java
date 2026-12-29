@@ -71,7 +71,7 @@ class DataObjectHistoryRejectedEntryTest {
                 new PageRequest(0, OperativeHistoryPagesController.PAGE_SIZE), caller)).thenReturn(entries);
         HistoryView history = mock(HistoryView.class);
         when(views.history(request, "/missions/" + ID + "/history", caller, null, false, entries,
-                Set.of(HistoryType.PUBLIC), "", List.of(new HistoryForm.Error(HistoryForm.DATA,
+                Set.of(HistoryType.PUBLIC), "", List.of(new HistoryForm.Error(HistoryForm.TEXT_INPUT,
                         ViolationMessages.message(violation, t))))).thenReturn(history);
         return history;
     }

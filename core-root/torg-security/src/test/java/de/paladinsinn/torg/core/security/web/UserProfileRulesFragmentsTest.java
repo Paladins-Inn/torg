@@ -79,7 +79,7 @@ class UserProfileRulesFragmentsTest {
     void theHistoryLabelsTheVisibilityAndOffersTheFormOfAManualEntry() {
         var form = HistoryForm.builder().typeName("visibility").types(List.of(new HistoryOption("public", "Public", true),
                 new HistoryOption("secret", "Secret", false))).maxLength(5000).csrfName("_csrf").csrfToken("token-1")
-                .errors(List.of(new HistoryForm.Error(HistoryForm.DATA, "Text is required."))).build();
+                .errors(List.of(new HistoryForm.Error(HistoryForm.TEXT_INPUT, "Text is required."))).build();
 
         var html = history(form, HistoryRow.builder().date("2026-12-26 11:00").type("Note").badge("Secret")
                 .author("by another user").parts(HistoryRow.Part.plain("A <note>")).build());

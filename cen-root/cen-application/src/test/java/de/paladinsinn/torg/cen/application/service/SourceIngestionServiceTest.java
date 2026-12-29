@@ -447,10 +447,10 @@ class SourceIngestionServiceTest {
     @Test
     void anObjectWithoutACedGetsTheOneOfTheCampaignAtItsReceiptAndKeepsIt() {
         SourceObject undated = mission(1).toBuilder().ced(null).build();
-        campaigns.advance(new Campaign(Campaign.SLUG, 1, LocalDate.of(2018, 3, 1)));
+        campaigns.advance(new Campaign(Campaign.ONLY_SLUG, 1, LocalDate.of(2018, 3, 1)));
 
         assertThat(service.ingest(undated)).isEqualTo(IngestionResult.CREATED);
-        campaigns.advance(new Campaign(Campaign.SLUG, 2, LocalDate.of(2018, 4, 1)));
+        campaigns.advance(new Campaign(Campaign.ONLY_SLUG, 2, LocalDate.of(2018, 4, 1)));
         assertThat(service.ingest(undated)).isEqualTo(IngestionResult.DUPLICATE);
         assertThat(service.ingest(undated.toBuilder().version(2).build())).isEqualTo(IngestionResult.UPDATED);
 

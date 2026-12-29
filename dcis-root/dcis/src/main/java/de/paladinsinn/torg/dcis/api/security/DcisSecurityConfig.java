@@ -113,7 +113,7 @@ public class DcisSecurityConfig {
     static final String[] PUBLIC_RESOURCES = {"/images/**", "/webjars/**", "/themes/**", "/torg/flags/**",
         "/torg/js/**", "/torg/css/**", "/js/**", "/error",
         // The cookie settings (ADR-067).
-        CookieConsentController.PATH, CookieConsentController.SETTINGS};
+        CookieConsentController.PATH, CookieConsentController.FRAGMENT_PATH};
 
     /** The faction select box of the UI (ADR-043): public and without CSRF token, like the choice of the cookies. */
     static final String FACTION_SELECTION = "/faction";
@@ -253,10 +253,10 @@ public class DcisSecurityConfig {
         RequestMatcher factionSelection = PathPatternRequestMatcher.pathPattern(HttpMethod.POST, FACTION_SELECTION);
         RequestMatcher cookieChoice =
                 PathPatternRequestMatcher.pathPattern(HttpMethod.POST, CookieConsentController.PATH);
+        exemptFromCsrfToken(http, factionSelection, cookieChoice);
         http.csrf(csrf -> csrf
                         .csrfTokenRepository(new HttpSessionCsrfTokenRepository())
-                        .csrfTokenRequestHandler(new XorCsrfTokenRequestAttributeHandler())
-                        .ignoringRequestMatchers(factionSelection, cookieChoice))
+                        .csrfTokenRequestHandler(new XorCsrfTokenRequestAttributeHandler()))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(PUBLIC_PATHS).permitAll()
                         .requestMatchers(factionSelection, cookieChoice).permitAll()
@@ -299,6 +299,19 @@ public class DcisSecurityConfig {
         }
 
         return http.build();
+    }
+
+    /**
+     * Exempts the faction select box (ADR-043) and the choice of the cookies (ADR-067) from the CSRF token.
+     *
+     * @param http     the security builder.
+     * @param requests the two requests.
+     */
+    // java:S4502: the requests change only a view preference of the session and cookies of the visitor, no data; the
+    // session cookie has SameSite=Lax, and a token would create a session for an anonymous visitor.
+    @SuppressWarnings("java:S4502")
+    private static void exemptFromCsrfToken(final HttpSecurity http, final RequestMatcher... requests) {
+        http.csrf(csrf -> csrf.ignoringRequestMatchers(requests));
     }
 
     /**

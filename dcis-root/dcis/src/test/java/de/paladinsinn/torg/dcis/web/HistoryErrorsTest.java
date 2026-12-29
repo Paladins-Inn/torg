@@ -34,7 +34,7 @@ class HistoryErrorsTest {
     void theTypeAndTheTextHaveTheirOwnMessages() {
         assertThat(HistoryErrors.of(List.of(Violation.of("type", Violation.REQUIRED),
                 Violation.of("data", Violation.REQUIRED)), TestLocalizer.create())).containsExactly(
-                new HistoryForm.Error(HistoryForm.TYPE, "Type is required."),
-                new HistoryForm.Error(HistoryForm.DATA, "Data is required."));
+                new HistoryForm.Error(HistoryForm.TYPE_INPUT, "Type is required."),
+                new HistoryForm.Error(HistoryForm.TEXT_INPUT, "Data is required."));
     }
 }

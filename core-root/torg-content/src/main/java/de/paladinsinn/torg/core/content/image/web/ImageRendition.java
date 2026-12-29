@@ -10,6 +10,7 @@ import de.paladinsinn.torg.core.domain.image.ImageFraming;
 import de.paladinsinn.torg.core.domain.image.ImageFramingMode;
 import de.paladinsinn.torg.core.domain.image.ImageRegion;
 
+import java.math.BigDecimal;
 import java.util.Locale;
 
 /**
@@ -66,9 +67,6 @@ public record ImageRendition(String boxStyle, String imageStyle) {
     }
 
     static String number(final double value) {
-        String text = String.format(Locale.ROOT, "%.4f", value + 0.0)
-                // The zeros at the end only, from the first one on: a linear search.
-                .replaceAll("(?<!0)0++$", "").replaceAll("\\.$", "");
-        return "-0".equals(text) ? "0" : text;
+        return new BigDecimal(String.format(Locale.ROOT, "%.4f", value)).stripTrailingZeros().toPlainString();
     }
 }

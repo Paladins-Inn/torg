@@ -66,7 +66,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CampaignPagesController {
     private static final String PATH = Frame.CAMPAIGN;
-    private static final String HISTORY = PATH + "/history";
+    private static final String HISTORY_PATH = PATH + "/history";
     private static final String VIEW = "dcis/pages/campaign";
     private static final Map<String, String> FIELD_IDS = Map.of("name", "f-name", "shortDescription",
             "f-short-description", "ced", "f-ced", "heroFactions", "f-hero-factions", "villainFactions",
@@ -150,7 +150,7 @@ public class CampaignPagesController {
      * @param model          the model.
      * @return the history fragment.
      */
-    @GetMapping(HISTORY)
+    @GetMapping(HISTORY_PATH)
     public String history(@RequestParam(required = false) final String type,
                           @RequestParam(defaultValue = "false") final boolean includeDeleted,
                           @RequestParam(defaultValue = "1") final int page, final Authentication authentication,
@@ -170,7 +170,7 @@ public class CampaignPagesController {
      * @param model          the model.
      * @return the refreshed history fragment.
      */
-    @PostMapping(HISTORY)
+    @PostMapping(HISTORY_PATH)
     public String addEntry(@RequestParam(required = false) final String type,
                            @RequestParam(required = false) final String data,
                            @RequestHeader(name = "HX-Request", required = false) final String htmx,
@@ -194,7 +194,7 @@ public class CampaignPagesController {
      * @param model          the model.
      * @return the fragment with the values before and after the entry (ADR-066).
      */
-    @GetMapping(HISTORY + "/{entry:" + PageSupport.UUID_PATTERN + "}/changes")
+    @GetMapping(HISTORY_PATH + "/{entry:" + PageSupport.UUID_PATTERN + "}/changes")
     public String changes(@PathVariable final UUID entry, final Authentication authentication, final Model model) {
         OperativeCaller caller = privileged(authentication);
         return HistoryChangesPagesController.render(changes.changes(HistoryOwner.of(current()), entry, caller)
@@ -257,7 +257,7 @@ public class CampaignPagesController {
                           final List<HistoryForm.Error> errors) {
         var entries = history.history(HistoryOwner.of(current()), filter, includeDeleted,
                 new PageRequest(Math.max(page, 1) - 1, OperativeHistoryPagesController.PAGE_SIZE), caller);
-        model.addAttribute("view", views.history(request, request.getContextPath() + HISTORY, caller, filter,
+        model.addAttribute("view", views.history(request, request.getContextPath() + HISTORY_PATH, caller, filter,
                 includeDeleted, entries, history.allowedTypes(caller), data, errors));
         return HistoryView.VIEW;
     }

@@ -288,7 +288,7 @@ class NewsQueryServiceTest {
     @Test
     void theCurrentDayIsTheOneOfTheCampaign() {
         assertThat(service.currentCed()).isEqualTo(Campaign.START);
-        campaigns.advance(new Campaign(Campaign.SLUG, 0, LocalDate.of(2018, 3, 31)));
+        campaigns.advance(new Campaign(Campaign.ONLY_SLUG, 0, LocalDate.of(2018, 3, 31)));
         assertThat(service.currentCed()).isEqualTo("2018-03-31");
     }
 

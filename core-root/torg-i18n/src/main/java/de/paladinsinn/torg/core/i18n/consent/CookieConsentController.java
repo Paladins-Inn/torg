@@ -42,7 +42,7 @@ public class CookieConsentController {
     /** The path below the context path; the application permits it to everyone. */
     public static final String PATH = "/torg/cookies";
     /** The settings alone, as a fragment for the settings page of the application. */
-    public static final String SETTINGS = PATH + "/settings";
+    public static final String FRAGMENT_PATH = PATH + "/settings";
     /** The parameter with the page to return to. */
     public static final String RETURN_TO = "returnTo";
     private static final Duration MAX_AGE = Duration.ofDays(365);
@@ -67,7 +67,7 @@ public class CookieConsentController {
      * @param request  the request.
      * @return the explanation of the cookies and the choice, in the language of the user.
      */
-    @GetMapping(SETTINGS)
+    @GetMapping(FRAGMENT_PATH)
     public ModelAndView fragment(@RequestParam(name = RETURN_TO, required = false) final String returnTo,
                                  final HttpServletRequest request) {
         return new ModelAndView("torg/cookies/settings", Map.of(

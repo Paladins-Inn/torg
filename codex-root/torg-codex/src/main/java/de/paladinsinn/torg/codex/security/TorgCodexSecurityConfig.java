@@ -277,14 +277,12 @@ public class TorgCodexSecurityConfig {
             http.addFilterBefore(new LogoutTimingFilter(registry), LogoutFilter.class);
         }
 
+        exemptCookieChoiceFromCsrfToken(http);
         http
             .cors(cors -> cors.configurationSource(uiCorsConfigurationSource))
             .csrf(csrf -> csrf
                 .csrfTokenRepository(csrfTokenRepository)
-                .csrfTokenRequestHandler(new XorCsrfTokenRequestAttributeHandler())
-                // The choice of the cookies changes only cookies of the visitor; a token would create a session (ADR-067).
-                .ignoringRequestMatchers(PathPatternRequestMatcher.pathPattern(HttpMethod.POST,
-                        CookieConsentController.PATH)))
+                .csrfTokenRequestHandler(new XorCsrfTokenRequestAttributeHandler()))
             .securityContext(sc -> sc.securityContextRepository(contextRepository))
             .sessionManagement(session ->
                 session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
@@ -322,6 +320,19 @@ public class TorgCodexSecurityConfig {
 
         log.info("Torg Codex web security filter chain configured (order=1, UI CSRF/CORS enabled).");
         return http.build();
+    }
+
+    /**
+     * Exempts the choice of the cookies from the CSRF token, and nothing else (ADR-067).
+     *
+     * @param http the security builder
+     */
+    // java:S4502: the request changes only cookies of the visitor and refuses a request of another site; a token would
+    // create a session for an anonymous visitor.
+    @SuppressWarnings("java:S4502")
+    private static void exemptCookieChoiceFromCsrfToken(final HttpSecurity http) {
+        http.csrf(csrf -> csrf.ignoringRequestMatchers(
+                PathPatternRequestMatcher.pathPattern(HttpMethod.POST, CookieConsentController.PATH)));
     }
 
     /**

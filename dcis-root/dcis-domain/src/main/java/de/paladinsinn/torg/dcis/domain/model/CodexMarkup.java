@@ -25,7 +25,8 @@ public final class CodexMarkup {
     private static final Pattern REFERENCE = Pattern.compile("<[a-z][a-z-]*:([a-z0-9][a-z0-9-]*)>");
     /** {@code [shock]}: an icon; a Markdown link {@code [text](url)} is none. */
     private static final Pattern TOKEN = Pattern.compile("\\[([A-Za-z][A-Za-z0-9 _-]*)](?![(\\[:])");
-    private static final Pattern EMPTY_LINES = Pattern.compile("\\n(?:[ \\t]*\\n){2,}");
+    /** Possessive, so many empty lines need neither a deep stack nor backtracking. */
+    private static final Pattern EMPTY_LINES = Pattern.compile("\\n(?:[ \\t]*+\\n){2,}+");
 
     // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
     private CodexMarkup() {

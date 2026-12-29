@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.codex.events;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.util.StringUtils;
 
 /**
  * The settings of the published events of the catalog ({@code torg.codex.events}, ADR-003).
@@ -17,6 +18,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record CatalogEventProperties(String publicBaseUrl) {
     /** Normalises the address. */
     public CatalogEventProperties {
-        publicBaseUrl = publicBaseUrl == null ? "" : publicBaseUrl.strip().replaceAll("/+$", "");
+        publicBaseUrl = publicBaseUrl == null ? "" : StringUtils.trimTrailingCharacter(publicBaseUrl.strip(), '/');
     }
 }

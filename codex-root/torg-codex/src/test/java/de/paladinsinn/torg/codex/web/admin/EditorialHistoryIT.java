@@ -119,7 +119,7 @@ class EditorialHistoryIT extends EditorialTestSupport {
 
     private List<Integer> revisions() throws Exception {
         return JsonPath.<List<String>>read(api("", chief(), 200), "$.content[*].changes").stream()
-                .map(path -> Integer.valueOf(path.replaceAll(".*/history/(\\d+)/changes", "$1"))).toList();
+                .map(path -> path.split("/")).map(parts -> Integer.valueOf(parts[parts.length - 2])).toList();
     }
 
     @Test

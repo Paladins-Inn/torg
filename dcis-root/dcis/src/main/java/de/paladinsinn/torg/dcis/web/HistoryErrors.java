@@ -26,7 +26,7 @@ final class HistoryErrors {
      */
     static List<HistoryForm.Error> of(final List<Violation> violations, final MessageLocalizer t) {
         return violations.stream().map(violation -> new HistoryForm.Error(
-                "type".equals(violation.field()) ? HistoryForm.TYPE : HistoryForm.DATA,
+                "type".equals(violation.field()) ? HistoryForm.TYPE_INPUT : HistoryForm.TEXT_INPUT,
                 ViolationMessages.message(violation, t))).toList();
     }
 }
