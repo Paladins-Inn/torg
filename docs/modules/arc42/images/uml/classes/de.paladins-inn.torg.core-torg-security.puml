@@ -2681,6 +2681,7 @@ class TorgSecurityStartupCheck {
 
 
 class TorgSecurityWebConfiguration {
+	{method} ~torgCookieSettingsPage ( profiles : OwnProfiles , views : UserProfileViews ) : CookieSettingsPage
 	{method} ~torgLoginTimeZoneSource ( properties : TorgI18nProperties ) : LoginTimeZoneSource
 	{method} ~torgOwnProfiles ( callers : SecurityCallerFactory , query : UserProfileQuery ) : OwnProfiles
 	{method} ~torgProfileTimeZone ( profiles : OwnProfiles ) : UserTimeZoneProvider
@@ -3626,6 +3627,7 @@ class UserProfileViews {
 	{field} {static} -PREFERRED_CHANNEL : String
 	{field} {static} +TAB_API_KEYS : String
 	{field} {static} +TAB_CONNECTIONS : String
+	{field} {static} +TAB_COOKIES : String
 	{field} {static} +TAB_DETAILS : String
 	{field} {static} +TAB_HISTORY : String
 	{field} {static} +VIEW_PARAMETER : String
@@ -3643,6 +3645,7 @@ class UserProfileViews {
 	{method}  {static} -channelFact ( profile : UserProfile , t : UserProfileTexts ) : String
 	{method}  {static} -channelValue ( channel : NotificationChannelPreference ) : String
 	{method}  {static} -channelWarning ( profile : UserProfile , chosen : NotificationChannelPreference , t : UserProfileTexts ) : String
+	{method} -cookieSettings ( request : HttpServletRequest , id : UUID ) : String
 	{method}  {static} +csrf ( request : HttpServletRequest ) : Csrf
 	{method} -date ( value : Instant ) : String
 	{method} +detail ( request : HttpServletRequest , profile : UserProfile , caller : SecurityCaller , t : UserProfileTexts , activeTab : String , errors : List , code : IssuedLinkCode , attributes : Map ) : DetailView

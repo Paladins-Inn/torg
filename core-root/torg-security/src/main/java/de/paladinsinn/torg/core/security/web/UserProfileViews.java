@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.core.security.web;
 
+import de.paladinsinn.torg.core.i18n.consent.CookieConsentController;
 import de.paladinsinn.torg.core.i18n.time.TimeZones;
 import de.paladinsinn.torg.core.i18n.time.UserTime;
 import de.paladinsinn.torg.core.persistence.history.web.HistoryForm;
@@ -63,6 +64,8 @@ import org.springframework.context.MessageSource;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -96,6 +99,8 @@ public class UserProfileViews {
     public static final String TAB_CONNECTIONS = "connections";
     /** The tab of the API keys. */
     public static final String TAB_API_KEYS = "api-keys";
+    /** The tab of the cookie settings of this browser, for the owner only (ADR-067). */
+    public static final String TAB_COOKIES = "cookies";
     /** The tab of the history. */
     public static final String TAB_HISTORY = "history";
     /** The end of the path of the changed values of a history entry. */
@@ -326,7 +331,7 @@ public class UserProfileViews {
         DriveThruView driveThru = contact && settings.driveThruKey() ? driveThru(base, profile, owner) : null;
         List<Tab> tabs = tabs(request, id, new TabAccess(discord != null || driveThru != null,
                 settings.apiKeys() && access.managesKeys(caller, id), access.readsHistory(caller, profile),
-                fragmentViewer(profile, caller)), activeTab, t);
+                fragmentViewer(profile, caller), owner), activeTab, t);
         boolean openOwn = owner && !profile.isClosed();
         boolean closes = access.closes(caller, profile);
         return new DetailView(id.toString(), profile.getName(), List.copyOf(facts),
@@ -344,9 +349,15 @@ public class UserProfileViews {
      * @param keys        the API keys.
      * @param history     the history.
      * @param viewer      the viewer and the profile, for the tabs of the profile extensions.
+     * @param cookies     the cookie settings.
      */
     private record TabAccess(boolean connections, boolean keys, boolean history,
-                             ProfileExtension.FragmentViewer viewer) {
+                             ProfileExtension.FragmentViewer viewer, boolean cookies) {
+    }
+
+    private String cookieSettings(final HttpServletRequest request, final UUID id) {
+        return request.getContextPath() + CookieConsentController.SETTINGS + "?" + CookieConsentController.RETURN_TO
+                + "=" + URLEncoder.encode(tab(request, id, TAB_COOKIES), StandardCharsets.UTF_8);
     }
 
     private List<Tab> tabs(final HttpServletRequest request, final UUID id, final TabAccess shown,
@@ -363,6 +374,9 @@ public class UserProfileViews {
         fragments(shown.viewer())
                 .forEach(fragment -> candidates.add(new Tab(fragment.tab(), label(fragment.labelKey(), t),
                         base + "/" + EXTENSION_TABS + "/" + fragment.tab(), false)));
+        if (shown.cookies()) {
+            candidates.add(new Tab(TAB_COOKIES, t.text("user-profile.tab.cookies"), cookieSettings(request, id), false));
+        }
         // The history is always the last tab, behind the tabs of the profile extensions.
         if (shown.history()) {
             candidates.add(new Tab(TAB_HISTORY, t.text("user-profile.tab.history"), base + "/" + TAB_HISTORY, false));

@@ -220,13 +220,18 @@ class UserProfilePagesControllerTest {
         assertThat(page.title()).isEqualTo("Name owner");
         DetailView view = page.detail();
         assertThat(view.tabs()).extracting(Tab::id)
-                .containsExactly("details", "connections", "api-keys", "factions", "history");
+                .containsExactly("details", "connections", "api-keys", "factions", "cookies", "history");
         assertThat(view.active("api-keys")).isTrue();
         assertThat(view.active("details")).isFalse();
         assertThat(view.tabs()).filteredOn(tab -> tab.id().equals("factions")).singleElement()
                 .satisfies(tab -> {
                     assertThat(tab.label()).isEqualTo("Factions");
                     assertThat(tab.url()).isEqualTo(BASE + "/" + OWNER_ID + "/tabs/factions");
+                });
+        assertThat(view.tabs()).filteredOn(tab -> tab.id().equals("cookies")).singleElement()
+                .satisfies(tab -> {
+                    assertThat(tab.label()).isEqualTo("Cookie settings");
+                    assertThat(tab.url()).startsWith("/torg/cookies/settings?returnTo=").endsWith("%3Ftab%3Dcookies");
                 });
         assertThat(view.editUrl()).isEqualTo(BASE + "/" + OWNER_ID + "/edit");
         assertThat(view.roleForm()).isNull();
@@ -252,7 +257,7 @@ class UserProfilePagesControllerTest {
 
         DetailView view = page(result).detail();
         assertThat(view.active("details")).isTrue();
-        assertThat(view.tabs()).extracting(Tab::id).contains("api-keys");
+        assertThat(view.tabs()).extracting(Tab::id).contains("api-keys").doesNotContain("cookies");
         assertThat(view.facts()).extracting(UserProfileViewModels.Fact::label).contains("Issuer", "Subject", "tier");
         assertThat(view.roleForm().fixed()).extracting(UserProfileViewModels.RoleChoice::value)
                 .containsExactly(Fixtures.ADMIN, Fixtures.CHIEF);

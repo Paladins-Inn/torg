@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.core.security.autoconfigure;
 
 import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
+import de.paladinsinn.torg.core.i18n.consent.CookieSettingsPage;
 import de.paladinsinn.torg.core.i18n.time.BrowserTimeZone;
 import de.paladinsinn.torg.core.i18n.time.UserTime;
 import de.paladinsinn.torg.core.i18n.time.UserTimeZoneProvider;
@@ -142,6 +143,14 @@ public class TorgSecurityWebConfiguration {
     @ConditionalOnMissingBean
     UserTimeZoneProvider torgProfileTimeZone(final OwnProfiles profiles) {
         return request -> profiles.find(request).map(UserProfile::getTimeZone);
+    }
+
+    /** The page of the cookie settings for a user with a profile (ADR-067): the tab of the own profile. */
+    @Bean
+    @ConditionalOnMissingBean
+    CookieSettingsPage torgCookieSettingsPage(final OwnProfiles profiles, final UserProfileViews views) {
+        return request -> profiles.find(request)
+                .map(own -> views.tab(request, own.getId(), UserProfileViews.TAB_COOKIES));
     }
 
     /**

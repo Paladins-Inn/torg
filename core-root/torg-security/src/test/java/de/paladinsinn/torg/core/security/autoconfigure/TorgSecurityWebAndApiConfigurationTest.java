@@ -7,6 +7,7 @@ package de.paladinsinn.torg.core.security.autoconfigure;
 
 import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
 import de.paladinsinn.torg.core.i18n.time.UserTime;
+import de.paladinsinn.torg.core.i18n.consent.CookieSettingsPage;
 import de.paladinsinn.torg.core.i18n.time.UserTimeZoneProvider;
 import de.paladinsinn.torg.core.security.Fixtures;
 import de.paladinsinn.torg.core.security.api.UserProfileApiController;
@@ -49,6 +50,7 @@ import java.time.Clock;
 import java.time.Period;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -141,6 +143,22 @@ class TorgSecurityWebAndApiConfigurationTest {
             when(context.getBean(UserProfileQuery.class).findOwn(any()))
                     .thenReturn(Optional.of(UserProfile.builder().timeZone("Europe/Berlin").build()));
             assertThat(zone.timeZoneId(new MockHttpServletRequest())).contains("Europe/Berlin");
+        });
+    }
+
+    @Test
+    void theCookieSettingsOfAUserWithAProfileAreATabOfTheProfile() {
+        runner.withPropertyValues("torg.security.web.enabled=true").run(context -> {
+            CookieSettingsPage page = context.getBean(CookieSettingsPage.class);
+            assertThat(page.url(new MockHttpServletRequest())).isEmpty();
+
+            SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(Jwt.withTokenValue("t")
+                    .header("alg", "none").subject("syn").claim("iss", "https://issuer.test").build(), List.of(), "syn"));
+            UUID id = UUID.fromString("00000000-0000-0000-0000-000000000001");
+            when(context.getBean(UserProfileQuery.class).findOwn(any()))
+                    .thenReturn(Optional.of(UserProfile.builder().id(id).build()));
+            assertThat(page.url(new MockHttpServletRequest())).hasValueSatisfying(url ->
+                    assertThat(url).endsWith("/" + id + "?tab=cookies"));
         });
     }
 
