@@ -16,7 +16,7 @@
 
   <groupId>de.paladins-inn.torg.cen</groupId>
   <artifactId>cen-data-open</artifactId>
-  <version>0.1.0</version>
+  <version>0.1.1-SNAPSHOT</version>
   <name>cen-data-open</name>
   <description>Open data of Core Earth News (CEN, not protected intellectual property), its master changelog and the data image cen-data-open (ADR-047, ADR-065): the article about.</description>
 
