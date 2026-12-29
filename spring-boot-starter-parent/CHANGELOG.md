@@ -5,6 +5,13 @@ of each release from the Conventional Commits (ADR-048). Each release names the 
 uses: a change of the Spring Boot version is a commit of type `deps` that names the new version. The entries up to the
 first automated release were written by hand.
 
+## [6.0.3](https://github.com/Paladins-Inn/torg/compare/spring-boot-starter-parent/v6.0.2...spring-boot-starter-parent/v6.0.3) (2026-12-29)
+
+
+### Dependencies
+
+* merge the Dependabot pull request [#116](https://github.com/Paladins-Inn/torg/issues/116) ([6cb7a30](https://github.com/Paladins-Inn/torg/commit/6cb7a3035976af40b90e3aec678eee6940a504b4))
+
 ## [6.0.2](https://github.com/Paladins-Inn/torg/compare/spring-boot-starter-parent/v6.0.1...spring-boot-starter-parent/v6.0.2) (2026-12-28)
 
 
