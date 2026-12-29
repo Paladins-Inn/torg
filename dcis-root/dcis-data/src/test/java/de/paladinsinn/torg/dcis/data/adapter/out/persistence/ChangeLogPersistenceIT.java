@@ -269,15 +269,19 @@ class ChangeLogPersistenceIT extends DcisPersistenceTestSupport {
                 .block(ArbitrationBlock.of(PLAYER_A, PLAYER_B, ORGA))
                 .block(ArbitrationBlock.of(PLAYER_B, ORGA, PLAYER_A)).build());
         extensions.replaceBlacklist(PLAYER_A, Set.of(PLAYER_B));
-        extensions.replaceBlacklist(PLAYER_B, Set.of(PLAYER_A, PLAYER_C));
+        // A profile of this test only: a row of another test that names both profiles goes with the purged one.
+        UUID uninvolved = UUID.randomUUID();
+        profile(uninvolved, "SYN Uninvolved");
+        extensions.replaceBlacklist(PLAYER_B, Set.of(PLAYER_A, uninvolved));
         extensions.replaceCommanderFactions(PLAYER_A, Set.of(ALPHA));
         assertThat(formerValues(PLAYER_A.toString())).isGreaterThanOrEqualTo(9);
-        int others = formerValues(PLAYER_C.toString());
+        int others = formerValues(uninvolved.toString());
+        assertThat(others).isPositive();
 
         references.release(PLAYER_A, "SYN removed", BASE);
 
         assertThat(formerValues(PLAYER_A.toString())).isZero();
-        assertThat(formerValues(PLAYER_C.toString())).as("the other profiles stay").isEqualTo(others);
+        assertThat(formerValues(uninvolved.toString())).as("the other profiles stay").isEqualTo(others);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM dcis_arbitration_party_aud WHERE profile_id = ?",
                 Integer.class, PLAYER_B)).isPositive();
         assertThat(changes.find(de.paladinsinn.torg.dcis.data.model.Arbitration.class, arbitration,
