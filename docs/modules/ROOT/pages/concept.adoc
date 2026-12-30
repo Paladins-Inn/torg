@@ -1,0 +1,146 @@
+= Torganized Play Concept
+include::partial$config.adoc[]
+
+include::partial$device-switch.adoc[]
+
+== Overview
+
+{torg} is a niche roleplaying game.
+For a lot of players it is not easy to find groups to play with in their local area.
+{tp} is an approach to make it easier for players to find game tables to play and game masters to find players for their tables.
+In addition to that, it provides a framework to make the gaming tables count more.
+The results of the games matter in the shared campaign.
+Exceptional deeds of the characters are remembered and can have an impact on the outcome of the shared campaign and will be told in the stories of the shared campaign.
+
+
+== Players
+
+Players create characters and register them in the DCIS as `operatives` of the Delphi Council (or other faction of the possibility wars).
+
+:shot: dcis/operatives/form-handler
+:shot-alt: Registration of a new operative in the DCIS
+include::partial$screenshot.adoc[]
+
+[NOTE]
+====
+There are no campaign inherent rules for the characters.
+You can register veterans of your local campaign or create a new character special for {tp}.
+
+{tp} is not a sports league.
+It is not responsible for keeing a level field of the characters.
+It is up to the players and game masters to make sure that the everyone has a fun game experience.
+====
+
+
+== Game Tables
+
+=== Missions
+
+The {tp} Organisation team set up a set of missions to be played at the game tables.
+The missions are normal modules (Day One adventures are a good example).
+
+[NOTE]
+====
+As rule of thumb, a mission should be playable in 3-4 hours.
+The XP assigned to a single mission is about 5 XP.
+
+Longer campaigns like the big modules (like Revenge of the Ravagon) should be split into multiple missions.
+====
+
+The orga team defines the criteria for outcomes.
+Outcome is measured in {torg} success levels (`failed`, `success`, `good success`, and `outstanding success`).
+
+:shot: dcis/missions-briefings/mission-form-orga
+:shot-alt: Define a mission in the DCIS
+include::partial$screenshot.adoc[]
+
+Based on the missions published by the orga team, game masters (or in DCIS lingo `commanders`) create briefings for their game tables.
+
+:shot: dcis/missions-briefings/briefing-form-commander
+:shot-alt: Create a briefing for a mission in the DCIS
+include::partial$screenshot.adoc[]
+
+After the gaming session, the `commander` provides a report about the outcome of the mission and the deeds of the `operatives` in the DCIS.
+
+:shot: dcis/missions-briefings/debrief-form-commander
+:shot-alt: Provide a debriefing for a mission in the DCIS
+include::partial$screenshot.adoc[]
+
+According to the defined criteria, the `commander` reports the `success level` of the mission and a textual description of the session (if desired).
+In addition, every `operative` is rated by the `commander` and assigned a personal `success level` for their deeds in the mission.
+Also, a small textual description can be given.
+
+The outcome levels of the missions are later reported statistically and used by the orga team to determine the collective outcome of the mission in the shared campaign.
+The textual description is a nice way to tell _your_ story of the mission and may be used as basis for the shared campaign story telling.
+The articles of {cen} use these protocols as input to provide in-game news articles about the ongoing campaign or heroic deeds of single operatives.
+
+
+=== Reports
+
+Reports are a way to give players and GMs a way to introduce other adventures not covered by missions into the shared campaign.
+A `commander` may report any game tables into the campaign and the orga team and {cen} editors may use it as input for the shared campaign story telling.
+
+:shot: dcis/reports/form-commander
+:shot-alt: Provide a report for a game table in the DCIS
+include::partial$screenshot.adoc[]
+
+
+=== Notes to Operatives
+
+The orga team may provide story hooks in form of `Notes to Operatives` to `commanders`.
+These are short hooks to provide `commanders` to create their own adventures and use the `reports` to re-enter the outcome of their adventures into the shared campaign.
+
+:shot: dcis/notes-to-operatives/form-orga
+:shot-alt: Provide a note to operatives in the DCIS
+include::partial$screenshot.adoc[]
+
+
+== Shared Campaign
+
+The orga team defines `decision points` in the shared campaign.
+These points are based on the outcome of the missions and reports of a certain time frame during the possibility wars.
+
+The campaign orga defines the result of these `decision points`
+
+:shot: dcis/decision-points/evaluation-anonymous
+:shot-alt: Evaluate a decision point in the DCIS
+include::partial$screenshot.adoc[]
+
+And create a story outline of the results.
+
+:shot: dcis/decision-points/form-image-orga
+:shot-alt: Provide a story outline for a decision point in the DCIS
+include::partial$screenshot.adoc[]
+
+
+All campaign events (`decision points`, `missions`, `reports`, and `notes to operatives`) are managed within the  {dcis} and transmitted to the {cen} for publication.
+{cen} editors use the information to create in-world news articles about the different events and the outcomes.
+
+:shot: cen/news/home-reader
+:shot-alt: Read news articles in the {cen}
+include::partial$screenshot.adoc[]
+
+
+== Arbitrations
+
+Since social interactions may raise dissent, {tp} offers an arbitration system.
+For outcomes you have been involved in, you can request an arbitration.
+The system will assign an arbiter (who may not be a party involved).
+The arbitration will be held by other means (email, discord, teams, as negotiated by the parties involved).
+The result is recorded by the arbiter.
+
+The arbiter can create block list entries to prevent future
+conflicts between the parties involved.
+
+
+== Block list
+
+If you don't want to game with a special player for any reason, you can block the player and you won't be able to register to games hosted by that player and if you are hosting a game the player can't register to your game tables.
+
+
+== Managing system
+
+All information is cross referenced within the {dcis}.
+So are all played missions, reports linked to the `operatives` and `commanders` that played them.
+
+Every change ist logged and can be traced back by the users accessing their own data.

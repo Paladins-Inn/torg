@@ -8,6 +8,7 @@ nav:
   - modules/ROOT/pages/_nav.bottom.adoc
 asciidoc:
   attributes:
+    tabs-sync-option: ''
     system: <code>torg utilities</code>
     codex: <code>codex</code>
     dcis: <code>DCIS</code>

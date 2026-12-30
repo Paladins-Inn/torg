@@ -1,0 +1,14 @@
+[tabs,sync-group-id=device]
+====
+Desktop::
++
+image::{shot}-desktop.png["{shot-alt}"]
+
+Tablet::
++
+image::{shot}-tablet.png["{shot-alt}",600]
+
+Phone::
++
+image::{shot}-phone.png["{shot-alt}",360]
+====

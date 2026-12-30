@@ -1,0 +1,6 @@
+[tabs,sync-group-id=device]
+====
+Desktop:: All screenshots on this page show the desktop version.
+Tablet:: All screenshots on this page show the tablet version.
+Phone:: All screenshots on this page show the phone version.
+====
