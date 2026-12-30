@@ -19,7 +19,7 @@ xref:attachment$grafana-dashboard-dcis.json[`grafana-dashboard-dcis.json`].
 The dashboard shows the production instance `dcis`; the dev instance is not monitored. It has the same sections as the
 dashboard of {codex}, with these differences:
 
-* **SLA Conformance** shows web, API, and Discord with one limit: 90 % of the requests within 2 s.
+* **SLA Conformance** shows web, API, MCP, and Discord with one limit: 90 % of the requests within 2 s.
 * **Communication** shows the database connection pool, the requests of the last 24 hours against one week earlier,
   the queue with the events of {codex}, and the memory and the reads of Redis.
 * **Event consumers** is green when the broker has at least one consumer of the queue `dcis.codex-events` for each
@@ -32,6 +32,8 @@ dashboard of {codex}, with these differences:
   area graph stacks the list views in blue and the detail views in orange. Detail views include the forms of an area.
   Only `GET` requests count. The panel **Missing history entries** at the end is empty in normal operation; see
   xref:common/administrators/monitoring-alerts.adoc#missing-history-entries[Missing History Entries].
+* The collapsed section **MCP** shows the tool calls of AI assistants; see
+  xref:common/administrators/monitoring-alerts.adoc#mcp-access[MCP Access].
 
 === Public Status Dashboard of the DCIS
 

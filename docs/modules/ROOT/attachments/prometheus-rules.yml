@@ -99,3 +99,71 @@ spec:
           annotations:
             summary: "Refused text of a history entry of the kind {{ $labels.kind }} ({{ $labels.job }})"
             description: "The log line 'History entry written with its default text' names the object."
+---
+# MCP alerts of every application with the MCP server (Torg Codex, DCIS, Core Earth News; ADR-070). McpToolTooSlow needs
+# the SLO bucket le="2.0" of torg.mcp.tool.calls (management.metrics.distribution.slo); without it, it returns no data.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: torg-mcp
+  labels:
+    release: prometheus
+spec:
+  groups:
+    - name: torg-mcp
+      rules:
+        # Only the outcome "error" counts: denied, invalid, or not_found calls are answers to the caller.
+        - alert: McpToolCallsFailing
+          expr: |
+            sum by (namespace, job) (increase(torg_mcp_tool_calls_seconds_count{outcome="error"}[10m]))
+              / sum by (namespace, job) (increase(torg_mcp_tool_calls_seconds_count[10m])) > 0.1
+            and sum by (namespace, job) (increase(torg_mcp_tool_calls_seconds_count[10m])) >= 5
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "MCP tool calls fail ({{ $labels.job }})"
+            description: "{{ $value | humanizePercentage }} of the MCP tool calls in the last 10 minutes ended with an unexpected error."
+        - alert: McpToolTooSlow
+          expr: |
+            (sum by (namespace, job, tool) (increase(torg_mcp_tool_calls_seconds_count[10m]))
+              - sum by (namespace, job, tool) (increase(torg_mcp_tool_calls_seconds_bucket{le="2.0"}[10m])))
+              / sum by (namespace, job, tool) (increase(torg_mcp_tool_calls_seconds_count[10m])) > 0.1
+            and sum by (namespace, job, tool) (increase(torg_mcp_tool_calls_seconds_count[10m])) >= 5
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Slow MCP tool {{ $labels.tool }} ({{ $labels.job }})"
+            description: "{{ $value | humanizePercentage }} of the calls in the last 10 minutes took longer than 2 s."
+---
+# AI alerts of every application with torg-ai (Core Earth News; ADR-071). Adjust the token threshold to your budget.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: torg-ai
+  labels:
+    release: prometheus
+spec:
+  groups:
+    - name: torg-ai
+      rules:
+        # Requests refused by the limits of the application never reach the provider and are no failures.
+        - alert: AiRequestsFailing
+          expr: |
+            sum by (namespace, job) (increase(torg_ai_requests_seconds_count{outcome!~"success|busy|hourly-limit|input-too-large"}[30m]))
+              / sum by (namespace, job) (increase(torg_ai_requests_seconds_count{outcome!~"busy|hourly-limit|input-too-large"}[30m])) > 0.25
+            and sum by (namespace, job) (increase(torg_ai_requests_seconds_count{outcome!~"busy|hourly-limit|input-too-large"}[30m])) >= 4
+          labels:
+            severity: warning
+          annotations:
+            summary: "AI requests fail ({{ $labels.job }})"
+            description: "{{ $value | humanizePercentage }} of the AI requests in the last 30 minutes gave no result. The log line 'AI request failed' names purpose and failure."
+        # Cache reads cost a fraction of the other tokens and are left out.
+        - alert: AiTokenUsageHigh
+          expr: sum by (namespace, job) (increase(torg_ai_tokens_total{type!="cache-read"}[24h])) > 2000000
+          labels:
+            severity: warning
+          annotations:
+            summary: "High AI token use ({{ $labels.job }})"
+            description: "{{ $value | humanize }} tokens (without cache reads) in the last 24 hours."

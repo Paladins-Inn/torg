@@ -254,7 +254,7 @@
         "type": "prometheus",
         "uid": "PBFA97CFB590B2093"
       },
-      "description": "Share of web (all routes except /api/**, /discord/**, /actuator/**, and the notification streams) requests answered within the limits of US02 in the selected time range: 1.5 s (target 95 %), 2 s (target 90 %), and 5 s (target 100 %). Green from the target, yellow up to 5 percentage points below it, red below that. Without requests in the time range, a gauge shows 100 %.",
+      "description": "Share of web (all routes except /api/**, /mcp/**, /discord/**, /actuator/**, and the notification streams) requests answered within the limits of US02 in the selected time range: 1.5 s (target 95 %), 2 s (target 90 %), and 5 s (target 100 %). Green from the target, yellow up to 5 percentage points below it, red below that. Without requests in the time range, a gauge shows 100 %.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -364,7 +364,7 @@
       },
       "gridPos": {
         "h": 3,
-        "w": 8,
+        "w": 6,
         "x": 0,
         "y": 10
       },
@@ -391,7 +391,7 @@
             "uid": "PBFA97CFB590B2093"
           },
           "editorMode": "code",
-          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\", le=\"1.5\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__range])) > 0))\n  or vector(100)",
+          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/mcp.*|/discord/.*|/actuator.*|.*/notifications/stream\", le=\"1.5\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/mcp.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__range])) > 0))\n  or vector(100)",
           "instant": true,
           "legendFormat": "≤ 1.5 s · 95 %",
           "range": false,
@@ -403,7 +403,7 @@
             "uid": "PBFA97CFB590B2093"
           },
           "editorMode": "code",
-          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\", le=\"2.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__range])) > 0))\n  or vector(100)",
+          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/mcp.*|/discord/.*|/actuator.*|.*/notifications/stream\", le=\"2.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/mcp.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__range])) > 0))\n  or vector(100)",
           "instant": true,
           "legendFormat": "≤ 2 s · 90 %",
           "range": false,
@@ -415,7 +415,7 @@
             "uid": "PBFA97CFB590B2093"
           },
           "editorMode": "code",
-          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\", le=\"5.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__range])) > 0))\n  or vector(100)",
+          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/mcp.*|/discord/.*|/actuator.*|.*/notifications/stream\", le=\"5.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/mcp.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__range])) > 0))\n  or vector(100)",
           "instant": true,
           "legendFormat": "≤ 5 s · 100 %",
           "range": false,
@@ -869,7 +869,7 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 8,
+        "w": 6,
         "x": 0,
         "y": 13
       },
@@ -893,7 +893,7 @@
             "uid": "PBFA97CFB590B2093"
           },
           "editorMode": "code",
-          "expr": "sum(increase(http_server_requests_seconds_sum{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__rate_interval]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__rate_interval])) > 0)",
+          "expr": "sum(increase(http_server_requests_seconds_sum{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/mcp.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__rate_interval]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/mcp.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__rate_interval])) > 0)",
           "legendFormat": "mean",
           "range": true,
           "refId": "A"
@@ -904,7 +904,7 @@
             "uid": "PBFA97CFB590B2093"
           },
           "editorMode": "code",
-          "expr": "max(max_over_time(http_server_requests_seconds_max{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__rate_interval]))",
+          "expr": "max(max_over_time(http_server_requests_seconds_max{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/mcp.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__rate_interval]))",
           "legendFormat": "max",
           "range": true,
           "refId": "B"
@@ -948,7 +948,7 @@
             "uid": "PBFA97CFB590B2093"
           },
           "editorMode": "code",
-          "expr": "sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__interval]))",
+          "expr": "sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/mcp.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__interval]))",
           "legendFormat": "requests",
           "range": true,
           "refId": "G"
@@ -959,7 +959,7 @@
             "uid": "PBFA97CFB590B2093"
           },
           "editorMode": "code",
-          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\", le=\"5.0\"}[1h]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[1h])) > 0)",
+          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/mcp.*|/discord/.*|/actuator.*|.*/notifications/stream\", le=\"5.0\"}[1h]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/mcp.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[1h])) > 0)",
           "legendFormat": "≤ 5 s share",
           "range": true,
           "refId": "C"
@@ -970,7 +970,7 @@
             "uid": "PBFA97CFB590B2093"
           },
           "editorMode": "code",
-          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\", le=\"2.0\"}[1h]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[1h])) > 0)",
+          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/mcp.*|/discord/.*|/actuator.*|.*/notifications/stream\", le=\"2.0\"}[1h]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/mcp.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[1h])) > 0)",
           "legendFormat": "≤ 2 s share",
           "range": true,
           "refId": "H"
@@ -981,7 +981,7 @@
             "uid": "PBFA97CFB590B2093"
           },
           "editorMode": "code",
-          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\", le=\"1.5\"}[1h]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[1h])) > 0)",
+          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/mcp.*|/discord/.*|/actuator.*|.*/notifications/stream\", le=\"1.5\"}[1h]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/mcp.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[1h])) > 0)",
           "legendFormat": "≤ 1.5 s share",
           "range": true,
           "refId": "I"
@@ -1106,8 +1106,8 @@
       },
       "gridPos": {
         "h": 3,
-        "w": 8,
-        "x": 8,
+        "w": 6,
+        "x": 6,
         "y": 10
       },
       "id": 4,
@@ -1611,8 +1611,8 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 8,
-        "x": 8,
+        "w": 6,
+        "x": 6,
         "y": 13
       },
       "id": 141,
@@ -1738,6 +1738,748 @@
         "type": "prometheus",
         "uid": "PBFA97CFB590B2093"
       },
+      "description": "Share of MCP (/mcp, /mcp/sso) requests answered within the limits of US02 in the selected time range: 1.5 s (target 95 %), 2 s (target 90 %), and 5 s (target 100 %). Green from the target, yellow up to 5 percentage points below it, red below that. Without requests in the time range, a gauge shows 100 %.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "max": 100,
+          "min": 80,
+          "noValue": "no requests",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 90
+                    },
+                    {
+                      "color": "green",
+                      "value": 95
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 85
+                    },
+                    {
+                      "color": "green",
+                      "value": 90
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 95
+                    },
+                    {
+                      "color": "green",
+                      "value": 100
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 6,
+        "x": 12,
+        "y": 10
+      },
+      "id": 6,
+      "options": {
+        "minVizHeight": 60,
+        "minVizWidth": 40,
+        "orientation": "vertical",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "sizing": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "editorMode": "code",
+          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/mcp.*\", le=\"1.5\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/mcp.*\"}[$__range])) > 0))\n  or vector(100)",
+          "instant": true,
+          "legendFormat": "≤ 1.5 s · 95 %",
+          "range": false,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "editorMode": "code",
+          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/mcp.*\", le=\"2.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/mcp.*\"}[$__range])) > 0))\n  or vector(100)",
+          "instant": true,
+          "legendFormat": "≤ 2 s · 90 %",
+          "range": false,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "editorMode": "code",
+          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/mcp.*\", le=\"5.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/mcp.*\"}[$__range])) > 0))\n  or vector(100)",
+          "instant": true,
+          "legendFormat": "≤ 5 s · 100 %",
+          "range": false,
+          "refId": "C"
+        }
+      ],
+      "title": "SLA MCP",
+      "type": "gauge"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "description": "Response times of the MCP requests (the same requests as the gauge SLA MCP). Left axis (logarithmic): the mean response time per rate interval (sum / count, blue line with a light fill; values up to one hour apart are connected) and the maximum response time per rate interval (purple points), with the limits of US02 as dashed lines: 1.5 s (95 % of the requests, green), 2 s (90 %, orange), and 5 s (100 %, red). Right axes: the number of requests per interval (grey line) and the SLA fulfilment, the share of the requests within 1.5 s, 2 s, and 5 s in a sliding window of one hour (thin lines, 80 to 100 %). Hover over the graph for the values.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisLabel": "response time",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            }
+          },
+          "decimals": 2,
+          "unit": "s"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "requests"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "requests"
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 10
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#8e8e8e",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mean"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "blue",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.spanNulls",
+                "value": 3600000
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "always"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 3
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 15
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "max"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "purple",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 5
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "limit 1.5 s (95 %)"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "green",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "limit 2 s (90 %)"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "limit 5 s (100 %)"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "≤ 1.5 s share"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 80
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "SLA fulfilment"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "green",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "≤ 2 s share"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 80
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "SLA fulfilment"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "≤ 5 s share"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 80
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "SLA fulfilment"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 12,
+        "y": 13
+      },
+      "id": 143,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(http_server_requests_seconds_sum{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/mcp.*\"}[$__rate_interval]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/mcp.*\"}[$__rate_interval])) > 0)",
+          "legendFormat": "mean",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "editorMode": "code",
+          "expr": "max(max_over_time(http_server_requests_seconds_max{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/mcp.*\"}[$__rate_interval]))",
+          "legendFormat": "max",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "editorMode": "code",
+          "expr": "vector(1.5)",
+          "legendFormat": "limit 1.5 s (95 %)",
+          "range": true,
+          "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "editorMode": "code",
+          "expr": "vector(2)",
+          "legendFormat": "limit 2 s (90 %)",
+          "range": true,
+          "refId": "E"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "editorMode": "code",
+          "expr": "vector(5)",
+          "legendFormat": "limit 5 s (100 %)",
+          "range": true,
+          "refId": "F"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/mcp.*\"}[$__interval]))",
+          "legendFormat": "requests",
+          "range": true,
+          "refId": "G"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "editorMode": "code",
+          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/mcp.*\", le=\"5.0\"}[1h]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/mcp.*\"}[1h])) > 0)",
+          "legendFormat": "≤ 5 s share",
+          "range": true,
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "editorMode": "code",
+          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/mcp.*\", le=\"2.0\"}[1h]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/mcp.*\"}[1h])) > 0)",
+          "legendFormat": "≤ 2 s share",
+          "range": true,
+          "refId": "H"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "editorMode": "code",
+          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/mcp.*\", le=\"1.5\"}[1h]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/mcp.*\"}[1h])) > 0)",
+          "legendFormat": "≤ 1.5 s share",
+          "range": true,
+          "refId": "I"
+        }
+      ],
+      "title": "Response times MCP",
+      "type": "timeseries",
+      "interval": "1m"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
       "description": "Share of Discord (/discord/**) requests answered within the limits of US02 in the selected time range: 1.5 s (target 95 %), 2 s (target 90 %), and 5 s (target 100 %). Green from the target, yellow up to 5 percentage points below it, red below that. Without requests in the time range, a gauge shows 100 %.",
       "fieldConfig": {
         "defaults": {
@@ -1848,8 +2590,8 @@
       },
       "gridPos": {
         "h": 3,
-        "w": 8,
-        "x": 16,
+        "w": 6,
+        "x": 18,
         "y": 10
       },
       "id": 5,
@@ -2353,8 +3095,8 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 8,
-        "x": 16,
+        "w": 6,
+        "x": 18,
         "y": 13
       },
       "id": 142,

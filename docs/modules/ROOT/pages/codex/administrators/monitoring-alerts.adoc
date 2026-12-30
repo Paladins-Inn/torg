@@ -21,10 +21,12 @@ This page describes the queries, the alert rules, and the Grafana dashboards tha
 
 == Alert Rules
 
-Download the rules as three `PrometheusRule` resources for the Prometheus Operator:
+Download the rules as `PrometheusRule` resources for the Prometheus Operator:
 xref:attachment$prometheus-rules.yml[`prometheus-rules.yml`]. `torg-codex-latency` holds the latency alerts, and
 `torg-codex-messaging` holds the alerts for the cluster events over RabbitMQ. `torg-history` holds the alert for
-xref:common/administrators/monitoring-alerts.adoc#missing-history-entries[missing history entries] of every application. Use `torg-codex-messaging` only for
+xref:common/administrators/monitoring-alerts.adoc#missing-history-entries[missing history entries] of every application. `torg-mcp` and `torg-ai` hold the alerts for
+xref:common/administrators/monitoring-alerts.adoc#mcp-access[MCP access] and
+xref:common/administrators/monitoring-alerts.adoc#ai-usage[AI usage]. Use `torg-codex-messaging` only for
 instances with the profile `messaging`. Adjust the label `release` to the `ruleSelector` of your Prometheus instance
 and add the file to your GitOps repository next to the Helm values. `TorgCodexClusterEventConsumersMissing` names the
 vhost, the stream queue, the namespace, and the Deployment of one instance: adjust these names, and add one rule for
@@ -75,7 +77,7 @@ image::grafana-dashboard.png[Grafana dashboard of {codex} with the open sections
 === Sections
 
 The dashboard shows the production instance `torg-codex-ng`; the dev instance is not monitored. The dashboard has
-eight sections. **Alerting**, **SLA Conformance**, and **Communication** are open when the dashboard loads. The other
+nine sections. **Alerting**, **SLA Conformance**, and **Communication** are open when the dashboard loads. The other
 sections are collapsed and load their data only when you expand them:
 
 [cols="2,4"]
@@ -86,7 +88,7 @@ sections are collapsed and load their data only when you expand them:
 | The status of all pods, and every alert rule of the production instance with its state.
 
 | **SLA Conformance**
-| The SLA gauges and the response times for web, API, and Discord.
+| The SLA gauges and the response times for web, API, MCP, and Discord.
 
 | **Communication**
 | Database connection pool, sessions, HTTP requests by status, cluster event stream, and Redis.
@@ -97,6 +99,10 @@ Below the lines, the CPU, memory, network, disk I/O, and the fill level of the v
 
 | **Categories**
 | Retrievals of each catalog category, error pages, and article views.
+
+| **MCP**
+| MCP tool calls by tool, outcome, and caller, denials, rate limits, and writes; see
+xref:common/administrators/monitoring-alerts.adoc#mcp-access[MCP Access].
 |===
 
 [[alerting, Alerting]]
@@ -138,10 +144,11 @@ silences under **Alerting** in its menu.
 === SLA Overview
 
 The section **SLA Conformance** compares the response times of {codex} with the response time requirement US02. It
-has one pair of panels for each kind of request: web, API, and Discord. Web means all routes except `/api/**`,
+has one pair of panels for each kind of request: web, API, MCP, and Discord. MCP means `/mcp` and `/mcp/sso`. Web means
+all routes except `/api/**`, `/mcp/**`,
 `/discord/**`, `/actuator/**`, and the notification streams.
 
-The SLA panels (**SLA web**, **SLA API**, **SLA Discord**) show three gauges each. Each gauge shows the share of the
+The SLA panels (**SLA web**, **SLA API**, **SLA MCP**, **SLA Discord**) show three gauges each. Each gauge shows the share of the
 requests in the selected time range that were answered within a limit:
 
 .Limits and targets of the SLA gauges

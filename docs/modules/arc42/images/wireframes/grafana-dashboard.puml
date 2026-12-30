@@ -26,6 +26,9 @@
      requests, SLA fulfilment} | {<b>SLA API
                                   (≤ 1.5 s) (≤ 2 s) (≤ 5 s)
                                   <b>Response times API
+                                  …} | {<b>SLA MCP
+                                  (≤ 1.5 s) (≤ 2 s) (≤ 5 s)
+                                  <b>Response times MCP
                                   …} | {<b>SLA Discord
                                         (≤ 1.5 s) (≤ 2 s) (≤ 5 s)
                                         <b>Response times Discord
@@ -50,5 +53,6 @@
   <b>▸ Database</b>  (collapsed: PostgreSQL instances, then their resources)
   <b>▸ Messaging</b>  (collapsed: broker nodes, then their resources)
   <b>▸ Categories</b>  (collapsed)
+  <b>▸ MCP</b>  (collapsed: calls by tool, outcome, and caller; denials, rate limits, writes)
 }
 @endsalt

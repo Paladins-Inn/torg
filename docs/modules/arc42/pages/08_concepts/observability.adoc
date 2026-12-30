@@ -365,6 +365,34 @@ fields. Reader metrics and ownership are not touched by editorial operations, an
 count as a reader access. The audit trail of successful writes is kept in the database, in the same transaction as
 the write (see xref:arc42:page$08_concepts/data-protection.adoc[Data Protection]), not in the logs.
 
+[[mcp-metrics, MCP Metrics]]
+=== MCP Metrics ({adr-070})
+
+`torg-mcp` records the meters of the MCP server of every application. All tags are bounded; tool arguments are never
+tags.
+
+[cols="2,3",options="header"]
+|===
+| Meter | Tags and meaning
+| `torg.mcp.tool.calls` (Timer; Prometheus `torg_mcp_tool_calls_seconds_*`)
+| `tool` (a registered tool or `unknown`), `outcome` (`success`, `not_found`, `denied`, `invalid`, `conflict`,
+  `unavailable`, `rate_limited`, `error`), `caller` (`anonymous`, `drivethru-key`, `api-key`, `oidc`, `other`)
+| `torg.mcp.writes` (Counter)
+| `tool`, `outcome`; calls of writing tools
+| `torg.mcp.rate.limited` (Counter)
+| `caller`, `limit` (`request`, `write`); refusals of the rate limit
+|===
+
+The applications export the SLO buckets `2s` and `3s` of `torg.mcp.tool.calls`; the alert `McpToolTooSlow` reads the
+bucket `le="2.0"`. The HTTP meters carry the `uri` `/mcp` or `/mcp/sso`.
+
+[[ai-metrics, AI Metrics]]
+=== AI Metrics ({adr-071})
+
+`torg-ai` records `torg.ai.requests` (Timer with a full histogram; tags `purpose`, `outcome`, `model`) and
+`torg.ai.tokens` (Counter; tags `type`, `purpose`, `model`; Prometheus `torg_ai_tokens_total`). Refused and failed
+requests are counted too. No tag and no log line holds a prompt or an answer.
+
 === Discord interactions ({adr-038})
 
 The Discord adapter (profile `discord-bot`) publishes the following meters; all tags are bounded, Discord user ids, keys,
@@ -422,6 +450,11 @@ groups:
           description: "More than 5 errors per second in the last 60 seconds"
 ----
 
+* MCP and AI have alerts of their own in the same file: `McpToolCallsFailing`, `McpToolTooSlow`, `AiRequestsFailing`,
+  and `AiTokenUsageHigh` (resources `torg-mcp` and `torg-ai`). Their thresholds are described in
+  xref:ROOT:common/administrators/monitoring-alerts.adoc#mcp-access[MCP Access] and
+  xref:ROOT:common/administrators/monitoring-alerts.adoc#ai-usage[AI Usage].
+
 * Catalog entries without product assignment are hidden from every caller (fail-closed DRM) and need a data fix:
 
 [source,yaml]
@@ -463,7 +496,7 @@ groups:
   and 5 s are the limits of the response time requirement US02, and 3 s is the Discord deadline of US05. The DCIS
   exports `2s` and `3s`, and `torg.codex.discord.interactions` exports `3s`. Spring Boot parses only whole
   numbers in a duration, so 1.5 s is written as `1500ms`. The share of requests within a limit is
-  `bucket{le=limit} / count`; the Grafana dashboard of the administrator guide shows it for web, API, and Discord.
+  `bucket{le=limit} / count`; the Grafana dashboard of the administrator guide shows it for web, API, MCP, and Discord.
   The number of requests slower than a threshold is
   `count - bucket{le=threshold}`. Discord drops interaction answers after three seconds (critical); every request
   slower than two seconds is a warning. The SSE notification streams are long-lived by design and `/actuator/**` is
@@ -834,7 +867,7 @@ if your installation uses other names.
 
 ==== Layout
 
-The dashboard has eight sections. **Alerting**, **SLA Conformance**, and **Communication** are open when the dashboard
+The dashboard has nine sections. **Alerting**, **SLA Conformance**, and **Communication** are open when the dashboard
 loads; the other sections are collapsed and load their data only when they are expanded. **Application**, **Application
 Support**, **Database**, and **Messaging** show the lines of their pods first and the resource graphs below them. The sections with one line per pod work like
 the section **Server Health** of the CloudNativePG dashboard: the lines follow the pods that exist when the dashboard
@@ -866,13 +899,14 @@ a label `<alert> / <state>` and a value from `0` to `4`. The value sets the colo
 (red). The rows are sorted by value, then by label. Hover text and value mapping work as for **Pods**. A click opens
 `ALERTS{alertname="…"}` in Explore.
 
-| **SLA web**, **SLA API**, **SLA Discord**
+| **SLA web**, **SLA API**, **SLA MCP**, **SLA Discord**
 | Gauges with the share `bucket{le=limit} / count` of `http_server_requests_seconds` in the time range, for the limits
 1.5 s, 2 s, and 5 s of US02 and the targets 95 %, 90 %, and 100 %. Green from the target, yellow up to 5 percentage
-points below it, red below that. Web means all routes except `/api/**`, `/discord/**`, `/actuator/**`, and the
+points below it, red below that. MCP means `/mcp` and `/mcp/sso`. Web means all routes except `/api/**`, `/mcp/**`,
+`/discord/**`, `/actuator/**`, and the
 notification streams. Without requests, a gauge shows 100 %.
 
-| **Response times web**, **Response times API**, **Response times Discord**
+| **Response times web**, **Response times API**, **Response times MCP**, **Response times Discord**
 | The same requests as the gauge to the left. Logarithmic left axis from 10 ms to 10 s with the mean response time per
 interval (`_sum` / `_count`) as a blue line and the maximum (`_max`) as purple points. The limits of US02 are dashed
 lines. The right axes show the requests per interval and the SLA fulfilment, which is the share of requests within
@@ -933,6 +967,12 @@ have several consumers on the stream. The second panel shows the messages that t
 | **Redis memory**, **Redis reads**
 | Memory of Redis as share of `maxmemory` (green up to 80 %, yellow up to 95 %, red above), and the hits and misses of
 the read accesses as one bar.
+
+| **MCP calls by tool**, **by outcome**, **by caller**
+| `torg_mcp_tool_calls_seconds_count` per interval, stacked (section **MCP**).
+
+| **MCP denials**, **MCP rate limits**, **MCP writes**
+| Calls with the outcome `denied`, `torg_mcp_rate_limited_total`, and `torg_mcp_writes_total`.
 |===
 
 Every panel with data links to Explore with its queries over the time range of the dashboard. The cells of the pod
@@ -1019,7 +1059,7 @@ xref:ROOT:attachment$grafana-dashboard-dcis.json[`grafana-dashboard-dcis.json`].
 
 ==== Layout
 
-The dashboard has eight sections. **Alerting**, **SLA Conformance**, and **Communication** are open when the dashboard
+The dashboard has nine sections. **Alerting**, **SLA Conformance**, and **Communication** are open when the dashboard
 loads; the other sections are collapsed and load their data only when they are expanded.
 
 .Wireframe of the DCIS dashboard, from top to bottom (the sections **Messaging** and **Usage** are shown open)
@@ -1030,7 +1070,7 @@ include::image$wireframes/grafana-dashboard-dcis.puml[]
 
 The sections differ from the Torg Codex dashboard in these points:
 
-* **SLA Conformance** has the same gauges and graphs for web, API, and Discord, but with one limit: 90 % of the requests
+* **SLA Conformance** has the same gauges and graphs for web, API, MCP, and Discord, but with one limit: 90 % of the requests
   within 2 s. Discord stands for the interactions endpoint of the bot below `/discord/` ({adr-038}).
 * **Communication** holds the connection pool, the graph **Requests: last 24 hours and one week earlier**, and the
   panels **Redis memory** and **Redis reads**. The panel for sessions is missing. Redis holds only the sessions of the
@@ -1041,6 +1081,7 @@ The sections differ from the Torg Codex dashboard in these points:
   without this subscription only sends events.
 * **Messaging** shows the broker nodes like the Torg Codex dashboard, and the events of the DCIS below them.
 * **Usage** replaces the catalog graphs.
+* **MCP** is the same section as in the Torg Codex dashboard.
 
 .Event panels of the section Messaging
 [cols="1,2",options="header"]
@@ -1132,12 +1173,16 @@ include::image$wireframes/grafana-dashboard-cen.puml[]
 The sections differ from the DCIS dashboard in these points:
 
 * **Alerts** also shows the alert rules of Redis.
-* **SLA Conformance** has the gauges and the graphs for web and Discord, but not for API, because Core Earth News has no
-  REST API ({adr-065}). Without a Discord interface, the gauge for Discord shows 100 % and its graph shows no requests.
+* **SLA Conformance** has the gauges and the graphs for web, MCP, and Discord, but not for API, because Core Earth News
+  has no REST API ({adr-065}). Without a Discord interface, the gauge for Discord shows 100 % and its graph shows no requests.
 * **Event consumers** and **Queued messages** show the queue `cen.dcis-events` with the events of the DCIS ({adr-003}). A
   missing queue is red, because Core Earth News gets its content from these events.
 * **Messaging** has no panel **Published events**, because Core Earth News sends no events.
 * **Usage** has the areas of Core Earth News and no panel **Article views**.
+* **MCP** is the same section as in the Torg Codex dashboard.
+* **AI** shows the requests to the AI provider (<<ai-metrics>>): **AI tokens by type**, **AI tokens by purpose**,
+  **AI requests** by purpose and model, **AI errors** by outcome, **AI rejected by limits** (`busy`, `hourly-limit`,
+  `input-too-large`), and **AI request duration** (mean, 95th percentile, and maximum, without the refused requests).
 
 .Event panels of the section Messaging of Core Earth News
 [cols="1,2",options="header"]
@@ -1188,7 +1233,7 @@ The dashboard **Core Earth News Status** (UID `cen-status`) is the public status
 attached to the user guide as
 xref:ROOT:attachment$grafana-dashboard-cen-status.json[`grafana-dashboard-cen-status.json`]. It is derived from the DCIS
 Status dashboard and follows the same limits (see <<dcis-status-dashboard>>). It fixes the job `cen` and has no panels for
-an API.
+an API. It has no sections **MCP** and **AI**; the other status dashboards have no section **MCP** either.
 
 Create the external share through the API with a fixed access token, so that its public address is known before the first
 rollout (xref:ROOT:common/administrators/monitoring-alerts.adoc#share-the-dashboard[Share the Dashboard]). A change of the
@@ -1204,14 +1249,15 @@ xref:ROOT:attachment$grafana-dashboard-torganized-play.json[`grafana-dashboard-t
 
 ==== Content
 
-The dashboard has three open sections, one for each system:
+The dashboard has one open section for each system and one for the AI usage of Core Earth News:
 
 * **Torg Codex**: the panels of the sections **Alerting** and **SLA Conformance** of <<torg-codex-dashboard>>, that is
-  **Pods**, **Alerts**, and the gauges and graphs for web, API, and Discord.
+  **Pods**, **Alerts**, and the gauges and graphs for web, API, MCP, and Discord.
 * **Delphi Council Information System (DCIS)**: the panels of the same sections of <<dcis-dashboard>>, that is
-  **Pods**, **Alerts**, and the gauges and graphs for web, API, and Discord.
+  **Pods**, **Alerts**, and the gauges and graphs for web, API, MCP, and Discord.
 * **Core Earth News**: the panels of the same sections of <<cen-dashboard>>, that is **Pods**, **Alerts**, and the
-  gauges and the graphs for web and Discord.
+  gauges and the graphs for web, MCP, and Discord.
+* **Core Earth News: AI**: the panels of the section **AI** of <<cen-dashboard>> with the fixed job `cen`.
 
 Only **Pods** and **Alerts** of {system} show the broker nodes and the alert rules of the broker, because all systems share
 them.

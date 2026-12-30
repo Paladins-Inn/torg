@@ -18,7 +18,7 @@ dashboard for your own Grafana: xref:attachment$grafana-dashboard-cen.json[`graf
 The dashboard shows the production instance `cen`. It has the same sections as the
 xref:dcis/administrators/monitoring-alerts.adoc[dashboard of the DCIS], with these differences:
 
-* **SLA Conformance** shows web and Discord, because Core Earth News has no REST API. Without a Discord interface, the gauge
+* **SLA Conformance** shows web, MCP, and Discord, because Core Earth News has no REST API. Without a Discord interface, the gauge
   for Discord shows 100 %.
 * **Event consumers** and **Queued messages** show the queue `cen.dcis-events`. A missing queue is red.
 * The collapsed section **Messaging** shows the broker nodes, and below them the events that Core Earth News receives from
@@ -26,6 +26,10 @@ xref:dcis/administrators/monitoring-alerts.adoc[dashboard of the DCIS], with the
 * The collapsed section **Usage** shows the error pages, the page views of each area, and the panel **Missing history
   entries**. The areas are news, information articles, the editor area, user profiles, and system information. Only `GET`
   requests count.
+* The collapsed section **MCP** shows the tool calls of AI assistants; see
+  xref:common/administrators/monitoring-alerts.adoc#mcp-access[MCP Access].
+* The collapsed section **AI** shows the requests to the AI provider and their tokens; see
+  xref:common/administrators/monitoring-alerts.adoc#ai-usage[AI Usage].
 
 [[messaging, Section Messaging]]
 === Section Messaging

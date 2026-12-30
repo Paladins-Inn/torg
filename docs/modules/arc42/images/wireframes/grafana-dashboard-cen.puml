@@ -19,7 +19,10 @@
      <b>Response times web
      mean ~~~ · max ∙ ∙ ∙
      - - 2 s
-     requests, SLA fulfilment} | {<b>SLA Discord
+     requests, SLA fulfilment} | {<b>SLA MCP
+                                  (≤ 2 s)
+                                  <b>Response times MCP
+                                  …} | {<b>SLA Discord
                                   (≤ 2 s)
                                   <b>Response times Discord
                                   …}
@@ -66,5 +69,7 @@
      ~~~} | {<b>Missing history entries
              by kind ~~~ · repetitions - -} | *
   }
+  <b>▸ MCP</b>  (collapsed: calls by tool, outcome, and caller; denials, rate limits, writes)
+  <b>▸ AI</b>  (collapsed: tokens by type and purpose, requests, errors, limits, duration)
 }
 @endsalt

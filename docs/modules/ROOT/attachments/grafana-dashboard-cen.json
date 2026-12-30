@@ -434,7 +434,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "Share of web (all routes except /api/**, /discord/**, /actuator/**, and the notification streams) requests answered within 2 s in the selected time range (target 90 %). Green from the target, yellow up to 5 percentage points below it, red below that. Without requests in the time range, the gauge shows 100 %.",
+      "description": "Share of web (all routes except /api/**, /mcp/**, /discord/**, /actuator/**, and the notification streams) requests answered within 2 s in the selected time range (target 90 %). Green from the target, yellow up to 5 percentage points below it, red below that. Without requests in the time range, the gauge shows 100 %.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -445,7 +445,7 @@
             {
               "targetBlank": false,
               "title": "Explore SLA web",
-              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22%28100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%2C%20le%3D%5C%222.0%5C%22%7D%5B%24__range%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B%24__range%5D%29%29%20%3E%200%29%29%5Cn%20%20or%20vector%28100%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%202%20s%20%C2%B7%20target%2090%20%25%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22%28100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fmcp.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%2C%20le%3D%5C%222.0%5C%22%7D%5B%24__range%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fmcp.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B%24__range%5D%29%29%20%3E%200%29%29%5Cn%20%20or%20vector%28100%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%202%20s%20%C2%B7%20target%2090%20%25%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
             }
           ],
           "max": 100,
@@ -495,7 +495,7 @@
       },
       "gridPos": {
         "h": 3,
-        "w": 12,
+        "w": 8,
         "x": 0,
         "y": 10
       },
@@ -522,7 +522,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"$job\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\", le=\"2.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__range])) > 0))\n  or vector(100)",
+          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"$job\", uri!~\"/api/.*|/mcp.*|/discord/.*|/actuator.*|.*/notifications/stream\", le=\"2.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", uri!~\"/api/.*|/mcp.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__range])) > 0))\n  or vector(100)",
           "instant": true,
           "legendFormat": "≤ 2 s · 90 %",
           "range": false,
@@ -561,7 +561,7 @@
             {
               "targetBlank": false,
               "title": "Explore Response times web",
-              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28increase%28http_server_requests_seconds_sum%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B%24__rate_interval%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B%24__rate_interval%5D%29%29%20%3E%200%29%22%2C%22legendFormat%22%3A%22mean%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22max%28max_over_time%28http_server_requests_seconds_max%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B%24__rate_interval%5D%29%29%22%2C%22legendFormat%22%3A%22max%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22G%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B%24__interval%5D%29%29%22%2C%22legendFormat%22%3A%22requests%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22H%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%2C%20le%3D%5C%222.0%5C%22%7D%5B1h%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B1h%5D%29%29%20%3E%200%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%202%20s%20share%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28increase%28http_server_requests_seconds_sum%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fmcp.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B%24__rate_interval%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fmcp.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B%24__rate_interval%5D%29%29%20%3E%200%29%22%2C%22legendFormat%22%3A%22mean%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22max%28max_over_time%28http_server_requests_seconds_max%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fmcp.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B%24__rate_interval%5D%29%29%22%2C%22legendFormat%22%3A%22max%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22G%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fmcp.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B%24__interval%5D%29%29%22%2C%22legendFormat%22%3A%22requests%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22H%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fmcp.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%2C%20le%3D%5C%222.0%5C%22%7D%5B1h%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fmcp.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B1h%5D%29%29%20%3E%200%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%202%20s%20share%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
             }
           ],
           "unit": "s"
@@ -801,7 +801,7 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
+        "w": 8,
         "x": 0,
         "y": 13
       },
@@ -825,7 +825,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(increase(http_server_requests_seconds_sum{namespace=\"torganized-play\", job=\"$job\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__rate_interval]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__rate_interval])) > 0)",
+          "expr": "sum(increase(http_server_requests_seconds_sum{namespace=\"torganized-play\", job=\"$job\", uri!~\"/api/.*|/mcp.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__rate_interval]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", uri!~\"/api/.*|/mcp.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__rate_interval])) > 0)",
           "legendFormat": "mean",
           "range": true,
           "refId": "A"
@@ -836,7 +836,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "max(max_over_time(http_server_requests_seconds_max{namespace=\"torganized-play\", job=\"$job\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__rate_interval]))",
+          "expr": "max(max_over_time(http_server_requests_seconds_max{namespace=\"torganized-play\", job=\"$job\", uri!~\"/api/.*|/mcp.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__rate_interval]))",
           "legendFormat": "max",
           "range": true,
           "refId": "B"
@@ -858,7 +858,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__interval]))",
+          "expr": "sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", uri!~\"/api/.*|/mcp.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__interval]))",
           "legendFormat": "requests",
           "range": true,
           "refId": "G"
@@ -869,13 +869,462 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"$job\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\", le=\"2.0\"}[1h]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[1h])) > 0)",
+          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"$job\", uri!~\"/api/.*|/mcp.*|/discord/.*|/actuator.*|.*/notifications/stream\", le=\"2.0\"}[1h]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", uri!~\"/api/.*|/mcp.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[1h])) > 0)",
           "legendFormat": "≤ 2 s share",
           "range": true,
           "refId": "H"
         }
       ],
       "title": "Response times web",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Share of MCP (/mcp, /mcp/sso) requests answered within 2 s in the selected time range (target 90 %). Green from the target, yellow up to 5 percentage points below it, red below that. Without requests in the time range, the gauge shows 100 %.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Explore SLA MCP",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22%28100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%3D~%5C%22%2Fmcp.%2A%5C%22%2C%20le%3D%5C%222.0%5C%22%7D%5B%24__range%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%3D~%5C%22%2Fmcp.%2A%5C%22%7D%5B%24__range%5D%29%29%20%3E%200%29%29%5Cn%20%20or%20vector%28100%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%202%20s%20%C2%B7%20target%2090%20%25%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+            }
+          ],
+          "max": 100,
+          "min": 80,
+          "noValue": "no requests",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 85
+                    },
+                    {
+                      "color": "green",
+                      "value": 90
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 8,
+        "x": 8,
+        "y": 10
+      },
+      "id": 6,
+      "options": {
+        "minVizHeight": 60,
+        "minVizWidth": 40,
+        "orientation": "vertical",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "sizing": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"$job\", uri=~\"/mcp.*\", le=\"2.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", uri=~\"/mcp.*\"}[$__range])) > 0))\n  or vector(100)",
+          "instant": true,
+          "legendFormat": "≤ 2 s · 90 %",
+          "range": false,
+          "refId": "B"
+        }
+      ],
+      "title": "SLA MCP",
+      "type": "gauge"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Response times of the MCP requests (the same requests as the gauge SLA MCP). Left axis (logarithmic): the mean response time per rate interval (sum / count, blue line with a light fill; values up to one hour apart are connected) and the maximum response time per rate interval (purple points), with the limit of 2 s (90 % of the requests) as a dashed orange line. Right axes: the number of requests per interval (grey line) and the SLA fulfilment, the share of the requests within 2 s in a sliding window of one hour (thin line, 80 to 100 %). Hover over the graph for the values.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisLabel": "response time",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            }
+          },
+          "decimals": 2,
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Explore Response times MCP",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28increase%28http_server_requests_seconds_sum%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%3D~%5C%22%2Fmcp.%2A%5C%22%7D%5B%24__rate_interval%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%3D~%5C%22%2Fmcp.%2A%5C%22%7D%5B%24__rate_interval%5D%29%29%20%3E%200%29%22%2C%22legendFormat%22%3A%22mean%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22max%28max_over_time%28http_server_requests_seconds_max%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%3D~%5C%22%2Fmcp.%2A%5C%22%7D%5B%24__rate_interval%5D%29%29%22%2C%22legendFormat%22%3A%22max%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22G%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%3D~%5C%22%2Fmcp.%2A%5C%22%7D%5B%24__interval%5D%29%29%22%2C%22legendFormat%22%3A%22requests%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22H%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%3D~%5C%22%2Fmcp.%2A%5C%22%2C%20le%3D%5C%222.0%5C%22%7D%5B1h%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%3D~%5C%22%2Fmcp.%2A%5C%22%7D%5B1h%5D%29%29%20%3E%200%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%202%20s%20share%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+            }
+          ],
+          "unit": "s"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "requests"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "requests"
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 10
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#8e8e8e",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mean"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "blue",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.spanNulls",
+                "value": 3600000
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "always"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 3
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 15
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "max"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "purple",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 5
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "limit 2 s (90 %)"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "≤ 2 s share"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 80
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "SLA fulfilment"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 13
+      },
+      "id": 143,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(http_server_requests_seconds_sum{namespace=\"torganized-play\", job=\"$job\", uri=~\"/mcp.*\"}[$__rate_interval]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", uri=~\"/mcp.*\"}[$__rate_interval])) > 0)",
+          "legendFormat": "mean",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max(max_over_time(http_server_requests_seconds_max{namespace=\"torganized-play\", job=\"$job\", uri=~\"/mcp.*\"}[$__rate_interval]))",
+          "legendFormat": "max",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "vector(2)",
+          "legendFormat": "limit 2 s (90 %)",
+          "range": true,
+          "refId": "E"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", uri=~\"/mcp.*\"}[$__interval]))",
+          "legendFormat": "requests",
+          "range": true,
+          "refId": "G"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"$job\", uri=~\"/mcp.*\", le=\"2.0\"}[1h]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", uri=~\"/mcp.*\"}[1h])) > 0)",
+          "legendFormat": "≤ 2 s share",
+          "range": true,
+          "refId": "H"
+        }
+      ],
+      "title": "Response times MCP",
       "type": "timeseries"
     },
     {
@@ -944,8 +1393,8 @@
       },
       "gridPos": {
         "h": 3,
-        "w": 12,
-        "x": 12,
+        "w": 8,
+        "x": 16,
         "y": 10
       },
       "id": 5,
@@ -1250,8 +1699,8 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
-        "x": 12,
+        "w": 8,
+        "x": 16,
         "y": 13
       },
       "id": 142,
@@ -8676,6 +9125,920 @@
         }
       ],
       "title": "Usage",
+      "type": "row"
+    },
+    {
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 35
+      },
+      "id": 600,
+      "panels": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Calls of MCP tools per interval by tool (`torg_mcp_tool_calls_seconds_count`). `unknown` stands for a name that is no registered tool. Empty until the first call.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisPlacement": "auto",
+                "axisSoftMin": 0,
+                "drawStyle": "line",
+                "fillOpacity": 30,
+                "lineWidth": 2,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "normal"
+                }
+              },
+              "decimals": 0,
+              "links": [
+                {
+                  "targetBlank": false,
+                  "title": "Explore MCP calls by tool",
+                  "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%20by%20%28tool%29%20%28increase%28torg_mcp_tool_calls_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%7D%5B%24__interval%5D%29%29%22%2C%22legendFormat%22%3A%22%7B%7Btool%7D%7D%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+                }
+              ],
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 8,
+            "x": 0,
+            "y": 36
+          },
+          "id": 601,
+          "interval": "5m",
+          "options": {
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "sum by (tool) (increase(torg_mcp_tool_calls_seconds_count{namespace=\"torganized-play\", job=\"$job\"}[$__interval]))",
+              "legendFormat": "{{tool}}",
+              "range": true,
+              "refId": "A"
+            }
+          ],
+          "title": "MCP calls by tool",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "The same calls by outcome: `success`, `not_found`, `denied`, `invalid`, `conflict`, `unavailable`, `rate_limited`, or `error`.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisPlacement": "auto",
+                "axisSoftMin": 0,
+                "drawStyle": "line",
+                "fillOpacity": 30,
+                "lineWidth": 2,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "normal"
+                }
+              },
+              "decimals": 0,
+              "links": [
+                {
+                  "targetBlank": false,
+                  "title": "Explore MCP calls by outcome",
+                  "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%20by%20%28outcome%29%20%28increase%28torg_mcp_tool_calls_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%7D%5B%24__interval%5D%29%29%22%2C%22legendFormat%22%3A%22%7B%7Boutcome%7D%7D%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+                }
+              ],
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 8,
+            "x": 8,
+            "y": 36
+          },
+          "id": 602,
+          "interval": "5m",
+          "options": {
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "sum by (outcome) (increase(torg_mcp_tool_calls_seconds_count{namespace=\"torganized-play\", job=\"$job\"}[$__interval]))",
+              "legendFormat": "{{outcome}}",
+              "range": true,
+              "refId": "A"
+            }
+          ],
+          "title": "MCP calls by outcome",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "The same calls by the kind of the caller: `anonymous`, `drivethru-key`, `api-key`, `oidc`, or `other`.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisPlacement": "auto",
+                "axisSoftMin": 0,
+                "drawStyle": "line",
+                "fillOpacity": 30,
+                "lineWidth": 2,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "normal"
+                }
+              },
+              "decimals": 0,
+              "links": [
+                {
+                  "targetBlank": false,
+                  "title": "Explore MCP calls by caller",
+                  "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%20by%20%28caller%29%20%28increase%28torg_mcp_tool_calls_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%7D%5B%24__interval%5D%29%29%22%2C%22legendFormat%22%3A%22%7B%7Bcaller%7D%7D%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+                }
+              ],
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 8,
+            "x": 16,
+            "y": 36
+          },
+          "id": 603,
+          "interval": "5m",
+          "options": {
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "sum by (caller) (increase(torg_mcp_tool_calls_seconds_count{namespace=\"torganized-play\", job=\"$job\"}[$__interval]))",
+              "legendFormat": "{{caller}}",
+              "range": true,
+              "refId": "A"
+            }
+          ],
+          "title": "MCP calls by caller",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Calls that the guard or a use case refused (outcome `denied`), by tool and kind of the caller.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisPlacement": "auto",
+                "axisSoftMin": 0,
+                "drawStyle": "line",
+                "fillOpacity": 30,
+                "lineWidth": 2,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "normal"
+                }
+              },
+              "decimals": 0,
+              "links": [
+                {
+                  "targetBlank": false,
+                  "title": "Explore MCP denials",
+                  "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%20by%20%28tool%2C%20caller%29%20%28increase%28torg_mcp_tool_calls_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20outcome%3D%5C%22denied%5C%22%7D%5B%24__interval%5D%29%29%22%2C%22legendFormat%22%3A%22%7B%7Btool%7D%7D%20%5Cu00b7%20%7B%7Bcaller%7D%7D%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+                }
+              ],
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 8,
+            "x": 0,
+            "y": 42
+          },
+          "id": 604,
+          "interval": "5m",
+          "options": {
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "sum by (tool, caller) (increase(torg_mcp_tool_calls_seconds_count{namespace=\"torganized-play\", job=\"$job\", outcome=\"denied\"}[$__interval]))",
+              "legendFormat": "{{tool}} · {{caller}}",
+              "range": true,
+              "refId": "A"
+            }
+          ],
+          "title": "MCP denials",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Requests (`limit` `request`, answered with 429) and writes (`limit` `write`) refused by the rate limit, by kind of the caller (`torg_mcp_rate_limited_total`).",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisPlacement": "auto",
+                "axisSoftMin": 0,
+                "drawStyle": "line",
+                "fillOpacity": 30,
+                "lineWidth": 2,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "normal"
+                }
+              },
+              "decimals": 0,
+              "links": [
+                {
+                  "targetBlank": false,
+                  "title": "Explore MCP rate limits",
+                  "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%20by%20%28limit%2C%20caller%29%20%28increase%28torg_mcp_rate_limited_total%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%7D%5B%24__interval%5D%29%29%22%2C%22legendFormat%22%3A%22%7B%7Blimit%7D%7D%20%5Cu00b7%20%7B%7Bcaller%7D%7D%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+                }
+              ],
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 8,
+            "x": 8,
+            "y": 42
+          },
+          "id": 605,
+          "interval": "5m",
+          "options": {
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "sum by (limit, caller) (increase(torg_mcp_rate_limited_total{namespace=\"torganized-play\", job=\"$job\"}[$__interval]))",
+              "legendFormat": "{{limit}} · {{caller}}",
+              "range": true,
+              "refId": "A"
+            }
+          ],
+          "title": "MCP rate limits",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Calls of writing tools per interval by tool and outcome (`torg_mcp_writes_total`).",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisPlacement": "auto",
+                "axisSoftMin": 0,
+                "drawStyle": "line",
+                "fillOpacity": 30,
+                "lineWidth": 2,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "normal"
+                }
+              },
+              "decimals": 0,
+              "links": [
+                {
+                  "targetBlank": false,
+                  "title": "Explore MCP writes",
+                  "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%20by%20%28tool%2C%20outcome%29%20%28increase%28torg_mcp_writes_total%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%7D%5B%24__interval%5D%29%29%22%2C%22legendFormat%22%3A%22%7B%7Btool%7D%7D%20%5Cu00b7%20%7B%7Boutcome%7D%7D%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+                }
+              ],
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 8,
+            "x": 16,
+            "y": 42
+          },
+          "id": 606,
+          "interval": "5m",
+          "options": {
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "sum by (tool, outcome) (increase(torg_mcp_writes_total{namespace=\"torganized-play\", job=\"$job\"}[$__interval]))",
+              "legendFormat": "{{tool}} · {{outcome}}",
+              "range": true,
+              "refId": "A"
+            }
+          ],
+          "title": "MCP writes",
+          "type": "timeseries"
+        }
+      ],
+      "title": "MCP",
+      "type": "row"
+    },
+    {
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 36
+      },
+      "id": 700,
+      "panels": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Tokens of the requests to the AI provider per interval by type: `input` (without cached tokens), `output`, `cache-read`, and `cache-write` (`torg_ai_tokens_total`).",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisPlacement": "auto",
+                "axisSoftMin": 0,
+                "drawStyle": "line",
+                "fillOpacity": 30,
+                "lineWidth": 2,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "normal"
+                }
+              },
+              "decimals": 0,
+              "links": [
+                {
+                  "targetBlank": false,
+                  "title": "Explore AI tokens by type",
+                  "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%20by%20%28type%29%20%28increase%28torg_ai_tokens_total%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%7D%5B%24__interval%5D%29%29%22%2C%22legendFormat%22%3A%22%7B%7Btype%7D%7D%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+                }
+              ],
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 8,
+            "x": 0,
+            "y": 37
+          },
+          "id": 701,
+          "interval": "5m",
+          "options": {
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "sum by (type) (increase(torg_ai_tokens_total{namespace=\"torganized-play\", job=\"$job\"}[$__interval]))",
+              "legendFormat": "{{type}}",
+              "range": true,
+              "refId": "A"
+            }
+          ],
+          "title": "AI tokens by type",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "The same tokens, all types added up, by purpose.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisPlacement": "auto",
+                "axisSoftMin": 0,
+                "drawStyle": "line",
+                "fillOpacity": 30,
+                "lineWidth": 2,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "normal"
+                }
+              },
+              "decimals": 0,
+              "links": [
+                {
+                  "targetBlank": false,
+                  "title": "Explore AI tokens by purpose",
+                  "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%20by%20%28purpose%29%20%28increase%28torg_ai_tokens_total%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%7D%5B%24__interval%5D%29%29%22%2C%22legendFormat%22%3A%22%7B%7Bpurpose%7D%7D%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+                }
+              ],
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 8,
+            "x": 8,
+            "y": 37
+          },
+          "id": 702,
+          "interval": "5m",
+          "options": {
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "sum by (purpose) (increase(torg_ai_tokens_total{namespace=\"torganized-play\", job=\"$job\"}[$__interval]))",
+              "legendFormat": "{{purpose}}",
+              "range": true,
+              "refId": "A"
+            }
+          ],
+          "title": "AI tokens by purpose",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Requests for AI text per interval by purpose and model, the refused and failed ones included (`torg_ai_requests_seconds_count`).",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisPlacement": "auto",
+                "axisSoftMin": 0,
+                "drawStyle": "line",
+                "fillOpacity": 30,
+                "lineWidth": 2,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "normal"
+                }
+              },
+              "decimals": 0,
+              "links": [
+                {
+                  "targetBlank": false,
+                  "title": "Explore AI requests",
+                  "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%20by%20%28purpose%2C%20model%29%20%28increase%28torg_ai_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%7D%5B%24__interval%5D%29%29%22%2C%22legendFormat%22%3A%22%7B%7Bpurpose%7D%7D%20%5Cu00b7%20%7B%7Bmodel%7D%7D%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+                }
+              ],
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 8,
+            "x": 16,
+            "y": 37
+          },
+          "id": 703,
+          "interval": "5m",
+          "options": {
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "sum by (purpose, model) (increase(torg_ai_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\"}[$__interval]))",
+              "legendFormat": "{{purpose}} · {{model}}",
+              "range": true,
+              "refId": "A"
+            }
+          ],
+          "title": "AI requests",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Requests without a result, by outcome. Requests refused by the limits of the application are in the panel to the right.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisPlacement": "auto",
+                "axisSoftMin": 0,
+                "drawStyle": "line",
+                "fillOpacity": 30,
+                "lineWidth": 2,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "normal"
+                }
+              },
+              "decimals": 0,
+              "links": [
+                {
+                  "targetBlank": false,
+                  "title": "Explore AI errors",
+                  "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%20by%20%28outcome%29%20%28increase%28torg_ai_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20outcome%21~%5C%22success%7Cbusy%7Chourly-limit%7Cinput-too-large%5C%22%7D%5B%24__interval%5D%29%29%22%2C%22legendFormat%22%3A%22%7B%7Boutcome%7D%7D%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+                }
+              ],
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 8,
+            "x": 0,
+            "y": 43
+          },
+          "id": 704,
+          "interval": "5m",
+          "options": {
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "sum by (outcome) (increase(torg_ai_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", outcome!~\"success|busy|hourly-limit|input-too-large\"}[$__interval]))",
+              "legendFormat": "{{outcome}}",
+              "range": true,
+              "refId": "A"
+            }
+          ],
+          "title": "AI errors",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Requests that the application refused before the provider: `busy` (too many at the same time), `hourly-limit`, and `input-too-large`.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisPlacement": "auto",
+                "axisSoftMin": 0,
+                "drawStyle": "line",
+                "fillOpacity": 30,
+                "lineWidth": 2,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "normal"
+                }
+              },
+              "decimals": 0,
+              "links": [
+                {
+                  "targetBlank": false,
+                  "title": "Explore AI rejected by limits",
+                  "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%20by%20%28outcome%29%20%28increase%28torg_ai_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20outcome%3D~%5C%22busy%7Chourly-limit%7Cinput-too-large%5C%22%7D%5B%24__interval%5D%29%29%22%2C%22legendFormat%22%3A%22%7B%7Boutcome%7D%7D%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+                }
+              ],
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 8,
+            "x": 8,
+            "y": 43
+          },
+          "id": 705,
+          "interval": "5m",
+          "options": {
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "sum by (outcome) (increase(torg_ai_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", outcome=~\"busy|hourly-limit|input-too-large\"}[$__interval]))",
+              "legendFormat": "{{outcome}}",
+              "range": true,
+              "refId": "A"
+            }
+          ],
+          "title": "AI rejected by limits",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Mean, 95th percentile, and maximum duration of the requests to the AI provider, without the requests refused by the limits.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisPlacement": "auto",
+                "axisSoftMin": 0,
+                "drawStyle": "line",
+                "fillOpacity": 0,
+                "lineWidth": 2,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "none"
+                }
+              },
+              "decimals": 2,
+              "links": [
+                {
+                  "targetBlank": false,
+                  "title": "Explore AI request duration",
+                  "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28rate%28torg_ai_requests_seconds_sum%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20outcome%21~%5C%22busy%7Chourly-limit%7Cinput-too-large%5C%22%7D%5B%24__rate_interval%5D%29%29%5Cn%20%20%2F%20%28sum%28rate%28torg_ai_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20outcome%21~%5C%22busy%7Chourly-limit%7Cinput-too-large%5C%22%7D%5B%24__rate_interval%5D%29%29%20%3E%200%29%22%2C%22legendFormat%22%3A%22mean%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22histogram_quantile%280.95%2C%20sum%20by%20%28le%29%20%28rate%28torg_ai_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20outcome%21~%5C%22busy%7Chourly-limit%7Cinput-too-large%5C%22%7D%5B%24__rate_interval%5D%29%29%29%22%2C%22legendFormat%22%3A%22p95%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22C%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22max%28max_over_time%28torg_ai_requests_seconds_max%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%7D%5B%24__rate_interval%5D%29%29%22%2C%22legendFormat%22%3A%22max%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+                }
+              ],
+              "unit": "s"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 8,
+            "x": 16,
+            "y": 43
+          },
+          "id": 706,
+          "interval": "5m",
+          "options": {
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "sum(rate(torg_ai_requests_seconds_sum{namespace=\"torganized-play\", job=\"$job\", outcome!~\"busy|hourly-limit|input-too-large\"}[$__rate_interval]))\n  / (sum(rate(torg_ai_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", outcome!~\"busy|hourly-limit|input-too-large\"}[$__rate_interval])) > 0)",
+              "legendFormat": "mean",
+              "range": true,
+              "refId": "A"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "histogram_quantile(0.95, sum by (le) (rate(torg_ai_requests_seconds_bucket{namespace=\"torganized-play\", job=\"$job\", outcome!~\"busy|hourly-limit|input-too-large\"}[$__rate_interval])))",
+              "legendFormat": "p95",
+              "range": true,
+              "refId": "B"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "max(max_over_time(torg_ai_requests_seconds_max{namespace=\"torganized-play\", job=\"$job\"}[$__rate_interval]))",
+              "legendFormat": "max",
+              "range": true,
+              "refId": "C"
+            }
+          ],
+          "title": "AI request duration",
+          "type": "timeseries"
+        }
+      ],
+      "title": "AI",
       "type": "row"
     }
   ]
