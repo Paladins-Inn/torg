@@ -190,6 +190,9 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
     which an external CronJob starts, stays usable for one release; it and the scheduled job MAY run at the same time.
   * The hooks of Core Earth News ({adr-065}) and of the Torg Codex replace the profile as the owner of images
     ({adr-042}). The command-line job of the Torg Codex runs the same hooks.
+  * The hook of Core Earth News removes the profile from the authors of the articles and keeps the display name stored
+    with each article. An author name is part of the published article and stays for good: this is the one exception to
+    the deletion after three years ({adr-071}).
   * The hook of the DCIS pseudonymizes the operatives of the profile ({adr-041}) and rewrites the history entries that
     the profile wrote or that belong to it ({adr-053}). The profile is removed from the briefings and reports as
     commander and from the arbitrations as judge, starter, or user of a challenged blocklist entry; these references
@@ -662,6 +665,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-31
+| The purge keeps the display names of the authors of the articles of Core Earth News ({adr-071}).
 | 2026-12-29
 | A button copies a new API key. The profile page names the changeable name beside the user name, and the roles of a
   campaign have texts.

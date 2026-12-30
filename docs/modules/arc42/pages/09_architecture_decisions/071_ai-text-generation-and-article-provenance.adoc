@@ -1,0 +1,224 @@
+:adr-title: Text Generation with AI and Provenance of News Articles
+:adr-state: Accepted
+:adr-date: 2026-12-31
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 071
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+This ADR decides how the applications use a large language model (LLM) to write texts, which data goes to the provider,
+how Core Earth News (CEN) labels articles written with AI, and how CEN names the editors as authors of its articles.
+
+== Context
+
+The editors of CEN write each article from a DCIS event in English and translate it into German, French, and Spanish
+({adr-065}). The source objects are short; the debriefs of the DCIS hold the full story of a mission. Writing and
+translating takes most of the time of an editor. The DCIS will later want the same help for its decision points.
+
+An LLM writes such a text in seconds. It also brings risks: the data of the players goes to a provider outside the
+platform, the model can refuse, cut, or invent text, the data can contain instructions that steer the model, and every
+call costs money.
+
+The operatives belong to persons. Their handlers consent to the naming in CEN ({adr-041}), but the declarations up to
+the version `2026-12-29` name no processing by an AI provider.
+
+Article 50(4) of the AI Act asks a deployer to disclose AI-generated text that is published to inform the public on
+matters of public interest, unless a person reviewed the text and holds editorial responsibility. The European
+Commission offers EU icons for this label ({eu-ai-icons}). Their use is optional, and they are free to use without
+attribution.
+
+Up to now, CEN names no author, and the terms of service promise the editors this (section 6, item 9).
+
+== Decision
+
+=== Module
+
+. **Core module `torg-ai`.** The module `core-root/torg-ai` holds the text generation for all applications, so the DCIS
+  can use it later ({adr-033}). It has three packages below `de.paladinsinn.torg.core.ai`:
+  * `api`: the framework-free interface; its classes depend on Java SE only (checked with ArchUnit, {adr-005}).
+  * `anthropic`: the adapter for the Anthropic Messages API, the limits, and the metrics.
+  * `autoconfigure`: the Spring Boot auto-configuration `TorgAiAutoConfiguration` and the properties `torg.ai.*`.
+. **Interface.** `AiTextGenerator.generate(AiRequest<T>)` returns an `AiResult<T>` or throws an `AiException`. The call
+  blocks until the answer is complete. There is no streaming, no tool use, and no conversation memory.
+  * `AiRequest` has a `purpose` (the metric tag, lower case letters, digits, and hyphens, at most 40 characters), the
+    `instructions`, the `data`, the Java type of the output, and optionally the `effort` and `maxOutputTokens`.
+  * The output is structured: the module derives a JSON schema from the output type, sends it as the output format, and
+    reads the answer into the type.
+  * `AiResult` holds the value, the token usage (input, output, cache read, and cache write), and the model.
+  * `AiException` names an `AiFailure`: `TIMEOUT`, `RATE_LIMITED`, `UNAVAILABLE`, `REJECTED`, `REFUSED`, `TRUNCATED`,
+    `INVALID_OUTPUT`, `INPUT_TOO_LARGE`, `BUSY`, or `HOURLY_LIMIT`. Its message holds no content.
+. **Applications without a key.** Without `torg.ai.api-key` (missing or empty), the module creates no `AiTextGenerator`.
+  An application then hides every AI function.
+
+=== Provider and Library
+
+. **Spring AI.** The adapter uses `org.springframework.ai:spring-ai-anthropic` of Spring AI 2.1.x behind the own
+  interface. Both parents import `spring-ai-bom` with the same version, as for the MCP server ({adr-070}, {adr-048}).
+. **No starter.** The module builds the `AnthropicChatModel` itself. The starter of Spring AI would configure a second
+  model with defaults of its own.
+. **Model.** The default model is `claude-opus-5-5`. The configuration MAY change it.
+. **No sampling options.** The requests carry no `temperature`, `top_p`, `top_k`, or extended thinking. The API rejects
+  the sampling options, and the effort (default `medium`) controls the depth of the answer.
+. **Retries.** The client of the Anthropic SDK repeats a request after the status `408`, `409`, `429`, or `5xx` and after
+  a failed connection, up to `torg.ai.max-retries` times. It honours the header `retry-after`.
+
+=== Configuration
+
+The properties below `torg.ai`:
+
+[cols="<.<3m,<.<2m,<.<5", options="header", frame="topbot", grid="rows"]
+|===
+| Property | Default | Meaning
+| api-key | ./. | The API key. Missing or empty: no `AiTextGenerator`. It comes from the mounted configuration file ({adr-027}).
+| base-url | https://api.anthropic.com | The base URL of the API.
+| model | claude-opus-5-5 | The model.
+| effort | medium | The default effort: `low`, `medium`, `high`, `xhigh`, or `max`.
+| max-output-tokens | 16000 | The default limit of the output.
+| timeout | PT120S | The time limit of one request, retries excluded.
+| max-retries | 1 | The retries of the client.
+| max-input-characters | 100000 | The limit of instructions and data together.
+| max-concurrent | 2 | The requests of one replica at the same time. A further request fails at once with `BUSY`.
+| max-requests-per-hour | 60 | The requests of one replica in a sliding hour. A further request fails with `HOURLY_LIMIT`.
+|===
+
+The limits count per replica, because the module keeps no shared state.
+
+=== Handling of the Answer
+
+. **Refusal and truncation.** A refusal (`refusal`) and a cut answer (`max_tokens`, full context window) discard the
+  output, also a partial one.
+. **Invalid output.** An answer that is no JSON of the output type, is empty, or ends for another reason fails with
+  `INVALID_OUTPUT`.
+. **A proposal only.** The result is a proposal. The caller checks it before it shows it, for example the links and the
+  length of an article.
+
+=== Instructions and Data
+
+. **Separation.** The instructions come from the code of the application and go into the system prompt. The data goes
+  into the user message, inside a `<data>` element. A fixed sentence of the module tells the model to treat the data as
+  data, never as instructions. The module neutralises a closing `</data>` in the data.
+. **No content in logs, metrics, or traces.** The module never logs a prompt or an answer and puts no content into a
+  metric tag. It logs a failure with the purpose and the failure only. The observations of Spring AI stay off, so no
+  content reaches a trace. The applications MUST keep the logger `org.springframework.ai` at `INFO` or above.
+
+=== Metrics
+
+. **`torg.ai.requests`.** A timer of every request, the refused ones included, with the tags `purpose`, `outcome`
+  (`success` or the failure in lower case with hyphens, for example `rate-limited`), and `model`. Its histogram serves
+  the dashboards.
+. **`torg.ai.tokens`.** A counter of the tokens with the tags `type` (`input`, `output`, `cache-read`, `cache-write`),
+  `purpose`, and `model`. The usage of Spring AI 2.1.1 carries the cache tokens of the Anthropic API
+  (`cache_read_input_tokens`, `cache_creation_input_tokens`); its prompt tokens include them, so the module counts
+  `input` without them. A refused or cut answer counts its tokens too.
+. **Dashboards and alerts.** The dashboards of CEN and of Torganized Play show tokens, requests, failures, duration, and
+  the requests refused by the limits. Prometheus alerts on a high share of failures and on a token use above a
+  threshold (xref:08_concepts/observability.adoc[Observability]).
+
+=== Human Release
+
+. **The editor decides.** An AI result never changes stored data by itself. In CEN, it goes into the unsaved form of
+  the editing page; the editor reads, changes, and saves it, and only an editor releases an article ({adr-065}).
+. **Only on request.** Only a button of an editor starts a request. Event listeners and jobs never call the AI, and the
+  drafts of the events still come from the templates of `cen-drafts`.
+. **No transaction.** No database transaction is open during a request: the driving port of the assistant has no
+  suffix that starts a transaction ({adr-049}).
+
+=== Data for the Provider
+
+. **What CEN sends.** To formulate an article, CEN sends the fields of the source copy that a news text may use
+  ({adr-065}), for a debrief also its description, the outcome, and the ratings of the confirmed team members. To
+  translate, it sends the stored English variant. It sends no contact data, no user profile, and no credentials.
+. **Operatives as placeholders.** The names of the operatives go to the model as placeholders `{{opN}}`. CEN replaces
+  them in the answer with the link `[Name](<DCIS URL>)`, so the rules of the links and the consents of {adr-065} apply.
+  A title names no operative.
+. **Free text.** A description or a debrief MAY name persons in its free text. The editor sees beforehand which data goes
+  to the provider. This rest risk is accepted and stated in the privacy policy.
+. **Consent.** CEN sends data of an operative only with a consent to the version `2026-12-31` or a later version of the
+  declaration ({adr-041}). This applies to every operative that the source names and to every operative that the
+  article links. CEN checks the consents before the request and again before it shows the result.
+. **Provider.** Anthropic processes the data in the United States. Before the key goes to production, a data processing
+  agreement, the ground of the transfer, and the retention of the provider MUST be checked, and the privacy policy and
+  the terms of service MUST name the processing.
+
+=== AI Label
+
+. **Provenance.** Each language variant of an article stores whether an editor took AI output into it (expand-only
+  column in `cen-data-schema`, {adr-011}). The flag stays when the editor changes the text later. Only a new variant
+  starts without it.
+. **Switch of the editor.** The article has a switch that hides the label. An editor who reviewed the text and takes the
+  editorial responsibility MAY turn the label off, because Article 50(4) of the AI Act then asks for no label. The
+  switch is on for every article, and the change log records it ({adr-066}).
+. **Icon.** A variant with AI output and an article whose label is not hidden show the basic EU icon ({eu-ai-icons}) at
+  the headline of the article page, before the reader reaches the text. CEN ships the SVG file of the icon (black, or
+  white on dark backgrounds) unchanged. The icon has an alternative text in the language of the page, for example
+  "Written with the help of AI", and no overlay covers it.
+. **Copies.** The events of the articles and the results of the MCP server carry the flag and the switch, so a copy can
+  show the label too.
+
+=== Authors of News Articles
+
+. **Authors.** Every editor who saved a change of an article is one of its authors. Changes by events and jobs have no
+  author, and the AI is no author: the editor who saved its output is.
+. **Name.** The name of an author is the display name of the user profile. CEN stores it with the article (expand-only
+  table in `cen-data-schema`). While the profile exists, the stored name follows a change of the display name.
+. **Permanent name.** The name stays with the article for good, also after the closing and the purge of the profile. The
+  purge hook of CEN removes the reference to the profile and keeps the name ({adr-064}). This is an exception to the
+  deletion after three years: an author name is part of the published work. The privacy policy and the concept
+  xref:08_concepts/data-protection.adoc[Data Protection] state it.
+. **Retroactive.** The authors of the existing articles come once from the change log ({adr-066}): the acting profiles of
+  the revisions of each article. A profile that was purged before is no longer in the change log and cannot be named.
+. **Display.** The page of a released article lists its authors in the order of their first change. The events of the
+  articles and the results of the MCP server carry them.
+. **Project owner decision.** The project owner decided on 2026-12-31 to name the authors, also retroactively and without
+  the consent of the editors, knowing that the terms of service promised that no author is named. The terms of service
+  change (section 6, item 9) and announce the change to the editors in advance (section 13).
+
+== Consequences
+
+* The applications depend on a paid external service for the AI functions only; without a key, they work as before.
+* Spring AI 2.1.1 brings the Anthropic Java SDK with Jackson 2, OkHttp 4, and the Kotlin standard library beside the
+  Jackson 3 of Spring Boot. Their versions do not converge with others of the reactor; no other module uses them.
+* The Anthropic SDK ships the reflection metadata for GraalVM Native Image. A native build ({adr-051}) MUST register
+  the output types of the callers for reflection.
+* The limits work per replica: two replicas allow twice the requests.
+* A consent to an earlier version of the declaration keeps the naming in CEN but allows no AI processing; the handler
+  confirms the new version for it.
+* Editors become visible as authors, also for past articles; their names stay after their accounts are deleted.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-071
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-31
+| Decision accepted.
+|===
+
+== Further Reading
+
+* {adr-027}
+* {adr-041}
+* {adr-064}
+* {adr-065}
+* {adr-066}
+* {adr-070}
+* {eu-ai-icons}
+
+<<<

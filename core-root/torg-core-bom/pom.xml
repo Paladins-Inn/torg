@@ -29,6 +29,11 @@
       </dependency>
       <dependency>
         <groupId>de.paladins-inn.torg.core</groupId>
+        <artifactId>torg-ai</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>de.paladins-inn.torg.core</groupId>
         <artifactId>torg-application</artifactId>
         <version>${project.version}</version>
       </dependency>

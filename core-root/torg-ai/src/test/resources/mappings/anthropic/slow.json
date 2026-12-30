@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/v1/messages",
+    "bodyPatterns": [
+      {
+        "contains": "case:slow\\n"
+      }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "bodyFileName": "anthropic/success.json",
+    "fixedDelayMilliseconds": 3000
+  }
+}

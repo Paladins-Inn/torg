@@ -20,6 +20,7 @@ skinparam defaultFontSize 12
 package "core-root (aggregator)" {
   [torg-core-bom] as bom
   [torg-domain] as domain
+  [torg-ai] as ai
   [torg-application] as application
   [torg-content] as images
   [torg-i18n] as i18n
@@ -41,6 +42,7 @@ security --> persistence
 persistence --> application
 
 bom ..> domain : manages version
+bom ..> ai : manages version
 bom ..> application : manages version
 bom ..> images : manages version
 bom ..> i18n : manages version
@@ -198,6 +200,15 @@ The following table describes these modules.
   stay local. The page xref:08_concepts/event-bus.adoc[] describes its use, and the page
   xref:08_concepts/events-catalogue.adoc[] lists the events.
 | Java 25, Spring Context, Spring Cloud Stream with the RabbitMQ binder, Jackson, Micrometer
+
+| **torg-ai**
+| Text generation with a large language model ({adr-071}). `AiTextGenerator` of the framework-free package `api` takes
+  an `AiRequest` with a purpose, instructions, data, and the Java type of the output, and returns an `AiResult` with
+  the value and the token usage, or throws an `AiException` with an `AiFailure`. The package `anthropic` calls the
+  Anthropic Messages API through Spring AI with structured output, limits the input, the concurrent requests, and the
+  requests per hour, and records the metrics `torg.ai.requests` and `torg.ai.tokens`. `TorgAiAutoConfiguration`
+  creates the generator only with `torg.ai.api-key`.
+| Java 25, Spring Boot auto-configuration, Spring AI (`spring-ai-anthropic`), Micrometer
 
 | **torg-test-support**
 | Test-scope helpers: `OpenApiContract` validates API contracts and responses, and `ResourceBundleCompleteness`

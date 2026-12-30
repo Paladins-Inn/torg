@@ -1,3 +1,4 @@
+**** xref:09_architecture_decisions/071_ai-text-generation-and-article-provenance.adoc[]
 **** xref:09_architecture_decisions/068_torgen-scaffold.adoc[]
 **** xref:09_architecture_decisions/067_cookie-consent.adoc[]
 **** xref:09_architecture_decisions/066_change-log-with-hibernate-envers.adoc[]

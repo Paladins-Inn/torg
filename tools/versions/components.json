@@ -118,6 +118,7 @@
         "core-root",
         "core-root/torg-core-bom",
         "core-root/torg-domain",
+        "core-root/torg-ai",
         "core-root/torg-application",
         "core-root/torg-content",
         "core-root/torg-i18n",

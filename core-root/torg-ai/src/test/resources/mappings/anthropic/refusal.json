@@ -1,0 +1,18 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/v1/messages",
+    "bodyPatterns": [
+      {
+        "contains": "case:refusal\\n"
+      }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "bodyFileName": "anthropic/refusal.json"
+  }
+}

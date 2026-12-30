@@ -1,0 +1,18 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/v1/messages",
+    "bodyPatterns": [
+      {
+        "contains": "case:unauthorized\\n"
+      }
+    ]
+  },
+  "response": {
+    "status": 401,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "bodyFileName": "anthropic/unauthorized.json"
+  }
+}

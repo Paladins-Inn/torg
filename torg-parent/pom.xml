@@ -63,6 +63,8 @@
     <spring-cloud.version>2026.0.1</spring-cloud.version>
     <spring-cloud-contract.version>5.0.3</spring-cloud-contract.version>
     <spring-modulith.version>2.2.0</spring-modulith.version>
+    <!-- Spring AI for the MCP server of the applications (ADR-070); 2.1.x is built against Spring Boot 4.2. -->
+    <spring-ai.version>2.1.1</spring-ai.version>
     <archunit.version>1.5.1</archunit.version>
     <jacoco.version>0.8.16</jacoco.version>
     <!-- Default of jacoco.skip; the profile skip-tests-skips-checks and the command line set it to true. The
@@ -131,6 +133,14 @@
         <groupId>org.springframework.modulith</groupId>
         <artifactId>spring-modulith-bom</artifactId>
         <version>${spring-modulith.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <!-- Spring AI: the MCP server of torg-mcp (ADR-070). Same import as in spring-boot-starter-parent (ADR-048). -->
+      <dependency>
+        <groupId>org.springframework.ai</groupId>
+        <artifactId>spring-ai-bom</artifactId>
+        <version>${spring-ai.version}</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>

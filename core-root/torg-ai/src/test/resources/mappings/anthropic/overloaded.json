@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/v1/messages",
+    "bodyPatterns": [
+      {
+        "contains": "case:overloaded\\n"
+      }
+    ]
+  },
+  "response": {
+    "status": 529,
+    "headers": {
+      "Content-Type": "application/json",
+      "retry-after-ms": "1"
+    },
+    "bodyFileName": "anthropic/overloaded.json"
+  }
+}

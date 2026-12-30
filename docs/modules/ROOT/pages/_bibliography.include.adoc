@@ -20,6 +20,7 @@
 :discord-users: xref:torg:ROOT:bibliography.adoc#discord-users[&uparrow;DISCORD-USERS]
 :discord-webhooks: xref:torg:ROOT:bibliography.adoc#discord-webhooks[&uparrow;DISCORD-WEBHOOKS]
 :ec-write-clearly: xref:torg:ROOT:bibliography.adoc#ec-write-clearly[&uparrow;EC-WRITE-CLEARLY]
+:eu-ai-icons: xref:torg:ROOT:bibliography.adoc#eu-ai-icons[&uparrow;EU-AI-ICONS]
 :eu-barrierefreiheit: xref:torg:ROOT:bibliography.adoc#richtlinie-barrierefreiheit[&uparrow;EU-Richtlinie 2016/2102]
 :expand-contract-fowler: xref:torg:ROOT:bibliography.adoc#expand-contract-fowler[&uparrow;EXPAND-CONTRACT]
 :flexmark: xref:torg:ROOT:bibliography.adoc#flexmark[&uparrow;FLEXMARK-JAVA]

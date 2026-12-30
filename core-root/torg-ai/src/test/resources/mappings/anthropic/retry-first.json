@@ -1,0 +1,22 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/v1/messages",
+    "bodyPatterns": [
+      {
+        "contains": "case:retry\\n"
+      }
+    ]
+  },
+  "response": {
+    "status": 529,
+    "headers": {
+      "Content-Type": "application/json",
+      "retry-after-ms": "1"
+    },
+    "bodyFileName": "anthropic/overloaded.json"
+  },
+  "scenarioName": "retry",
+  "requiredScenarioState": "Started",
+  "newScenarioState": "retried"
+}

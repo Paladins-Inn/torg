@@ -1,0 +1,177 @@
+@startuml
+
+enum AiEffort {
+	{field} +HIGH
+	{field} +LOW
+	{field} +MAX
+	{field} +MEDIUM
+	{field} +XHIGH
+}
+
+
+class AiException {
+	{field} {static} -serialVersionUID : long
+	{method} +failure () : AiFailure
+}
+
+
+enum AiFailure {
+	{field} +BUSY
+	{field} +HOURLY_LIMIT
+	{field} +INPUT_TOO_LARGE
+	{field} +INVALID_OUTPUT
+	{field} +RATE_LIMITED
+	{field} +REFUSED
+	{field} +REJECTED
+	{field} +TIMEOUT
+	{field} +TRUNCATED
+	{field} +UNAVAILABLE
+}
+
+
+class AiRequest {
+	{field} {static} -PURPOSE : Pattern
+	{field} -data : String
+	{field} -instructions : String
+	{field} -maxOutputTokens : Integer
+	{field} -outputType : Class
+	{field} -purpose : String
+	{method} +data () : String
+	{method} +effort () : AiEffort
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +inputCharacters () : int
+	{method} +instructions () : String
+	{method} +maxOutputTokens () : Integer
+	{method}  {static} +of ( purpose : String , instructions : String , data : String , outputType : Class ) : AiRequest
+	{method} +outputType () : Class
+	{method} +purpose () : String
+	{method} +toString () : String
+	{method} +withEffort ( newEffort : AiEffort ) : AiRequest
+	{method} +withMaxOutputTokens ( newMaxOutputTokens : Integer ) : AiRequest
+}
+
+
+class AiResult {
+	{field} -model : String
+	{field} -value : Object
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +model () : String
+	{method} +toString () : String
+	{method} +usage () : AiUsage
+	{method} +value () : Object
+}
+
+
+interface AiTextGenerator {
+	{method}  {abstract} +generate ( request : AiRequest ) : AiResult
+}
+
+
+class AiUsage {
+	{field} -cacheReadTokens : long
+	{field} -cacheWriteTokens : long
+	{field} -inputTokens : long
+	{field} -outputTokens : long
+	{method} +cacheReadTokens () : long
+	{method} +cacheWriteTokens () : long
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +inputTokens () : long
+	{method} +outputTokens () : long
+	{method} +toString () : String
+}
+
+
+class AnthropicSettings {
+	{field} -apiKey : String
+	{field} -baseUrl : String
+	{field} -maxConcurrent : int
+	{field} -maxInputCharacters : int
+	{field} -maxOutputTokens : int
+	{field} -maxRequestsPerHour : int
+	{field} -maxRetries : int
+	{field} -model : String
+	{field} -timeout : Duration
+	{method} +apiKey () : String
+	{method} +baseUrl () : String
+	{method} +effort () : AiEffort
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +maxConcurrent () : int
+	{method} +maxInputCharacters () : int
+	{method} +maxOutputTokens () : int
+	{method} +maxRequestsPerHour () : int
+	{method} +maxRetries () : int
+	{method} +model () : String
+	{method}  {static} -requireText ( value : String , name : String ) : void
+	{method} +timeout () : Duration
+	{method} +toString () : String
+}
+
+
+class AnthropicTextGenerator {
+	{field} {static} -CLOSING_TAG : Pattern
+	{field} {static} ~DATA_RULE : String
+	{field} -chatModel : ChatModel
+	{field} -limiter : RequestLimiter
+	{field} {static} -log : Logger
+	{field} -metrics : AiMetrics
+	{method} -call ( request : AiRequest ) : AiResult
+	{method}  {static} -convert ( converter : BeanOutputConverter , text : String ) : Object
+	{method}  {static} +create ( settings : AnthropicSettings , registry : MeterRegistry , clock : Clock ) : AnthropicTextGenerator
+	{method} +generate ( request : AiRequest ) : AiResult
+	{method}  {static} ~neutralise ( data : String ) : String
+	{method}  {static} -orZero ( value : Number ) : long
+	{method} -send ( request : AiRequest , schema : String ) : ChatResponse
+	{method}  {static} ~usage ( usage : Usage ) : AiUsage
+}
+
+
+class TorgAiAutoConfiguration {
+	{method} ~torgAiTextGenerator ( properties : TorgAiProperties , registry : ObjectProvider , clock : ObjectProvider ) : AiTextGenerator
+}
+
+
+class TorgAiProperties {
+	{field} -apiKey : String
+	{field} -baseUrl : String
+	{field} -maxConcurrent : int
+	{field} -maxInputCharacters : int
+	{field} -maxOutputTokens : int
+	{field} -maxRequestsPerHour : int
+	{field} -maxRetries : int
+	{field} -model : String
+	{field} -timeout : Duration
+	{method} +apiKey () : String
+	{method} +baseUrl () : String
+	{method} +effort () : AiEffort
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +maxConcurrent () : int
+	{method} +maxInputCharacters () : int
+	{method} +maxOutputTokens () : int
+	{method} +maxRequestsPerHour () : int
+	{method} +maxRetries () : int
+	{method} +model () : String
+	{method} +timeout () : Duration
+	{method} +toSettings () : AnthropicSettings
+	{method} +toString () : String
+}
+
+
+
+
+AiException *--  AiFailure : failure
+AiRequest *--  AiEffort : effort
+AiResult *--  AiUsage : usage
+AiUsage *--  AiUsage : NONE
+AnthropicSettings *--  AiEffort : effort
+AnthropicTextGenerator *--  AnthropicSettings : settings
+AnthropicTextGenerator ..|>  AiTextGenerator
+TorgAiProperties *--  AiEffort : effort
+
+hide methods
+
+@enduml

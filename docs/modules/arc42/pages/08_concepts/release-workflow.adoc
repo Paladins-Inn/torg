@@ -354,7 +354,7 @@ their build or their artefacts
 | `codex-root`, `dcis-root`, and `cen-root` (the applications `torg-codex`, `dcis`, and `cen`)
 
 | `core-root` (`torg-domain`, `torg-application`, `torg-content`, `torg-events`, `torg-i18n`, `torg-observability`,
-`torg-persistence`, `torg-notifications`, `torg-security`)
+`torg-persistence`, `torg-notifications`, `torg-security`, `torg-ai`)
 | `core-root`
 | `codex-root`, `dcis-root`, and `cen-root`; a change of the changelogs of `torg-content` or `torg-security` also needs
 a schema release of `codex-data-schema`, `dcis-data-schema`, and `cen-data-schema`, because their schema images bundle

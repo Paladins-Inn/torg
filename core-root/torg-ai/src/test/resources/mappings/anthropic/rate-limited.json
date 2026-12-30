@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/v1/messages",
+    "bodyPatterns": [
+      {
+        "contains": "case:rate-limited\\n"
+      }
+    ]
+  },
+  "response": {
+    "status": 429,
+    "headers": {
+      "Content-Type": "application/json",
+      "retry-after-ms": "1"
+    },
+    "bodyFileName": "anthropic/rate-limited.json"
+  }
+}

@@ -130,7 +130,9 @@ API ({adr-043}) and needs a richer profile, clear edit rights and a deletion tha
     closing included, and the user gets an error message (`503`).
   * The mark is visible to the users who see the owner of an operative: the owner, `ORGA`, `JUDGE`, and `ADMIN`. It is a
     decision of the owner about the own data, so it is not public. The event of the operative carries the mark as
-    `newsConsent` and nothing else about the consent (xref:08_concepts/events-catalogue.adoc[Event Catalogue]).
+    `newsConsent` and the version of the confirmed declaration as the optional field `newsConsentVersion`, and nothing
+    else about the consent (xref:08_concepts/events-catalogue.adoc[Event Catalogue]). The new field keeps the version
+    `v1` of the event; without a consent, it is missing.
 . **Repetition of the event.** The DCIS sends its events without an outbox ({adr-003}), so an event may get lost. After every
   change of a consent, the DCIS sends the event `updated` with the present state of the operative again: every 2 h for
   24 h by default (`dcis.news-consent.repeat`).
@@ -157,6 +159,11 @@ API ({adr-043}) and needs a richer profile, clear edit rights and a deletion tha
     that Torganized Play can change or withdraw articles on Discord only while it has access to the channels. A consent to
     the version `2026-12-28` stays valid for its content and does not cover Discord. The page of the operative offers the
     confirmation of the new version.
+  * The version `2026-12-31` adds the copies of the articles to other systems of the platform and the processing of the
+    data of the operative by an AI provider in the United States for the writing and translating of articles: the texts
+    of the operative, the debriefs that name it, and its ratings ({adr-071}). A consent to an earlier version stays valid
+    for the naming and its earlier content, also for the copies to other systems, but it allows no AI processing. The
+    page of the operative offers the confirmation of the new version.
   * A confirmed version is immutable, and its text stays available as long as an evidence names it.
 . **Evidence of the consent.** The DCIS stores an evidence of every consent and every renewal, apart from the operative
   and the user profile: the times of the beginning and of the end, the UUID of the user profile, the UUID of the
@@ -205,6 +212,10 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-31
+| The declaration of version `2026-12-31` also covers the copies of the articles to other systems and the processing by
+  an AI provider ({adr-071}). Earlier consents stay valid for the naming but allow no AI processing. The event of the
+  operative carries the confirmed version as `newsConsentVersion`.
 | 2026-12-29
 | The declaration of version `2026-12-29` also covers the publication of the articles on Discord.
 | 2026-12-29

@@ -24,6 +24,7 @@
   <modules>
     <module>torg-core-bom</module>
     <module>torg-domain</module>
+    <module>torg-ai</module>
     <module>torg-application</module>
     <module>torg-test-support</module>
     <module>torg-content</module>

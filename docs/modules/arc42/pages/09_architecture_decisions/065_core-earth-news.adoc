@@ -47,7 +47,7 @@ and write the text, the teaser, and the images. Readers do not sign in.
   sends no events.
 . **Subscription.** The subscription `dcis-events` reads the exchange `dcis.events` with the delivery `group` and the
   routing keys `dcis.note-to-operatives.#`, `dcis.mission.#`, `dcis.decision-point.#`, `dcis.report.#`,
-  `dcis.briefing.#`, and `dcis.operative.#`. CEN registers one local event class with `@CloudEventType` for each
+  `dcis.briefing.#`, `dcis.debrief.#`, and `dcis.operative.#`. CEN registers one local event class with `@CloudEventType` for each
   CloudEvent type of these areas. Events of other areas and unknown types are skipped by `torg-events`.
 . **Operatives.** CEN reads the area `operative` of the event catalogue: the events `created`, `updated`, and
   `deleted`, the routing keys `dcis.operative.<event>`, and the types `de.paladinsinn.torg.dcis.operative.<event>.v1`.
@@ -102,13 +102,21 @@ and write the text, the teaser, and the images. Readers do not sign in.
 === Data Model
 
 . **Source objects.** CEN keeps a copy of each received DCIS object (table `cen_source`, key: kind and DCIS id). The
-  kinds are `NOTE_TO_OPERATIVES`, `MISSION`, `DECISION_POINT`, `REPORT`, `BRIEFING`, and `OPERATIVE`. The copy holds
+  kinds are `NOTE_TO_OPERATIVES`, `MISSION`, `DECISION_POINT`, `REPORT`, `BRIEFING`, `DEBRIEF`, and `OPERATIVE`. The copy holds
   only the fields that a news text may use: name, summary (description or short description), long text of a decision
   point, factions, the Core Earth Date (CED), the time of the happening, the title image URL (the portrait of an operative) or image id of the
   DCIS, the outcome of a report, the XP of an operative, whether an operative is pseudonymised and whether it has a
   consent, whether a mission is published, the rating time of a decision point, and the DCIS times `created`, `modified`, and `deleted`. The event classes do not declare the other fields, so CEN never reads them:
-  internal notes, success criteria, DriveThruRPG links, teams, registrations, consents, commanders, locations, and
+  internal notes, success criteria, DriveThruRPG links, registrations, consents, commanders, locations, and
   awards.
+. **Debriefs and teams.** Each debrief of a briefing is a source object of its own and gets its own draft for the
+  faction of the briefing. Its copy holds its description and the reference to its briefing (`parent_id`); the copy of a
+  briefing holds the reference to its mission. CEN joins a debrief, its briefing, and the mission in any order of the
+  events and keeps the copy of a parent while a child refers to it. A report and a debrief give CEN the members of the
+  team with the state `CONFIRMED` only, with their ratings (table `cen_source_team`). CEN stores a team member only with
+  the consent of its handler to the version `2026-12-31` or a later one ({adr-041}); the end of the consent and the
+  pseudonymisation delete the entries. The success criteria of a mission stay out, because they are protected texts and
+  spoilers. A field that an event fills for the first time gives no notice `SOURCE_CHANGED`.
 . **Core Earth Date.** The CED is a day of the game world without a time zone ({adr-062}), so CEN never converts it. An
   article takes its CED from its source object; nobody changes it in CEN.
 ** The CED of an event decides (field `ced`). An event without a CED keeps the stored one. If there is none, CEN assigns the
@@ -324,8 +332,13 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   published mission, a rated decision point, and a note to operatives after its publish date. A source object that
   is deleted in the DCIS is never shown in the ticker.
 . **Detail page.** The detail page shows the full released article: the title, the title image, the kind, the CED,
-  the release date, the teaser, and the text with its images and links. It uses the shared article fragment of
+  the release date, the authors, the teaser, and the text with its images and links. It uses the shared article fragment of
   `torg-content` ({adr-054}).
+. **Authors.** The detail page names every editor who saved a change of the article, in the order of the first change,
+  by the stored display name ({adr-071}). This applies to the articles released before this decision too.
+. **AI label.** A variant into which an editor took AI output shows the basic EU icon for AI-generated content at its
+  headline, with an alternative text in the language of the page, unless an editor hid the label of the article
+  ({adr-071}).
 . **Markdown.** The teasers and the texts reach the templates only as sanitised HTML: the Markdown renderer and the
   OWASP sanitiser of the file-based articles render them ({adr-054}), not the markup pipeline of the Torg Codex. A
   text MAY show only the images of its article: the image resolver of CEN resolves `image:<uuid>` only for these
@@ -384,9 +397,14 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
 . **Purge of the user profiles.** A scheduled job deletes the closed user profiles whose retention is over, one profile
   in each transaction, with the shared job of `torg-security` ({adr-064}): `cen.profile-purge.enabled` (on by default) and
   `cen.profile-purge.cron` (default daily at 03:30 UTC). The only references of CEN to a user are the user profile that
-  owns an uploaded image ({adr-042}) and the author of a system information. The purge hook of CEN replaces the owner of the
-  images with `[deleted]`; the images stay, because they belong to their articles. The author of a system information
-  stays ({adr-059}).
+  owns an uploaded image ({adr-042}), the author of a system information, and the authors of the articles ({adr-071}). The
+  purge hook of CEN replaces the owner of the images with `[deleted]`; the images stay, because they belong to their
+  articles. The author of a system information stays ({adr-059}). The hook removes the profile from the authors of the
+  articles and keeps the stored name, because an author name stays with the article for good ({adr-071}, {adr-064}).
+. **AI assistance.** If the application has an `AiTextGenerator` of `torg-ai`, the editing page offers a button that
+  formulates the English variant from the source and, in the variants `de`, `fr`, and `es`, a button that translates
+  the stored English variant ({adr-071}). The page shows beforehand which data goes to the provider. The result goes into
+  the unsaved form, and only the editor saves and releases it. Without a key, the buttons are hidden.
 . **Sessions.** With the profile `redis`, the sessions of the editors live in Redis ({adr-027}), so several replicas
   work and a restart signs nobody out. Without it, they live in the memory of the application. While the editing page
   holds unsaved text, it sends a request every ten minutes, so the session does not end while an editor writes.
@@ -577,6 +595,11 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   another object, for example in the text of a link; an editor removes it there.
 . **Deletion.** A closed user profile is deleted after its retention, and the images lose it as their owner (see
   Editors and Security).
+. **Authors.** The display names of the editors are published as the authors of the articles. They stay with the
+  articles after the purge of the profiles; this is an exception to the deletion after three years ({adr-064},
+  {adr-071}).
+. **AI provider.** Data goes to the AI provider only on a request of an editor and only with the consents of
+  {adr-071}.
 
 == Consequences
 
@@ -602,6 +625,12 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-31
+| Each debrief is a source object with a draft of its own; CEN reads the confirmed team members of reports and debriefs
+  with the consent to the version `2026-12-31`. The editing page formulates and translates with AI on request
+  ({adr-071}). The detail page names the editors as authors, also of earlier articles, and shows the EU icon for AI
+  content unless an editor hides it. The purge keeps the names of the authors. Project owner decision: the authors are
+  named without the consent of the editors.
 | 2026-12-29
 | The work list is a table with one tab for unpublished and one for published articles, with selectable page sizes. Editors
   delete whole articles, one or several at once, after a question. The page of an article links its editing page for the
