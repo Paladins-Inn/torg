@@ -45,9 +45,9 @@ Both applications also need the same developer-facing API documentation (Swagger
   and a class diagram for modules with Java sources. It adds the Spring Boot parts. A change of a shared setting MUST be
   made in both parents.
 . **Content.** The shared parent carries:
-  * the BOM imports (Spring Cloud, Spring Modulith, datasource-micrometer) and the security overrides of
-    transitive dependencies. Spring Cloud is the release train that matches the Spring Boot version. From the
-    release train 2026.0 on, it does not contain Spring Cloud Contract, so the parent imports
+  * the BOM imports (Spring Cloud, Spring Modulith, datasource-micrometer, Spring AI for the MCP server of {adr-070})
+    and the security overrides of transitive dependencies. Spring Cloud is the release train that matches the Spring
+    Boot version. From the release train 2026.0 on, it does not contain Spring Cloud Contract, so the parent imports
     `spring-cloud-contract-dependencies` itself;
   * the common dependency set (persistence, security, observability, JTE and WebJars, Spring Modulith, test
     libraries), `springdoc-openapi-starter-webmvc-ui` for Swagger UI, and `spring-boot-starter-session-data-redis`
@@ -110,6 +110,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-31
+| Both parents import `spring-ai-bom` for the MCP server of the applications ({adr-070}).
 | 2026-12-28
 | The parent no longer brings the event publication registry of Spring Modulith, which no application used.
 | 2026-12-21

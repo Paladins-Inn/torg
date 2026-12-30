@@ -42,7 +42,9 @@ maintain the catalog. Reader enforcement from ADR-019 must remain unchanged.
 * Apply {adr-007} to `/admin` and `/api/admin`. `/admin` requires an OIDC
   sign-in. `/api/admin` requires an access token of the OIDC client or an API key
   of a profile in the header `X-API-Key` ({adr-064}). A sign-in with the
-  DriveThruRPG key alone opens neither surface. `ROLE_EDITOR_<codex-id>` names a single
+  DriveThruRPG key alone opens neither surface. The editorial tools of the MCP server follow the rules of
+  `/api/admin`: a bearer token or a profile API key, never the DriveThruRPG key ({adr-070}). MCP renders no editorial
+  preview. `ROLE_EDITOR_<codex-id>` names a single
   publication. A scoped editor reads and writes exactly the records whose
   assigned publications and positive and negated conditional publications are
   all covered by its editor roles. All publication assignments are required even
@@ -155,6 +157,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-31
+| The editorial tools of the MCP server follow the rules of `/api/admin`; MCP renders no editorial preview
+  ({adr-070}).
 | 2026-12-29
 | The reader pages of an entry link its editorial page for callers with an editorial role.
 | 2026-12-29

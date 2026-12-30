@@ -70,6 +70,9 @@ We adopt a **hybrid model** using Keycloak + Spring Security:
 - The applications accept bearer tokens of the configured issuer whose audience contains the client ID of the
   application. A validator accepts only tokens with the claim `typ` set to `Bearer`, so ID tokens, which carry the
   same audience, are rejected.
+- The MCP server of an application accepts the same bearer tokens at `/mcp/sso` and drives the OAuth sign-in of the
+  MCP clients with the protected resource metadata of RFC 9728 ({adr-070}). The MCP clients use a public OAuth client
+  with PKCE; the tokens name the client ID of the application as audience.
 - The logout of a browser session that signed in with OpenID Connect also ends the session at Keycloak
   (RP-initiated logout with `id_token_hint`). Keycloak MUST list the page after the logout as valid post logout
   redirect URI of the client. A Keycloak logout does not end the sessions of the applications (no back-channel
@@ -148,6 +151,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-31
+| The MCP server accepts the bearer tokens of the application at `/mcp/sso`; the MCP clients sign in with a public
+  OAuth client with PKCE ({adr-070}).
 | 2026-12-27
 | A role that the stored user profile lost ends in running browser sessions within one minute ({adr-064}).
 | 2026-12-26

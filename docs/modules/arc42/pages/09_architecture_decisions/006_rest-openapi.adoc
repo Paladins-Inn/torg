@@ -37,6 +37,14 @@ New APIs, such as the DCIS API ({adr-043}), report errors as RFC 9457 `ProblemDe
 `@RestControllerAdvice` maps the errors to the status codes `400`/`422`, `403`, and `404`. The message texts are
 localised ({adr-044}).
 
+[[mcp-channel, MCP as a Second Channel]]
+=== MCP as a Second Channel
+
+The applications also offer their functions to AI assistants through the Model Context Protocol ({adr-070}). MCP is a
+second synchronous channel next to the REST API. It is no REST API and replaces none: OpenAPI stays the single source of
+truth of the REST API, and the document of `tools/list`, guarded by a snapshot test, is the contract of the MCP server. A
+failed tool call is a tool result with `isError` and a stable code, not a `ProblemDetail`.
+
 [[no-technical-versions, No Technical Versions in the API]]
 === No Technical Versions in the API
 
@@ -160,6 +168,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-31
+| MCP is a second synchronous channel next to the REST API with its own contract and error codes ({adr-070}).
 | 2026-12-29
 | No API carries a technical version for optimistic locking, except the one of the system information. The last request wins, and
   a state decides about actions with a state.

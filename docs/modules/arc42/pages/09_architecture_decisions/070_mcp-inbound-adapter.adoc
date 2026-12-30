@@ -1,0 +1,176 @@
+:adr-title: MCP Server as Inbound Adapter
+:adr-state: Accepted
+:adr-date: 2026-12-31
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 070
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+The Torg Codex, the DCIS, and Core Earth News offer their functions to AI assistants through the Model Context
+Protocol (MCP). This ADR decides the transport, the URLs, the credentials, the guard of the tools, and the safeguards of
+the MCP server, and the shared core module `torg-mcp` that implements them.
+
+== Context
+
+Users ask AI assistants such as Claude Code, Claude Desktop, and the connectors of claude.ai about the catalogue of the
+Torg Codex, the operatives and missions of the DCIS, and the articles of Core Earth News. Editors, commanders, and
+administrators also want to change data through an assistant. Every caller MUST see and change exactly what its role
+allows in the web UI and the REST API, and no more.
+
+Three facts shape the decision:
+
+. **OAuth clients sign in only after a 401.** A client such as a claude.ai connector starts the OAuth sign-in only when
+  the server answers 401 with `WWW-Authenticate`. A URL that admits anonymous callers never answers 401, so these
+  clients would never sign in.
+. **Every MCP call is a `POST` to one URL.** The rules of the filter chains per path cannot see which tool a caller
+  calls. The access rules of the REST API therefore move into a guard of each tool.
+. **The default hints of Spring AI are unsafe.** `@McpTool` sets `destructiveHint` and `openWorldHint` to `true` by
+  default. A tool that does not set its hints misleads the assistant and the user.
+
+== Decision
+
+=== Transport and Module
+
+. **Spring AI.** The applications use the MCP server of Spring AI (`spring-ai-starter-mcp-server-webmvc`) on Spring MVC.
+  Both parents import `spring-ai-bom` ({adr-039}, {adr-048}).
+. **Stateless and synchronous.** The server uses the protocol `STATELESS` (streamable HTTP without `Mcp-Session-Id`) and
+  the type `SYNC`. A tool runs in the thread of its HTTP request, so it has the security context of the filter chain. A
+  tool MUST NOT start asynchronous work; if it ever needs to, a `TaskDecorator` copies and clears the security context
+  (constitution II).
+. **Core module.** The shared core module `torg-mcp` implements the server for all applications ({adr-033}). Its
+  auto-configuration `TorgMcpAutoConfiguration` is opt-in with `torg.mcp.enabled`. Without it, `torg-mcp` switches the
+  server of Spring AI off, so a module on the class path never opens an unguarded URL. The functions of `torg-mcp` are
+  tested only in the module (constitution VIII).
+. **Thin tools.** Each application writes its tools by hand in an adapter package of its own
+  (`de.paladinsinn.torg.codex.mcp`, `de.paladinsinn.torg.dcis.mcp`, `de.paladinsinn.torg.cen.mcp`). A tool is thin like
+  a controller: it calls only driving ports and maps with the existing MapStruct mappers. No generic bridge turns the
+  OpenAPI contracts into tools.
+. **Output.** A tool returns the existing DTOs of the REST API, summary DTOs for lists and detail DTOs for single items.
+  Content of the Torg Codex passes the same censoring as the REST API: `CurrentUserCensorFactory` and the censoring
+  mapper, never raw Markdown ({adr-019}).
+
+=== URLs and Credentials
+
+. **Two URLs.** Each application has two URLs with the same tools:
+  * `/mcp` admits anonymous callers and the key headers. It never answers 401 for a missing credential; an invalid
+    credential still answers 401.
+  * `/mcp/sso` admits only callers with a bearer token. Without one, it answers 401 with
+    `WWW-Authenticate: Bearer resource_metadata="<base>/.well-known/oauth-protected-resource/mcp/sso"`. Another
+    credential answers 403.
+. **Protected resource metadata.** The application serves the metadata of RFC 9728 at
+  `/.well-known/oauth-protected-resource/mcp/sso`. It names the URL as resource and the issuer of the tokens, or the
+  servers of `torg.mcp.authorization-servers`, as authorisation servers.
+. **Credentials.** The callers use the credentials of the REST API ({adr-007}, {adr-064}):
+  * anonymous callers, with the free tier of the Torg Codex;
+  * the DriveThruRPG key in `Authorization: ApiKey` at the Torg Codex, which gives ownership but no user profile;
+  * a profile API key in `X-API-Key`;
+  * a bearer token of the OpenID Connect provider with the client as audience and the claim `typ` `Bearer`.
+. **Ownership of profile callers in the Torg Codex.** A caller with a profile API key or a bearer token owns the
+  publications of the DriveThruRPG key that its active user profile stores. The application resolves the library like
+  the web sign-in and adds `ROLE_<codex-id>` to the authentication; the key never reaches the chat, a log, or the
+  context. While the first load of a library takes longer than the request, the caller gets the free tier and the
+  state `loading`.
+. **One credential.** A request with more than one credential answers 400.
+. **Origin.** A request with a header `Origin` that is not in `torg.mcp.allowed-origins` answers 403 before any
+  authentication. The transport of the MCP SDK checks the list again.
+. **Filter chain.** Each application builds the stateless filter chain of both URLs with `McpSecurityChainSupport` of
+  `torg-mcp`: no CSRF protection, no session, no request cache, and no logout. The application adds its own credential
+  filters and the filters after the authentication.
+
+=== Guard of the Tools
+
+. **Access rule.** Every tool method carries `@McpAccess` of `torg-mcp` with the callers (`PUBLIC`, `AUTHENTICATED`,
+  `PROFILE`), the roles, the policies of the application, whether it writes, the argument of its target if it is
+  destructive, its group, and whether it reaches the open world. An application does not start with a tool without a
+  rule, with a rule that names an unknown policy, or with hints that contradict the rule.
+. **Same rules as the REST API.** The rules of a tool copy the rules of the filter chains and of the admin pages, for
+  example the public reads of the DCIS, the editorial sign-in of the Torg Codex, and the editor roles of Core Earth
+  News. The use cases keep their own checks (scope, faction, visibility of profiles, hidden objects like missing ones).
+. **Writes.** A writing tool needs an active user profile; a locked or closed profile writes nothing ({adr-064}).
+. **List filter.** `tools/list` shows only the tools that the caller may call. A hidden tool called by name is still
+  refused by the guard.
+. **Hints.** Every tool sets all four hints explicitly. A reading tool sets `readOnlyHint = true`,
+  `destructiveHint = false`, `idempotentHint = true`, and `openWorldHint = false`. A writing tool sets
+  `readOnlyHint = false`. Only a tool that reaches another system sets `openWorldHint = true`.
+. **Destructive tools.** A destructive tool needs the argument `confirm` with the exact id or slug of its target; the
+  server checks it. Where a port offers a soft deletion and a restore, the tool uses them.
+
+=== Errors, Versions, and Contract
+
+. **Errors.** A failed call is a tool result with `isError` and a stable code: `not_found`, `denied`, `invalid` with the
+  codes of the violations, `conflict`, `unavailable`, `rate_limited`, or `error`. The result never carries the message
+  of an exception or protected text. Where the REST API answers a denial like a missing object, the tool answers
+  `not_found`. MCP errors are no RFC 9457 `ProblemDetail` ({adr-006}).
+. **No technical versions.** The rule of {adr-006} applies unchanged: no tool argument or result carries the version
+  number of the optimistic locking.
+. **Versions of the protocol and of the tools.** MCP negotiates its protocol version itself (`MCP-Protocol-Version`),
+  not with the media types of {adr-008}. An incompatible change of a tool gets a new name, for example
+  `catalog_entry_v2`. The old tool stays available for at least 6 months and is marked as deprecated in its
+  description.
+. **Contract.** The document of `tools/list` with names, schemas, and hints is the contract of the MCP server. A snapshot
+  test of each application guards it, and an incompatible change MUST be a conscious change of the snapshot. OpenAPI
+  stays the single source of truth of the REST API.
+
+=== Safeguards and Excluded Functions
+
+. **Switches.** `torg.mcp.writes.enabled` switches all writing tools off, and `torg.mcp.tools.<group>.enabled` a group.
+  A switched-off tool answers `unavailable`.
+. **Rate limits.** `torg-mcp` limits the requests of each caller per minute and replica: anonymous callers by client
+  address (`torg.mcp.rate-limit.anonymous-per-minute`, default `60`), callers with a DriveThruRPG key by the
+  fingerprint of the key (`drivethru-per-minute`, default `120`), and every other caller by its profile
+  (`profile-per-minute`, default `120`). The calls of writing tools have a limit of their own (`writes-per-minute`,
+  default `20`). A request over the limit answers 429 with `Retry-After`; a write over the limit answers
+  `rate_limited`. The rate limit of the profile API keys applies as well ({adr-064}).
+. **Excluded functions.** MCP offers no tool for API keys, the DriveThruRPG key of a profile, Discord link codes,
+  closing the own account, the purge and other scheduled jobs, the internal commands of the events, uploads of binary
+  images, and the editorial preview of the Torg Codex ({adr-025}).
+
+=== Observability
+
+. **Meters.** `torg-mcp` records the timer `torg.mcp.tool.calls` with the tags `tool`, `outcome`, and `caller`, the
+  counter `torg.mcp.writes` with the tags `tool` and `outcome`, and the counter `torg.mcp.rate.limited` with the tags
+  `caller` and `limit`. The tags are bounded: `tool` is a registered tool or `unknown`, and `caller` is `anonymous`,
+  `drivethru-key`, `api-key`, `oidc`, or `other`. The HTTP meters carry the URI `/mcp` or `/mcp/sso`, so the dashboards
+  show MCP beside the web UI, the REST API, and Discord.
+. **Logs.** Every call of a writing tool is logged at `INFO` with `event.action` `mcp-tool`, the tool, the kind of the
+  caller, the profile, and the outcome, never with the arguments. Reading calls are logged at `DEBUG` ({adr-022}).
+
+== Consequences
+
+* AI assistants use the same functions as the web UI and the REST API, with the same roles and the same censoring.
+* MCP is a second synchronous channel next to the REST API. It is no REST API, and it replaces none ({adr-006}).
+* A profile API key of the Torg Codex is valid for `/api/admin` and for `/mcp` ({adr-064}). Core Earth News accepts
+  profile API keys and bearer tokens at `/mcp`, but still has no REST API ({adr-065}).
+* Each application needs a bearer audience and an OAuth client for the MCP clients in Keycloak, and the routes of `/mcp`
+  and `/.well-known/oauth-protected-resource` at the ingress. These changes live in the GitOps repositories.
+* Behind an ingress, the application MUST trust the forwarded headers of the ingress only, so the rate limit sees the
+  client address and the metadata name the public URL.
+* `spring-ai-model` brings ST4 and ANTLR into the applications as transitive dependencies of the MCP server.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-070
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-31
+| Decision accepted.
+|===
+
+<<<

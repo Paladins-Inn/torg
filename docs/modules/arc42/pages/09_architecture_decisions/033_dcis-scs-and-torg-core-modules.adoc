@@ -111,7 +111,9 @@ its REST API or its events, never through a shared database ({adr-003}).
   read-only connection pool of {adr-049} as a Spring Boot auto-configuration, the writer of the history entries
   ({adr-053}), and the change log ({adr-066}). Images are a shared function ({adr-042}).
   `torg-security` (`de.paladinsinn.torg.core.security`) provides the user profiles, the role synchronisation with
-  Keycloak, the API keys, and the field encryption to every application ({adr-064}). None of the core modules may
+  Keycloak, the API keys, and the field encryption to every application ({adr-064}). `torg-mcp`
+  (`de.paladinsinn.torg.core.mcp`) provides the MCP server of the applications with its filter chain, the guard of the
+  tools, the rate limits, and the meters ({adr-070}). None of the core modules may
   depend on DCIS or the Torg Codex.
 . **Module naming.** Each self-contained system uses its own module prefix: the Torg Codex modules are
   `codex-domain`, `codex-application` and `codex-data` and the application module
@@ -156,6 +158,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-31
+| The new core module `torg-mcp` provides the MCP server of the applications ({adr-070}).
 | 2026-12-29
 | The DCIS derives the clearance of an operative with `ClearanceLevel` of `torg-domain` and has no thresholds of its own.
 | 2026-12-29

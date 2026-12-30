@@ -517,11 +517,14 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   refused.
 . **Privileged roles.** Each application names the roles that make a key privileged, with the shorter maximum
   lifetime. The DCIS names `judge`, `admin`, and `orga`.
-. **Scope in the Torg Codex.** A profile API key of the Torg Codex is valid only for `/api/admin`.
-  `Authorization: ApiKey` stays the DriveThruRPG key of readers at the reader API.
-. **Scope in the DCIS.** A profile API key of the DCIS is valid for the REST API `/api/**`, as in {adr-061}.
-. **Management only in the web UI.** Keys are created, changed, and revoked only on the profile pages; the REST API has
-  no endpoints for keys.
+. **Scope in the Torg Codex.** A profile API key of the Torg Codex is valid only for `/api/admin` and for the MCP server
+  at `/mcp` ({adr-070}). `Authorization: ApiKey` stays the DriveThruRPG key of readers at the reader API and at `/mcp`.
+. **Scope in the DCIS.** A profile API key of the DCIS is valid for the REST API `/api/**`, as in {adr-061}, and for the
+  MCP server at `/mcp` ({adr-070}).
+. **Scope in Core Earth News.** A profile API key of Core Earth News is valid only for the MCP server at `/mcp`
+  ({adr-065}, {adr-070}).
+. **Management only in the web UI.** Keys are created, changed, and revoked only on the profile pages; neither the REST
+  API nor the MCP server has functions for keys.
 
 === Pages and REST API
 
@@ -536,7 +539,8 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   switch `torg.security.profile.drivethru-key.enabled` shows the DriveThruRPG key of the profile. The Torg Codex shows
   both. The DCIS shows the Discord link and hides the DriveThruRPG key, which it does not use. The switch
   `torg.security.web.api-keys.enabled` (default `true`) shows the API keys. Without them, the tab is missing, and the
-  pages of the keys do not exist. Core Earth News has no REST API and hides all three ({adr-065}).
+  pages of the keys do not exist. Core Earth News shows the API keys for its MCP server and hides the Discord link and
+  the DriveThruRPG key ({adr-065}).
 . **Fields without effect.** An application hides a field of the profile that has no effect in it, on the profile page
   and in the edit form: `torg.security.web.notification-channel.enabled` (default `true`) shows the preferred
   notification channel, and `torg.security.web.public-visibility.enabled` (default `true`) shows the public visibility.
@@ -667,6 +671,8 @@ The following table lists the changes of this ADR ({adr-001}).
 | Date | Change
 | 2026-12-31
 | The purge keeps the display names of the authors of the articles of Core Earth News ({adr-071}).
+  A profile API key is also valid for the MCP server at `/mcp`; Core Earth News shows the API keys for it
+  ({adr-070}).
 | 2026-12-29
 | A button copies a new API key. The profile page names the changeable name beside the user name, and the roles of a
   campaign have texts.

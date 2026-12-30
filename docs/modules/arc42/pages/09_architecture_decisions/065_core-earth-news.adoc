@@ -393,7 +393,8 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   scope on every command and query of the editor.
 . **CSRF and API keys.** The editor, admin, and profile pages use CSRF protection. The pages that load htmx use the
   shared script of `torg-security` for the token ({adr-064}); only a page for a signed-in user carries a token, so the
-  pages of the readers need no session. CEN has no REST API and no API keys.
+  pages of the readers need no session. CEN has no REST API. Profile API keys and bearer tokens are valid only at its
+  MCP server `/mcp`, which has a stateless filter chain of its own ({adr-070}).
 . **Purge of the user profiles.** A scheduled job deletes the closed user profiles whose retention is over, one profile
   in each transaction, with the shared job of `torg-security` ({adr-064}): `cen.profile-purge.enabled` (on by default) and
   `cen.profile-purge.cron` (default daily at 03:30 UTC). The only references of CEN to a user are the user profile that
@@ -426,10 +427,10 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   `editor/<faction-slug>` for each faction of the catalogue. The pages show the name of the faction, the text of the
   bundles, or the slug of a faction without a text. The change goes to Keycloak first ({adr-064}). Nobody
   removes the own role `admin`, and the editor roles grant nothing.
-. **Hidden parts.** The pages show no DriveThruRPG key, no Discord link, and no API keys. They also hide the preferred
-  notification channel and the public visibility, because CEN sends no notifications and shows no profile publicly
-  ({adr-064}). The filter chain denies the pages of the API keys and the REST API of the profiles to everyone. CEN has
-  no extension fields.
+. **Hidden parts.** The pages show no DriveThruRPG key and no Discord link. They also hide the preferred notification
+  channel and the public visibility, because CEN sends no notifications and shows no profile publicly ({adr-064}). The
+  pages of the API keys exist for the MCP server ({adr-070}). The filter chain denies the REST API of the profiles to
+  everyone. CEN has no extension fields.
 
 === Messages
 
@@ -631,6 +632,8 @@ The following table lists the changes of this ADR ({adr-001}).
   ({adr-071}). The detail page names the editors as authors, also of earlier articles, and shows the EU icon for AI
   content unless an editor hides it. The purge keeps the names of the authors. Project owner decision: the authors are
   named without the consent of the editors.
+  CEN offers an MCP server at `/mcp` with profile API keys and bearer tokens; the profile pages show the
+  API keys for it, and CEN still has no REST API ({adr-070}).
 | 2026-12-29
 | The work list is a table with one tab for unpublished and one for published articles, with selectable page sizes. Editors
   delete whole articles, one or several at once, after a question. The page of an article links its editing page for the
