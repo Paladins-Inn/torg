@@ -31,7 +31,7 @@ public record PowerList(
     String notes,
     String disableIf,
     String slugSeed
-) implements ProductBoundEntry, ReferencesEntries<PowerList> {
+) implements EntryList<PowerList> {
 
     @Override
     public EntityType entityType() {
@@ -51,10 +51,5 @@ public record PowerList(
     @Override
     public PowerList withReferencedEntries(List<UUID> referencedEntries) {
         return new PowerList(id, name, clearanceLevel, products, cosms, unlockingPerks, referencedEntries, text, notes, disableIf, slugSeed);
-    }
-
-    @Override
-    public Set<String> cosmSlugs() {
-        return CatalogEntry.normalizeSlugs(cosms);
     }
 }

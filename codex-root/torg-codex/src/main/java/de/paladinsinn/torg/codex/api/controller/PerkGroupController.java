@@ -10,7 +10,6 @@ import de.paladinsinn.torg.codex.api.dto.PerkGroupSummaryDto;
 import de.paladinsinn.torg.codex.api.mapper.PerkGroupMapper;
 import de.paladinsinn.torg.codex.api.security.CurrentUserCensorFactory;
 import de.paladinsinn.torg.codex.application.port.in.RestrictedCatalogQuery;
-import de.paladinsinn.torg.codex.domain.markup.Censor;
 import de.paladinsinn.torg.codex.domain.model.PerkGroup;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -35,11 +34,10 @@ public class PerkGroupController {
     private final CatalogAccessResponses responses;
     @GetMapping
     public List<PerkGroupSummaryDto> list() {
-        return catalogQuery.findAll().stream().map(mapper::toSummary).toList();
+        return CatalogControllerSupport.summaries(catalogQuery, null, mapper::toSummary);
     }
     @GetMapping("/{id}")
     public ResponseEntity<?> getById(@PathVariable UUID id) {
-        final Censor censor = censorFactory.create();
-        return responses.toResponse(catalogQuery.findById(id), e -> mapper.toDetail(e, censor));
+        return CatalogControllerSupport.detail(catalogQuery, id, censorFactory::create, responses, mapper::toDetail);
     }
 }

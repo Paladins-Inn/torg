@@ -31,7 +31,7 @@ public record SpellList(
     String notes,
     String disableIf,
     String slugSeed
-) implements ProductBoundEntry, ReferencesEntries<SpellList> {
+) implements EntryList<SpellList> {
 
     @Override
     public EntityType entityType() {
@@ -51,10 +51,5 @@ public record SpellList(
     @Override
     public SpellList withReferencedEntries(List<UUID> referencedEntries) {
         return new SpellList(id, name, clearanceLevel, products, cosms, unlockingPerks, referencedEntries, text, notes, disableIf, slugSeed);
-    }
-
-    @Override
-    public Set<String> cosmSlugs() {
-        return CatalogEntry.normalizeSlugs(cosms);
     }
 }

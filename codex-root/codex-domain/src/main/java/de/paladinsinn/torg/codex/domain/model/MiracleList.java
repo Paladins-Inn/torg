@@ -31,7 +31,7 @@ public record MiracleList(
     String notes,
     String disableIf,
     String slugSeed
-) implements ProductBoundEntry, ReferencesEntries<MiracleList> {
+) implements EntryList<MiracleList> {
 
     @Override
     public EntityType entityType() {
@@ -51,10 +51,5 @@ public record MiracleList(
     @Override
     public MiracleList withReferencedEntries(List<UUID> referencedEntries) {
         return new MiracleList(id, name, clearanceLevel, products, cosms, unlockingPerks, referencedEntries, text, notes, disableIf, slugSeed);
-    }
-
-    @Override
-    public Set<String> cosmSlugs() {
-        return CatalogEntry.normalizeSlugs(cosms);
     }
 }

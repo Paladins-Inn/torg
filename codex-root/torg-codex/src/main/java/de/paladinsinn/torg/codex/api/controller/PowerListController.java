@@ -10,7 +10,6 @@ import de.paladinsinn.torg.codex.api.dto.PowerListSummaryDto;
 import de.paladinsinn.torg.codex.api.mapper.PowerListMapper;
 import de.paladinsinn.torg.codex.api.security.CurrentUserCensorFactory;
 import de.paladinsinn.torg.codex.application.port.in.RestrictedCatalogQuery;
-import de.paladinsinn.torg.codex.domain.markup.Censor;
 import de.paladinsinn.torg.codex.domain.model.PowerList;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -32,12 +31,10 @@ public class PowerListController {
     private final CatalogAccessResponses responses;
     @GetMapping
     public List<PowerListSummaryDto> list(@RequestParam(required = false) String cosm) {
-        final var results = cosm != null ? catalogQuery.findByCosm(cosm) : catalogQuery.findAll();
-        return results.stream().map(mapper::toSummary).toList();
+        return CatalogControllerSupport.summaries(catalogQuery, cosm, mapper::toSummary);
     }
     @GetMapping("/{id}")
     public ResponseEntity<?> getById(@PathVariable UUID id) {
-        final Censor censor = censorFactory.create();
-        return responses.toResponse(catalogQuery.findById(id), e -> mapper.toDetail(e, censor));
+        return CatalogControllerSupport.detail(catalogQuery, id, censorFactory::create, responses, mapper::toDetail);
     }
 }

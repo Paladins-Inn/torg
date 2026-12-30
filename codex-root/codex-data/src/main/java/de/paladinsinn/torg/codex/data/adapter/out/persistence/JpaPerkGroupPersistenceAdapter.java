@@ -5,40 +5,22 @@
 
 package de.paladinsinn.torg.codex.data.adapter.out.persistence;
 
-import de.paladinsinn.torg.codex.application.port.out.CatalogPersistencePort;
 import de.paladinsinn.torg.codex.data.mapper.PerkGroupEntityMapper;
+import de.paladinsinn.torg.codex.data.model.PerkGroup;
 import de.paladinsinn.torg.codex.data.repository.PerkGroupRepository;
-import de.paladinsinn.torg.codex.domain.model.PerkGroup;
-import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 
 /**
  * Outbound persistence adapter exposing {@link PerkGroup} domain models backed by the
  * {@code PerkGroup} JPA entity via {@link PerkGroupEntityMapper}.
  */
-@RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class JpaPerkGroupPersistenceAdapter implements CatalogPersistencePort<PerkGroup> {
+public class JpaPerkGroupPersistenceAdapter
+        extends AbstractJpaCatalogPersistenceAdapter<PerkGroup, de.paladinsinn.torg.codex.domain.model.PerkGroup> {
 
-    private final PerkGroupRepository repository;
-    private final PerkGroupEntityMapper mapper;
-
-    @Override
-    public List<PerkGroup> findAll() {
-        return repository.findAll().stream().map(mapper::toDomain).toList();
-    }
-
-    @Override
-    public Optional<PerkGroup> findById(UUID id) {
-        return repository.findById(id).map(mapper::toDomain);
-    }
-
-    @Override
-    public List<PerkGroup> findByCosm(String cosm) {
-        throw new UnsupportedOperationException("PerkGroups cannot be filtered by cosm.");
+    public JpaPerkGroupPersistenceAdapter(final PerkGroupRepository repository, final PerkGroupEntityMapper mapper) {
+        super(repository, entity -> mapper.toDomain(entity), cosm -> {
+            throw new UnsupportedOperationException("PerkGroups cannot be filtered by cosm.");
+        });
     }
 }

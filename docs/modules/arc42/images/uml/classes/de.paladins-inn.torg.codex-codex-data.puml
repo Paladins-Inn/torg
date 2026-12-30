@@ -1,5 +1,35 @@
 @startuml
 
+abstract class AbstractJpaCatalogPersistenceAdapter {
+	{field} -byCosm : Function
+	{field} -repository : JpaRepository
+	{field} -toDomain : Function
+	{method} +findAll () : List
+	{method} +findByCosm ( cosm : String ) : List
+	{method} +findById ( id : UUID ) : Optional
+}
+
+
+abstract class CatalogListEntity {
+	{field} +cosms : Set
+	{field} +disableIf : String
+	{field} +notes : String
+	{field} +products : Set
+	{field} +text : String
+	{field} +unlockingPerks : Set
+	{method} +getRawNotes () : String
+	{method} +getRawText () : String
+}
+
+
+interface CatalogListRepository {
+	{method}  {abstract} +findByCosm ( cosm : String ) : List
+	{method}  {abstract} +findByDisableIfIsNullOrDisableIfNot ( disableIfProduct : String ) : List
+	{method}  {abstract} +findByProduct ( product : String ) : List
+	{method}  {abstract} +findByUnlockingPerk ( perkId : String ) : List
+}
+
+
 interface CatalogReferenceEntityMapper {
 	{method}  {abstract} +toCosmReference ( cosm : Cosm ) : CatalogEntryReference
 }
@@ -447,9 +477,6 @@ class JpaItemPersistenceAdapter {
 
 
 class JpaMiracleListPersistenceAdapter {
-	{method} +findAll () : List
-	{method} +findByCosm ( cosm : String ) : List
-	{method} +findById ( id : UUID ) : Optional
 }
 
 
@@ -462,9 +489,6 @@ class JpaMiraclePersistenceAdapter {
 
 
 class JpaPerkGroupPersistenceAdapter {
-	{method} +findAll () : List
-	{method} +findByCosm ( cosm : String ) : List
-	{method} +findById ( id : UUID ) : Optional
 }
 
 
@@ -476,9 +500,6 @@ class JpaPerkPersistenceAdapter {
 
 
 class JpaPowerListPersistenceAdapter {
-	{method} +findAll () : List
-	{method} +findByCosm ( cosm : String ) : List
-	{method} +findById ( id : UUID ) : Optional
 }
 
 
@@ -512,9 +533,6 @@ class JpaShardPersistenceAdapter {
 
 
 class JpaSpellListPersistenceAdapter {
-	{method} +findAll () : List
-	{method} +findByCosm ( cosm : String ) : List
-	{method} +findById ( id : UUID ) : Optional
 }
 
 
@@ -581,15 +599,7 @@ class MiracleEntityMapperImpl {
 
 
 class MiracleList {
-	{field} +cosms : Set
-	{field} +disableIf : String
 	{field} +miracles : List
-	{field} +notes : String
-	{field} +products : Set
-	{field} +text : String
-	{field} +unlockingPerks : Set
-	{method} +getRawNotes () : String
-	{method} +getRawText () : String
 }
 
 
@@ -606,11 +616,6 @@ class MiracleListEntityMapperImpl {
 
 
 interface MiracleListRepository {
-	{method}  {abstract} +findByCosm ( cosm : String ) : List
-	{method}  {abstract} +findByDisableIfIsNullOrDisableIfNot ( disableIfProduct : String ) : List
-	{method}  {abstract} +findByNameIgnoreCase ( name : String ) : Optional
-	{method}  {abstract} +findByProduct ( product : String ) : List
-	{method}  {abstract} +findByUnlockingPerk ( perkId : String ) : List
 }
 
 
@@ -619,6 +624,11 @@ interface MiracleRepository {
 	{method}  {abstract} +findByNameContainingIgnoreCase ( namePart : String ) : List
 	{method}  {abstract} +findByNameIgnoreCase ( name : String ) : Optional
 	{method}  {abstract} +findByProduct ( product : String ) : List
+}
+
+
+interface NamedCatalogRepository {
+	{method}  {abstract} +findByNameIgnoreCase ( name : String ) : Optional
 }
 
 
@@ -668,7 +678,6 @@ class PerkGroupEntityMapperImpl {
 
 
 interface PerkGroupRepository {
-	{method}  {abstract} +findByNameIgnoreCase ( name : String ) : Optional
 }
 
 
@@ -713,15 +722,7 @@ class PowerEntityMapperImpl {
 
 
 class PowerList {
-	{field} +cosms : Set
-	{field} +disableIf : String
-	{field} +notes : String
 	{field} +powers : List
-	{field} +products : Set
-	{field} +text : String
-	{field} +unlockingPerks : Set
-	{method} +getRawNotes () : String
-	{method} +getRawText () : String
 }
 
 
@@ -738,11 +739,6 @@ class PowerListEntityMapperImpl {
 
 
 interface PowerListRepository {
-	{method}  {abstract} +findByCosm ( cosm : String ) : List
-	{method}  {abstract} +findByDisableIfIsNullOrDisableIfNot ( disableIfProduct : String ) : List
-	{method}  {abstract} +findByNameIgnoreCase ( name : String ) : Optional
-	{method}  {abstract} +findByProduct ( product : String ) : List
-	{method}  {abstract} +findByUnlockingPerk ( perkId : String ) : List
 }
 
 
@@ -886,15 +882,7 @@ class SpellEntityMapperImpl {
 
 
 class SpellList {
-	{field} +cosms : Set
-	{field} +disableIf : String
-	{field} +notes : String
-	{field} +products : Set
 	{field} +spells : List
-	{field} +text : String
-	{field} +unlockingPerks : Set
-	{method} +getRawNotes () : String
-	{method} +getRawText () : String
 }
 
 
@@ -911,11 +899,6 @@ class SpellListEntityMapperImpl {
 
 
 interface SpellListRepository {
-	{method}  {abstract} +findByCosm ( cosm : String ) : List
-	{method}  {abstract} +findByDisableIfIsNullOrDisableIfNot ( disableIfProduct : String ) : List
-	{method}  {abstract} +findByNameIgnoreCase ( name : String ) : Optional
-	{method}  {abstract} +findByProduct ( product : String ) : List
-	{method}  {abstract} +findByUnlockingPerk ( perkId : String ) : List
 }
 
 
@@ -1100,6 +1083,8 @@ class VehicleWeapon {
 
 
 
+CatalogListEntity --|>  TorgEntity
+CatalogListRepository ..|>  NamedCatalogRepository
 CatalogReferenceEntityMapperImpl ..|>  CatalogReferenceEntityMapper
 Cosm --|>  TorgEntity
 CosmEntityMapperImpl -->  ValueObjectMapper : valueObjectMapper
@@ -1132,16 +1117,13 @@ JpaFactionPersistenceAdapter *--  FactionEntityMapper : mapper
 JpaFactionPersistenceAdapter *--  FactionRepository : repository
 JpaItemPersistenceAdapter *--  ItemEntityMapper : mapper
 JpaItemPersistenceAdapter *--  ItemRepository : repository
-JpaMiracleListPersistenceAdapter *--  MiracleListEntityMapper : mapper
-JpaMiracleListPersistenceAdapter *--  MiracleListRepository : repository
+JpaMiracleListPersistenceAdapter --|>  AbstractJpaCatalogPersistenceAdapter
 JpaMiraclePersistenceAdapter *--  MiracleEntityMapper : mapper
 JpaMiraclePersistenceAdapter *--  MiracleRepository : repository
-JpaPerkGroupPersistenceAdapter *--  PerkGroupEntityMapper : mapper
-JpaPerkGroupPersistenceAdapter *--  PerkGroupRepository : repository
+JpaPerkGroupPersistenceAdapter --|>  AbstractJpaCatalogPersistenceAdapter
 JpaPerkPersistenceAdapter *--  PerkEntityMapper : mapper
 JpaPerkPersistenceAdapter *--  PerkRepository : repository
-JpaPowerListPersistenceAdapter *--  PowerListEntityMapper : mapper
-JpaPowerListPersistenceAdapter *--  PowerListRepository : repository
+JpaPowerListPersistenceAdapter --|>  AbstractJpaCatalogPersistenceAdapter
 JpaPowerPersistenceAdapter *--  PowerEntityMapper : mapper
 JpaPowerPersistenceAdapter *--  PowerRepository : repository
 JpaPublicationPersistenceAdapter *--  PublicationEntityMapper : mapper
@@ -1150,8 +1132,7 @@ JpaRacePersistenceAdapter *--  RaceEntityMapper : mapper
 JpaRacePersistenceAdapter *--  RaceRepository : repository
 JpaShardPersistenceAdapter *--  ShardEntityMapper : mapper
 JpaShardPersistenceAdapter *--  ShardRepository : repository
-JpaSpellListPersistenceAdapter *--  SpellListEntityMapper : mapper
-JpaSpellListPersistenceAdapter *--  SpellListRepository : repository
+JpaSpellListPersistenceAdapter --|>  AbstractJpaCatalogPersistenceAdapter
 JpaSpellPersistenceAdapter *--  SpellEntityMapper : mapper
 JpaSpellPersistenceAdapter *--  SpellRepository : repository
 JpaTagPersistenceAdapter *--  TagEntityMapper : mapper
@@ -1164,22 +1145,25 @@ Miracle -->  DifficultyNumber : dn
 Miracle --|>  TorgEntity
 MiracleEntityMapperImpl -->  ValueObjectMapper : valueObjectMapper
 MiracleEntityMapperImpl ..|>  MiracleEntityMapper
-MiracleList --|>  TorgEntity
+MiracleList --|>  CatalogListEntity
 MiracleListEntityMapperImpl -->  ValueObjectMapper : valueObjectMapper
 MiracleListEntityMapperImpl ..|>  MiracleListEntityMapper
+MiracleListRepository ..|>  CatalogListRepository
 Perk --|>  TorgEntity
 PerkEntityMapperImpl -->  ValueObjectMapper : valueObjectMapper
 PerkEntityMapperImpl ..|>  PerkEntityMapper
 PerkGroup --|>  TorgEntity
 PerkGroupEntityMapperImpl -->  ValueObjectMapper : valueObjectMapper
 PerkGroupEntityMapperImpl ..|>  PerkGroupEntityMapper
+PerkGroupRepository ..|>  NamedCatalogRepository
 Power -->  DifficultyNumber : dn
 Power --|>  TorgEntity
 PowerEntityMapperImpl -->  ValueObjectMapper : valueObjectMapper
 PowerEntityMapperImpl ..|>  PowerEntityMapper
-PowerList --|>  TorgEntity
+PowerList --|>  CatalogListEntity
 PowerListEntityMapperImpl -->  ValueObjectMapper : valueObjectMapper
 PowerListEntityMapperImpl ..|>  PowerListEntityMapper
+PowerListRepository ..|>  CatalogListRepository
 PublicationEntityMapperImpl ..|>  PublicationEntityMapper
 Race --|>  TorgEntity
 RaceEntityMapperImpl -->  ValueObjectMapper : valueObjectMapper
@@ -1191,9 +1175,10 @@ Spell -->  DifficultyNumber : dn
 Spell --|>  TorgEntity
 SpellEntityMapperImpl -->  ValueObjectMapper : valueObjectMapper
 SpellEntityMapperImpl ..|>  SpellEntityMapper
-SpellList --|>  TorgEntity
+SpellList --|>  CatalogListEntity
 SpellListEntityMapperImpl -->  ValueObjectMapper : valueObjectMapper
 SpellListEntityMapperImpl ..|>  SpellListEntityMapper
+SpellListRepository ..|>  CatalogListRepository
 Tag --|>  TorgEntity
 TagEntityMapperImpl -->  ValueObjectMapper : valueObjectMapper
 TagEntityMapperImpl ..|>  TagEntityMapper

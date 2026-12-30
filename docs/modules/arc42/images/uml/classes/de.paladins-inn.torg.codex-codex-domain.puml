@@ -467,6 +467,16 @@ interface EntryAccess {
 }
 
 
+interface EntryList {
+	{method} +cosmSlugs () : Set
+	{method}  {abstract} +cosms () : Set
+	{method}  {abstract} +disableIf () : String
+	{method}  {abstract} +notes () : String
+	{method}  {abstract} +text () : String
+	{method}  {abstract} +unlockingPerks () : Set
+}
+
+
 class Faction {
 	{field} {static} +DEFAULT_COSM : String
 	{field} -clearanceLevel : ClearanceLevel
@@ -726,7 +736,6 @@ class MiracleList {
 	{field} -text : String
 	{field} -unlockingPerks : Set
 	{method} +clearanceLevel () : ClearanceLevel
-	{method} +cosmSlugs () : Set
 	{method} +cosms () : Set
 	{method} +disableIf () : String
 	{method} +entityType () : EntityType
@@ -869,7 +878,6 @@ class PowerList {
 	{field} -text : String
 	{field} -unlockingPerks : Set
 	{method} +clearanceLevel () : ClearanceLevel
-	{method} +cosmSlugs () : Set
 	{method} +cosms () : Set
 	{method} +disableIf () : String
 	{method} +entityType () : EntityType
@@ -1139,7 +1147,6 @@ class SpellList {
 	{field} -text : String
 	{field} -unlockingPerks : Set
 	{method} +clearanceLevel () : ClearanceLevel
-	{method} +cosmSlugs () : Set
 	{method} +cosms () : Set
 	{method} +disableIf () : String
 	{method} +entityType () : EntityType
@@ -1371,6 +1378,8 @@ EntityBlockProcessor *--  EntityReferenceProcessor : entityProcessor
 EntityBlockProcessor *--  GameTokenProcessor : gameTokenProcessor
 EntityBlockProcessor *--  MarkdownProcessor : markdownProcessor
 EntityBlockProcessor *--  RawHtmlProcessor : rawHtmlProcessor
+EntryList ..|>  ProductBoundEntry
+EntryList ..|>  ReferencesEntries
 Faction ..|>  ProductBoundEntry
 FilterFacetDescriptor *--  GroupingDimension : dimension
 Granted *--  Deck : ownedView
@@ -1381,14 +1390,12 @@ Grants *--  Grants : NONE
 ImageGallery ..|>  DetailSectionDescriptor
 Item ..|>  ProductBoundEntry
 Miracle ..|>  ProductBoundEntry
-MiracleList ..|>  ProductBoundEntry
-MiracleList ..|>  ReferencesEntries
+MiracleList ..|>  EntryList
 OwnedProducts *--  OwnedProducts : ANONYMOUS
 Perk ..|>  ProductBoundEntry
 PerkGroup ..|>  ProductBoundEntry
 Power ..|>  ProductBoundEntry
-PowerList ..|>  ProductBoundEntry
-PowerList ..|>  ReferencesEntries
+PowerList ..|>  EntryList
 ProductBoundEntry ..|>  CatalogEntry
 Prose ..|>  DetailSectionDescriptor
 ProseMap ..|>  DetailSectionDescriptor
@@ -1397,8 +1404,7 @@ Race ..|>  ProductBoundEntry
 Reference *--  EntityType : type
 Shard ..|>  ProductBoundEntry
 Spell ..|>  ProductBoundEntry
-SpellList ..|>  ProductBoundEntry
-SpellList ..|>  ReferencesEntries
+SpellList ..|>  EntryList
 Tag ..|>  CatalogEntry
 Teaser *--  Deck : deck
 Teaser *--  EntityType : type
