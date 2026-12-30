@@ -842,6 +842,7 @@ interface DiscordLink {
 	{method}  {abstract} +confirm ( code : String , discordUserId : String ) : UUID
 	{method}  {abstract} +discordIdOf ( profileId : UUID ) : Optional
 	{method}  {abstract} +findProfile ( discordUserId : String ) : Optional
+	{method}  {abstract} +isSuspended ( discordUserId : String ) : boolean
 	{method}  {abstract} +issueCode ( profileId : UUID , caller : SecurityCaller ) : IssuedLinkCode
 	{method}  {abstract} +unlink ( profileId : UUID , caller : SecurityCaller ) : UserProfile
 }
@@ -862,6 +863,7 @@ class DiscordLinkService {
 	{method} +confirm ( code : String , discordUserId : String ) : UUID
 	{method} +discordIdOf ( profileId : UUID ) : Optional
 	{method} +findProfile ( discordUserId : String ) : Optional
+	{method} +isSuspended ( discordUserId : String ) : boolean
 	{method} +issueCode ( profileId : UUID , caller : SecurityCaller ) : IssuedLinkCode
 	{method} +unlink ( profileId : UUID , requester : SecurityCaller ) : UserProfile
 }

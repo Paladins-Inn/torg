@@ -167,4 +167,20 @@ class DiscordLinkServiceTest {
         when(profiles.findByDiscordIdDigest(DISCORD.candidates(DISCORD_ID))).thenReturn(Optional.of(linked.lock(clock)));
         assertThat(service.findProfile(DISCORD_ID)).isEmpty();
     }
+
+    @Test
+    void aDiscordAccountOfALockedOrClosedProfileIsSuspended() {
+        UserProfile linked = profile.withDiscordId(DISCORD_ID, DISCORD.digest(DISCORD_ID).value(), clock);
+        assertThat(service.isSuspended("x")).as("a malformed id").isFalse();
+        assertThat(service.isSuspended(null)).as("no id").isFalse();
+        assertThat(service.isSuspended(DISCORD_ID)).as("no link").isFalse();
+
+        when(profiles.findByDiscordIdDigest(DISCORD.candidates(DISCORD_ID))).thenReturn(Optional.of(linked));
+        assertThat(service.isSuspended(DISCORD_ID)).as("an active profile").isFalse();
+        when(profiles.findByDiscordIdDigest(DISCORD.candidates(DISCORD_ID))).thenReturn(Optional.of(linked.lock(clock)));
+        assertThat(service.isSuspended(DISCORD_ID)).as("a locked profile").isTrue();
+        when(profiles.findByDiscordIdDigest(DISCORD.candidates(DISCORD_ID)))
+                .thenReturn(Optional.of(linked.close(java.time.Period.ofYears(3), clock)));
+        assertThat(service.isSuspended(DISCORD_ID)).as("a closed profile").isTrue();
+    }
 }

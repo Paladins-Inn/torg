@@ -48,9 +48,19 @@ public class DiscordConfiguration {
     /** Bean name of the Discord worker executor (metric tag {@code name}). */
     public static final String EXECUTOR = "discordInteractionExecutor";
 
+    /**
+     * @param properties  the properties of the bot.
+     * @param discordLink the link of the Discord accounts to the user profiles of torg-security, if present (profile
+     *                    {@code sso}, ADR-064): a registration ends when its linked profile is locked or closed.
+     * @return the registrations of the Discord users.
+     */
     @Bean
-    DiscordSessionRegistry discordSessionRegistry(final DiscordProperties properties) {
-        return new DiscordSessionRegistry(properties.getSessionTtl(), Ticker.systemTicker());
+    DiscordSessionRegistry discordSessionRegistry(final DiscordProperties properties,
+                                                  final ObjectProvider<DiscordLink> discordLink) {
+        DiscordLink link = discordLink.getIfAvailable();
+        return link == null
+                ? new DiscordSessionRegistry(properties.getSessionTtl(), Ticker.systemTicker())
+                : new DiscordSessionRegistry(properties.getSessionTtl(), Ticker.systemTicker(), link::isSuspended);
     }
 
     @Bean(name = EXECUTOR)

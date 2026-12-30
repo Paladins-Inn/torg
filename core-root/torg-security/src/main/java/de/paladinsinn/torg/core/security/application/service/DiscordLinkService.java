@@ -144,6 +144,16 @@ public class DiscordLinkService implements DiscordLink {
     }
 
     @Override
+    public boolean isSuspended(final String discordUserId) {
+        if (!UserProfilePolicy.isDiscordId(discordUserId)) {
+            return false;
+        }
+        // A locked or closed profile keeps its Discord link, so the link still finds it (ADR-064).
+        return profiles.findByDiscordIdDigest(discordIdDigest.candidates(discordUserId))
+                .filter(profile -> !profile.isActive()).isPresent();
+    }
+
+    @Override
     public Optional<String> discordIdOf(final UUID profileId) {
         if (profileId == null) {
             return Optional.empty();

@@ -578,6 +578,9 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   code.
 . **Use by the bot.** `torg-security` implements the link flow, and the Torg Codex provides the bot command. After the
   link, the bot uses the profile and its DriveThruRPG key instead of the registration in memory ({adr-038}).
+. **Suspended Discord accounts.** A locked or closed profile keeps its Discord link. The port `DiscordLink` tells a bot
+  with `isSuspended` that the Discord account belongs to such a profile, and the bot ends its registration of that
+  Discord user at once ({adr-038}).
 . **Discord link of the DCIS.** The DCIS reuses the link flow. It has a Discord application of its own, separate from
   the one of the Torg Codex, with an interactions endpoint that takes `/link <code>` ({adr-038}). The bot of the same
   application sends the Discord messages of the notifications ({adr-055}).
@@ -673,6 +676,9 @@ The following table lists the changes of this ADR ({adr-001}).
 | The purge keeps the display names of the authors of the articles of Core Earth News ({adr-071}).
   A profile API key is also valid for the MCP server at `/mcp`; Core Earth News shows the API keys for it
   ({adr-070}).
+| 2026-12-30
+| The port `DiscordLink` tells a bot that a Discord account is linked to a locked or closed profile, so the bot ends its
+  registration at once ({adr-038}).
 | 2026-12-29
 | A button copies a new API key. The profile page names the changeable name beside the user name, and the roles of a
   campaign have texts.

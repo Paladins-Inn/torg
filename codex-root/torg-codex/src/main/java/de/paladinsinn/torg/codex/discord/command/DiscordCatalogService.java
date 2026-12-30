@@ -69,6 +69,8 @@ public class DiscordCatalogService {
                 .maximumSize(AUTOCOMPLETE_CACHE_SIZE)
                 .ticker(ticker)
                 .build();
+        // A suspended registration must not leave the entries of its owned content behind (ADR-038, ADR-064).
+        sessions.addSuspensionListener(this::forget);
     }
 
     /**
@@ -137,6 +139,9 @@ public class DiscordCatalogService {
      */
     public List<Choice> autocomplete(final String discordUserId, final CatalogArea area, final String typed) {
         String needle = typed == null ? "" : typed.strip().toLowerCase(Locale.ROOT);
+        // Checks the registration before the cache: a suspended registration drops the cached entries of the user
+        // here, outside the computation of the cache.
+        sessions.find(discordUserId);
         List<ResolvedEntry> entries = autocompleteEntries.get(discordUserId + "|" + area.slug(),
                 ignored -> asUser(discordUserId, () -> browseQuery.browse(area, new CatalogFilterCriteria(
                         null, Set.of(), Map.of(), "name", CatalogFilterCriteria.SortDirection.ASC, null, Set.of()))

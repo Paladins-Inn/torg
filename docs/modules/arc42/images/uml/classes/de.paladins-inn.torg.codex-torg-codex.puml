@@ -1076,7 +1076,7 @@ class DiscordConfiguration {
 	{method} ~discordInteractionExecutor ( properties : DiscordProperties ) : ThreadPoolTaskExecutor
 	{method} ~discordMarkdownConverter ( properties : DiscordProperties ) : DiscordMarkdownConverter
 	{method} ~discordRegistrationService ( authenticationManager : AuthenticationManager , sessions : DiscordSessionRegistry ) : DiscordRegistrationService
-	{method} ~discordSessionRegistry ( properties : DiscordProperties ) : DiscordSessionRegistry
+	{method} ~discordSessionRegistry ( properties : DiscordProperties , discordLink : ObjectProvider ) : DiscordSessionRegistry
 	{method} ~discordSessionsGauge ( sessions : DiscordSessionRegistry ) : MeterBinder
 }
 
@@ -1175,7 +1175,11 @@ class DiscordSecurityScope {
 
 
 class DiscordSessionRegistry {
+	{field} {static} -log : Logger
 	{field} -sessions : Cache
+	{field} -suspended : Predicate
+	{field} -suspensionListeners : List
+	{method} +addSuspensionListener ( listener : Consumer ) : void
 	{method} +find ( discordUserId : String ) : Optional
 	{method} +register ( discordUserId : String , authentication : Authentication ) : void
 	{method} +remove ( discordUserId : String ) : boolean

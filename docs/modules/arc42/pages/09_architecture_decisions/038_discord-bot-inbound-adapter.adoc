@@ -97,6 +97,9 @@ to every interaction within 3 seconds and signs every request with Ed25519.
   stored, logged or put into metrics ({adr-023}). A restart or the end of the time to live requires a new
   registration. The adapter does not watch the expiry of the DriveThruRPG token: a registration ends only after the
   12 hours, however long the token itself stays valid. Unregistered users are treated as anonymous readers with the free tier.
+  A registration ends at once, with the cached autocomplete entries of the user, when the Discord account is linked to
+  a user profile that an admin locked or whose account is closed ({adr-064}). The bot asks `torg-security` for every
+  registration that it uses. If the profiles cannot be read, the registration stays until its time to live ends.
 . **Persistent link through the user profile.** A user with a user profile of `torg-security` ({adr-064}) MAY link
   the Discord account to the profile. The profile page issues a one-time code, and the user sends it with
   `/codex link <code>`. `torg-security` stores the Discord ID in the profile, encrypted and with a digest for the
@@ -163,6 +166,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-30
+| A registration ends at once when its Discord account is linked to a locked or closed user profile ({adr-064}).
 | 2026-12-28
 | The technical part of the interactions endpoints of the Torg Codex and the DCIS is one shared part in `torg-security`;
   the applications keep only their commands behind the SPI `DiscordCommands` ({adr-064}).

@@ -58,6 +58,16 @@ public interface DiscordLink {
     Optional<UserProfile> findProfile(String discordUserId);
 
     /**
+     * Tells an adapter that keeps a session of a Discord user, such as the registrations of the bot of the Torg Codex
+     * (ADR-038), to end it: the Discord account is linked to a profile that an admin locked or whose account is closed.
+     *
+     * @param discordUserId the Discord user id of a bot request.
+     * @return {@code true} if the Discord account is linked to a profile that is not active; {@code false} for an
+     *         active profile, an account without a link, and a malformed id.
+     */
+    boolean isSuspended(String discordUserId);
+
+    /**
      * Reads the linked Discord id of a profile, for an adapter of the application that delivers to Discord, for
      * example the notifications of the DCIS (ADR-055). It checks no caller: the adapter MUST NOT show the id to users.
      *
