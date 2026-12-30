@@ -185,7 +185,7 @@ These are risks to investigate, not claims that a feature is unsupported.
 | Verify proxy metadata, JSON binding, TLS, token renewal, and library synchronisation with WireMock.
 
 | Cluster events
-| `ClusterEventConsumer` resolves event classes from message headers with `Class.forName()`.
+| `torg-events` finds the classes with `@CloudEventType` by scanning the class path at the start.
 | Register every supported event type and its JSON metadata.
   Test accepted and rejected events; arbitrary new classes cannot be added after the native build.
 
@@ -327,6 +327,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-30
+| The cluster events area names the class path scanning of `torg-events` instead of the removed consumer of the former
+  format ({adr-003}).
 | 2026-12-28
 | Added the change log with Hibernate Envers as a compatibility area ({adr-066}).
 | 2026-12-25

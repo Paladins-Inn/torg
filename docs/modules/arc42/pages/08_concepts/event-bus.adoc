@@ -247,7 +247,5 @@ cancel requests, notifications — is published through the port `ClusterEventPo
   ids.
 * Asynchronous consumers never run with a leaked security context: `torg-events` clears the `SecurityContext` before
   and after each delivery.
-* For one release, the adapter also reads and writes the former format of the Torg Codex (header
-  `clusterEventType`), so replicas of the previous release keep working during the rolling update ({adr-003}).
 
 <<<

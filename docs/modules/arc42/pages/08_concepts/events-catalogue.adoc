@@ -422,8 +422,7 @@ The Torg Codex sends cluster events between its own replicas to the same exchang
 
 The events use the following routing keys and types; the binding stays `torg-codex.cluster.#`. An instance with
 another prefix, such as `torg-codex-dev`, uses its own exchange and stream queue, but the same routing keys. The column
-**Class** names the cluster event; the adapter sends it wrapped in the record `<class>V1`. For one release, each
-event also carries the header `clusterEventType` of the former format ({adr-003}).
+**Class** names the cluster event; the adapter sends it wrapped in the record `<class>V1`.
 
 .Cluster Events of the Torg Codex
 [cols="<.<2m,<.<3m,<.<4a", options="header", frame="topbot", grid="rows"]

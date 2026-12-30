@@ -382,15 +382,6 @@ class ClusterEventConfiguration {
 }
 
 
-class ClusterEventConsumer {
-	{field} {static} -log : Logger
-	{field} -mapper : JsonMapper
-	{field} -publisher : ApplicationEventPublisher
-	{method} +accept ( message : Message ) : void
-	{method} -resolve ( header : Object ) : Class
-}
-
-
 interface ClusterEventEnvelope {
 	{method}  {abstract} +event () : ClusterEvent
 	{method}  {static} +wrap ( event : ClusterEvent ) : ClusterEventEnvelope
@@ -400,45 +391,6 @@ interface ClusterEventEnvelope {
 class ClusterEventEnvelopeListener {
 	{field} -publisher : ApplicationEventPublisher
 	{method} +on ( envelope : ClusterEventEnvelope ) : void
-}
-
-
-class ClusterEventMessaging {
-	{field} {static} +ACCEPTED_PACKAGE : String
-	{field} {static} +EXCHANGE_SUFFIX : String
-	{field} {static} +OUTPUT_BINDING : String
-	{field} {static} +QUEUE_SUFFIX : String
-	{field} {static} +ROUTING_KEY_HEADER : String
-	{field} {static} +ROUTING_KEY_SUFFIX : String
-	{field} {static} +TYPE_HEADER : String
-}
-
-
-class ClusterEventMessagingConfiguration {
-	{method} +clusterEvents ( mapper : JsonMapper , publisher : ApplicationEventPublisher ) : ClusterEventConsumer
-	{method} +legacyClusterEventHeaderInterceptor ( registry : CloudEventTypeRegistry ) : LegacyClusterEventHeaderInterceptor
-}
-
-
-class ClusterEventMessagingProperties {
-	{field} {static} +DEFAULT_PREFIX : String
-	{field} -prefix : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +exchange () : String
-	{method} +hashCode () : int
-	{method} +prefix () : String
-	{method} +queue () : String
-	{method} +routingKeyPrefix () : String
-	{method} +toString () : String
-}
-
-
-class ClusterEventStreamOffsetCustomizer {
-	{field} {static} +STREAM_OFFSET : String
-	{field} -clock : Clock
-	{field} -properties : LibrarySyncProperties
-	{field} -queue : String
-	{method} +configure ( container : MessageListenerContainer , destinationName : String , group : String ) : void
 }
 
 
@@ -1995,13 +1947,6 @@ enum Kind {
 }
 
 
-class LegacyClusterEventHeaderInterceptor {
-	{field} -registry : CloudEventTypeRegistry
-	{method} +preSend ( message : Message , channel : MessageChannel ) : Message
-	{method}  {static} -wrapped ( envelope : Class ) : Optional
-}
-
-
 class LibrarySyncCancelRequestedV1 {
 	{field} -event : LibrarySyncCancelRequested
 	{method} +equals ( o : Object ) : boolean
@@ -2099,12 +2044,6 @@ class ListPage {
 	{method} +nextPath () : String
 	{method} +query () : String
 	{method} +toString () : String
-}
-
-
-class LocalClusterEventPublisher {
-	{field} -publisher : ApplicationEventPublisher
-	{method} +publish ( event : ClusterEvent ) : void
 }
 
 
@@ -3556,15 +3495,6 @@ class SseNotificationBroadcaster {
 
 class StaticResourceConfiguration {
 	{method} +addResourceHandlers ( registry : ResourceHandlerRegistry ) : void
-}
-
-
-class StreamClusterEventPublisher {
-	{field} {static} -log : Logger
-	{field} -mapper : JsonMapper
-	{field} -routingKeyPrefix : String
-	{field} -streamBridge : StreamBridge
-	{method} +publish ( event : ClusterEvent ) : void
 }
 
 

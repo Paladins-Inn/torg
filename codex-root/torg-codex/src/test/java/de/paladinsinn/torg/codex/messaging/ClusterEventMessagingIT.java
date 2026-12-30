@@ -193,7 +193,7 @@ class ClusterEventMessagingIT {
 
     /** One "replica": the messaging configuration plus the auto-configurations the transport needs. */
     @Configuration(proxyBeanMethods = false)
-    @Import({ClusterEventMessagingConfiguration.class, ClusterEventConfiguration.class, Collector.class})
+    @Import({ClusterEventConfiguration.class, Collector.class})
     @EnableConfigurationProperties(LibrarySyncProperties.class)
     @ImportAutoConfiguration({JacksonAutoConfiguration.class, RabbitAutoConfiguration.class,
             IntegrationAutoConfiguration.class, ContextFunctionCatalogAutoConfiguration.class,

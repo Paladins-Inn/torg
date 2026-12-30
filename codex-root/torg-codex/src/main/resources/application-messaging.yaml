@@ -30,28 +30,3 @@ spring:
   rabbitmq:
     # The application user has no configure permission: not even an accidental Queue bean may lead to a declaration.
     dynamic: false
-  cloud:
-    function:
-      # Transition of one release (rolling update): "clusterEvents" -> input binding "clusterEvents-in-0" reads the
-      # former format of replicas of the previous release. torg-events adds "cluster-events".
-      definition: clusterEvents
-    stream:
-      bindings:
-        # Transition of one release: the former consumer on the same stream queue. Its start offset is the one of the
-        # subscription "cluster-events" (same queue).
-        clusterEvents-in-0:
-          destination: ${torg.codex.messaging.prefix}.events   # exchange the stream queue is bound to (informational)
-          group: ${torg.codex.messaging.prefix}.cluster-events  # the stream queue to consume from
-          consumer:
-            max-attempts: 3                        # limited retries, then the message is rejected
-            back-off-initial-interval: 500
-      rabbit:
-        bindings:
-          clusterEvents-in-0:
-            consumer:
-              bind-queue: false                    # do not declare the queue or its binding
-              declare-exchange: false              # do not declare the exchange
-              queue-name-group-only: true          # queue name = group, not destination.group
-              # Streams over AMQP 0-9-1 need a prefetch (consumer acknowledgements are mandatory).
-              prefetch: 100
-              requeue-rejected: false

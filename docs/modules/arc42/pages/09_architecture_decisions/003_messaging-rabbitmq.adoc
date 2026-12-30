@@ -198,16 +198,10 @@ its own error handling.
   systems. Their data is the state that an anonymous reader sees, not the full state ({adr-019}). A chief editor or an
   administrator can send all of them again as `updated` ({adr-025}). The DCIS subscribes to them and keeps its factions
   and cosms from them ({adr-043}).
-. **Rolling update of the Torg Codex.** During a rolling update, replicas of the previous release and of the new one
-  run side by side for some minutes. A replica that misses the events of the other format would restart library sync
-  runs that are still running elsewhere, would not forward cancel requests, and would lose toasts. So the release
-  that moves the cluster events to `torg-events` reads and writes both formats:
-  * Every sent CloudEvent also carries the header `clusterEventType` with the class name of the wrapped event. The
-    data is already the JSON of that class, so a replica of the previous release reads the event.
-  * A second consumer on the same stream queue reads messages of the former format and skips messages with `ce-type`.
-    The `torg-events` consumer skips messages of the former format, which have no CloudEvent attributes. Each event
-    is therefore delivered once.
-  * The release after it removes both parts and the former adapter classes.
+. **One format for the cluster events.** The cluster events of the Torg Codex use only the CloudEvent format. The
+  release that moved them to `torg-events` also read and wrote the former format, so that its rolling update lost no
+  event. Later releases carry neither the header `clusterEventType` nor a consumer of the former format. A rolling
+  update therefore MUST start from that release or a later one.
 
 == Consequences
 
@@ -262,6 +256,7 @@ The following table lists the changes of this ADR ({adr-001}).
 | 2026-12-30
 | Events MAY carry additional headers and a time to live (AMQP property `expiration`). The dead letter component drops
   a message that expired in the queue of the subscription.
+  Ended the transition of the cluster events: the Torg Codex no longer reads or writes the former format.
 | 2026-12-29
 | An admin of the DCIS sends the campaign and its data objects again. Their data has the optional field `ced` ({adr-062}).
 | 2026-12-29

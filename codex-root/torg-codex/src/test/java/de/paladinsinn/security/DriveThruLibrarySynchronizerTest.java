@@ -16,7 +16,6 @@ import de.paladinsinn.torg.codex.application.port.in.CatalogPublicationReference
 import de.paladinsinn.torg.codex.application.port.in.CatalogReferenceQuery;
 import de.paladinsinn.torg.codex.application.port.in.NotificationSeverity;
 import de.paladinsinn.torg.codex.application.port.in.UserNotificationRequested;
-import de.paladinsinn.torg.codex.messaging.LocalClusterEventPublisher;
 import io.micrometer.observation.ObservationRegistry;
 import jakarta.servlet.ServletException;
 import org.junit.jupiter.api.AfterEach;
@@ -59,7 +58,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * Tests of {@link DriveThruLibrarySynchronizer} together with the in-process cluster delivery
- * ({@link LocalClusterEventPublisher}), the replica's {@link LibrarySyncRegistry} and the {@link LibrarySyncMergeFilter}
+ * (in-process publishing), the replica's {@link LibrarySyncRegistry} and the {@link LibrarySyncMergeFilter}
  * that takes the run over into the session in a request (ADR-023): monotonic authority union,
  * immutable principal/authentication/context replacement, partial failure retention, empty libraries, supersession
  * by a newer epoch, sign-out without ending the run, token-copy isolation, and executor rejection.
@@ -333,7 +332,7 @@ class DriveThruLibrarySynchronizerTest {
     }
 
     private DriveThruLibrarySynchronizer synchronizer(final TaskExecutor executor) {
-        LibrarySyncSupport support = new LibrarySyncSupport(new LocalClusterEventPublisher(eventPublisher), registry,
+        LibrarySyncSupport support = new LibrarySyncSupport(eventPublisher::publishEvent, registry,
                 properties, scheduler, LibrarySyncMetrics.NONE, Clock.systemUTC());
         return new DriveThruLibrarySynchronizer(
                 driveThruService, referenceQuery, executor, eventPublisher, ObservationRegistry.NOOP, support);
