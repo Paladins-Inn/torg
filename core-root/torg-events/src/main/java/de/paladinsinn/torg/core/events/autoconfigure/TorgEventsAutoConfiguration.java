@@ -12,6 +12,7 @@ import de.paladinsinn.torg.core.events.consumer.ConsumerContextGuard;
 import de.paladinsinn.torg.core.events.consumer.DeliveryMode;
 import de.paladinsinn.torg.core.events.consumer.StreamOffsetCustomizer;
 import de.paladinsinn.torg.core.events.publisher.BrokerEventSender;
+import de.paladinsinn.torg.core.events.publisher.ExpirationHeaderInterceptor;
 import de.paladinsinn.torg.core.events.publisher.LocalEventSender;
 import de.paladinsinn.torg.core.events.publisher.SpringEventForwarder;
 import de.paladinsinn.torg.core.events.registry.CloudEventTypeRegistry;
@@ -30,6 +31,7 @@ import org.springframework.cloud.stream.config.ListenerContainerCustomizer;
 import org.springframework.cloud.stream.function.StreamBridge;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
+import org.springframework.integration.config.GlobalChannelInterceptor;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
@@ -112,6 +114,12 @@ public class TorgEventsAutoConfiguration {
         EventSender torgBrokerEventSender(final StreamBridge streamBridge, final CloudEventMapper mapper,
                                           final ObjectProvider<MeterRegistry> meters) {
             return new BrokerEventSender(streamBridge, mapper, meters.getIfAvailable(SimpleMeterRegistry::new));
+        }
+
+        @Bean
+        @GlobalChannelInterceptor(patterns = BrokerEventSender.OUTPUT_BINDING)
+        ExpirationHeaderInterceptor torgEventsExpirationHeaderInterceptor() {
+            return new ExpirationHeaderInterceptor();
         }
 
         @Bean

@@ -108,6 +108,12 @@ public record MissionCreatedV1(UUID id, Integer version, String name /* ... the 
 ----
 
 * `CloudEventSubject` is optional. Its value becomes the attribute `ce-subject`.
+* `CloudEventMessageHeaders` is optional. Its headers go into the message, for example `ce-catalogarea`. Reserved
+  names, such as the `ce-*` attributes of the publisher or the prefixes `torg-` and `amqp_`, make the send fail
+  ({adr-003}).
+* `CloudEventTimeToLive` is optional. Its duration becomes the AMQP property `expiration` in milliseconds. A quorum
+  queue drops the message when it has waited longer, and the dead letter component drops it instead of a retry. A
+  stream queue of a `broadcast` subscription ignores it.
 * The type registry finds the annotated classes in the packages of `torg.events.packages` at the start. The start
   fails if two classes claim the same CloudEvent type or if a name breaks the naming rules.
 * The event carries the full state of its object, but never credentials, contact data, or session IDs.

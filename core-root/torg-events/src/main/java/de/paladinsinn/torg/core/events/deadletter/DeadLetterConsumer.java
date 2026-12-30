@@ -27,6 +27,10 @@ import java.util.function.Consumer;
  * message leaves the queue.
  *
  * <ol>
+ *     <li>A message whose newest {@code x-death} entry has the reason {@code expired} and the queue of the
+ *     subscription ({@link DeadLetterRoute#queue()}) has outlived its time to live (AMQP property
+ *     {@code expiration}). The consumer acknowledges and drops it, so it is neither retried nor parked. A message
+ *     that expired in another queue, such as a retry queue, follows the steps below.</li>
  *     <li>The retry count is the header {@code torg-retry-count}; a missing, invalid, or negative value is 0.</li>
  *     <li>A message with a count below the number of delays is published to the retry exchange with the routing key
  *     {@code <queue-prefix><count + 1>} and the count {@code count + 1}. The retry queue holds it for its delay and
@@ -50,7 +54,8 @@ import java.util.function.Consumer;
  * <p>The consumer runs with cleared contexts ({@link ConsumerContextGuard}). Logs name the subscription, {@code ce-id},
  * {@code ce-type}, {@code ce-subject}, {@code ce-source}, the routing key, the retry count, the reason and queue of
  * the first death, and the class of the failure, never the data and never the message of an exception: events carry
- * personal data. The counters {@value #RETRIED}, {@value #PARKED}, and {@value #DROPPED} have only the tags
+ * personal data. The counters {@value #RETRIED}, {@value #PARKED}, {@value #DROPPED}, and {@value #EXPIRED} have
+ * only the tags
  * {@code subscription} and {@code attempt}, whose values come from the configuration.</p>
  */
 @Slf4j
@@ -61,11 +66,14 @@ public class DeadLetterConsumer implements Consumer<Message<byte[]>> {
     public static final String PARKED = "torg.events.dead.letter.parked";
     /** Counter of dropped messages, tag {@code subscription}. */
     public static final String DROPPED = "torg.events.dead.letter.dropped";
+    /** Counter of messages dropped because they expired in the queue of the subscription, tag {@code subscription}. */
+    public static final String EXPIRED = "torg.events.dead.letter.expired";
     /** The header of the broker that names the class of a failure, if the sender of the failure set it. */
     static final String EXCEPTION_CLASS = "x-exception-fqcn";
 
     private static final String X_DEATH = "x-death";
     private static final String REJECTED = "rejected";
+    private static final String EXPIRED_REASON = "expired";
     private static final int MAX_LOGGED_LENGTH = 200;
     private static final List<String> BROKER_PREFIXES = List.of(X_DEATH, "x-first-death-", "x-last-death-", "amqp_",
             "scst_", "spring_json_header_types");
@@ -117,7 +125,9 @@ public class DeadLetterConsumer implements Consumer<Message<byte[]>> {
         clearContexts();
         try {
             Metadata metadata = Metadata.of(message.getHeaders());
-            if (metadata.retryCount() < route.retries()) {
+            if (expiredInQueue(message.getHeaders())) {
+                drop(metadata, acknowledgement);
+            } else if (metadata.retryCount() < route.retries()) {
                 retry(message, metadata, acknowledgement);
             } else {
                 park(message, metadata, acknowledgement);
@@ -125,6 +135,23 @@ public class DeadLetterConsumer implements Consumer<Message<byte[]>> {
         } finally {
             clearContexts();
         }
+    }
+
+    /** Whether the newest {@code x-death} entry says that the message expired in the queue of the subscription. */
+    private boolean expiredInQueue(final MessageHeaders headers) {
+        if (route.queue() == null || !(headers.get(X_DEATH) instanceof List<?> entries)) {
+            return false;
+        }
+        return entries.stream().filter(Map.class::isInstance).map(Map.class::cast).findFirst()
+                .filter(newest -> EXPIRED_REASON.equals(Metadata.text(newest.get("reason")))
+                        && route.queue().equals(Metadata.text(newest.get("queue"))))
+                .isPresent();
+    }
+
+    private void drop(final Metadata metadata, final ChannelAcknowledgement acknowledgement) {
+        meters.counter(EXPIRED, "subscription", route.subscription()).increment();
+        acknowledgement.accept();
+        withMetadata(log.atInfo(), metadata).log("Event dropped: it expired in the queue of the subscription.");
     }
 
     private void retry(final Message<byte[]> message, final Metadata metadata,

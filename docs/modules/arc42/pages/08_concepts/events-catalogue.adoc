@@ -36,6 +36,14 @@ The following table shows the names that every event follows.
 | `ce-time`
 | The time of sending, ISO 8601 in UTC with milliseconds, for example `2026-12-27T10:15:30.123Z`.
 
+| Additional headers
+| Optional, from `CloudEventMessageHeaders`, for example the extension attribute `ce-catalogarea`. The table of an
+  event names them.
+
+| Time to live
+| Optional, from `CloudEventTimeToLive`: the AMQP property `expiration` in milliseconds. A quorum or classic queue
+  drops the message after it; a stream queue ignores it. The table of an event names it.
+
 | Data
 | JSON (`contentType: application/json`). Timestamps are ISO 8601 strings with offset, UUIDs are strings, periods are
   ISO 8601 periods such as `P1M`, and enumerations are their names in capitals.
@@ -508,7 +516,11 @@ the same values into `application-messaging.yaml`:
 
 The function `<n>-dlq` is part of `spring.cloud.function.definition`. The dead letter component works as follows:
 
-. It reads the dead letter queue and takes the retry count from the header `torg-retry-count`. A message without the
+. It reads the dead letter queue. A message whose newest `x-death` entry has the reason `expired` and the queue
+  `<q>` expired in the queue of the subscription: the component acknowledges it, counts it in
+  `torg.events.dead.letter.expired`, logs its metadata at `INFO`, and drops it. A message that expired in a retry
+  queue goes on with the next step.
+. It takes the retry count from the header `torg-retry-count`. A message without the
   header, or with a header that is no number or is negative, has count `0`.
 . If the count is lower than the number of delays, it publishes the message to the retry exchange with the routing
   key `<retry.queue-prefix><count + 1>` and the header `torg-retry-count: <count + 1>`. The message keeps its body,
@@ -555,6 +567,8 @@ the retries, and not acknowledged.
   queue.
 | torg.events.dead.letter.parked | subscription | Messages moved to the parking queue after the last retry.
 | torg.events.dead.letter.dropped | subscription | Messages dropped because parking failed.
+| torg.events.dead.letter.expired | subscription | Messages dropped because they expired in the queue of the
+  subscription (time to live of the event).
 |===
 
 The alerts use these metrics:

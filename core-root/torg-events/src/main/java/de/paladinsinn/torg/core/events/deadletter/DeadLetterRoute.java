@@ -21,9 +21,12 @@ import java.util.Objects;
  * @param requeueDelay      how long the consumer waits before it returns a message that it could not republish to
  *                          the dead letter queue
  * @param confirmTimeout    how long the publisher waits for the confirm of the broker
+ * @param queue             the queue of the subscription; a message that expired there is dropped, not retried. If
+ *                          it is {@code null}, every message is retried.
  */
 public record DeadLetterRoute(String subscription, String retryExchange, String queuePrefix, int retries,
-                              String parkingRoutingKey, Duration requeueDelay, Duration confirmTimeout) {
+                              String parkingRoutingKey, Duration requeueDelay, Duration confirmTimeout,
+                              String queue) {
 
     /**
      * Checks the values.
@@ -35,6 +38,7 @@ public record DeadLetterRoute(String subscription, String retryExchange, String 
      * @param parkingRoutingKey the routing key of the parking queue
      * @param requeueDelay      the pause before a message is returned to the dead letter queue
      * @param confirmTimeout    the time to wait for the confirm of the broker
+     * @param queue             the queue of the subscription, or {@code null}
      */
     public DeadLetterRoute {
         Objects.requireNonNull(subscription, "subscription");
@@ -46,6 +50,23 @@ public record DeadLetterRoute(String subscription, String retryExchange, String 
         if (retries < 1) {
             throw new IllegalArgumentException("retries must be at least 1.");
         }
+    }
+
+    /**
+     * Creates the route without the queue of the subscription: every message is retried, an expired one too.
+     *
+     * @param subscription      the name of the subscription
+     * @param retryExchange     the retry exchange
+     * @param queuePrefix       the prefix of the retry routing keys
+     * @param retries           the number of retries, at least 1
+     * @param parkingRoutingKey the routing key of the parking queue
+     * @param requeueDelay      the pause before a message is returned to the dead letter queue
+     * @param confirmTimeout    the time to wait for the confirm of the broker
+     */
+    public DeadLetterRoute(final String subscription, final String retryExchange, final String queuePrefix,
+                           final int retries, final String parkingRoutingKey, final Duration requeueDelay,
+                           final Duration confirmTimeout) {
+        this(subscription, retryExchange, queuePrefix, retries, parkingRoutingKey, requeueDelay, confirmTimeout, null);
     }
 
     /**

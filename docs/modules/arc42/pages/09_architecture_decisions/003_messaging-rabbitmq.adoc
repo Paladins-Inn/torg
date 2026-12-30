@@ -60,6 +60,15 @@ its own error handling.
   * The CloudEvents AMQP binding {cloudevents-amqp} targets AMQP 1.0 and uses the prefix `cloudEvents_`. The binder
     uses AMQP 0-9-1, for which no binding exists. The systems use the prefix `ce-` of the HTTP binding, as Spring
     Cloud Function does.
+  * An event class MAY add headers with `CloudEventMessageHeaders`, for example the extension attribute
+    `ce-catalogarea`. The publisher refuses the names that it writes itself (`ce-specversion`, `ce-id`, `ce-source`,
+    `ce-type`, `ce-subject`, `ce-time`), `contentType`, `id`, `timestamp`, and the prefixes `torg-`, `amqp_`,
+    `scst_`, and `x-`, without regard to case.
+  * An event class MAY state a time to live with `CloudEventTimeToLive`. The publisher writes it in milliseconds into
+    the AMQP property `expiration`, so the broker drops a message that has waited longer in a quorum or classic queue.
+    The mapper writes the header `torg-expiration`, and an interceptor of the output binding moves it to
+    `amqp_expiration` for the header mapper of the binder. A header with the prefix `amqp` before `StreamBridge` would
+    make Spring Cloud Function rename the `ce-*` headers to `cloudEvents:*`.
 . **Naming.**
   * Each sending system has one topic exchange `<system>.events`, for example `dcis.events`. The Torg Codex keeps
     `torg-codex.events`.
@@ -107,7 +116,8 @@ its own error handling.
     one replica. This mode serves the events between systems.
   * `broadcast`: one stream queue. Every replica reads every event from its own offset (`x-stream-offset`, default
     `next`). The consumers read the stream over AMQP 0-9-1 with a prefetch, not over the stream protocol. This mode
-    serves state that every replica needs, such as the cluster events of the Torg Codex.
+    serves state that every replica needs, such as the cluster events of the Torg Codex. A stream queue ignores the
+    time to live of a message: it keeps every message for its retention.
 . **Failures.**
   * A message without valid CloudEvent attributes, with a routing key outside of the patterns, rejected by a filter,
     with an unknown type, with a known type but the routing key of another event, or with data that cannot be read
@@ -153,6 +163,11 @@ its own error handling.
     acknowledged and lost. If parking fails, the component logs
     this at `ERROR` and acknowledges the message anyway: the message is dropped, because a parking queue that never
     takes a message would block the dead letter queue.
+  * A message whose newest `x-death` entry has the reason `expired` and the queue `<q>` has outlived its time to live
+    in the queue of the subscription. The component acknowledges it, counts it, and drops it: a retry would deliver an
+    event that its sender declared out of date. A message that expires in another queue, such as the delay of a retry
+    queue, is retried as before. The broker removes the property `expiration` when it dead-letters a message, so a
+    retried message no longer expires.
   * The Helm chart creates the dead letter queue, the retry exchange, the retry queues, and the parking queue. The page
     xref:08_concepts/events-catalogue.adoc#dead-letter-contract[Event Catalogue] defines the names, properties, and
     metrics.
@@ -244,6 +259,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-30
+| Events MAY carry additional headers and a time to live (AMQP property `expiration`). The dead letter component drops
+  a message that expired in the queue of the subscription.
 | 2026-12-29
 | An admin of the DCIS sends the campaign and its data objects again. Their data has the optional field `ced` ({adr-062}).
 | 2026-12-29

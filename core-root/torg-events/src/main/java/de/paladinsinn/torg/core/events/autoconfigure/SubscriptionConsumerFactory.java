@@ -70,7 +70,7 @@ public class SubscriptionConsumerFactory {
         String queue = subscription.effectiveQueue(name, environment.getProperty("spring.application.name"));
         DeadLetterRoute route = new DeadLetterRoute(name, retry.effectiveExchange(queue),
                 retry.effectiveQueuePrefix(queue), retry.getDelays().size(), retry.effectiveParkingRoutingKey(queue),
-                retry.getRequeueDelay(), retry.getConfirmTimeout());
+                retry.getRequeueDelay(), retry.getConfirmTimeout(), queue);
         return new DeadLetterConsumer(route,
                 new RabbitConfirmedPublisher(new RabbitTemplate(connection), retry.getConfirmTimeout()),
                 guards.orderedStream().toList(), meters, DeadLetterConsumer.Pause.SLEEP);

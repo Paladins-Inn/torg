@@ -31,6 +31,15 @@ public final class CloudEventHeaders {
     public static final String JSON = "application/json";
     /** The routing key that the producer binding reads with {@code headers['torg-routing-key']}. */
     public static final String ROUTING_KEY = "torg-routing-key";
+    /**
+     * The time to live of the message in milliseconds as a string. The interceptor of the output binding moves it into
+     * {@value #AMQP_EXPIRATION}. The mapper cannot write that header itself: Spring Cloud Function takes any header
+     * with the prefix {@code amqp} for the target protocol AMQP and would then rename the {@code ce-*} headers to
+     * {@code cloudEvents:*}.
+     */
+    public static final String EXPIRATION = "torg-expiration";
+    /** The header that the header mapper of Spring AMQP writes into the AMQP property {@code expiration}. */
+    public static final String AMQP_EXPIRATION = "amqp_expiration";
     /** The routing key that the broker delivered the message with (Spring AMQP). */
     public static final String RECEIVED_ROUTING_KEY = "amqp_receivedRoutingKey";
     /**

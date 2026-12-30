@@ -60,7 +60,9 @@ class CloudEventConsumer {
 
 
 class CloudEventHeaders {
+	{field} {static} +AMQP_EXPIRATION : String
 	{field} {static} +CONTENT_TYPE : String
+	{field} {static} +EXPIRATION : String
 	{field} {static} +ID : String
 	{field} {static} +JSON : String
 	{field} {static} +RECEIVED_ROUTING_KEY : String
@@ -76,21 +78,36 @@ class CloudEventHeaders {
 
 
 class CloudEventMapper {
+	{field} {static} -RESERVED_HEADERS : Set
+	{field} {static} -RESERVED_PREFIXES : List
 	{field} -clock : Clock
 	{field} -ids : Supplier
 	{field} -mapper : JsonMapper
 	{field} -source : String
 	{method} +attributes ( headers : MessageHeaders ) : Optional
 	{method} +attributes ( headers : MessageHeaders , internalRoutingKeys : Set ) : Optional
+	{method}  {static} -checkedName ( name : String ) : String
+	{method}  {static} -checkedValue ( name : String , value : String ) : String
 	{method} +data ( message : Message , javaType : Class ) : Object
+	{method}  {static} -expiration ( timeToLive : Duration ) : String
 	{method}  {static} -routingKey ( headers : MessageHeaders , internalRoutingKeys : Set ) : String
 	{method}  {static} -text ( headers : MessageHeaders , name : String ) : String
 	{method} +toMessage ( event : Object ) : Message
 }
 
 
+interface CloudEventMessageHeaders {
+	{method}  {abstract} +messageHeaders () : Map
+}
+
+
 interface CloudEventSubject {
 	{method}  {abstract} +cloudEventSubject () : String
+}
+
+
+interface CloudEventTimeToLive {
+	{method}  {abstract} +timeToLive () : Duration
 }
 
 
@@ -124,6 +141,8 @@ class DeadLetterConsumer {
 	{field} {static} -BROKER_PREFIXES : List
 	{field} {static} +DROPPED : String
 	{field} {static} ~EXCEPTION_CLASS : String
+	{field} {static} +EXPIRED : String
+	{field} {static} -EXPIRED_REASON : String
 	{field} {static} -MAX_LOGGED_LENGTH : int
 	{field} {static} +PARKED : String
 	{field} {static} -REJECTED : String
@@ -134,6 +153,8 @@ class DeadLetterConsumer {
 	{method} +accept ( message : Message ) : void
 	{method} -clearContexts () : void
 	{method}  {static} -convert ( name : String , value : Object ) : Object
+	{method} -drop ( metadata : Metadata , acknowledgement : ChannelAcknowledgement ) : void
+	{method} -expiredInQueue ( headers : MessageHeaders ) : boolean
 	{method} -giveBack ( acknowledgement : ChannelAcknowledgement ) : void
 	{method} -park ( message : Message , metadata : Metadata , acknowledgement : ChannelAcknowledgement ) : void
 	{method} -publish ( routingKey : String , message : Message , metadata : Metadata , count : Integer ) : void
@@ -150,6 +171,7 @@ class DeadLetterPublishException {
 class DeadLetterRoute {
 	{field} -confirmTimeout : Duration
 	{field} -parkingRoutingKey : String
+	{field} -queue : String
 	{field} -queuePrefix : String
 	{field} -requeueDelay : Duration
 	{field} -retries : int
@@ -159,6 +181,7 @@ class DeadLetterRoute {
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +parkingRoutingKey () : String
+	{method} +queue () : String
 	{method} +queuePrefix () : String
 	{method} +requeueDelay () : Duration
 	{method} +retries () : int
@@ -199,6 +222,11 @@ class EventTypeDescriptor {
 	{method} +routingKey () : String
 	{method} +toString () : String
 	{method} +type () : String
+}
+
+
+class ExpirationHeaderInterceptor {
+	{method} +preSend ( message : Message , channel : MessageChannel ) : Message
 }
 
 

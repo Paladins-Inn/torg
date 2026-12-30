@@ -6,7 +6,9 @@
 package de.paladinsinn.torg.core.events.cloudevents;
 
 import de.paladinsinn.torg.core.events.api.CloudEventAttributes;
+import de.paladinsinn.torg.core.events.api.CloudEventMessageHeaders;
 import de.paladinsinn.torg.core.events.api.CloudEventSubject;
+import de.paladinsinn.torg.core.events.api.CloudEventTimeToLive;
 import de.paladinsinn.torg.core.events.registry.CloudEventTypeRegistry;
 import de.paladinsinn.torg.core.events.registry.EventTypeDescriptor;
 import org.springframework.messaging.Message;
@@ -15,10 +17,13 @@ import org.springframework.messaging.support.MessageBuilder;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -30,6 +35,13 @@ import java.util.function.Supplier;
  * {@code ce-*} headers of {@link CloudEventHeaders}, and the data is the event as JSON.
  */
 public final class CloudEventMapper {
+    /** The header names that an event MUST NOT set itself, in lower case. */
+    private static final Set<String> RESERVED_HEADERS = Set.of(CloudEventHeaders.SPEC_VERSION, CloudEventHeaders.ID,
+            CloudEventHeaders.SOURCE, CloudEventHeaders.TYPE, CloudEventHeaders.SUBJECT, CloudEventHeaders.TIME,
+            CloudEventHeaders.CONTENT_TYPE.toLowerCase(Locale.ROOT), MessageHeaders.ID, MessageHeaders.TIMESTAMP);
+    /** The prefixes of the header names that an event MUST NOT set itself, in lower case. */
+    private static final List<String> RESERVED_PREFIXES = List.of("torg-", "amqp_", "scst_", "x-");
+
     private final JsonMapper mapper;
     private final CloudEventTypeRegistry registry;
     private final String source;
@@ -57,9 +69,15 @@ public final class CloudEventMapper {
     /**
      * Writes an event as a CloudEvent message.
      *
+     * An event that implements {@link CloudEventTimeToLive} gets the header {@value CloudEventHeaders#EXPIRATION}
+     * with its time to live in milliseconds; the interceptor of the output binding moves it into
+     * {@value CloudEventHeaders#AMQP_EXPIRATION}. An event that implements {@link CloudEventMessageHeaders} gets its
+     * additional headers.
+     *
      * @param event the event; its class MUST be registered
      * @return the message with the JSON data and the {@code ce-*} headers
-     * @throws IllegalArgumentException if the class of the event is not registered
+     * @throws IllegalArgumentException if the class of the event is not registered, if its time to live is shorter
+     *     than one millisecond, or if an additional header has a reserved or blank name or no value
      */
     public Message<byte[]> toMessage(final Object event) {
         EventTypeDescriptor descriptor = registry.byClass(event.getClass()).orElseThrow(() ->
@@ -76,7 +94,40 @@ public final class CloudEventMapper {
         if (event instanceof CloudEventSubject subject && subject.cloudEventSubject() != null) {
             builder.setHeader(CloudEventHeaders.SUBJECT, subject.cloudEventSubject());
         }
+        if (event instanceof CloudEventTimeToLive expiring && expiring.timeToLive() != null) {
+            builder.setHeader(CloudEventHeaders.EXPIRATION, expiration(expiring.timeToLive()));
+        }
+        if (event instanceof CloudEventMessageHeaders additional && additional.messageHeaders() != null) {
+            additional.messageHeaders().forEach((name, value) -> builder.setHeader(checkedName(name), checkedValue(name,
+                    value)));
+        }
         return builder.build();
+    }
+
+    private static String expiration(final Duration timeToLive) {
+        long millis = timeToLive.toMillis();
+        if (millis < 1) {
+            throw new IllegalArgumentException("The time to live must be at least one millisecond.");
+        }
+        return Long.toString(millis);
+    }
+
+    private static String checkedName(final String name) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("A header needs a name.");
+        }
+        String lower = name.toLowerCase(Locale.ROOT);
+        if (RESERVED_HEADERS.contains(lower) || RESERVED_PREFIXES.stream().anyMatch(lower::startsWith)) {
+            throw new IllegalArgumentException("The header " + name + " is reserved.");
+        }
+        return name;
+    }
+
+    private static String checkedValue(final String name, final String value) {
+        if (value == null) {
+            throw new IllegalArgumentException("The header " + name + " has no value.");
+        }
+        return value;
     }
 
     /**
