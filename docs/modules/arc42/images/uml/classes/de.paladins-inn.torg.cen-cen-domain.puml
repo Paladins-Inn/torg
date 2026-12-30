@@ -284,6 +284,7 @@ enum SourceNotice {
 
 
 class SourceObject {
+	{field} {static} +AI_PROCESSING_DECLARATION : String
 	{field} {static} -FINGERPRINT_ALGORITHM : String
 	{field} {static} -SEPARATOR : char
 	{field} -ced : LocalDate
@@ -299,6 +300,7 @@ class SourceObject {
 	{field} -modified : Instant
 	{field} -name : String
 	{field} -newsConsent : Boolean
+	{field} -newsConsentDeclaration : String
 	{field} -outcome : String
 	{field} -pseudonymized : Boolean
 	{field} -rated : Instant
@@ -308,6 +310,7 @@ class SourceObject {
 	{method}  {static} +builder () : SourceObjectBuilder
 	{method} +ced () : LocalDate
 	{method} +cedAssigned () : boolean
+	{method} +coversAiProcessing () : boolean
 	{method} +created () : Instant
 	{method} +dated ( previous : SourceObject , campaign : LocalDate ) : SourceObject
 	{method} +dcisPublished () : Boolean
@@ -328,6 +331,8 @@ class SourceObject {
 	{method} +modified () : Instant
 	{method} +name () : String
 	{method} +newsConsent () : Boolean
+	{method} +newsConsentDeclaration () : String
+	{method} +onlyAddsData ( previous : SourceObject ) : boolean
 	{method} +onlyFillsCed ( previous : SourceObject ) : boolean
 	{method} +outcome () : String
 	{method} +pseudonymized () : Boolean
@@ -355,6 +360,7 @@ class SourceObjectBuilder {
 	{field} -modified : Instant
 	{field} -name : String
 	{field} -newsConsent : Boolean
+	{field} -newsConsentDeclaration : String
 	{field} -outcome : String
 	{field} -pseudonymized : Boolean
 	{field} -rated : Instant
@@ -375,6 +381,7 @@ class SourceObjectBuilder {
 	{method} +modified ( modified : Instant ) : SourceObjectBuilder
 	{method} +name ( name : String ) : SourceObjectBuilder
 	{method} +newsConsent ( newsConsent : Boolean ) : SourceObjectBuilder
+	{method} +newsConsentDeclaration ( newsConsentDeclaration : String ) : SourceObjectBuilder
 	{method} +outcome ( outcome : String ) : SourceObjectBuilder
 	{method} +pseudonymized ( pseudonymized : Boolean ) : SourceObjectBuilder
 	{method} +rated ( rated : Instant ) : SourceObjectBuilder

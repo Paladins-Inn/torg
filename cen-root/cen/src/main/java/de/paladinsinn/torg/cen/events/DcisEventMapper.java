@@ -39,6 +39,7 @@ public interface DcisEventMapper {
     @Mapping(target = "rated", ignore = true)
     @Mapping(target = "pseudonymized", ignore = true)
     @Mapping(target = "newsConsent", ignore = true)
+    @Mapping(target = "newsConsentDeclaration", ignore = true)
     @Mapping(target = "cedAssigned", ignore = true)
     SourceObject toSource(NoteToOperativesEvent event);
 
@@ -57,6 +58,7 @@ public interface DcisEventMapper {
     @Mapping(target = "rated", ignore = true)
     @Mapping(target = "pseudonymized", ignore = true)
     @Mapping(target = "newsConsent", ignore = true)
+    @Mapping(target = "newsConsentDeclaration", ignore = true)
     @Mapping(target = "cedAssigned", ignore = true)
     SourceObject toSource(MissionEvent event);
 
@@ -74,6 +76,7 @@ public interface DcisEventMapper {
     @Mapping(target = "dcisPublished", ignore = true)
     @Mapping(target = "pseudonymized", ignore = true)
     @Mapping(target = "newsConsent", ignore = true)
+    @Mapping(target = "newsConsentDeclaration", ignore = true)
     @Mapping(target = "cedAssigned", ignore = true)
     SourceObject toSource(DecisionPointEvent event);
 
@@ -95,6 +98,7 @@ public interface DcisEventMapper {
     @Mapping(target = "rated", ignore = true)
     @Mapping(target = "pseudonymized", ignore = true)
     @Mapping(target = "newsConsent", ignore = true)
+    @Mapping(target = "newsConsentDeclaration", ignore = true)
     @Mapping(target = "cedAssigned", ignore = true)
     SourceObject toSource(BriefingEvent event);
 
@@ -114,6 +118,7 @@ public interface DcisEventMapper {
     @Mapping(target = "rated", ignore = true)
     @Mapping(target = "pseudonymized", ignore = true)
     @Mapping(target = "newsConsent", ignore = true)
+    @Mapping(target = "newsConsentDeclaration", ignore = true)
     @Mapping(target = "cedAssigned", ignore = true)
     SourceObject toSource(ReportEvent event);
 

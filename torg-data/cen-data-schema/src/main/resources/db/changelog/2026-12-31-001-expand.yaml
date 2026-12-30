@@ -1,0 +1,19 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The version of the declaration that the handler of an operative confirmed (ADR-041, ADR-065): it tells what the consent
+# covers, for example the processing by an AI service from the version 2026-12-31 on. The DCIS sends it with the events of
+# the operatives. Expand step only: a new nullable column (ADR-004, ADR-011); it stays empty until the next event of an
+# operative.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-31-001-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: cen-data-schema-1.0.1
+      comment: Adds the version of the declaration of the consent to the source objects (ADR-041, ADR-065).
+      changes:
+        - addColumn:
+            tableName: cen_source
+            columns:
+              - column: {name: news_consent_declaration, type: varchar(16), remarks: "The version of the declaration of the consent of an operative; NULL without a consent and for other kinds."}

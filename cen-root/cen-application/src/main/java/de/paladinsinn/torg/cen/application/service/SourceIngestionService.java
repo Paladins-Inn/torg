@@ -53,7 +53,8 @@ import java.util.stream.Stream;
  *     {@code SOURCE_CONSENT_ENDED}. When a consent begins, this notice becomes {@code SOURCE_DELETED} or {@code
  *     SOURCE_CHANGED}, because it hid every other change, and an operative without an article gets a draft.</li>
  *     <li>An object without a Core Earth Date (CED) keeps its stored one, or gets the current one of the campaign. An event
- *     that only adds the missing CED gives no notice, because the texts of an editor stay right.</li>
+ *     that only adds the missing CED or changes the version of the declaration of a consent gives no notice, because the
+ *     texts of an editor stay right.</li>
  *     <li>A repetition of an event without a consent gives the notice to the articles that missed the end of the consent.
  *     </li>
  * </ol>
@@ -129,7 +130,7 @@ public class SourceIngestionService implements SourceEventCommand {
         sources.save(former.next(source, now));
         List<Article> about = articles.findBySource(source.ref());
         if (source.isUsable() && previous.isUsable()) {
-            boolean noticed = !source.onlyFillsCed(previous);
+            boolean noticed = !source.onlyAddsData(previous);
             about.stream().filter(article -> noticed || article.isUneditedDraft() && !source.isDeleted())
                     .forEach(article -> articles.save(updated(article, source, now)));
         } else if (source.isUsable()) {

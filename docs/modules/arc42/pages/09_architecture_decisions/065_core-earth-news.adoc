@@ -52,7 +52,7 @@ and write the text, the teaser, and the images. Readers do not sign in.
 . **Operatives.** CEN reads the area `operative` of the event catalogue: the events `created`, `updated`, and
   `deleted`, the routing keys `dcis.operative.<event>`, and the types `de.paladinsinn.torg.dcis.operative.<event>.v1`.
   Its event classes declare the common fields and the fields `name`, `description`, `portraitUrl`, `xp`,
-  `faction`, `pseudonymized`, and `newsConsent`. They do not declare the internal notes, the money, the cosm, the
+  `faction`, `pseudonymized`, `newsConsent`, and `newsConsentDeclaration`. They do not declare the internal notes, the money, the cosm, the
   occupation, the clearance, and the owner. The event names the owner by the ID of the user profile, but CEN does not
   read it.
 
@@ -105,9 +105,9 @@ and write the text, the teaser, and the images. Readers do not sign in.
   kinds are `NOTE_TO_OPERATIVES`, `MISSION`, `DECISION_POINT`, `REPORT`, `BRIEFING`, `DEBRIEF`, and `OPERATIVE`. The copy holds
   only the fields that a news text may use: name, summary (description or short description), long text of a decision
   point, factions, the Core Earth Date (CED), the time of the happening, the title image URL (the portrait of an operative) or image id of the
-  DCIS, the outcome of a report, the XP of an operative, whether an operative is pseudonymised and whether it has a
-  consent, whether a mission is published, the rating time of a decision point, and the DCIS times `created`, `modified`, and `deleted`. The event classes do not declare the other fields, so CEN never reads them:
-  internal notes, success criteria, DriveThruRPG links, registrations, consents, commanders, locations, and
+  DCIS, the outcome of a report, the XP of an operative, whether an operative is pseudonymised, whether it has a
+  consent, and the version of the declaration of the consent, whether a mission is published, the rating time of a decision point, and the DCIS times `created`, `modified`, and `deleted`. The event classes do not declare the other fields, so CEN never reads them:
+  internal notes, success criteria, DriveThruRPG links, teams, registrations, consents, commanders, locations, and
   awards.
 . **Debriefs and teams.** Each debrief of a briefing is a source object of its own and gets its own draft for the
   faction of the briefing. Its copy holds its description and the reference to its briefing (`parent_id`); the copy of a
@@ -169,8 +169,13 @@ and write the text, the teaser, and the images. Readers do not sign in.
   covers the articles that are published while it exists, so the release of an article is the check that counts. The field
   `newsConsent` of the last event decides; a missing field means no consent.
 ** The declaration covers the publication of an article on the website and on Discord from its version `2026-12-29` on
-   ({adr-041}). Nobody consented to the earlier version with real data, so `newsConsent` permits both, and the event does not
-   carry the version.
+   ({adr-041}). Nobody consented to the earlier version with real data, so `newsConsent` permits both.
+** The event carries the version of the declaration (`newsConsentDeclaration`), and the copy stores it (column
+   `news_consent_declaration`). From the version `2026-12-31` on, the consent also covers the copies of the articles to
+   the other systems of Torganized Play and the processing of the debriefs and reports by the AI service of Anthropic.
+   An older consent stays valid for the naming and the copies, but CEN MUST NOT send data of the operative to the AI
+   service. A missing field means an older version. The version decides nothing else, so its first value and a new
+   version change no text and give no notice `SOURCE_CHANGED`.
 ** Discord is a recipient of every article that CEN publishes there, with the data of the operatives that it names. There is
    no consent for the website only: a handler who does not want this gives no consent.
 ** Without a consent, the source copy holds only the ID, the version, the factions, the CED, the times, the flag `pseudonymized`,
@@ -637,6 +642,8 @@ The following table lists the changes of this ADR ({adr-001}).
   CEN offers an MCP server at `/mcp` with profile API keys and bearer tokens; the profile pages show the
   API keys for it, and CEN still has no REST API ({adr-070}).
   The sitemap lists the main page, the category pages, and the released articles ({adr-069}).
+  The copy of an operative stores the version of the declaration of its consent. Only a consent from the version
+  `2026-12-31` on covers the processing by the AI service of Anthropic.
 | 2026-12-29
 | The work list is a table with one tab for unpublished and one for published articles, with selectable page sizes. Editors
   delete whole articles, one or several at once, after a question. The page of an article links its editing page for the

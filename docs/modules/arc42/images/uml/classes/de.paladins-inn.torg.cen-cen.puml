@@ -1211,6 +1211,7 @@ abstract class OperativeEvent {
 	{field} +faction : String
 	{field} +name : String
 	{field} +newsConsent : boolean
+	{field} +newsConsentDeclaration : String
 	{field} +portraitUrl : String
 	{field} +pseudonymized : boolean
 	{field} +xp : Integer

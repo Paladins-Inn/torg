@@ -95,6 +95,10 @@ public class SourceEntity {
     @Column(name = "news_consent")
     private Boolean newsConsent;
 
+    /** The version of the declaration of the consent of an operative; {@code null} otherwise. */
+    @Column(name = "news_consent_declaration", length = 16)
+    private String newsConsentDeclaration;
+
     @Column(name = "dcis_published")
     private Boolean dcisPublished;
 

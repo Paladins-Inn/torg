@@ -32,4 +32,9 @@ public abstract class OperativeEvent extends DcisObjectEvent {
     private boolean pseudonymized;
     /** Whether the handler consents to the naming in Core Earth News (ADR-041); a missing field means no consent. */
     private boolean newsConsent;
+    /**
+     * The version of the declaration that the handler confirmed, or {@code null} without a consent (ADR-041); it tells
+     * whether the consent covers the processing by an AI service. A missing field means {@code null}.
+     */
+    private String newsConsentDeclaration;
 }

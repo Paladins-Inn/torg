@@ -48,12 +48,20 @@ import java.util.UUID;
  * @param created       the creation time in the DCIS.
  * @param modified      the last change in the DCIS, or {@code null}.
  * @param deleted       the deletion time in the DCIS, or {@code null}.
+ * @param newsConsentDeclaration the version of the declaration that the handler of an operative confirmed (ADR-041), or
+ *                      {@code null} without a consent and for other kinds; it tells what the consent covers.
  */
 @Builder(toBuilder = true)
 public record SourceObject(SourceRef ref, int version, String name, String summary, String longText,
                            Set<String> factions, LocalDate ced, boolean cedAssigned, Instant happened, String imageUrl,
                            UUID imageId, String outcome, Integer xp, Boolean pseudonymized, Boolean newsConsent,
-                           Boolean dcisPublished, Instant rated, Instant created, Instant modified, Instant deleted) {
+                           Boolean dcisPublished, Instant rated, Instant created, Instant modified, Instant deleted,
+                           String newsConsentDeclaration) {
+    /**
+     * The first version of the declaration that covers the processing of the debriefs and reports by an AI service
+     * (ADR-041). The versions are dates in ISO 8601, so their order is the order of the texts.
+     */
+    public static final String AI_PROCESSING_DECLARATION = "2026-12-31";
     private static final String FINGERPRINT_ALGORITHM = "SHA-256";
     private static final char SEPARATOR = '\u001f';
 
@@ -67,6 +75,7 @@ public record SourceObject(SourceRef ref, int version, String name, String summa
         boolean personRemoved = Boolean.TRUE.equals(pseudonymized) && deleted != null;
         if (ref.kind() == SourceKind.OPERATIVE && (personRemoved || !Boolean.TRUE.equals(newsConsent))) {
             newsConsent = false;
+            newsConsentDeclaration = null;
             name = null;
             summary = null;
             imageUrl = null;
@@ -102,6 +111,39 @@ public record SourceObject(SourceRef ref, int version, String name, String summa
         boolean filled = !Objects.equals(ced, previous.ced) || cedAssigned != previous.cedAssigned;
         return open && filled && equals(previous.toBuilder().ced(ced).cedAssigned(cedAssigned).version(version)
                 .modified(modified).build());
+    }
+
+    /**
+     * Tells whether this state only adds data that changes no text of an editor: the CED that the DCIS had not sent
+     * before ({@link #onlyFillsCed(SourceObject)}), or another version of the declaration of a consent that goes on.
+     * The version and the time of the change do not count, because these changes in the DCIS change them.
+     *
+     * @param previous the stored copy.
+     * @return {@code true} if nothing else changed, so an editor has nothing to check.
+     */
+    public boolean onlyAddsData(final SourceObject previous) {
+        boolean cedOpen = previous.ced == null || previous.cedAssigned;
+        boolean cedFilled = cedOpen && (!Objects.equals(ced, previous.ced) || cedAssigned != previous.cedAssigned);
+        boolean declared = !Objects.equals(newsConsentDeclaration, previous.newsConsentDeclaration);
+        SourceObjectBuilder expected = previous.toBuilder().version(version).modified(modified)
+                .newsConsentDeclaration(newsConsentDeclaration);
+        if (cedOpen) {
+            expected.ced(ced).cedAssigned(cedAssigned);
+        }
+        return (cedFilled || declared) && equals(expected.build());
+    }
+
+    /**
+     * Tells whether the handler of an operative consents to the processing of the debriefs and reports of the
+     * operative by an AI service: the consent exists, and its declaration is the version
+     * {@value #AI_PROCESSING_DECLARATION} or a later one (ADR-041). An older consent covers the naming only.
+     *
+     * @return {@code true} for an operative whose consent covers the AI processing; {@code false} for every other
+     *         object.
+     */
+    public boolean coversAiProcessing() {
+        return ref.kind() == SourceKind.OPERATIVE && Boolean.TRUE.equals(newsConsent) && newsConsentDeclaration != null
+                && newsConsentDeclaration.compareTo(AI_PROCESSING_DECLARATION) >= 0;
     }
 
     /**
@@ -174,6 +216,10 @@ public record SourceObject(SourceRef ref, int version, String name, String summa
                 String.join(",", new TreeSet<>(factions)), ced, cedAssigned, happened, imageUrl, imageId, outcome, xp, pseudonymized,
                 newsConsent, dcisPublished, rated, created, modified, deleted}) {
             canonical.append(value).append(SEPARATOR);
+        }
+        // Later fields only when they have a value, so the copies of before keep their fingerprints (ADR-065).
+        if (newsConsentDeclaration != null) {
+            canonical.append("declaration=").append(newsConsentDeclaration).append(SEPARATOR);
         }
         return HexFormat.of().formatHex(digest(FINGERPRINT_ALGORITHM)
                 .digest(canonical.toString().getBytes(StandardCharsets.UTF_8)));

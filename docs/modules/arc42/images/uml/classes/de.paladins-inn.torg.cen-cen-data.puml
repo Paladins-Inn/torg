@@ -185,6 +185,7 @@ class SourceEntity {
 	{field} +modified : Instant
 	{field} +name : String
 	{field} +newsConsent : Boolean
+	{field} +newsConsentDeclaration : String
 	{field} +outcome : String
 	{field} +pseudonymized : Boolean
 	{field} +rated : Instant

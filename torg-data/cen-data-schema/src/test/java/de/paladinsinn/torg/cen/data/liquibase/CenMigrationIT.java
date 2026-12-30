@@ -51,7 +51,7 @@ class CenMigrationIT {
             assertThat(strings(connection, "SELECT id FROM databasechangelog ORDER BY orderexecuted"))
                     .containsExactly("2026-12-27-001-expand", "2026-12-27-002-expand", "2026-12-27-003-expand",
                             "2026-12-28-001-expand", "2026-12-28-002-migrate", "2026-12-28-003-expand",
-                            "2026-12-29-001-expand", "2026-12-29-002-migrate",
+                            "2026-12-29-001-expand", "2026-12-29-002-migrate", "2026-12-31-001-expand",
                             "cen-data-schema-version");
             assertThat(strings(connection, "SELECT table_name FROM information_schema.tables"
                     + " WHERE table_schema = 'cen' AND table_name LIKE 'cen_%' ORDER BY table_name"))
