@@ -1,5 +1,6 @@
 include::partial$config.adoc[]
-* xref:concept.adoc[]
+* xref:tp/index.adoc[]
+include::tp/_nav.adoc[]
 * xref:codex/index.adoc[Torg Codex]
 include::codex/_nav.adoc[]
 * xref:dcis/index.adoc[DCIS]

@@ -303,6 +303,9 @@ Kubernetes v1.36. [Online]. Available: https://kubernetes.io/docs/tasks/configur
 | **Spring Framework**, WebFlux Overview. Server choices, blocking dependencies, and concurrency. [Online].
   Available: https://docs.spring.io/spring-framework/reference/web/webflux/new-framework.html
 
+| [[torganized-play,TORGANIZED-PLAY]]TORGANIZED-PLAY
+| **Michael J. Roderick, Sr., Stephan W. Pfuetze, Kevin Elmore**, Torganized Play Shared Campaign. [Online]. Available: https://www.drivethrurpg.com/de/product/350905/torganized-play-shared-campaign?src=recap2026&keyword=Torganized%20Play
+
 | [[thymeleaf,THYMELEAF]]THYMELEAF
 | **The Thymeleaf Team**, Thymeleaf. Template engine, version 3.1.7, Apache-2.0. [Online].
   Available: https://www.thymeleaf.org/

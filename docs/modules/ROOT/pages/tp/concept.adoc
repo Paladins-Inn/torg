@@ -1,4 +1,5 @@
-= Torganized Play Concept
+= Base Concept
+:page-aliases: ROOT:concept.adoc
 include::partial$config.adoc[]
 
 include::partial$device-switch.adoc[]

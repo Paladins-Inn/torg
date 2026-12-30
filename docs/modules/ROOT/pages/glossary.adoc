@@ -40,6 +40,11 @@ A nice website to describe it is {cleancode}.
 |The day of the game world, for example `2018-03-31`. The Possibility Wars start on `2017-04-02`.
 A CED has neither a time nor a time zone, so nothing converts it. The {gloss_campaign} leads the current one.
 The DCIS and Core Earth News show it before the real dates.
+
+|[[cosm,Cosm]]Cosm
+|A cosm is a reality in the Torganized Play.
+It has its own rules and its own way of life.
+The {gloss_possibility-wars} are fought between cosms.
 |===
 
 [[D,D]]D
@@ -56,34 +61,65 @@ During the covid pandemic the {gloss_rpg} community discovered discord to play g
 "**D**on't **R**epeat **Y**ourself".
 |===
 
-[[E,E]]E [[F,F]]F [[G,G]]G [[H,H]]H
+[[E,E]]E
 [cols="<.<1,<.<3a",frame="topbot",grid="rows"]
 |===
 |[[ephemeral-message]]Ephemeral message
 |A Discord message that only one user can see.
 The Discord bot sends private answers (help, registration result, lists and the full card in a server channel) as ephemeral messages.
+|===
 
+[[F,F]]F
+[cols="<.<1,<.<3a",frame="topbot",grid="rows"]
+|===
 |[[front-side]]Front side (of a card)
 |The part of a Discord card of a catalog entry that is posted publicly in a server channel: the header (name, type, cosms, clearance, sources) and the attribute values, but never the running text.
 The full card is shown only to the requester.
+|===
 
+[[G,G]]G [[H,H]]H
+[cols="<.<1,<.<3a",frame="topbot",grid="rows"]
+|===
 |[[hexagonal-architecture,Hexagonal Architecture]]Hexagonal Architecture
 (also: Ports and Adapters)
 |Hexagonal Architecture ({ddd-hexagonal} also known as {ports-adapters}) is a software architecture pattern that emphasizes the separation of concerns between the core business logic and the external systems or interfaces. The core application is surrounded by ports, which define the interfaces for communication with the outside world, and adapters, which implement these interfaces to connect to external systems such as databases, user interfaces, or third-party services. This architecture promotes maintainability, testability, and flexibility by allowing the core logic to remain independent of external dependencies.
 |===
 
-[[I,I]]I [[J,J]]J [[K,K]]K [[L,L]]L [[M,M]]M [[N,N]]N [[O,OÖ]]OÖ [[P,P]]P
+[[I,I]]I
 [cols="<.<1,<.<3a",frame="topbot",grid="rows"]
 |===
 |[[interaction]]Interaction
 |A request that Discord sends to the Torg Codex endpoint `/discord/interactions` when a user uses a slash command, an autocomplete field or a form of the bot.
 Every interaction is signed by Discord and has to be answered within three seconds, either immediately or with a deferred response that is completed later.
+|===
 
+[[J,J]]J [[K,K]]K [[L,L]]L [[M,M]]M [[N,N]]N [[O,OÖ]]OÖ
+[cols="<.<1,<.<3a",frame="topbot",grid="rows"]
+|===
 |[[optimistic-locking]]Optimistic Locking
 |Two changes of the same data at the same moment: the database accepts the first one, and the application refuses the second one
 as a concurrent change. The version number that recognises this stays inside the application ({adr-006}). Of two changes one
 after the other, the last one wins.
 
+| [[otorg,oTorg]]oTorg
+| The {gloss_torg} role-playing game originally published by West End Games in 1990.
+It is set in a multi-genre universe where different realities, known as cosms, collide and interact.
+Players take on the roles of operatives from various cosms, navigating through missions and campaigns that influence the overarching storyline of the Torg universe.
+The game is known for its unique mechanics, including the use of Possibility Points and the concept of reality manipulation.
+|===
+
+[[P,P]]P
+[cols="<.<1,<.<3a",frame="topbot",grid="rows"]
+|===
+|[[possibility,Possibility]]Possibility
+|A {gloss_torg} concept of the power to change the reality of the world.
+Possibility is a resource that players can use to influence events, alter outcomes, and shape the narrative within the game.
+It represents the potential for change and the ability to affect the course of events in the {gloss_torg} universe.
+
+|[[possibility-wars,Possibility Wars]]Possibility Wars
+|The wars between conflicting realities in the {gloss_torg} universe.
+These wars are a central theme in the game, where different cosms vie for control and influence over the Prime Reality.
+Players' actions and decisions during missions can have lasting effects on the outcome of these wars, shaping the narrative and the state of the game world.
 |[[ports-and-adapters,Ports and Adapters]]Ports and Adapters
 |{gloss_hexagonal}
 |===
@@ -91,6 +127,11 @@ after the other, the last one wins.
 [[Q,Q]]Q [[R,R]]R
 [cols="<.<1,<.<3a",frame="topbot",grid="rows"]
 |===
+|[[reality,Reality]]Reality
+|In the {gloss_torg} universe, a reality is a distinct and separate dimension or world that exists alongside others.
+Each reality has its own unique characteristics, rules, and inhabitants.
+Players can interact with multiple realities during their adventures, and the outcomes of their actions can influence the state of these realities, leading to the overarching narrative of the Possibility Wars.
+
 |[[rpg]]RPG (Role Playing Game)
 |A tabletop role-playing game is a game where participants embody fictional characters in an imaginary world. A game master (also called GM or dungeon master) describes the game world and narrative, while players describe the actions of their characters. The gameplay is typically structured by rulebooks, dice, and other tools. Unlike computer games, tabletop RPGs take place around a table and thrive on direct social interaction between participants. Well-known examples include "Dungeons & Dragons," "Pathfinder," "The Dark Eye," or "Call of Cthulhu."
 |===
@@ -119,6 +160,13 @@ Please check {scs} for more information.
 |===
 | Tabletop-RPG, TTRPG
 | see {gloss_rpg}.
+
+| [[torg,Torg]]Torg
+| The tabletop role-playing game.
+Nowadays, the term is used to refer to the Torg universe with its {gloss_otorg} and {gloss_torg-eternity}.
+
+| [[torg-eternity,Torg Eternity]]Torg Eternity
+| The {gloss_torg} tabletop role-playing game originally published by Ulisses Spiele in 2020.
 |===
 
 [[U,UÜ]]UÜ [[V,V]]V [[W,W]]W [[X,X]]X [[Y,Y]]Y

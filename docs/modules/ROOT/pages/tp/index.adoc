@@ -1,0 +1,13 @@
+= Torganized Play
+include::partial$config.adoc[]
+
+{tp} is not a new concept.
+The original Torg RPG was designed to be played in a campaign setting, where the events of missions affected the world and the official outcome of the reality wars.
+To take part you sent a postcard to West End Games and they collected the results and shaped the official world according to the reported outcomes.
+
+The other idea this {tp} is based on is the {torganized-play} by Michael J. Roderick, Sr., Stephan W. Pfuetze, Kevin Elmore.
+
+This {tp} has two objectives:
+
+1. Provide a way to play {gloss_torg-eternity} by connecting players and GMs.
+2. Build a shared campaign world where the actions of the characters shape the world and make playing Torg even more fun that way.

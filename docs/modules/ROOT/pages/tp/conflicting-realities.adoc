@@ -1,0 +1,16 @@
+= Conflicting Realities
+include::partial$config.adoc[]
+
+Running the same mission multiple time in separate teams may result in conflicts.
+In later missions, two operatives may find themselves in a mission.
+Both operatives were part of the previous mission.
+Using different approaches or even having different outcomes.
+
+Obviously, this can be a problem playing together, since the memory of the operatives clashes.
+
+But the Possibility Wars betwen conflicting *realities* is a good solution to this problem.
+It is real, that both operatives had the same assignement and solved it differently.
+But the reality will change afterwards to merge all different realities into one and that is the base reality for the events following that original mission.
+
+For norms, the base reality as fixed by the `decision points` of the campaign are the only reality that matters.
+For reality rated characters, they will remember different events, but they are accustomed to this situation, having themselves the power to change the surrounding reality on an almost daily basis.
