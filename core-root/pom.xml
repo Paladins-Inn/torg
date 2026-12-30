@@ -34,6 +34,7 @@
     <module>torg-notifications</module>
     <module>torg-security</module>
     <module>torg-events</module>
+    <module>torg-mcp</module>
   </modules>
 
   <profiles>

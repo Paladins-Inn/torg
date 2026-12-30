@@ -1,0 +1,374 @@
+@startuml
+
+annotation McpAccess
+
+class McpAccessRegistry {
+	{field} -tools : Map
+	{method} +find ( tool : String ) : Optional
+	{method} ~guarded ( tool : Tool ) : void
+	{method} +guardedTools () : List
+	{method} +register ( rule : McpAccessRule ) : void
+}
+
+
+class McpAccessRule {
+	{field} -confirm : String
+	{field} -group : String
+	{field} -openWorld : boolean
+	{field} -policies : List
+	{field} -roles : List
+	{field} -tool : String
+	{field} -write : boolean
+	{method} +audience () : McpAudience
+	{method} +confirm () : String
+	{method} +destructive () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +group () : String
+	{method} +hashCode () : int
+	{method}  {static} +of ( tool : String , access : McpAccess ) : McpAccessRule
+	{method} +openWorld () : boolean
+	{method} +policies () : List
+	{method} +roles () : List
+	{method} +toString () : String
+	{method} +tool () : String
+	{method} +write () : boolean
+}
+
+
+enum McpAudience {
+	{field} +AUTHENTICATED
+	{field} +PROFILE
+	{field} +PUBLIC
+}
+
+
+class McpCaller {
+	{field} {static} +CONTEXT_KEY : String
+	{field} -authentication : Authentication
+	{field} -rateKey : String
+	{method} +activeProfileId () : Optional
+	{method} +authenticated () : boolean
+	{method} +authentication () : Authentication
+	{method} +equals ( o : Object ) : boolean
+	{method}  {static} +from ( context : McpTransportContext ) : Optional
+	{method} +hasAnyRole ( roles : String[] ) : boolean
+	{method} +hashCode () : int
+	{method} +kind () : McpCallerKind
+	{method} +rateKey () : String
+	{method} +toString () : String
+}
+
+
+interface McpCallerClassifier {
+	{method}  {abstract} +classify ( authentication : Authentication ) : Optional
+}
+
+
+class McpCallerContextExtractor {
+	{method} +extract ( request : ServerRequest ) : McpTransportContext
+}
+
+
+enum McpCallerKind {
+	{field} +ANONYMOUS
+	{field} +API_KEY
+	{field} +DRIVETHRU_KEY
+	{field} +OIDC
+	{field} +OTHER
+}
+
+
+interface McpCallerPolicy {
+	{method}  {abstract} +name () : String
+	{method}  {abstract} +permits ( caller : McpCaller ) : boolean
+}
+
+
+class McpCallers {
+	{method} +resolve ( authentication : Authentication , clientAddress : String ) : McpCaller
+}
+
+
+class McpConfirmation {
+	{field} {static} +ARGUMENT : String
+	{field} {static} +VIOLATION : String
+	{method}  {static} +require ( arguments : Map , target : String ) : void
+	{method}  {static} +require ( target : Object , confirmation : Object ) : void
+}
+
+
+class McpCredentialExclusivityFilter {
+	{field} {static} +API_KEY_HEADER : String
+	{field} {static} -log : Logger
+	{method} #doFilterInternal ( request : HttpServletRequest , response : HttpServletResponse , chain : FilterChain ) : void
+}
+
+
+enum McpErrorCode {
+	{field} +CONFLICT
+	{field} +DENIED
+	{field} +ERROR
+	{field} +INVALID
+	{field} +NOT_FOUND
+	{field} +RATE_LIMITED
+	{field} +UNAVAILABLE
+}
+
+
+interface McpExceptionClassifier {
+	{method}  {abstract} +classify ( failure : Throwable ) : Optional
+}
+
+
+class McpMetrics {
+	{field} {static} +LIMIT_REQUEST : String
+	{field} {static} +LIMIT_WRITE : String
+	{field} {static} +RATE_LIMITED : String
+	{field} {static} +SUCCESS : String
+	{field} {static} +TOOL_CALLS : String
+	{field} {static} +WRITES : String
+	{field} -registry : MeterRegistry
+	{method} +rateLimited ( caller : McpCallerKind , limit : String ) : void
+	{method} +toolCall ( tool : String , outcome : String , caller : McpCallerKind , duration : Duration ) : void
+	{method} -toolTag ( tool : String ) : String
+	{method} +write ( tool : String , outcome : String ) : void
+}
+
+
+class McpOriginFilter {
+	{field} {static} -log : Logger
+	{field} -validator : DefaultServerTransportSecurityValidator
+	{method} #doFilterInternal ( request : HttpServletRequest , response : HttpServletResponse , chain : FilterChain ) : void
+	{method}  {static} +validator ( allowedOrigins : List ) : DefaultServerTransportSecurityValidator
+}
+
+
+class McpRateLimitFilter {
+	{field} {static} -log : Logger
+	{method} #doFilterInternal ( request : HttpServletRequest , response : HttpServletResponse , chain : FilterChain ) : void
+}
+
+
+class McpRateLimiter {
+	{field} {static} ~PRUNE_AT : int
+	{field} {static} ~WINDOW : Duration
+	{field} -clock : Clock
+	{field} -windows : ConcurrentMap
+	{method} -count ( key : String ) : int
+	{method} +retryAfterSeconds () : long
+	{method} +tryAcquire ( caller : McpCaller ) : boolean
+	{method} +tryAcquireWrite ( caller : McpCaller ) : boolean
+}
+
+
+class McpSecurityChain {
+	{field} -afterAuthentication : List
+	{field} -apiKeys : ApiKeyAuthenticationFilterFactory
+	{field} -converter : Converter
+	{field} -credentialFilters : List
+	{field} -customizers : List
+	{field} -decoder : JwtDecoder
+	{field} -http : HttpSecurity
+	{method} +afterAuthentication ( filter : Filter ) : McpSecurityChain
+	{method} +apiKeys ( factory : ApiKeyAuthenticationFilterFactory ) : McpSecurityChain
+	{method} +bearer ( jwtDecoder : JwtDecoder , jwtConverter : Converter ) : McpSecurityChain
+	{method}  {static} ~bearerOnly () : AuthorizationManager
+	{method} +build () : SecurityFilterChain
+	{method} +credentialFilter ( filter : Filter ) : McpSecurityChain
+	{method} +customize ( customizer : Customizer ) : McpSecurityChain
+}
+
+
+class McpSecurityChainSupport {
+	{field} {static} +METADATA_PATH : String
+	{field} -allowedOrigins : List
+	{field} -authorizationServers : List
+	{field} -mcpEndpoint : String
+	{field} -scopes : List
+	{field} -ssoEndpoint : String
+	{method} +chain ( http : HttpSecurity ) : McpSecurityChain
+	{method} +customizeMetadata ( metadata : Builder ) : void
+	{method} +resourceMetadataUrl ( request : HttpServletRequest ) : String
+}
+
+
+class McpSsoServer {
+	{field} -server : McpStatelessSyncServer
+	{field} -transport : WebMvcStatelessServerTransport
+	{method} +destroy () : void
+	{method} +listTools () : List
+	{method} +routerFunction () : RouterFunction
+}
+
+
+class McpToolAccess {
+	{method}  {static} -audience ( audience : McpAudience , caller : McpCaller ) : boolean
+	{method} +knowsPolicy ( name : String ) : boolean
+	{method} -permits ( name : String , caller : McpCaller ) : boolean
+	{method} +refusal ( rule : McpAccessRule , caller : McpCaller ) : Optional
+}
+
+
+class McpToolBeanPostProcessor {
+	{field} -rules : Supplier
+	{method} +postProcessAfterInitialization ( bean : Object , beanName : String ) : Object
+	{method}  {static} ~rule ( method : Method ) : McpAccessRule
+}
+
+
+class McpToolErrors {
+	{field} {static} -JSON : JsonMapper
+	{field} {static} -log : Logger
+	{method}  {static} -builtIn ( failure : Throwable ) : Optional
+	{method} +toResult ( failure : McpToolException ) : CallToolResult
+	{method} +translate ( failure : Throwable ) : McpToolException
+}
+
+
+class McpToolException {
+	{field} {static} -serialVersionUID : long
+	{field} -violations : List
+	{method}  {static} +conflict () : McpToolException
+	{method}  {static} +denied () : McpToolException
+	{method}  {static} +invalid ( violations : String[] ) : McpToolException
+	{method}  {static} +notFound () : McpToolException
+	{method}  {static} +unavailable () : McpToolException
+}
+
+
+class McpToolGuard {
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{method} +call ( tool : String , context : McpTransportContext , request : CallToolRequest , delegate : BiFunction ) : CallToolResult
+	{method} -caller ( context : McpTransportContext ) : McpCaller
+	{method} -check ( rule : McpAccessRule , caller : McpCaller , request : CallToolRequest ) : void
+}
+
+
+class McpToolListFilter {
+	{method} +isVisible ( context : McpTransportContext , tool : Tool ) : boolean
+}
+
+
+class McpToolSpecificationPostProcessor {
+	{field} -guard : Supplier
+	{field} -rules : Supplier
+	{method} ~guarded ( specification : SyncToolSpecification ) : SyncToolSpecification
+	{method} +postProcessAfterInitialization ( bean : Object , beanName : String ) : Object
+}
+
+
+class McpToolVerifier {
+	{method} +afterSingletonsInstantiated () : void
+	{method} ~verify ( tool : Tool ) : void
+}
+
+
+class RateLimit {
+	{field} {static} +ANONYMOUS_PER_MINUTE : int
+	{field} {static} +CALLER_PER_MINUTE : int
+	{field} {static} +WRITES_PER_MINUTE : int
+	{field} +anonymousPerMinute : int
+	{field} +drivethruPerMinute : int
+	{field} +profilePerMinute : int
+	{field} +writesPerMinute : int
+}
+
+
+class Sso {
+	{field} +enabled : boolean
+	{field} +endpoint : String
+}
+
+
+class ToolGroup {
+	{field} +enabled : boolean
+}
+
+
+class TorgMcpAutoConfiguration {
+	{field} {static} ~ISSUER : String
+	{field} {static} ~MCP_ENDPOINT : String
+	{field} {static} ~PROTOCOL : String
+	{field} {static} ~TYPE : String
+	{method}  {static} ~requireStatelessSync ( environment : Environment ) : void
+	{method} +torgMcpAccessRegistry () : McpAccessRegistry
+	{method} +torgMcpCallers ( classifiers : ObjectProvider ) : McpCallers
+	{method} +torgMcpMetrics ( registries : ObjectProvider , rules : McpAccessRegistry ) : McpMetrics
+	{method} +torgMcpRateLimiter ( properties : TorgMcpProperties , clocks : ObjectProvider ) : McpRateLimiter
+	{method} +torgMcpSecurityChainSupport ( properties : TorgMcpProperties , environment : Environment , callers : McpCallers , limiter : McpRateLimiter , metrics : McpMetrics ) : McpSecurityChainSupport
+	{method} +torgMcpServerCustomizer ( filter : McpToolListFilter ) : McpServerCustomizer
+	{method} +torgMcpSsoRouterFunction ( server : McpSsoServer ) : RouterFunction
+	{method} +torgMcpSsoServer ( properties : TorgMcpProperties , jsonMapper : JsonMapper , serverProperties : McpServerProperties , tools : ObjectProvider , transportCustomizers : ObjectProvider , serverCustomizers : ObjectProvider ) : McpSsoServer
+	{method} +torgMcpToolAccess ( properties : TorgMcpProperties , policies : ObjectProvider ) : McpToolAccess
+	{method}  {static} +torgMcpToolBeanPostProcessor ( rules : ObjectProvider , errors : ObjectProvider ) : McpToolBeanPostProcessor
+	{method} +torgMcpToolErrors ( classifiers : ObjectProvider ) : McpToolErrors
+	{method} +torgMcpToolGuard ( rules : McpAccessRegistry , access : McpToolAccess , limiter : McpRateLimiter , errors : McpToolErrors , metrics : McpMetrics , callers : McpCallers , clocks : ObjectProvider ) : McpToolGuard
+	{method} +torgMcpToolListFilter ( rules : McpAccessRegistry , access : McpToolAccess ) : McpToolListFilter
+	{method}  {static} +torgMcpToolSpecificationPostProcessor ( guard : ObjectProvider , rules : ObjectProvider ) : McpToolSpecificationPostProcessor
+	{method} +torgMcpToolVerifier ( rules : McpAccessRegistry , access : McpToolAccess ) : McpToolVerifier
+	{method} +torgMcpTransportCustomizer ( properties : TorgMcpProperties , callers : McpCallers ) : McpServerCustomizer
+}
+
+
+class TorgMcpEnvironmentPostProcessor {
+	{field} {static} +DEFAULTS : String
+	{field} {static} ~SERVER : String
+	{method} +getOrder () : int
+	{method} +postProcessEnvironment ( environment : ConfigurableEnvironment , application : SpringApplication ) : void
+}
+
+
+class TorgMcpProperties {
+	{field} {static} +PREFIX : String
+	{field} +allowedOrigins : List
+	{field} +authorizationServers : List
+	{field} +enabled : boolean
+	{field} +scopes : List
+	{method} +groupEnabled ( group : String ) : boolean
+}
+
+
+class Writes {
+	{field} +enabled : boolean
+}
+
+
+
+
+McpAccessRegistry "1" o-- "0..*"  McpAccessRule : rules
+McpAccessRule *--  McpAudience : audience
+McpCaller *--  McpCallerKind : kind
+McpCallerContextExtractor *--  McpCallers : callers
+McpCallers "1" o-- "0..*"  McpCallerClassifier : classifiers
+McpMetrics *--  McpAccessRegistry : tools
+McpRateLimitFilter *--  McpCallers : callers
+McpRateLimitFilter *--  McpMetrics : metrics
+McpRateLimitFilter *--  McpRateLimiter : limiter
+McpRateLimiter *--  RateLimit : limits
+McpSecurityChain *--  McpSecurityChainSupport : support
+McpSecurityChainSupport *--  McpCallers : callers
+McpSecurityChainSupport *--  McpMetrics : metrics
+McpSecurityChainSupport *--  McpRateLimiter : limiter
+McpToolAccess "1" o-- "0..*"  McpCallerPolicy : policies
+McpToolAccess *--  TorgMcpProperties : properties
+McpToolErrors "1" o-- "0..*"  McpExceptionClassifier : classifiers
+McpToolException *--  McpErrorCode : code
+McpToolGuard *--  McpAccessRegistry : rules
+McpToolGuard *--  McpCallers : callers
+McpToolGuard *--  McpMetrics : metrics
+McpToolGuard *--  McpRateLimiter : limiter
+McpToolGuard *--  McpToolAccess : access
+McpToolGuard *--  McpToolErrors : errors
+McpToolListFilter *--  McpAccessRegistry : rules
+McpToolListFilter *--  McpToolAccess : access
+McpToolVerifier *--  McpAccessRegistry : rules
+McpToolVerifier *--  McpToolAccess : access
+TorgMcpProperties "1" o-- "0..*"  ToolGroup : tools
+TorgMcpProperties -->  RateLimit : rateLimit
+TorgMcpProperties -->  Sso : sso
+TorgMcpProperties -->  Writes : writes
+
+hide methods
+
+@enduml
