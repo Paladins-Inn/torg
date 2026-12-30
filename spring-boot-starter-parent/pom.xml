@@ -64,7 +64,7 @@
 
     <java.version>25</java.version>
     <datasource-micrometer.version>2.3.1</datasource-micrometer.version>
-    <mapstruct.version>1.6.3</mapstruct.version>
+    <mapstruct.version>1.7.0</mapstruct.version>
     <spring-cloud.version>2026.0.1</spring-cloud.version>
     <spring-cloud-contract.version>5.0.3</spring-cloud-contract.version>
     <spring-modulith.version>2.2.0</spring-modulith.version>
