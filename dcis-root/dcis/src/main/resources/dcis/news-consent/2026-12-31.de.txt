@@ -1,0 +1,26 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The declaration of the consent to the naming of an operative in Core Earth News (ADR-041). Never change this text:
+# evidences name its version. A new text gets a file with a new version. The privacy policy holds the same text.
+Ich willige ein, dass Core Earth News meinen Agenten in seinen Artikeln über die Kampagne nennt: mit Name,
+Beschreibung, Fraktion und Erfahrungspunkten und mit einem Link auf seine Seite im DCIS.
+Das gilt für alle Artikel, die veröffentlicht werden, solange diese Einwilligung besteht, gleich wovon sie handeln.
+Alle Menschen können diese Artikel im Internet lesen.
+Core Earth News darf diese Artikel vollständig auf seiner Webseite und auf Discord veröffentlichen und sie vollständig an
+die anderen Systeme von Torganized Play senden.
+Torganized Play kann Artikel auf Discord nur ändern oder zurückziehen, solange es Zugriff auf die Kanäle hat.
+Ob dieser Zugriff besteht, liegt außerhalb des Einflusses von Torganized Play.
+Core Earth News darf außerdem die Debriefs und Reports, an denen mein Agent teilnimmt, mit ihren Texten und der
+Bewertung meines Agenten an Anthropic PBC in den USA senden, deren KI der Redaktion hilft, Artikel zu schreiben und zu
+übersetzen.
+Ein Redakteur prüft jeden solchen Text, bevor er veröffentlicht wird.
+
+Ich versichere, dass ich alle nötigen Rechte an den Texten und Bildern des Agenten habe.
+Ich versichere auch, dass ich die Daten anderer Personen, die er enthält, dafür verwenden darf.
+Ich bin mindestens 16 Jahre alt.
+
+Ich kann diese Einwilligung jederzeit im DCIS für die Zukunft widerrufen.
+Artikel, die bis dahin veröffentlicht oder gesendet sind, bleiben bestehen.
+
+Das DCIS speichert als Nachweis die Zeitpunkte, die Version und die Sprache dieser Erklärung, die Kennungen meines
+Profils und des Agenten, meinen Namen und meine E-Mail-Adresse.

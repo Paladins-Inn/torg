@@ -516,13 +516,13 @@ class OperativeOwnerApiContractIT extends BearerTokenApiTestSupport {
         note(id, alice, "Private note of the first owner");
         for (int round = 0; round < 2; round++) {
             call(bearer(put(BASE + "/" + id + "/news-consent"), alice, "handler").contentType(MEDIA_TYPE)
-                    .content("{\"declaration\":\"2026-12-29\",\"language\":\"en\",\"confirmed\":true}"), 204);
+                    .content("{\"declaration\":\"2026-12-31\",\"language\":\"en\",\"confirmed\":true}"), 204);
             if (round == 0) {
                 call(bearer(delete(BASE + "/" + id + "/news-consent"), alice, "handler"), 204);
             }
         }
         assign(id, orga, "orga", "{\"owner\":\"" + carolProfile + "\"}", 200);
-        String granted = "Granted the consent to be named in Core Earth News, declaration 2026-12-29";
+        String granted = "Granted the consent to be named in Core Earth News, declaration 2026-12-31";
         String[] legal = {granted, "Withdrew the consent to be named in Core Earth News", granted,
             "Ended the consent to be named in Core Earth News: assigned to another handler"};
         String owners = "Changed owner: from " + aliceProfile + " to " + carolProfile;

@@ -457,6 +457,10 @@ its handler ({gdpr}, Article 6(1)(a)).
 * From the version `2026-12-29` of the declaration on, the consent covers the publication on the website and on Discord.
   Torganized Play can change or withdraw articles on Discord only while it has access to the channels. An earlier consent
   covers no publication on Discord.
+* From the version `2026-12-31` on, the consent also covers the copies of the articles to the other systems of
+  Torganized Play and the processing of the debriefs and reports of the operative, with their texts and its assessment,
+  by the AI service of Anthropic PBC in the USA. An earlier consent stays valid for the naming and the copies, but not for
+  the AI processing. The event of the operative carries the version, and Core Earth News stores it with the copy.
 * Discord is a recipient of the articles that Core Earth News publishes there, with the name, the description, the
   faction, the XP, and the link of the operatives that they name. The privacy policy MUST name Discord as this recipient.
   There is no consent for the website only: a handler who does not want this gives no consent.

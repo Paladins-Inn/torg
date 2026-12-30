@@ -628,11 +628,13 @@ Schreib uns, wenn das nicht geschieht.
 
 #### Wortlaut der Erklärung
 
-Version 2026-12-29.
+Version 2026-12-31.
 Das DCIS zeigt dir die Erklärung in deiner Sprache; alle Fassungen haben denselben Inhalt.
 Wenn wir den Text ändern, erhält er eine neue Version.
 Deine Einwilligung behält dann die Version und den Inhalt, den du bestätigt hast.
 Eine Einwilligung in die Version 2026-12-28 gilt für ihren Inhalt weiter, umfasst aber nicht die Veröffentlichung auf Discord.
+Eine Einwilligung in die Version 2026-12-28 oder 2026-12-29 gilt für die Nennung weiter, auch für die Kopien an die anderen
+Systeme von Torganized Play, umfasst aber nicht die Verarbeitung durch den KI-Dienst von Anthropic.
 
 Deutsch:
 
@@ -640,16 +642,21 @@ Deutsch:
 > Beschreibung, Fraktion und Erfahrungspunkten und mit einem Link auf seine Seite im DCIS.
 > Das gilt für alle Artikel, die veröffentlicht werden, solange diese Einwilligung besteht, gleich wovon sie handeln.
 > Alle Menschen können diese Artikel im Internet lesen.
-> Core Earth News darf diese Artikel vollständig auf seiner Webseite und auf Discord veröffentlichen.
+> Core Earth News darf diese Artikel vollständig auf seiner Webseite und auf Discord veröffentlichen und sie vollständig an
+> die anderen Systeme von Torganized Play senden.
 > Torganized Play kann Artikel auf Discord nur ändern oder zurückziehen, solange es Zugriff auf die Kanäle hat.
 > Ob dieser Zugriff besteht, liegt außerhalb des Einflusses von Torganized Play.
+> Core Earth News darf außerdem die Debriefs und Reports, an denen mein Agent teilnimmt, mit ihren Texten und der
+> Bewertung meines Agenten an Anthropic PBC in den USA senden, deren KI der Redaktion hilft, Artikel zu schreiben und zu
+> übersetzen.
+> Ein Redakteur prüft jeden solchen Text, bevor er veröffentlicht wird.
 >
 > Ich versichere, dass ich alle nötigen Rechte an den Texten und Bildern des Agenten habe.
 > Ich versichere auch, dass ich die Daten anderer Personen, die er enthält, dafür verwenden darf.
 > Ich bin mindestens 16 Jahre alt.
 >
 > Ich kann diese Einwilligung jederzeit im DCIS für die Zukunft widerrufen.
-> Artikel, die bis dahin veröffentlicht sind, bleiben bestehen.
+> Artikel, die bis dahin veröffentlicht oder gesendet sind, bleiben bestehen.
 >
 > Das DCIS speichert als Nachweis die Zeitpunkte, die Version und die Sprache dieser Erklärung, die Kennungen meines
 > Profils und des Agenten, meinen Namen und meine E-Mail-Adresse.
@@ -661,14 +668,18 @@ Englisch:
 faction, and experience points, and with a link to its page in the DCIS.
 This applies to all articles that are published while this consent exists, whatever they are about.
 Everybody can read these articles on the internet.
-Core Earth News may publish these articles in full on its website and on Discord.
+Core Earth News may publish these articles in full on its website and on Discord, and it may send them in full to the
+other systems of Torganized Play.
 Torganized Play can change or withdraw articles on Discord only as long as it has access to the channels.
-Whether this access exists is outside the influence of Torganized Play.</p>
+Whether this access exists is outside the influence of Torganized Play.
+Core Earth News may also send the debriefs and reports in which my operative takes part, with their texts and the
+assessment of my operative, to Anthropic PBC in the USA, whose AI helps the editors to write and translate articles.
+An editor checks every such text before it is published.</p>
 <p>I warrant that I hold all necessary rights to the texts and images of the operative.
 I also warrant that I may use the data of other persons that it contains for this purpose.
 I am at least 16 years old.</p>
 <p>I can withdraw this consent in the DCIS at any time with effect for the future.
-Articles that are published by then remain.</p>
+Articles that are published or sent by then remain.</p>
 <p>As evidence, the DCIS stores the times, the version and the language of this declaration, the IDs of my profile and
 of the operative, my name, and my email address.</p>
 </blockquote>
@@ -680,14 +691,19 @@ Französisch:
 description, sa faction et ses points d’expérience, et avec un lien vers sa page dans le DCIS.
 Cela vaut pour tous les articles publiés tant que ce consentement existe, quel que soit leur sujet.
 Tout le monde peut lire ces articles sur Internet.
-Core Earth News peut publier ces articles dans leur intégralité sur son site web et sur Discord.
+Core Earth News peut publier ces articles dans leur intégralité sur son site web et sur Discord, et les envoyer dans
+leur intégralité aux autres systèmes de Torganized Play.
 Torganized Play ne peut modifier ou retirer des articles sur Discord que tant qu’il a accès aux salons.
-L’existence de cet accès échappe à l’influence de Torganized Play.</p>
+L’existence de cet accès échappe à l’influence de Torganized Play.
+Core Earth News peut aussi envoyer les debriefings et les rapports auxquels mon agent participe, avec leurs textes et
+l’évaluation de mon agent, à Anthropic PBC aux États-Unis, dont l’IA aide la rédaction à écrire et à traduire des
+articles.
+Un rédacteur vérifie chacun de ces textes avant sa publication.</p>
 <p>Je garantis que je possède tous les droits nécessaires sur les textes et les images de l’agent.
 Je garantis aussi que je peux utiliser à cette fin les données d’autres personnes qu’il contient.
 J’ai au moins 16 ans.</p>
 <p>Je peux retirer ce consentement à tout moment dans le DCIS, avec effet pour l’avenir.
-Les articles publiés jusque-là restent en ligne.</p>
+Les articles publiés ou envoyés jusque-là restent.</p>
 <p>Comme preuve, le DCIS enregistre les dates et heures, la version et la langue de cette déclaration, les identifiants
 de mon profil et de l’agent, mon nom et mon adresse e-mail.</p>
 </blockquote>
@@ -699,14 +715,19 @@ Spanisch:
 descripción, su facción y sus puntos de experiencia, y con un enlace a su página en el DCIS.
 Esto se aplica a todos los artículos que se publiquen mientras exista este consentimiento, sea cual sea su tema.
 Cualquier persona puede leer estos artículos en Internet.
-Core Earth News puede publicar estos artículos íntegramente en su sitio web y en Discord.
+Core Earth News puede publicar estos artículos íntegramente en su sitio web y en Discord, y enviarlos íntegramente a
+los demás sistemas de Torganized Play.
 Torganized Play solo puede modificar o retirar artículos en Discord mientras tenga acceso a los canales.
-Que este acceso exista o no queda fuera de la influencia de Torganized Play.</p>
+Que este acceso exista o no queda fuera de la influencia de Torganized Play.
+Core Earth News también puede enviar los debriefs y los informes en los que participa mi operativo, con sus textos y la
+valoración de mi operativo, a Anthropic PBC en los Estados Unidos, cuya IA ayuda a la redacción a escribir y traducir
+artículos.
+Un redactor revisa cada uno de estos textos antes de su publicación.</p>
 <p>Garantizo que tengo todos los derechos necesarios sobre los textos y las imágenes del operativo.
 Garantizo también que puedo usar para ello los datos de otras personas que contiene.
 Tengo al menos 16 años.</p>
 <p>Puedo retirar este consentimiento en el DCIS en cualquier momento con efecto para el futuro.
-Los artículos publicados hasta entonces se mantienen.</p>
+Los artículos publicados o enviados hasta entonces se mantienen.</p>
 <p>Como prueba, el DCIS guarda las fechas y horas, la versión y el idioma de esta declaración, los identificadores de mi
 perfil y del operativo, mi nombre y mi dirección de correo electrónico.</p>
 </blockquote>

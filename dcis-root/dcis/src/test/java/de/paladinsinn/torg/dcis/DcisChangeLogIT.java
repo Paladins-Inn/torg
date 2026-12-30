@@ -120,7 +120,7 @@ class DcisChangeLogIT {
 
     @Test
     void aLegalEntryKnowsTheRevisionOfItsOwnTransaction() {
-        consents.grant(FACTION, id, new NewsConsentGrant("2026-12-29", "en", true), owner);
+        consents.grant(FACTION, id, new NewsConsentGrant("2026-12-31", "en", true), owner);
 
         assertThat(changeOf("Granted the consent").fields()).extracting(FieldChange::field)
                 .containsExactlyInAnyOrder("newsConsentSince", "newsConsentDeclaration");
@@ -129,7 +129,7 @@ class DcisChangeLogIT {
     @Test
     void aDeletionAndAPurgeLeaveNoFormerValue() {
         operatives.save(FACTION, stored().toBuilder().name(SECRET + " Two").build(), owner);
-        consents.grant(FACTION, id, new NewsConsentGrant("2026-12-29", "en", true), owner);
+        consents.grant(FACTION, id, new NewsConsentGrant("2026-12-31", "en", true), owner);
         consents.withdraw(FACTION, id, false, owner);
         assertThat(formerValues(SECRET)).as("the withdrawal of a consent removes nothing").isPositive();
 

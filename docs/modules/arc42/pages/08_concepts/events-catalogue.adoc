@@ -208,12 +208,17 @@ common fields.
   removes the former data of the operative when it is `true` and the operative is retired ({adr-065}).
 | newsConsent | boolean | Whether the handler consents to the naming of the operative in Core Earth News ({adr-041}). A
   receiver MUST read a missing field as `false`. Core Earth News uses an operative only while it is `true` ({adr-065}).
+| newsConsentDeclaration | string | The version of the declaration that the handler confirmed, for example `2026-12-31`,
+  or `null` without a consent ({adr-041}). The version tells what the consent covers: from `2026-12-31` on, it also
+  covers the processing of the debriefs and reports by the AI service of Anthropic. A receiver MUST read a missing field
+  as `null`.
 |===
 
 The data of an operative names its owner only by the UUID of the user profile. It never carries the name of the owner,
 the issuer or subject of the identity, or contact data. The former owner of an assignment and the acting user are never
-published. The evidence of a consent, the version of its declaration, and the reason of its end stay inside the DCIS. The
-field `newsConsent` is an addition to version 1 of the data. The DCIS sends the event `updated` of a changed consent
+published. The evidence of a consent and the reason of its end stay inside the DCIS; the event carries only the mark and
+the version of the declaration. The fields `newsConsent` and `newsConsentDeclaration` are additions to version 1 of the
+data. The DCIS sends the event `updated` of a changed consent
 again every 2 h for 24 h, with the present state and version of the operative ({adr-041}). An admin starts the same
 repetition for all operatives with a consent, for example for a new receiver. A receiver MUST ignore an event
 with a lower version than the one that it has processed. A pseudonymized operative sends `updated` with its pseudonymized

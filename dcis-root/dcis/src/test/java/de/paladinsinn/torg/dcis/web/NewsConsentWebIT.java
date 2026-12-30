@@ -103,7 +103,7 @@ class NewsConsentWebIT {
     }
 
     private void grant() throws Exception {
-        mvc.perform(post(consent).with(alice()).with(csrf()).param("declaration", "2026-12-29").param("language", "de")
+        mvc.perform(post(consent).with(alice()).with(csrf()).param("declaration", "2026-12-31").param("language", "de")
                 .param("confirmed", "true")).andExpect(Toasts.redirect(url, "news-consent-granted"));
         assertThat(consented()).isTrue();
     }
@@ -117,13 +117,13 @@ class NewsConsentWebIT {
                 .andExpect(content().string(not(containsString("dcis-news-consent-evidence"))));
         mvc.perform(get(consent).queryParam("lang", "de").with(alice())).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Ich bin mindestens 16 Jahre alt.")))
-                .andExpect(content().string(containsString("name=\"declaration\" value=\"2026-12-29\"")))
+                .andExpect(content().string(containsString("name=\"declaration\" value=\"2026-12-31\"")))
                 .andExpect(content().string(containsString("name=\"language\" value=\"de\"")))
-                .andExpect(content().string(containsString("Version 2026-12-29")))
+                .andExpect(content().string(containsString("Version 2026-12-31")))
                 .andExpect(content().string(not(containsString(" checked"))));
         grant();
         mvc.perform(get(url).with(alice()))
-                .andExpect(content().string(containsString("declaration 2026-12-29.")))
+                .andExpect(content().string(containsString("declaration 2026-12-31.")))
                 .andExpect(content().string(not(containsString("id=\"dcis-news-consent-grant\""))));
         mvc.perform(get(consent + "/withdrawal").with(alice())).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Articles that are already published stay.")))
@@ -139,7 +139,7 @@ class NewsConsentWebIT {
 
     @Test
     void theFormShowsItsErrorsAtTheCheckbox() throws Exception {
-        mvc.perform(post(consent).with(alice()).with(csrf()).param("declaration", "2026-12-29").param("language", "en"))
+        mvc.perform(post(consent).with(alice()).with(csrf()).param("declaration", "2026-12-31").param("language", "en"))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(content().string(containsString("The declaration must be confirmed.")))
                 .andExpect(content().string(containsString("href=\"#f-confirmed\"")))
@@ -150,7 +150,7 @@ class NewsConsentWebIT {
                         .param("confirmed", "true"))
                 .andExpect(status().isConflict())
                 .andExpect(content().string(containsString("The text of the declaration has changed.")))
-                .andExpect(content().string(containsString("value=\"2026-12-29\"")))
+                .andExpect(content().string(containsString("value=\"2026-12-31\"")))
                 .andExpect(content().string(not(containsString(" checked"))));
         assertThat(consented()).isFalse();
     }
@@ -166,11 +166,11 @@ class NewsConsentWebIT {
                 .andExpect(content().string(containsString("Confirm the new declaration")))
                 .andExpect(content().string(containsString("dcis-news-consent-withdraw")));
         mvc.perform(get(consent).with(alice())).andExpect(content().string(containsString("There is a new version")));
-        mvc.perform(post(consent).with(alice()).with(csrf()).param("declaration", "2026-12-29").param("language", "en")
+        mvc.perform(post(consent).with(alice()).with(csrf()).param("declaration", "2026-12-31").param("language", "en")
                 .param("confirmed", "true")).andExpect(Toasts.redirect(url, "news-consent-renewed"));
         mvc.perform(get(EVIDENCE).queryParam("operative", operative.getId().toString()).with(login("admin", "ADMIN")))
                 .andExpect(content().string(containsString("Declaration 2026-12-28, Deutsch")))
-                .andExpect(content().string(containsString("Declaration 2026-12-29, English")));
+                .andExpect(content().string(containsString("Declaration 2026-12-31, English")));
     }
 
     /** The page of the history follows the same rule as the REST API (ADR-053). */
@@ -198,7 +198,7 @@ class NewsConsentWebIT {
         mvc.perform(get(url).with(other)).andExpect(content().string(sees ? containsString("dcis-news-consent")
                 : not(containsString("dcis-news-consent"))));
         mvc.perform(get(consent).with(other)).andExpect(status().isForbidden());
-        mvc.perform(post(consent).with(other).with(csrf()).param("declaration", "2026-12-29").param("language", "en")
+        mvc.perform(post(consent).with(other).with(csrf()).param("declaration", "2026-12-31").param("language", "en")
                 .param("confirmed", "true")).andExpect(status().is(granted));
         mvc.perform(get(consent + "/withdrawal").with(other)).andExpect(status().is(withdrawn == 303 ? 200 : 403));
         if (withdrawn == 303) {

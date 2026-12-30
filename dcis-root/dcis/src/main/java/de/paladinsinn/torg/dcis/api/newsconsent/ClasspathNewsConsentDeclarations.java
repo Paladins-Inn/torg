@@ -31,7 +31,7 @@ import java.util.stream.Collectors;
  */
 public class ClasspathNewsConsentDeclarations implements NewsConsentDeclarationPort {
     /** The versions, each the date of its text, the present one last. */
-    public static final List<String> VERSIONS = List.of("2026-12-28", "2026-12-29");
+    public static final List<String> VERSIONS = List.of("2026-12-28", "2026-12-29", "2026-12-31");
     /** The languages of every version, the languages of the UI (ADR-044). */
     public static final List<String> LANGUAGES = List.of("en", "de", "fr", "es");
     /** The directory of the texts on the class path. */

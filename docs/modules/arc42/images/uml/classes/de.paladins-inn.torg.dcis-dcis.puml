@@ -5808,6 +5808,7 @@ class OperativeData {
 	{field} -money : long
 	{field} -name : String
 	{field} -newsConsent : boolean
+	{field} -newsConsentDeclaration : String
 	{field} -notes : String
 	{field} -occupation : String
 	{field} -owner : UUID
@@ -5828,6 +5829,7 @@ class OperativeData {
 	{method} +money () : long
 	{method} +name () : String
 	{method} +newsConsent () : boolean
+	{method} +newsConsentDeclaration () : String
 	{method} +notes () : String
 	{method} +occupation () : String
 	{method}  {static} +of ( operative : Operative ) : OperativeData
