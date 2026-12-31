@@ -20,8 +20,8 @@ Email: info@paladins-inn.de
 and administration, and its access for AI assistants (MCP).
 The other services of the Platform have their own terms of service and privacy policies:
 
-1. the **Torg Codex**: [Terms of Service](https://codex.torganized-play.org/articles/terms-of-service) and
-   [Privacy Policy](https://codex.torganized-play.org/articles/data-protection),
+1. the **Torg Codex**: [Terms of Service](https://torg-codex.com/articles/terms-of-service) and
+   [Privacy Policy](https://torg-codex.com/articles/data-protection),
 1. the **Delphi Council Information System (DCIS)**:
    [Terms of Service](https://dcis.torganized-play.org/articles/terms-of-service) and
    [Privacy Policy](https://dcis.torganized-play.org/articles/data-protection).

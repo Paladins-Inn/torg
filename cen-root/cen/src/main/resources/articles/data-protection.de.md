@@ -16,8 +16,8 @@ Es ist ein Dienst der Torg-Plattform, die wir als „Torganized Play“ betreibe
 Diese Datenschutzerklärung gilt nur für Core Earth News.
 Die anderen Dienste der Torg-Plattform haben eigene Datenschutzerklärungen und Nutzungsbedingungen:
 
-* der **Torg Codex**: [Datenschutzerklärung](https://codex.torganized-play.org/articles/data-protection) und
-  [Nutzungsbedingungen](https://codex.torganized-play.org/articles/terms-of-service),
+* der **Torg Codex**: [Datenschutzerklärung](https://torg-codex.com/articles/data-protection) und
+  [Nutzungsbedingungen](https://torg-codex.com/articles/terms-of-service),
 * das **Delphi Council Information System (DCIS)**:
   [Datenschutzerklärung](https://dcis.torganized-play.org/articles/data-protection) und
   [Nutzungsbedingungen](https://dcis.torganized-play.org/articles/terms-of-service).

@@ -21,8 +21,8 @@ Email: info@paladins-inn.de
 assistants (MCP), and its Discord bot.
 The other services of the Torg Platform have their own terms of service and privacy policies:
 
-1. the **Torg Codex**: [terms of service](https://codex.torganized-play.org/articles/terms-of-service) and
-   [privacy policy](https://codex.torganized-play.org/articles/data-protection),
+1. the **Torg Codex**: [terms of service](https://torg-codex.com/articles/terms-of-service) and
+   [privacy policy](https://torg-codex.com/articles/data-protection),
 1. **Core Earth News (CEN)**: [terms of service](https://www.core-earth-news.de/articles/terms-of-service) and
    [privacy policy](https://www.core-earth-news.de/articles/data-protection).
 

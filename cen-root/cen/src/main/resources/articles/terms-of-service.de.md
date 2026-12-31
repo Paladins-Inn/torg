@@ -20,8 +20,8 @@ E-Mail: info@paladins-inn.de
 Leser, Redaktion und Verwaltung und seinem Zugang für KI-Assistenten (MCP).
 Die anderen Dienste der Plattform haben eigene Nutzungsbedingungen und Datenschutzerklärungen:
 
-1. der **Torg Codex**: [Nutzungsbedingungen](https://codex.torganized-play.org/articles/terms-of-service) und
-   [Datenschutzerklärung](https://codex.torganized-play.org/articles/data-protection),
+1. der **Torg Codex**: [Nutzungsbedingungen](https://torg-codex.com/articles/terms-of-service) und
+   [Datenschutzerklärung](https://torg-codex.com/articles/data-protection),
 1. das **Delphi Council Information System (DCIS)**:
    [Nutzungsbedingungen](https://dcis.torganized-play.org/articles/terms-of-service) und
    [Datenschutzerklärung](https://dcis.torganized-play.org/articles/data-protection).

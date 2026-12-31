@@ -15,8 +15,8 @@ It is a service of the Torg Platform, which we run as "Torganized Play".
 This privacy policy applies to Core Earth News only.
 The other services of the Torg Platform have their own privacy policies and terms of service:
 
-* the **Torg Codex**: [Privacy Policy](https://codex.torganized-play.org/articles/data-protection) and
-  [Terms of Service](https://codex.torganized-play.org/articles/terms-of-service),
+* the **Torg Codex**: [Privacy Policy](https://torg-codex.com/articles/data-protection) and
+  [Terms of Service](https://torg-codex.com/articles/terms-of-service),
 * the **Delphi Council Information System (DCIS)**:
   [Privacy Policy](https://dcis.torganized-play.org/articles/data-protection) and
   [Terms of Service](https://dcis.torganized-play.org/articles/terms-of-service).

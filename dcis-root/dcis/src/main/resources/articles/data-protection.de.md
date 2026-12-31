@@ -18,8 +18,8 @@ Das DCIS ist ein Dienst der Torg-Plattform (Torganized Play).
 Diese Datenschutzerklärung gilt nur für das DCIS.
 Die anderen Dienste der Torg-Plattform haben eigene Datenschutzerklärungen und Nutzungsbedingungen:
 
-* der **Torg Codex**: [Datenschutzerklärung](https://codex.torganized-play.org/articles/data-protection) und
-  [Nutzungsbedingungen](https://codex.torganized-play.org/articles/terms-of-service),
+* der **Torg Codex**: [Datenschutzerklärung](https://torg-codex.com/articles/data-protection) und
+  [Nutzungsbedingungen](https://torg-codex.com/articles/terms-of-service),
 * **Core Earth News (CEN)**: [Datenschutzerklärung](https://www.core-earth-news.de/articles/data-protection) und
   [Nutzungsbedingungen](https://www.core-earth-news.de/articles/terms-of-service).
 

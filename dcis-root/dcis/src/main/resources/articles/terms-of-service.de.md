@@ -21,8 +21,8 @@ E-Mail: info@paladins-inn.de
 Zugang für KI-Assistenten (MCP) und seinem Discord-Bot.
 Die anderen Dienste der Torg-Plattform haben eigene Nutzungsbedingungen und Datenschutzerklärungen:
 
-1. der **Torg Codex**: [Nutzungsbedingungen](https://codex.torganized-play.org/articles/terms-of-service) und
-   [Datenschutzerklärung](https://codex.torganized-play.org/articles/data-protection),
+1. der **Torg Codex**: [Nutzungsbedingungen](https://torg-codex.com/articles/terms-of-service) und
+   [Datenschutzerklärung](https://torg-codex.com/articles/data-protection),
 1. **Core Earth News (CEN)**: [Nutzungsbedingungen](https://www.core-earth-news.de/articles/terms-of-service) und
    [Datenschutzerklärung](https://www.core-earth-news.de/articles/data-protection).
 

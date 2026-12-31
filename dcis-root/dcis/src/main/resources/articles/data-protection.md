@@ -18,8 +18,8 @@ The DCIS is a service of the Torg Platform (Torganized Play).
 This privacy policy applies to the DCIS only.
 The other services of the Torg Platform have their own privacy policies and terms of service:
 
-* the **Torg Codex**: [privacy policy](https://codex.torganized-play.org/articles/data-protection) and
-  [terms of service](https://codex.torganized-play.org/articles/terms-of-service),
+* the **Torg Codex**: [privacy policy](https://torg-codex.com/articles/data-protection) and
+  [terms of service](https://torg-codex.com/articles/terms-of-service),
 * **Core Earth News (CEN)**: [privacy policy](https://www.core-earth-news.de/articles/data-protection) and
   [terms of service](https://www.core-earth-news.de/articles/terms-of-service).
 
