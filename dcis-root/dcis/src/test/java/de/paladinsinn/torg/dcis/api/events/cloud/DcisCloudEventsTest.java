@@ -300,7 +300,7 @@ class DcisCloudEventsTest {
         assertThat(operative.get("name").asString()).isEqualTo("Syn Operative");
         assertThat(operative.get("xp").asLong()).isEqualTo(120L);
         assertThat(operative.get("clearance").asString()).isEqualTo(operative().getClearance().name());
-        assertThat(operative.get("notes").asString()).isEqualTo("Synthetic notes");
+        assertThat(operative.get("notes").isNull()).isTrue();
         assertThat(operative.get("pseudonymized").asBoolean()).isFalse();
         assertThat(operative.get("owner").asString()).isEqualTo(PROFILE_A.toString());
         assertThat(operative.has("ownerName")).isFalse();

@@ -66,7 +66,7 @@ public final class EventData {
      * @param name         the name.
      * @param factions     the slugs of the factions involved.
      * @param description  the rumour.
-     * @param internalNote the internal note for {@code ORGA}, {@code JUDGE}, and {@code ADMIN}, or {@code null}.
+     * @param internalNote always {@code null}: internal notes do not leave the DCIS (ADR-003).
      * @param publishDate  the time the note is published to the handlers.
      * @param start        the start of the validity.
      * @param period       the validity, starting at {@code start}.
@@ -84,7 +84,7 @@ public final class EventData {
         public static NoteToOperativesData of(final NoteToOperatives note) {
             return new NoteToOperativesData(note.getId(), note.getVersion(), note.getCreated(), note.getModified(),
                     note.getDeleted(), note.getName(), sorted(note.getFactions()), note.getDescription(),
-                    note.getInternalNote(), note.getPublishDate(), note.getStart(), note.getPeriod(),
+                    null, note.getPublishDate(), note.getStart(), note.getPeriod(),
                     note.getImageUrl(), note.getCed());
         }
     }
@@ -111,7 +111,7 @@ public final class EventData {
      * @param clearance     the clearance derived from the XP.
      * @param money         the money.
      * @param description   the public description, or {@code null}.
-     * @param notes         the internal notes of the Delphi Council, or {@code null}.
+     * @param notes         always {@code null}: internal notes do not leave the DCIS (ADR-003).
      * @param pseudonymized whether the operative is pseudonymized.
      * @param newsConsent   whether the handler consents to the naming in Core Earth News (ADR-041); never the
      *                      evidence or the reason of an end.
@@ -133,7 +133,7 @@ public final class EventData {
                     operative.getModified(), operative.getDeleted(), operative.getFaction(), operative.getOwner(),
                     operative.getName(),
                     operative.getCosm(), operative.getOccupation(), operative.getPortraitUrl(), operative.getXp(),
-                    operative.getClearance(), operative.getMoney(), operative.getDescription(), operative.getNotes(),
+                    operative.getClearance(), operative.getMoney(), operative.getDescription(), null,
                     operative.isPseudonymized(), operative.hasNewsConsent(),
                     operative.hasNewsConsent() ? operative.getNewsConsent().declaration() : null);
         }

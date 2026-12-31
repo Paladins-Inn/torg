@@ -194,7 +194,7 @@ of the factions starts with the common fields.
 | name | string | The name of the note.
 | factions | string[] | The slugs of the factions involved.
 | description | string | The rumour.
-| internalNote | string | The internal note for `ORGA`, `JUDGE`, and `ADMIN`, or `null`.
+| internalNote | string | Always `null`: internal notes do not leave the DCIS.
 | ced | date | The Core Earth Date as `YYYY-MM-DD`, or `null`. It has no time zone, so receivers MUST NOT convert it.
 | publishDate | timestamp | The time the note is published to the handlers.
 | start | timestamp | The start of the validity.
@@ -217,7 +217,7 @@ of the factions starts with the common fields.
 | clearance | string | The clearance derived from the XP, for example `ALPHA`.
 | money | integer | The money.
 | description | string | The public description, or `null`.
-| notes | string | The internal notes of the Delphi Council, or `null`.
+| notes | string | Always `null`: internal notes do not leave the DCIS.
 | pseudonymized | boolean | Whether the operative carries only its pseudonymized data ({adr-041}): `true` if its name is the
   pseudonym of its ID and it has neither a description nor a portrait, with or without an owner. It is `true` after a
   deletion, stays `true` after an assignment and after a reactivation, and becomes `false` as soon as the operative gets

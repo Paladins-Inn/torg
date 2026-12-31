@@ -747,9 +747,10 @@ Eine Nachricht enthält den vollständigen Zustand des Datenobjekts nach der Än
 
 * **Nutzerprofile:** nur die interne Kennung (UUID) und den Namen; bei der Löschung des Profils nur die Kennung.
 * **Agenten:** die Kennung des Nutzerprofils des Eigentümers, aber nie seinen Namen; dazu Name oder Pseudonym, Kosmos,
-  Fraktion, Beruf, Adresse des Porträts, Erfahrungspunkte, Freigabestufe, Geld, öffentliche Beschreibung, interne Notizen,
+  Fraktion, Beruf, Adresse des Porträts, Erfahrungspunkte, Freigabestufe, Geld, öffentliche Beschreibung,
   die Angabe, ob der Agent pseudonymisiert ist, und die Angabe, ob du der Nennung in Core Earth News zugestimmt hast, mit
   der Version der Erklärung.
+  Interne Notizen sendet das DCIS nicht, weder zu Agenten noch zu Notizen an Agenten.
   Diese Angaben sendet das DCIS auch ohne deine Einwilligung; das empfangende System entscheidet anhand der Angabe zur
   Einwilligung, was es übernimmt.
   Nach einer Änderung der Einwilligung sendet das DCIS die Nachricht des Agenten 24 Stunden lang alle zwei Stunden erneut;

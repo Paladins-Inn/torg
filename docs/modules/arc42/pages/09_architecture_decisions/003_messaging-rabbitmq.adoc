@@ -259,6 +259,8 @@ The following table lists the changes of this ADR ({adr-001}).
 | 2026-12-31
 | The Torg Codex sends the events of all catalog areas and the teasers of locked new entries, with the header
   `ce-catalogarea`. The events of the other areas and the teasers expire after 24 hours.
+The events of the DCIS send no internal notes: the fields `notes` of an operative and `internalNote` of a note to
+operatives are always `null`.
 | 2026-12-30
 | Events MAY carry additional headers and a time to live (AMQP property `expiration`). The dead letter component drops
   a message that expired in the queue of the subscription.

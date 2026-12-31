@@ -729,8 +729,9 @@ About persons, it contains:
 * **User profiles:** only the internal ID (UUID) and the name; at the deletion of the profile only the ID.
 * **Operatives:** the ID of the user profile of the owner, but never the owner's name; in addition the name or the
   pseudonym, cosm, faction, occupation, portrait address, experience points, clearance, money, public description,
-  internal notes, whether the operative is pseudonymised, and whether you consented to the naming in Core Earth News, with
+  whether the operative is pseudonymised, and whether you consented to the naming in Core Earth News, with
   the version of the declaration.
+  The DCIS does not send internal notes, neither of operatives nor of notes to operatives.
   The DCIS sends this data also without your consent; the receiving system decides by the mark of the consent what it
   takes over.
   After a change of the consent, the DCIS sends the message of the operative again every two hours for 24 hours; an admin
