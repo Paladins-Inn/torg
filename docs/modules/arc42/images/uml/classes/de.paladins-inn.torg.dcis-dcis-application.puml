@@ -2244,6 +2244,37 @@ class ShownText {
 }
 
 
+class SitemapPage {
+	{field} -lastModified : OffsetDateTime
+	{field} -path : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +lastModified () : OffsetDateTime
+	{method}  {static} +of ( path : String ) : SitemapPage
+	{method} +path () : String
+	{method} +toString () : String
+}
+
+
+interface SitemapQuery {
+	{method}  {abstract} +publicPages () : List
+}
+
+
+class SitemapService {
+	{field} {static} -LISTS : List
+	{field} {static} ~PAGE_SIZE : int
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{method}  {static} -all ( pages : Function ) : List
+	{method}  {static} -hasActiveOwnerOrNone ( operative : Operative , profiles : Map ) : boolean
+	{method} -missionsOf ( slugs : Set ) : List
+	{method} -operativesOf ( slugs : Set ) : List
+	{method} +publicPages () : List
+	{method} -ratedDecisionPoints () : List
+}
+
+
 class StoredImage {
 	{field} -data : byte[]
 	{field} -own : boolean
@@ -2569,6 +2600,13 @@ ReportService *--  ReportPersistencePort : persistence
 ReportService *--  TitleImages : titleImages
 ReportService ..|>  ReportCommand
 ReportService ..|>  ReportQuery
+SitemapService *--  DecisionPointPersistencePort : decisionPoints
+SitemapService *--  FactionPersistencePort : factions
+SitemapService *--  MissionPersistencePort : missions
+SitemapService *--  OperativeCaller : ANONYMOUS
+SitemapService *--  OperativePersistencePort : operatives
+SitemapService *--  UserProfilePersistencePort : profiles
+SitemapService ..|>  SitemapQuery
 TitleImages *--  ImageReferencePort : references
 TitleImages *--  OperativePortraitPort : images
 UserProfileService *--  ArbitrationBlacklistNotice : arbitrations

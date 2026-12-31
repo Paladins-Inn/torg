@@ -176,6 +176,16 @@ public class RestrictedCatalogQueryService<T extends ProductBoundEntry> implemen
     }
 
     @Override
+    public List<Canonical<T>> peekAllCanonical() {
+        List<T> all = persistence.findAll();
+        Map<UUID, String> canonicalSlugs = CatalogSlugs.resolveCanonicalSlugs(
+                all, ProductBoundEntry::id, CatalogEntry::slug);
+        return granted(all, callerProducts.current()).stream()
+                .map(entry -> new Canonical<>(entry, canonicalSlugs.get(entry.id())))
+                .toList();
+    }
+
+    @Override
     public List<T> findByCosm(final String cosm) {
         CatalogArea currentArea = catalogArea();
         usageObserver.categoryAccessed(currentArea);

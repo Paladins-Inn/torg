@@ -73,6 +73,13 @@ public images:
 * A cosm sends only its ID, slug, name, and revision, also if it belongs to the free tier.
 * The event of a deletion follows the same rules.
 
+=== Sitemap
+
+The sitemap of the reader ({adr-069}) leaves the Torg Codex like an event. It MUST list only what an anonymous reader
+opens: granted entries of the free tier, never a teaser or an unassigned entry. It reads with `OwnedProducts.anonymous()`
+and decides every entry again, whoever asks. `RestrictedCatalogQuery.peekAllCanonical` gives the readable entries with
+the canonical slugs of their detail pages.
+
 === Effective ownership
 
 The driven port `CallerProductsPort` returns the caller's effective `OwnedProducts`.
@@ -152,6 +159,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-31
+| The sitemap lists only what an anonymous reader sees ({adr-069}).
 | 2026-12-29
 | The factions are the 15th product-bound area. A deleted faction is absent for every reader.
 | 2026-12-29

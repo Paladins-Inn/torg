@@ -141,6 +141,17 @@ interface CallerProductsPort {
 }
 
 
+class Canonical {
+	{field} -entry : ProductBoundEntry
+	{field} -slug : String
+	{method} +entry () : ProductBoundEntry
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +slug () : String
+	{method} +toString () : String
+}
+
+
 interface CatalogAccessObserver {
 	{method}  {abstract} +entryWithoutProducts ( area : EntityType , id : UUID , name : String ) : void
 }
@@ -2187,6 +2198,7 @@ interface RestrictedCatalogQuery {
 	{method}  {abstract} +findById ( id : UUID ) : EntryAccess
 	{method} +findByIdentifier ( slugOrId : String ) : EntryAccess
 	{method} +peekAll () : List
+	{method} +peekAllCanonical () : List
 }
 
 
@@ -2206,6 +2218,7 @@ class RestrictedCatalogQueryService {
 	{method} +findByIdentifier ( slugOrId : String ) : EntryAccess
 	{method} -granted ( candidates : List , owned : OwnedProducts ) : List
 	{method} +peekAll () : List
+	{method} +peekAllCanonical () : List
 	{method}  {static} +withReferences ( area : EntityType , persistence : CatalogPersistencePort , callerProducts : CallerProductsPort , observer : CatalogAccessObserver , policy : CatalogAccessPolicy , resolver : ReferencedEntryResolver ) : RestrictedCatalogQueryService
 	{method}  {static} +withReferences ( area : EntityType , persistence : CatalogPersistencePort , access : AccessPorts , observer : CatalogAccessObserver , policy : CatalogAccessPolicy , resolver : ReferencedEntryResolver , usageObserver : CatalogUsageObserver ) : RestrictedCatalogQueryService
 	{method}  {static} +withReferences ( area : EntityType , persistence : CatalogPersistencePort , callerProducts : CallerProductsPort , observer : CatalogAccessObserver , policy : CatalogAccessPolicy , resolver : ReferencedEntryResolver , usageObserver : CatalogUsageObserver ) : RestrictedCatalogQueryService
@@ -2304,6 +2317,23 @@ class SessionChannel {
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +toString () : String
+}
+
+
+interface SitemapCatalogQuery {
+	{method}  {abstract} +publicPaths () : List
+}
+
+
+class SitemapCatalogService {
+	{field} {static} -ANONYMOUS : OwnedProducts
+	{field} -deckPolicy : DeckAccessPolicy
+	{field} {static} -log : Logger
+	{field} -policy : CatalogAccessPolicy
+	{method}  {static} -addAll ( area : CatalogArea , entries : List , paths : Set ) : void
+	{method} -addDecks ( paths : Set ) : void
+	{method} -addGranted ( area : CatalogArea , query : RestrictedCatalogQuery , paths : Set ) : void
+	{method} +publicPaths () : List
 }
 
 
@@ -2705,6 +2735,11 @@ RevisionPage "1" o-- "0..*"  Revision : content
 Revisions "1" o-- "0..*"  Revision : content
 Selected ..|>  PublicationSelection
 SessionChannel ..|>  NotificationTarget
+SitemapCatalogService "1" o-- "0..*"  RestrictedCatalogQuery : areas
+SitemapCatalogService *--  CatalogQuery : publications
+SitemapCatalogService *--  CatalogQuery : tags
+SitemapCatalogService *--  DeckCatalogQuery : decks
+SitemapCatalogService ..|>  SitemapCatalogQuery
 Teaser ..|>  RawLookupResult
 Unavailable ..|>  PublicationSelection
 UserNotification *--  NotificationAction : action

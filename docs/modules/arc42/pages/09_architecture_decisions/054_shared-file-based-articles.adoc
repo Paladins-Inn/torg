@@ -110,6 +110,9 @@ drift apart, and so would the templates that show an article.
   of the page carries a `<link rel="alternate" hreflang="...">` for each language and `x-default` for English
   (`torg/articles/alternates.jte`). If the article has no variant in the requested language, the page shows the
   English text with a note.
+. **Sitemap.** The sitemap of every application ({adr-069}) lists the articles, one page per language with the
+  language versions and `x-default` for English. It reads the list and the languages and opens no article, so it counts
+  no view.
 . **The changelog is an article.** The changelog of an application is its article `changelog`, and release-please
   writes it. The file `articles/changelog.md` of the application starts with the front matter and an introduction, and
   `changelog-path` in `.github/release-please/<system>-config.json` points release-please to it ({adr-048}). Nobody edits the entries by
@@ -162,6 +165,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-31
+| The sitemap lists the articles with their language versions ({adr-069}).
 | 2026-12-29
 | Every list with pages offers the same selectable page sizes. The footer links have the same order in every application,
   and every application has an article `about` in its open data.

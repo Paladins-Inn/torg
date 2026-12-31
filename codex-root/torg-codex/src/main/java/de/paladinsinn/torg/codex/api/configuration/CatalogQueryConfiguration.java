@@ -66,6 +66,7 @@ import de.paladinsinn.torg.codex.application.port.in.CatalogQuery;
 import de.paladinsinn.torg.codex.application.port.in.CatalogReferenceQuery;
 import de.paladinsinn.torg.codex.application.port.in.CatalogSnapshotQuery;
 import de.paladinsinn.torg.codex.application.port.in.RestrictedCatalogQuery;
+import de.paladinsinn.torg.codex.application.port.in.SitemapCatalogQuery;
 import de.paladinsinn.torg.codex.application.port.out.CallerProductsPort;
 import de.paladinsinn.torg.codex.application.port.out.CatalogAccessObserver;
 import de.paladinsinn.torg.codex.application.port.out.CatalogPersistencePort;
@@ -78,6 +79,7 @@ import de.paladinsinn.torg.codex.application.service.CatalogSnapshotService;
 import de.paladinsinn.torg.codex.application.service.DeckCatalogService;
 import de.paladinsinn.torg.codex.application.service.ReferencedEntryResolver;
 import de.paladinsinn.torg.codex.application.service.RestrictedCatalogQueryService;
+import de.paladinsinn.torg.codex.application.service.SitemapCatalogService;
 import de.paladinsinn.torg.codex.data.adapter.out.persistence.JpaDeckPersistenceAdapter;
 import de.paladinsinn.torg.codex.data.mapper.DeckEntityMapper;
 import de.paladinsinn.torg.codex.data.repository.DeckRepository;
@@ -91,6 +93,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -362,6 +366,54 @@ public class CatalogQueryConfiguration {
             CatalogPersistencePort<de.paladinsinn.torg.codex.domain.model.Cosm> cosms, EditorialCatalogWritePort writer) {
         return new CatalogSnapshotService(everyEntry(EntityType.FACTION, factions), everyEntry(EntityType.COSM, cosms),
                 writer, policy);
+    }
+
+    /**
+     * The reader pages of the sitemap (ADR-069). Its queries are no beans: they see the free tier only
+     * ({@link OwnedProducts#anonymous()}), record no usage, report no entry without products, and have no editorial
+     * access, so the sitemap is the same for every visitor and never names a gated entry (ADR-019).
+     */
+    @Bean
+    @SuppressWarnings("java:S107") // One persistence adapter of each catalog area, as in the rest of this class.
+    SitemapCatalogQuery sitemapCatalogQuery(
+            CatalogPersistencePort<de.paladinsinn.torg.codex.domain.model.Cosm> cosms,
+            JpaFactionPersistenceAdapter factions, JpaItemPersistenceAdapter items,
+            JpaMiraclePersistenceAdapter miracles, JpaMiracleListPersistenceAdapter miracleLists,
+            JpaPerkPersistenceAdapter perks, JpaPerkGroupPersistenceAdapter perkGroups,
+            JpaPowerPersistenceAdapter powers, JpaPowerListPersistenceAdapter powerLists,
+            JpaRacePersistenceAdapter races, JpaShardPersistenceAdapter shards, JpaSpellPersistenceAdapter spells,
+            JpaSpellListPersistenceAdapter spellLists, JpaThreatPersistenceAdapter threats,
+            JpaVehiclePersistenceAdapter vehicles, JpaPublicationPersistenceAdapter publications,
+            JpaTagPersistenceAdapter tags, JpaDeckPersistenceAdapter decks, GatedAssetPort assets) {
+        Map<EntityType, RestrictedCatalogQuery<? extends ProductBoundEntry>> areas = new EnumMap<>(EntityType.class);
+        areas.put(EntityType.COSM, anonymous(EntityType.COSM, cosms));
+        areas.put(EntityType.FACTION, anonymous(EntityType.FACTION, factions));
+        areas.put(EntityType.ITEM, anonymous(EntityType.ITEM, items));
+        areas.put(EntityType.MIRACLE, anonymous(EntityType.MIRACLE, miracles));
+        areas.put(EntityType.MIRACLE_LIST, anonymous(EntityType.MIRACLE_LIST, miracleLists));
+        areas.put(EntityType.PERK, anonymous(EntityType.PERK, perks));
+        areas.put(EntityType.GROUP, anonymous(EntityType.GROUP, perkGroups));
+        areas.put(EntityType.POWER, anonymous(EntityType.POWER, powers));
+        areas.put(EntityType.POWER_LIST, anonymous(EntityType.POWER_LIST, powerLists));
+        areas.put(EntityType.RACE, anonymous(EntityType.RACE, races));
+        areas.put(EntityType.SHARD, anonymous(EntityType.SHARD, shards));
+        areas.put(EntityType.SPELL, anonymous(EntityType.SPELL, spells));
+        areas.put(EntityType.SPELL_LIST, anonymous(EntityType.SPELL_LIST, spellLists));
+        areas.put(EntityType.THREAT, anonymous(EntityType.THREAT, threats));
+        areas.put(EntityType.VEHICLE, anonymous(EntityType.VEHICLE, vehicles));
+        return new SitemapCatalogService(areas,
+                new CatalogQueryService<>(CatalogArea.PUBLICATION, publications, CatalogUsageObserver.NO_OP),
+                new CatalogQueryService<>(CatalogArea.TAG, tags, CatalogUsageObserver.NO_OP),
+                new DeckCatalogService(decks, assets, OwnedProducts::anonymous, deckAccessPolicy,
+                        CatalogUsageObserver.NO_OP),
+                policy, deckAccessPolicy);
+    }
+
+    private <T extends ProductBoundEntry> RestrictedCatalogQuery<T> anonymous(
+            EntityType area, CatalogPersistencePort<T> persistence) {
+        // This constructor gives the query no editorial access.
+        return new RestrictedCatalogQueryService<>(area, persistence, OwnedProducts::anonymous,
+                (entryArea, id, name) -> { }, policy, CatalogUsageObserver.NO_OP);
     }
 
     private <T extends ProductBoundEntry> RestrictedCatalogQuery<T> everyEntry(

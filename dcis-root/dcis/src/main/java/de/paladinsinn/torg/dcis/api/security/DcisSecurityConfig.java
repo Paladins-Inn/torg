@@ -113,7 +113,9 @@ public class DcisSecurityConfig {
     static final String[] PUBLIC_RESOURCES = {"/images/**", "/webjars/**", "/themes/**", "/torg/flags/**",
         "/torg/js/**", "/torg/css/**", "/js/**", "/error",
         // The cookie settings (ADR-067).
-        CookieConsentController.PATH, CookieConsentController.FRAGMENT_PATH};
+        CookieConsentController.PATH, CookieConsentController.FRAGMENT_PATH,
+        // The sitemap and the robots rules (ADR-069).
+        "/sitemap.xml", "/robots.txt"};
 
     /** The faction select box of the UI (ADR-043): public and without CSRF token, like the choice of the cookies. */
     static final String FACTION_SELECTION = "/faction";

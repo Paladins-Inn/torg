@@ -146,6 +146,13 @@ torg:
     - /favicon/**
     - /js/**
     - /robots.txt
+    # The sitemap is the same in every language (ADR-069).
+    - /sitemap.xml
+  sitemap:
+    # /sitemap.xml and /robots.txt of torg-content (ADR-069): the reader pages of an anonymous reader and the articles.
+    enabled: true
+    # The public address of the reader, for example https://codex.example.org. Empty: the address of the request.
+    public-base-url: ${TORG_CODEX_PUBLIC_BASE_URL:}
   # The delivery of the notifications to users by Discord direct message and email (ADR-055). The Torg Codex sends
   # nothing unless torg.codex.user-notifications.enabled is true. Then the switch also requires a delivery channel: the
   # start fails unless torg.notifications.mail.enabled or torg.notifications.discord.enabled is true.

@@ -505,6 +505,29 @@ class RecordedChange {
 }
 
 
+class ReleasedArticle {
+	{field} -id : UUID
+	{field} -lastModified : Instant
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +lastModified () : Instant
+	{method} +toString () : String
+}
+
+
+interface ReleasedArticleQuery {
+	{method}  {abstract} +released () : List
+}
+
+
+class ReleasedArticleService {
+	{field} -factions : FactionCatalogue
+	{field} {static} -log : Logger
+	{method} +released () : List
+}
+
+
 class Revision {
 	{field} -actor : UUID
 	{field} -created : Instant
@@ -653,6 +676,8 @@ NewsQueryService *--  CampaignPersistencePort : campaigns
 NewsQueryService *--  SourcePersistencePort : sources
 NewsQueryService ..|>  NewsQuery
 RecordedChange "1" o-- "0..*"  Part : parts
+ReleasedArticleService *--  ArticlePersistencePort : articles
+ReleasedArticleService ..|>  ReleasedArticleQuery
 Revision *--  Kind : kind
 Revisions "1" o-- "0..*"  Revision : content
 SourceIngestionService *--  ArticlePersistencePort : articles

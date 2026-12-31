@@ -402,6 +402,9 @@ In der Kampagne entstehen folgende Daten, die mit deinem Profil verbunden sein k
 Wer was sehen kann:
 
 * Die Liste der Agenten und ihre Detailseiten sind öffentlich.
+  Die Sitemap des DCIS nennt die Detailseiten aktiver Agenten, sodass Suchmaschinen sie finden und aufnehmen können.
+  Agenten im Ruhestand, pseudonymisierte Agenten und die Agenten eines gesperrten oder geschlossenen Kontos nennt sie
+  nicht.
   Den Eigentümer eines Agenten sehen nur der Eigentümer selbst, Orgas, Judges und Admins; die internen Notizen sehen nur
   Orgas und Admins.
   Ob du der Nennung in Core Earth News zugestimmt hast, sehen im DCIS nur du, Orgas, Judges und Admins.

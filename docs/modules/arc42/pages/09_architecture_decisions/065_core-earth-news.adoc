@@ -366,6 +366,8 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
 . **Languages.** The UI follows {adr-044} with the languages `en`, `de`, `fr`, and `es`. An article without a variant in
   the language of the reader shows the variant in `en`, or else the first existing one, with a notice and the `lang`
   attribute of the shown variant, like the file-based articles ({adr-054}).
+. **Sitemap.** The sitemap ({adr-069}) lists the main page, the category page of every kind, and every released article
+  once, without the parameter `faction`. It never lists a draft, an article in work, or a withdrawn article.
 
 === Editors and Security
 
@@ -634,6 +636,7 @@ The following table lists the changes of this ADR ({adr-001}).
   named without the consent of the editors.
   CEN offers an MCP server at `/mcp` with profile API keys and bearer tokens; the profile pages show the
   API keys for it, and CEN still has no REST API ({adr-070}).
+  The sitemap lists the main page, the category pages, and the released articles ({adr-069}).
 | 2026-12-29
 | The work list is a table with one tab for unpublished and one for published articles, with selectable page sizes. Editors
   delete whole articles, one or several at once, after a question. The page of an article links its editing page for the

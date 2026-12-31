@@ -2146,6 +2146,14 @@ class DcisSecurityConfig {
 }
 
 
+class DcisSitemapConfiguration {
+	{field} {static} ~DISALLOWED : List
+	{method} +dcisRobotsRules () : RobotsRules
+	{method} +dcisSitemapSource ( query : SitemapQuery ) : SitemapEntrySource
+	{method} +sitemapService ( factions : FactionPersistencePort , operatives : OperativePersistencePort , profiles : UserProfilePersistencePort , missions : MissionPersistencePort , decisionPoints : DecisionPointPersistencePort , dcisClock : Clock ) : SitemapService
+}
+
+
 class DcisToastTexts {
 	{field} -t : MessageLocalizer
 	{method} +text ( code : String , arguments : List , locale : Locale ) : Optional

@@ -233,6 +233,15 @@ torg:
       - /webjars/**
       - /actuator/**
       - /discord/**
+      # The sitemap and the robots rules are the same in every language (ADR-069).
+      - /sitemap.xml
+      - /robots.txt
+  sitemap:
+    # /sitemap.xml and /robots.txt of torg-content (ADR-069): the public pages of an anonymous visitor and the articles.
+    enabled: true
+    # The public address of the DCIS with its context path, for example https://dcis.example.org. Empty: the address of
+    # the request.
+    public-base-url: ${DCIS_PUBLIC_BASE_URL:}
   images:
     # The image upload endpoint of the shared image function lives below /api (bearer token, ADR-042).
     upload-path: /api/images

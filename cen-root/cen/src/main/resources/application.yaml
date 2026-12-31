@@ -171,6 +171,20 @@ torg:
     # Directory with further articles besides classpath*:articles/*.md; in the cluster the mounted data image:
     # file:/data/articles/ (ADR-047, ADR-054). It holds the article "about".
     location: ${CEN_ARTICLES_LOCATION:}
+  i18n:
+    # The sitemap and the robots rules get neither a language cookie nor the language headers (ADR-044, ADR-069). The list
+    # replaces the default of torg-i18n as a whole, so it repeats the defaults.
+    excluded-paths:
+      - /images/**
+      - /webjars/**
+      - /actuator/**
+      - /sitemap.xml
+      - /robots.txt
+  sitemap:
+    # /sitemap.xml and /robots.txt of torg-content (ADR-069): the public pages of the readers and the articles.
+    enabled: true
+    # The public address of Core Earth News, for example https://news.example.org. Empty: the address of the request.
+    public-base-url: ${CEN_PUBLIC_BASE_URL:}
   # The message of the administrators on every page (ADR-059): the bar and the pages below /admin/system-information.
   # The REST API of torg-content is not part of CEN (ADR-065): the filter chain denies its path.
   system-information:

@@ -1,0 +1,130 @@
+:adr-title: Sitemap and Robots Rules
+:adr-state: Accepted
+:adr-date: 2026-12-31
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 069
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+The Torg Codex, the DCIS, and Core Earth News publish a sitemap and robots rules, so search engines find their public
+pages. This ADR decides the shared function, what each application lists, and how the lists stay free of gated and
+personal pages.
+
+== Context
+
+The Torg Codex served a static `robots.txt` and no sitemap. The DCIS and Core Earth News served neither. A crawler
+found the public pages only by following links, and the robots rules could not name a sitemap.
+
+A sitemap names pages that a crawler would not reach on its own. It MUST therefore never name a page that a reader
+without a sign-in cannot open: a gated or unassigned catalog entry ({adr-019}), a user profile ({adr-064}), or a page of
+a signed-in user. Every application answers many requests, so the sitemap needs a cache. The absolute addresses of a
+sitemap contain a host name, and a cache MUST NOT keep the host name of one request for another visitor.
+
+== Decision
+
+. **Shared function in `torg-content`.** The package `de.paladinsinn.torg.core.content.sitemap` serves
+  `GET /sitemap.xml` (sitemaps.org protocol 0.9) and `GET /robots.txt` in `SitemapController`.
+  `TorgSitemapAutoConfiguration` wires it only with `torg.sitemap.enabled=true` in a servlet web application.
+. **Sources.** Every bean of the service provider interface `SitemapEntrySource` adds pages. A page is a
+  `SitemapEntry` with a path below the context path, an optional time of the last change (`lastmod`), and optional
+  language versions (`SitemapAlternate`, written as `xhtml:link rel="alternate" hreflang`). A source MUST list only
+  pages that an anonymous reader may open, and it MUST NOT read the caller of the request. A path two sources list
+  appears once.
+. **Relative cache.** `SitemapCatalog` keeps the relative paths for `torg.sitemap.cache-ttl` (default one hour). The
+  controller adds the base address when it writes the answer. The base address is `torg.sitemap.public-base-url`, an
+  `http` or `https` address with the context path and without query. Without it, the controller uses the address of the
+  request for this answer only, so a forged `Host` header never reaches the cache. A path starts with one `/` and holds
+  no white space, so no source can name another host.
+. **Limit.** One sitemap lists at most `torg.sitemap.max-entries` pages, at most 50,000 (the limit of the protocol). The
+  rest is left out with a warning. A sitemap index is not needed for the present size of the applications.
+. **Articles.** `ArticleSitemapSource` lists the file-based articles ({adr-054}) of every application through
+  `ArticleQuery.findAll` and `ArticleQuery.languagesOf`. It never calls `viewBySlug`, so it counts no view. An article in
+  one language is the page `/articles/<slug>`. An article with language variants is one page per language,
+  `/articles/<slug>?lang=<language>`, the language switch of {adr-044}. Each of them names all versions and the English
+  one as `x-default`, like the head of the article page.
+. **Robots rules.** Each application declares one bean `RobotsRules`: comment lines, an optional crawl delay, and the
+  disallowed paths. The controller prefixes the paths with the context path and always adds the line `Sitemap:` with
+  the address of the sitemap. Without a bean, crawlers may read everything.
+. **Language switch.** Every application lists `/sitemap.xml` and `/robots.txt` in `torg.i18n.excluded-paths`, so the
+  answers get neither a language cookie nor the language headers ({adr-044}).
+. **Torg Codex.** `SitemapCatalogQuery` in `codex-application` lists the home page, every category page, the granted
+  entries of the 15 product-bound areas, all publications and tags, and the decks of the free tier.
+  * It is anonymous by construction. `SitemapCatalogService` has no port of the caller. The composition root passes it
+    queries that read through the persistence ports with `OwnedProducts.anonymous()`, record no usage, report no entry,
+    and have no editorial access. The service decides every entry again with `CatalogAccessPolicy` or
+    `DeckAccessPolicy` for `OwnedProducts.anonymous()`. So even a query bound to a signed-in owner adds no gated entry.
+  * Teasers and unassigned entries never appear ({adr-019}).
+  * A detail path uses the canonical slug of the entry. `RestrictedCatalogQuery.peekAllCanonical` computes it over all
+    entries of the area, like the lookup of the detail page, and only then keeps the readable entries.
+  * The static `robots.txt` is replaced by `RobotsRules` with the same rules and the crawl delay of ten seconds.
+  * `torg.sitemap.public-base-url` is `TORG_CODEX_PUBLIC_BASE_URL`.
+. **DCIS.** `SitemapQuery` in `dcis-application` lists `/`, `/operative`, `/factions`, `/missions`, `/history`,
+  `/history/timeline`, the factions that are not deleted, the published missions, the rated decision points, and the
+  operatives below.
+  * An operative appears only if its faction exists and is not deleted, it is not retired (a deleted and a frozen one
+    are retired, {adr-041}), it is not pseudonymised, and its owner has an active user profile, neither locked nor
+    closed. An operative without an owner belongs to the organisation and appears. Its `lastmod` is the time of its last
+    change.
+  * The pages of the other operatives stay readable ({adr-041}), but no search engine learns of them from the sitemap.
+  * The service decides as `OperativeCaller.anonymous()` and has no port of the caller.
+  * User profiles, briefings, debriefs, reports, and arbitrations never appear.
+  * The robots rules disallow `/api/`, `/user-profile`, the sign-in paths, and the actuator.
+  * `torg.sitemap.public-base-url` is `DCIS_PUBLIC_BASE_URL`. The privacy policy names the listing of the operatives
+    for search engines.
+. **Core Earth News.** The driving port `ReleasedArticleQuery` lists the released articles of the factions of the
+  catalogue ({adr-065}). The sitemap lists `/`, the category page `/category/<area>` of every kind, and every released
+  article once as `/news/<id>`, without the parameter `faction`. The robots rules disallow the pages of the editors, the
+  administrators, and the profiles, and the sign-in paths. `torg.sitemap.public-base-url` is `CEN_PUBLIC_BASE_URL`.
+. **Security.** The filter chains of the DCIS and of Core Earth News permit `/sitemap.xml` and `/robots.txt` without a
+  sign-in. The Torg Codex permits every reader request already.
+
+== Consequences
+
+* A new public page type needs a `SitemapEntrySource`, or an entry in the source of its application.
+* The sitemap of a pod is at most `torg.sitemap.cache-ttl` old. A new or newly released page appears after that time.
+* The sitemap reads all public objects of an application once per period and pod.
+* The deployments set the public base addresses. Without them, the addresses follow the request, which is correct
+  behind a proxy that forwards the original host.
+* Search engines can index the detail pages of active operatives. The privacy policy says so.
+
+== Rejected Alternatives
+
+* *Static sitemap files*: the catalog, the operatives, and the news change without a release.
+* *Absolute addresses in the cache*: a forged `Host` header of one request would poison the sitemap of all visitors.
+* *The restricted queries of the caller*: the sitemap would differ between visitors and could name gated entries of a
+  signed-in owner.
+* *All operatives*: retired, pseudonymised, and locked or closed accounts would stay in search engines.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-069
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-31
+| Decision accepted.
+|===
+
+== Further Reading
+
+* {adr-019}
+* {adr-041}
+* {adr-044}
+* {adr-054}
+* {adr-065}

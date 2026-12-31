@@ -246,6 +246,7 @@ class CatalogQueryConfiguration {
 	{field} -policy : CatalogAccessPolicy
 	{field} -usageObserver : CatalogUsageObserver
 	{method} -accessPorts () : AccessPorts
+	{method} -anonymous ( area : EntityType , persistence : CatalogPersistencePort ) : RestrictedCatalogQuery
 	{method} ~catalogReferenceQuery ( persistence : JpaCatalogReferenceAdapter ) : CatalogReferenceQuery
 	{method} ~catalogSnapshotQuery ( factions : JpaFactionPersistenceAdapter , cosms : CatalogPersistencePort , writer : EditorialCatalogWritePort ) : CatalogSnapshotQuery
 	{method} ~cosmCatalogQuery ( persistence : CatalogPersistencePort ) : RestrictedCatalogQuery
@@ -284,6 +285,7 @@ class CatalogQueryConfiguration {
 	{method} ~raceCatalogQuery ( persistence : JpaRacePersistenceAdapter ) : RestrictedCatalogQuery
 	{method} -restricted ( area : EntityType , persistence : CatalogPersistencePort ) : RestrictedCatalogQuery
 	{method} ~shardCatalogQuery ( persistence : JpaShardPersistenceAdapter ) : RestrictedCatalogQuery
+	{method} ~sitemapCatalogQuery ( cosms : CatalogPersistencePort , factions : JpaFactionPersistenceAdapter , items : JpaItemPersistenceAdapter , miracles : JpaMiraclePersistenceAdapter , miracleLists : JpaMiracleListPersistenceAdapter , perks : JpaPerkPersistenceAdapter , perkGroups : JpaPerkGroupPersistenceAdapter , powers : JpaPowerPersistenceAdapter , powerLists : JpaPowerListPersistenceAdapter , races : JpaRacePersistenceAdapter , shards : JpaShardPersistenceAdapter , spells : JpaSpellPersistenceAdapter , spellLists : JpaSpellListPersistenceAdapter , threats : JpaThreatPersistenceAdapter , vehicles : JpaVehiclePersistenceAdapter , publications : JpaPublicationPersistenceAdapter , tags : JpaTagPersistenceAdapter , decks : JpaDeckPersistenceAdapter , assets : GatedAssetPort ) : SitemapCatalogQuery
 	{method} ~spellCatalogQuery ( persistence : JpaSpellPersistenceAdapter ) : RestrictedCatalogQuery
 	{method} ~spellListCatalogQuery ( persistence : JpaSpellListPersistenceAdapter , referenced : JpaSpellPersistenceAdapter ) : RestrictedCatalogQuery
 	{method} ~tagCatalogQuery ( persistence : JpaTagPersistenceAdapter ) : CatalogQuery
@@ -561,6 +563,14 @@ class CodexSignIns {
 	{method}  {static} +readerLibrary ( authentication : Authentication ) : boolean
 	{method}  {static} +signedIn ( authentication : Authentication ) : boolean
 	{method}  {static} +userName ( authentication : Authentication ) : String
+}
+
+
+class CodexSitemapConfiguration {
+	{field} {static} ~CRAWL_DELAY : Duration
+	{field} {static} ~DISALLOWED : List
+	{method} ~codexCatalogSitemapSource ( query : SitemapCatalogQuery ) : SitemapEntrySource
+	{method} ~codexRobotsRules () : RobotsRules
 }
 
 

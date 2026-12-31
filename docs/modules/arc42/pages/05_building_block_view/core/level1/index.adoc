@@ -121,6 +121,10 @@ The following table describes these modules.
   `TorgArticlesAutoConfiguration` wires it into an application ({adr-054}).
   The JTE template source `torg/paging/pager.jte` is the pager of the lists with an optional selector of the page size
   ({adr-054}).
+  The sitemap function serves `/sitemap.xml` and `/robots.txt` (`SitemapController`). It collects the pages of every
+  `SitemapEntrySource` bean, the articles of `ArticleSitemapSource` included, and keeps their relative paths in
+  `SitemapCatalog` for an hour. Each application declares its `RobotsRules`. `TorgSitemapAutoConfiguration` wires it
+  only with `torg.sitemap.enabled` ({adr-069}).
   The system information function has the JPA entity `SystemInformationEntity`, its persistence adapter, the REST
   controller `SystemInformationController`, the bar `SystemInformationBar` with a local memo, the view models of
   `SystemInformationViews`, and the JTE template sources `torg/system-information/*.jte`. Its Liquibase changelog

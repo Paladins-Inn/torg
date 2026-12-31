@@ -88,6 +88,14 @@ class ArticleRenderer {
 }
 
 
+class ArticleSitemapSource {
+	{field} {static} -PREFIX : String
+	{field} -articles : ArticleQuery
+	{method} +entries () : List
+	{method}  {static} -withLanguage ( path : String , language : String ) : String
+}
+
+
 class BundleTexts {
 	{method}  {static} +forLocale ( baseName : String , locale : Locale ) : Function
 }
@@ -567,6 +575,21 @@ class RemoteImageImportProperties {
 }
 
 
+class RobotsRules {
+	{field} -comments : List
+	{field} -crawlDelay : Duration
+	{field} -disallowed : List
+	{method}  {static} +allowAll () : RobotsRules
+	{method}  {static} -checkLine ( line : String ) : void
+	{method} +comments () : List
+	{method} +crawlDelay () : Duration
+	{method} +disallowed () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class SafeRemoteImageFetcher {
 	{field} {static} -ACCEPT : String
 	{field} {static} -BUFFER : int
@@ -600,6 +623,65 @@ class SafeRemoteImageFetcher {
 class SearchableSelectTexts {
 	{field} {static} +BUNDLE : String
 	{method}  {static} +forLocale ( locale : Locale ) : Function
+}
+
+
+class SitemapAlternate {
+	{field} {static} -LANGUAGE : Pattern
+	{field} {static} +X_DEFAULT : String
+	{field} -language : String
+	{field} -path : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +language () : String
+	{method} +path () : String
+	{method} +toString () : String
+}
+
+
+class SitemapCatalog {
+	{field} -cache : AtomicReference
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{field} -maxEntries : int
+	{field} -ttl : Duration
+	{method} -collect () : List
+	{method} +entries () : List
+}
+
+
+class SitemapController {
+	{field} {static} +ROBOTS_PATH : String
+	{field} {static} +SITEMAP_PATH : String
+	{field} {static} -TEXT : MediaType
+	{field} {static} -XML : MediaType
+	{field} -publicBaseUrl : String
+	{method} -baseUrl ( request : HttpServletRequest ) : String
+	{method}  {static} -checkedBaseUrl ( value : String ) : String
+	{method}  {static} -escape ( value : String ) : String
+	{method} +robots ( request : HttpServletRequest ) : ResponseEntity
+	{method} +sitemap ( request : HttpServletRequest ) : ResponseEntity
+	{method}  {static} -stripSlash ( value : String ) : String
+}
+
+
+class SitemapEntry {
+	{field} -lastModified : Instant
+	{field} -path : String
+	{method} +alternates () : List
+	{method}  {static} ~checkedPath ( path : String ) : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +lastModified () : Instant
+	{method}  {static} +of ( path : String ) : SitemapEntry
+	{method}  {static} +of ( path : String , lastModified : Instant ) : SitemapEntry
+	{method} +path () : String
+	{method} +toString () : String
+}
+
+
+interface SitemapEntrySource {
+	{method}  {abstract} +entries () : List
 }
 
 
@@ -1111,6 +1193,24 @@ class TorgRemoteImageImportAutoConfiguration {
 }
 
 
+class TorgSitemapAutoConfiguration {
+	{method} ~torgArticleSitemapSource ( articles : ArticleQuery ) : ArticleSitemapSource
+	{method} ~torgRobotsRules () : RobotsRules
+	{method} ~torgSitemapCatalog ( sources : ObjectProvider , properties : TorgSitemapProperties , clock : ObjectProvider ) : SitemapCatalog
+	{method} ~torgSitemapController ( catalog : SitemapCatalog , rules : RobotsRules , properties : TorgSitemapProperties ) : SitemapController
+}
+
+
+class TorgSitemapProperties {
+	{field} {static} +PREFIX : String
+	{field} {static} +PROTOCOL_LIMIT : int
+	{field} +cacheTtl : Duration
+	{field} +enabled : boolean
+	{field} +maxEntries : int
+	{field} +publicBaseUrl : String
+}
+
+
 class TorgSystemInformationAutoConfiguration {
 	{method} ~torgSystemInformationAuthorResolver () : SystemInformationAuthorResolver
 	{method} ~torgSystemInformationBar ( query : ObjectProvider , renderer : ObjectProvider , properties : TorgSystemInformationProperties , clock : ObjectProvider ) : SystemInformationBar
@@ -1198,6 +1298,7 @@ class UtcTimestamps {
 
 ArticleRenderContext *--  ArticleRenderContext : EMPTY
 ArticleRenderer "1" o-- "0..*"  ArticleImageResolver : resolvers
+ArticleSitemapSource ..|>  SitemapEntrySource
 DateOnlySystemInformationFormTimes ..|>  SystemInformationFormTimes
 DefaultSystemInformationAuthorResolver ..|>  SystemInformationAuthorResolver
 FramedImage *--  FramedImages : page
@@ -1212,6 +1313,10 @@ JpaSystemInformationPersistenceAdapter *--  SystemInformationEntityMapper : mapp
 JpaSystemInformationPersistenceAdapter *--  SystemInformationEntityRepository : repository
 SafeRemoteImageFetcher *--  HostResolver : resolver
 SafeRemoteImageFetcher *--  PublicAddressPolicy : policy
+SitemapCatalog "1" o-- "0..*"  SitemapEntrySource : sources
+SitemapController *--  RobotsRules : rules
+SitemapController *--  SitemapCatalog : catalog
+SitemapEntry "1" o-- "0..*"  SitemapAlternate : alternates
 SystemInformationBar *--  ArticleRenderer : renderer
 SystemInformationController *--  SystemInformationAuthorResolver : authors
 SystemInformationController *--  SystemInformationDtoMapper : mapper

@@ -64,12 +64,14 @@ public class CenSecurityConfig {
     };
 
     /**
-     * The pages of the readers, the static resources, the logo and icons of the site, the images (ADR-042), and the
-     * file-based articles (ADR-054).
+     * The pages of the readers, the static resources, the logo and icons of the site, the images (ADR-042), the
+     * file-based articles (ADR-054), the sitemap, and the robots rules (ADR-069).
      */
     static final String[] PUBLIC_PAGES = {
         "/", "/news/*", "/category/*", "/articles/*", "/images/**", "/css/**", "/js/**",
-        "/webjars/**", "/torg/**", "/brand/**", "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/manifest.webmanifest", "/error"
+        "/webjars/**", "/torg/**", "/brand/**", "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/manifest.webmanifest", "/error",
+        // The sitemap and the robots rules (ADR-069).
+        "/sitemap.xml", "/robots.txt"
     };
 
     /**

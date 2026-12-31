@@ -387,6 +387,8 @@ The campaign creates the following data, which can be linked to your profile:
 Who can see what:
 
 * The list of operatives and their detail pages are public.
+  The sitemap of the DCIS lists the detail pages of active operatives, so search engines can find and index them.
+  It leaves out retired and pseudonymised operatives and the operatives of a locked or closed account.
   Only the owner, orgas, judges, and admins see the owner of an operative; only orgas and admins see the internal notes.
   In the DCIS, only you, orgas, judges, and admins see whether you consented to the naming in Core Earth News.
 * Signed-in users see the briefings of published missions.

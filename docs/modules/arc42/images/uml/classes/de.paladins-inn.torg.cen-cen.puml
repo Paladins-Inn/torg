@@ -368,6 +368,14 @@ class CenSecurityConfig {
 }
 
 
+class CenSitemapConfiguration {
+	{field} {static} ~DISALLOWED : List
+	{method} +cenReleasedArticles ( articles : ArticlePersistencePort , factions : FactionCatalogue ) : ReleasedArticleService
+	{method} +cenRobotsRules () : RobotsRules
+	{method} +cenSitemapSource ( released : ReleasedArticleQuery ) : SitemapEntrySource
+}
+
+
 class CenUseCaseConfiguration {
 	{field} {static} +DRAFT_BUNDLE : String
 	{method} +cenArticleDeletion ( articles : ArticlePersistencePort , publisher : ApplicationEventPublisher ) : ArticleDeletionService

@@ -102,6 +102,9 @@ API ({adr-043}) and needs a richer profile, clear edit rights and a deletion tha
     operatives.
   The reason is that players look up retired operatives of their campaign, and the pseudonymization has already removed
   their name, description, and portrait. The operative is the only data object with this exception.
+. **Sitemap.** The sitemap of the DCIS ({adr-069}) lists the detail page of an operative only if its faction exists and
+  is not deleted, it is not retired, it is not pseudonymised, and its owner has an active user profile, or it has no
+  owner. The privacy policy names this listing for search engines.
 . **Columns.** The schema stores the faction in `faction_slug` with the default `delphi-council` and the cosm in
   `cosm_slug` with the default `core-earth`, both `NOT NULL`. It has no `cosm_id` or `cosm_name`. The schema
   baseline of {adr-047} creates these columns.
@@ -216,6 +219,7 @@ The following table lists the changes of this ADR.
 | The declaration of version `2026-12-31` also covers the copies of the articles to other systems and the processing by
   an AI provider ({adr-071}). Earlier consents stay valid for the naming but allow no AI processing. The event of the
   operative carries the confirmed version as `newsConsentVersion`.
+  The sitemap lists only active operatives of existing factions, not pseudonymised, and with an active owner or none ({adr-069}).
 | 2026-12-29
 | The declaration of version `2026-12-29` also covers the publication of the articles on Discord.
 | 2026-12-29

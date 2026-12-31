@@ -7,9 +7,11 @@ package de.paladinsinn.torg.codex.application.port.in;
 
 import de.paladinsinn.torg.codex.domain.access.EntryAccess;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogSlugs;
+import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
 import de.paladinsinn.torg.codex.domain.model.ProductBoundEntry;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -27,7 +29,9 @@ import java.util.UUID;
  *       and the absent result for both missing and unassigned entries;</li>
  *   <li>G5: embedded references of returned entries contain only granted ids, in their original
  *       order, resolved with one batched lookup per invocation;</li>
- *   <li>G6: implementations carry no Spring, JPA, Hibernate or Micrometer dependency.</li>
+ *   <li>G6: implementations carry no Spring, JPA, Hibernate or Micrometer dependency;</li>
+ *   <li>G7: {@link #peekAllCanonical()} returns the entries of {@link #peekAll()} with the canonical slugs that
+ *       {@link #findByIdentifier(String)} resolves, computed over every entry of the area.</li>
  * </ul>
  *
  * @param <T> the product-bound entry type
@@ -58,6 +62,14 @@ public interface RestrictedCatalogQuery<T extends ProductBoundEntry> {
      */
     record EditorialDetail<E extends ProductBoundEntry>(E source) { }
 
+    /**
+     * A readable entry with its canonical slug, the path segment of its detail page.
+     * @param <E> catalog record type
+     * @param entry the readable entry
+     * @param slug its canonical slug
+     */
+    record Canonical<E extends ProductBoundEntry>(E entry, String slug) { }
+
     /** Searches by name after current editorial authorization; limit must be between 1 and 100. */
     EditorialPage editorialSearch(String search, int offset, int limit);
 
@@ -79,6 +91,19 @@ public interface RestrictedCatalogQuery<T extends ProductBoundEntry> {
      */
     default List<T> peekAll() {
         return findAll();
+    }
+
+    /**
+     * Lists the entries the caller may read with their canonical slugs, without recording usage (ADR-069). The default
+     * computes the slugs over the readable entries; the service computes them over every entry of the area, like
+     * {@link #findByIdentifier(String)}, so that a link built from them always opens the detail page.
+     *
+     * @return the accessible entries with their canonical slugs; never contains teasers
+     */
+    default List<Canonical<T>> peekAllCanonical() {
+        List<T> readable = peekAll();
+        Map<UUID, String> slugs = CatalogSlugs.resolveCanonicalSlugs(readable, CatalogEntry::id, CatalogEntry::slug);
+        return readable.stream().map(entry -> new Canonical<>(entry, slugs.get(entry.id()))).toList();
     }
 
     /**
