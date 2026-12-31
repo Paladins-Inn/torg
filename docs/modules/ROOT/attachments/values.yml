@@ -4,8 +4,8 @@ global:
   name: &name "torg-codex-ng"
   version: &version "1.5.0"
   dbName: &dbName "torg-codex-ng"
-  host: &host "codex.torganized-play.org"
-  uri: &uri "https://codex.torganized-play.org"
+  host: &host "torg-codex.com"
+  uri: &uri "https://torg-codex.com"
   tlsIssuer: &tlsIssuer "letsencrypt-prod"
 
 image:

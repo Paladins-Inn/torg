@@ -73,7 +73,7 @@ The data images and the database update job require the chart features described
   (`/data`). The pods mount them as read-only image volumes (Kubernetes 1.36 or newer).
 
 | `Ingress` with cert-manager certificate
-| Publishes {codex} at `https://codex.torganized-play.org` with a Let's Encrypt certificate.
+| Publishes {codex} at `https://torg-codex.com` with a Let's Encrypt certificate.
 |===
 
 The resulting data flow at startup:
@@ -298,7 +298,7 @@ The blocks in detail:
   The generated NetworkPolicy keeps the management port, including health and metrics, open for health checks.
 
 | `ingress`, `tls`
-| Ingress for `codex.torganized-play.org`; certificate from the `ClusterIssuer` `letsencrypt-prod`.
+| Ingress for `torg-codex.com`; certificate from the `ClusterIssuer` `letsencrypt-prod`.
 
 | `secrets`
 | Secret store of the `ExternalSecret` objects of the chart, see Step 2.3.
@@ -784,7 +784,7 @@ curl -s http://localhost:8081/actuator/health
 +
 Expected: `"status":"UP"`.
 
-. Open `https://codex.torganized-play.org/` in a browser.
+. Open `https://torg-codex.com/` in a browser.
   Verify the admin login with an editorial account as described in xref:codex/administrators/keycloak-setup.adoc[].
 
 . Verify watcher metadata and API access without printing Secret data:
