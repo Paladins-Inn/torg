@@ -4,6 +4,7 @@
  */
 
 /**
- * The deletion of closed user profiles after their retention (ADR-064, ADR-065).
+ * The deletion of closed user profiles after their retention (ADR-064, ADR-065), and the names of the editors as authors
+ * of the articles (ADR-071).
  */
 package de.paladinsinn.torg.cen.profiles;

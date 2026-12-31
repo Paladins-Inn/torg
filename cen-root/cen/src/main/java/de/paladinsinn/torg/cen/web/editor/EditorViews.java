@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.cen.web.editor;
 
+import de.paladinsinn.torg.cen.application.port.in.ArticleAssistant;
 import de.paladinsinn.torg.cen.application.port.in.ArticleEditorQuery;
 import de.paladinsinn.torg.cen.application.port.in.EditorArticleSummary;
 import de.paladinsinn.torg.cen.application.port.in.EditorArticleView;
@@ -30,6 +31,7 @@ import de.paladinsinn.torg.core.domain.image.ImageFraming;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.i18n.time.UserTime;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -39,6 +41,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -56,10 +59,28 @@ public class EditorViews {
     private static final List<String> ASPECTS = List.of("16:9", "4:3", "1:1");
     private static final int TEASER_ROWS = 5;
     private static final int TEXT_ROWS = 18;
+    /** The choice of a translation into every other language. */
+    static final String ALL_LANGUAGES = "all";
 
     private final ArticleEditorQuery articles;
     private final EditorImages images;
     private final UserTime time;
+    private ArticleAssistant assistant;
+
+    /**
+     * @param ai the AI assistance of the editors (ADR-071); the page shows no AI function without it.
+     */
+    @Autowired(required = false)
+    void setAssistant(final ArticleAssistant ai) {
+        this.assistant = ai;
+    }
+
+    /**
+     * @return the AI assistance if the AI service is configured.
+     */
+    Optional<ArticleAssistant> assistant() {
+        return Optional.ofNullable(assistant).filter(ArticleAssistant::isAvailable);
+    }
 
     /**
      * What a rendering of the editing page shows besides the stored article.
@@ -71,28 +92,48 @@ public class EditorViews {
      * @param deletion  whether the page asks before it deletes the text in the language of the form.
      * @param linkQuery the searched name of a DCIS object without JavaScript, or {@code null}.
      * @param codexLink the input of a Torg Codex link.
+     * @param proposals the translations of an AI service that wait for the decision of the editor (ADR-071).
+     * @param formulationAsked whether the page asks before a formulation replaces unsaved text (ADR-071).
+     * @param proposalErrors   the errors of the proposals by the key of the proposal.
      */
     record Rendering(ArticleForm form, List<FieldError> errors, boolean result, boolean conflict, boolean deletion,
-                     String linkQuery, CodexLink codexLink) {
+                     String linkQuery, CodexLink codexLink, List<TranslationProposal> proposals,
+                     boolean formulationAsked, Map<String, String> proposalErrors) {
+        Rendering {
+            proposals = List.copyOf(proposals);
+            proposalErrors = Map.copyOf(proposalErrors);
+        }
+
         static Rendering of(final ArticleForm form, final List<FieldError> errors) {
             return links(form, errors, null, CodexLink.EMPTY);
         }
 
         static Rendering deletion(final ArticleForm form) {
-            return new Rendering(form, List.of(), false, false, true, null, CodexLink.EMPTY);
+            return new Rendering(form, List.of(), false, false, true, null, CodexLink.EMPTY, List.of(), false, Map.of());
         }
 
         static Rendering conflict(final ArticleForm form) {
-            return new Rendering(form, List.of(), false, true, false, null, CodexLink.EMPTY);
+            return new Rendering(form, List.of(), false, true, false, null, CodexLink.EMPTY, List.of(), false, Map.of());
         }
 
         static Rendering links(final ArticleForm form, final List<FieldError> errors, final String linkQuery,
                                final CodexLink codexLink) {
-            return new Rendering(form, errors, false, false, false, linkQuery, codexLink);
+            return new Rendering(form, errors, false, false, false, linkQuery, codexLink, List.of(), false, Map.of());
+        }
+
+        static Rendering formulation(final ArticleForm form) {
+            return new Rendering(form, List.of(), false, false, false, null, CodexLink.EMPTY, List.of(), true,
+                    Map.of());
+        }
+
+        Rendering withProposals(final List<TranslationProposal> shown, final Map<String, String> problems) {
+            return new Rendering(form, errors, result, conflict, deletion, linkQuery, codexLink, shown,
+                    formulationAsked, problems);
         }
 
         Rendering withResult(final boolean shown) {
-            return new Rendering(form, errors, shown, conflict, deletion, linkQuery, codexLink);
+            return new Rendering(form, errors, shown, conflict, deletion, linkQuery, codexLink, proposals,
+                    formulationAsked, proposalErrors);
         }
     }
 
@@ -233,7 +274,40 @@ public class EditorViews {
                 Objects.toString(rendering.linkQuery(), ""), rendering.codexLink(),
                 rendering.conflict() ? conflict(t, rendering, other != null) : null, other,
                 ArticleLanguage.DEFAULT.equals(form.language()) || english == null ? null : storedText(english),
-                deletion(t, stored, rendering.deletion()), facts(t, view));
+                deletion(t, stored, rendering.deletion()), facts(t, view), assist(t, caller, article, rendering));
+    }
+
+    /** The AI functions of the page and the switch of the AI label (ADR-071). */
+    private EditArticlePage.Assist assist(final MessageLocalizer t, final EditorCaller caller, final Article article,
+                                          final Rendering rendering) {
+        ArticleForm form = rendering.form();
+        Optional<ArticleAssistant> ai = assistant();
+        Optional<ArticleAssistant.FormulationData> data = ai.filter(found ->
+                ArticleLanguage.DEFAULT.equals(form.language())).flatMap(found -> found.formulationData(caller,
+                article.id()));
+        List<EditArticlePage.Choice> targets = new ArrayList<>();
+        if (ai.isPresent()) {
+            Arrays.stream(ArticleLanguage.values()).map(ArticleLanguage::code)
+                    .filter(code -> !code.equals(form.language()))
+                    .forEach(code -> targets.add(new EditArticlePage.Choice(code,
+                            t.languageName(Locale.forLanguageTag(code)))));
+            targets.add(new EditArticlePage.Choice(ALL_LANGUAGES, t.text("editor.ai.translate.all")));
+        }
+        List<EditArticlePage.Proposal> proposals = rendering.proposals().stream().map(proposal -> {
+            ArticleVariant target = article.variants().get(proposal.language());
+            String existing = target == null ? "" : target.field(proposal.field());
+            return new EditArticlePage.Proposal("f-" + proposal.name(), proposal.name(), proposal.language(),
+                    t.text("editor.ai.proposal.label", t.languageName(Locale.forLanguageTag(proposal.language())),
+                            t.text("editor.ai.field." + proposal.field().code())),
+                    proposal.text(), existing.isBlank() || existing.equals(proposal.text()) ? null : existing,
+                    proposal.replaceName(), proposal.key(), rendering.proposalErrors().get(proposal.key()));
+        }).toList();
+        return new EditArticlePage.Assist(ai.isPresent(), data.isPresent(),
+                data.map(ArticleAssistant.FormulationData::text).orElse(null),
+                data.filter(found -> found.omitted() > 0)
+                        .map(found -> t.text("editor.ai.formulate.omitted", found.omitted())).orElse(null),
+                rendering.formulationAsked(), targets, proposals, form.aiAssisted(),
+                article.isAiAssisted() || form.aiAssisted(), !article.aiLabelHidden());
     }
 
     /** What a concurrent change means: a request with a result stored a part of its changes before. */
@@ -349,7 +423,7 @@ public class EditorViews {
         fact(facts, t, "kind", t.text("kind." + view.article().source().kind().area()));
         SourceObject source = view.source();
         if (source == null) {
-            return new EditArticlePage.SourceFacts(facts, null, null, view.dcisUrl(), null);
+            return new EditArticlePage.SourceFacts(facts, null, null, view.dcisUrl(), null, List.of());
         }
         fact(facts, t, "name", source.name());
         fact(facts, t, "consent", source.newsConsent() == null ? null
@@ -362,8 +436,12 @@ public class EditorViews {
         fact(facts, t, "factions", source.factions().stream().sorted()
                 .map(slug -> t.label(CenFrames.FACTION, slug)).collect(Collectors.joining(", ")));
         fact(facts, t, "deleted", date(source.deleted()));
+        List<EditArticlePage.Member> team = view.team().stream().map(member -> new EditArticlePage.Member(
+                Objects.toString(member.name(), t.text("editor.source.team.unknown")), member.dcisUrl(),
+                member.outcome(), member.description(),
+                t.text(member.aiConsent() ? "editor.source.team.ai-yes" : "editor.source.team.ai-no"))).toList();
         return new EditArticlePage.SourceFacts(facts, source.summary(), source.longText(), view.dcisUrl(),
-                source.imageUrl());
+                source.imageUrl(), team);
     }
 
     private static void fact(final List<EditArticlePage.Fact> facts, final MessageLocalizer t, final String key,

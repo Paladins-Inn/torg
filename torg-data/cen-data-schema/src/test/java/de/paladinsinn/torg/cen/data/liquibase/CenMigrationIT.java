@@ -52,18 +52,18 @@ class CenMigrationIT {
                     .containsExactly("2026-12-27-001-expand", "2026-12-27-002-expand", "2026-12-27-003-expand",
                             "2026-12-28-001-expand", "2026-12-28-002-migrate", "2026-12-28-003-expand",
                             "2026-12-29-001-expand", "2026-12-29-002-migrate", "2026-12-31-001-expand",
-                            "2026-12-31-002-expand", "cen-data-schema-version");
+                            "2026-12-31-002-expand", "2026-12-31-003-expand", "cen-data-schema-version");
             assertThat(strings(connection, "SELECT table_name FROM information_schema.tables"
                     + " WHERE table_schema = 'cen' AND table_name LIKE 'cen_%' ORDER BY table_name"))
-                    .containsExactly("cen_article", "cen_article_image", "cen_article_variant", "cen_campaign", "cen_source",
+                    .containsExactly("cen_article", "cen_article_author", "cen_article_image", "cen_article_variant", "cen_campaign", "cen_source",
                             "cen_source_faction", "cen_source_team");
             assertThat(count(connection, "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'"))
                     .isZero();
             assertThat(columns(connection, "cen_article")).containsExactly("id", "version", "faction_slug",
                     "source_kind", "source_id", "state", "edited", "notice", "created", "modified", "released",
-                    "withdrawn", "title_image_id", "linked_operatives");
+                    "withdrawn", "title_image_id", "linked_operatives", "ai_label_hidden");
             assertThat(columns(connection, "cen_article_variant")).containsExactly("article_id", "language", "title",
-                    "teaser", "text", "title_image_alt");
+                    "teaser", "text", "title_image_alt", "ai_assisted");
             assertThat(strings(connection, "SELECT tag FROM databasechangelog WHERE tag IS NOT NULL"))
                     .singleElement().asString().startsWith("cen-data-schema-");
 

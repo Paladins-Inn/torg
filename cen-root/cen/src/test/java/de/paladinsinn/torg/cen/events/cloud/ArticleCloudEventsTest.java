@@ -136,11 +136,11 @@ class ArticleCloudEventsTest {
         assertThat(sent.get(0)).isInstanceOfSatisfying(ArticleUpdatedV1.class,
                 event -> assertThat(event.cloudEventSubject()).isEqualTo(ARTICLE.toString()));
         assertThat(names(updated)).containsExactlyInAnyOrder("id", "version", "faction", "kind", "source", "ced",
-                "happened", "released", "url", "titleImage", "images", "variants");
+                "happened", "released", "url", "titleImage", "images", "variants", "aiLabelHidden", "authors");
         assertThat(updated.get("kind").asString()).isEqualTo("MISSION");
         assertThat(updated.get("ced").asString()).isEqualTo("2018-03-05");
         assertThat(names(updated.get("variants").get(0))).containsExactlyInAnyOrder("language", "title", "teaser",
-                "text", "titleImageAlt", "url");
+                "text", "titleImageAlt", "url", "aiAssisted");
         assertThat(names(updated.get("images").get(0))).containsExactlyInAnyOrder("id", "url");
 
         JsonNode withdrawn = JSON.valueToTree(sent.get(1));
@@ -150,6 +150,22 @@ class ArticleCloudEventsTest {
 
     private static Set<String> names(final JsonNode node) {
         return Set.copyOf(node.propertyNames());
+    }
+
+    @Test
+    void theDataCarriesTheAuthorsAndTheAiLabel() {
+        events("https://news.example.org").released(new PublishedArticle(ARTICLE, 4, "synthetic-faction", SOURCE, null,
+                null, RELEASED, null, List.of(), List.of(new ArticleVariant("de", "SYN", "SYN", "SYN", "", true), EN),
+                true, List.of("SYN First", "SYN Second")));
+
+        assertThat(sent).singleElement().isInstanceOfSatisfying(ArticleReleasedV1.class, event -> {
+            assertThat(event.data().aiLabelHidden()).isTrue();
+            assertThat(event.data().authors()).containsExactly("SYN First", "SYN Second");
+            assertThat(event.data().variants()).extracting(ArticleData.VariantData::aiAssisted)
+                    .containsExactly(true, false);
+        });
+        assertThat(new ArticleData(ARTICLE, 4, "synthetic-faction", SourceKind.MISSION, MISSION, null, null, null,
+                "x", null, List.of(), List.of(), false, null).authors()).isEmpty();
     }
 
     @Test

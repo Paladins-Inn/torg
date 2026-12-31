@@ -136,7 +136,7 @@ class NewsPortalUiIT extends CenUiTestSupport {
     void theReaderOpensACategoryAndSwitchesTheLanguageInTheBannerWithTheFaction(final UiDevice device) {
         Page page = open(device, "/?faction=synthetic-faction");
         assertThat(page.locator("body")).hasClass(Pattern.compile("cen-faction-synthetic-faction"));
-        assertThat(page.locator(".cen-category-link")).hasCount(5);
+        assertThat(page.locator(".cen-category-link")).hasCount(6);
         assertThat(page.locator(".cen-category-link[aria-current]")).hasCount(0);
 
         page.locator(".cen-category-link").getByText("Turning points").click();

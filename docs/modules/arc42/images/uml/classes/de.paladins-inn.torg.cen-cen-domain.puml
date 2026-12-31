@@ -1,6 +1,7 @@
 @startuml
 
 class Article {
+	{field} -aiLabelHidden : boolean
 	{field} -created : Instant
 	{field} -edited : boolean
 	{field} -faction : String
@@ -12,7 +13,9 @@ class Article {
 	{field} -version : int
 	{field} -withdrawn : Instant
 	{method} +acknowledgeNotice ( now : Instant ) : Article
+	{method} +aiLabelHidden () : boolean
 	{method} +attachImage ( image : UUID , now : Instant ) : Article
+	{method} +authors () : List
 	{method}  {static} +builder () : ArticleBuilder
 	{method} +completeVariants () : List
 	{method} +consentReturned ( sourceDeleted : boolean , now : Instant ) : Article
@@ -28,6 +31,7 @@ class Article {
 	{method} +hashCode () : int
 	{method} +id () : UUID
 	{method} +images () : List
+	{method} +isAiAssisted () : boolean
 	{method} +isExpired ( now : Instant , expiry : Duration ) : boolean
 	{method} +isUneditedDraft () : boolean
 	{method} +linkedOperatives () : Set
@@ -41,6 +45,7 @@ class Article {
 	{method} +regenerated ( variant : ArticleVariant , now : Instant ) : Article
 	{method} +release ( now : Instant ) : Article
 	{method} +released () : Instant
+	{method} +showsAiLabel ( language : String ) : boolean
 	{method} +sortedVariants () : List
 	{method} +source () : SourceRef
 	{method} +state () : ArticleState
@@ -50,6 +55,8 @@ class Article {
 	{method} +variantFor ( language : String ) : Optional
 	{method} +variants () : Map
 	{method} +version () : int
+	{method} +withAiLabelHidden ( hidden : boolean ) : Article
+	{method} +withAuthor ( profileId : UUID , name : String ) : Article
 	{method} +withLinkedOperatives ( operatives : Set ) : Article
 	{method} +withTitleImage ( image : UUID , now : Instant ) : Article
 	{method} +withVariant ( variant : ArticleVariant , now : Instant ) : Article
@@ -60,7 +67,20 @@ class Article {
 }
 
 
+class ArticleAuthor {
+	{field} {static} +MAX_NAME : int
+	{field} -name : String
+	{field} -profileId : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +profileId () : UUID
+	{method} +toString () : String
+}
+
+
 class ArticleBuilder {
+	{field} -aiLabelHidden : boolean
 	{field} -created : Instant
 	{field} -edited : boolean
 	{field} -faction : String
@@ -71,6 +91,8 @@ class ArticleBuilder {
 	{field} -titleImage : UUID
 	{field} -version : int
 	{field} -withdrawn : Instant
+	{method} +aiLabelHidden ( aiLabelHidden : boolean ) : ArticleBuilder
+	{method} +authors ( authors : List ) : ArticleBuilder
 	{method} +build () : Article
 	{method} +created ( created : Instant ) : ArticleBuilder
 	{method} +edited ( edited : boolean ) : ArticleBuilder
@@ -98,6 +120,14 @@ class ArticleChanged {
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +toString () : String
+}
+
+
+enum ArticleField {
+	{field} +TEASER
+	{field} +TEXT
+	{field} +TITLE
+	{field} +TITLE_IMAGE_ALT
 }
 
 
@@ -150,13 +180,16 @@ class ArticleVariant {
 	{field} {static} +MAX_TEASER : int
 	{field} {static} +MAX_TEXT : int
 	{field} {static} +MAX_TITLE : int
+	{field} -aiAssisted : boolean
 	{field} -language : String
 	{field} -teaser : String
 	{field} -text : String
 	{field} -title : String
 	{field} -titleImageAlt : String
+	{method} +aiAssisted () : boolean
 	{method}  {static} -cut ( value : String , max : int ) : String
 	{method} +equals ( o : Object ) : boolean
+	{method} +field ( field : ArticleField ) : String
 	{method}  {static} +fitted ( language : String , title : String , teaser : String , text : String ) : ArticleVariant
 	{method} +hashCode () : int
 	{method} +isComplete () : boolean
@@ -166,6 +199,8 @@ class ArticleVariant {
 	{method} +title () : String
 	{method} +titleImageAlt () : String
 	{method} +toString () : String
+	{method} +withAiAssisted ( assisted : boolean ) : ArticleVariant
+	{method} +withField ( field : ArticleField , value : String ) : ArticleVariant
 	{method} +withoutTitleImageAlt () : ArticleVariant
 }
 
@@ -242,6 +277,11 @@ class LinkPolicy {
 	{method}  {static} -parse ( value : String ) : URI
 	{method}  {static} -port ( uri : URI ) : int
 	{method}  {static} -trimmed ( value : String ) : String
+}
+
+
+class MarkdownLink {
+	{method}  {static} +of ( text : String , url : String ) : String
 }
 
 
@@ -442,11 +482,13 @@ class TeamMember {
 
 
 
+Article "1" o-- "0..*"  ArticleAuthor : authors
 Article "1" o-- "0..*"  ArticleVariant : variants
 Article "1" o-- "0..*"  SourceRef : linkedOperatives
 Article *--  ArticleState : state
 Article *--  SourceNotice : notice
 Article *--  SourceRef : source
+ArticleBuilder "1" o-- "0..*"  ArticleAuthor : authors
 ArticleBuilder "1" o-- "0..*"  ArticleVariant : variants
 ArticleBuilder "1" o-- "0..*"  SourceRef : linkedOperatives
 ArticleBuilder -->  ArticleState : state

@@ -370,8 +370,8 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
 . **Authors.** The detail page names every editor who saved a change of the article, in the order of the first change,
   by the stored display name ({adr-071}). This applies to the articles released before this decision too.
 . **AI label.** A variant into which an editor took AI output shows the basic EU icon for AI-generated content at its
-  headline, with an alternative text in the language of the page, unless an editor hid the label of the article
-  ({adr-071}).
+  headline, right below it, with an alternative text in the language of the page, unless an editor hid the label of the
+  article ({adr-071}).
 . **Markdown.** The teasers and the texts reach the templates only as sanitised HTML: the Markdown renderer and the
   OWASP sanitiser of the file-based articles render them ({adr-054}), not the markup pipeline of the Torg Codex. A
   text MAY show only the images of its article: the image resolver of CEN resolves `image:<uuid>` only for these
@@ -388,7 +388,7 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   too; the link opens in a new tab and says so. The editor and admin pages use the same frame. A missing page shows a page in the same frame with the
   status `404`.
 . **Category navigation.** The banner links the category pages of the notes to operatives, the decision points, the
-  missions, the reports, and the operatives, and marks the current one with `aria-current`. The links keep the faction of
+  missions, the reports, the debriefs, and the operatives, and marks the current one with `aria-current`. The links keep the faction of
   the page. The banner offers no choice of the faction: the parameter `faction` selects it (see Factions).
 . **Refused requests.** A request that a signed-in user may not make shows a page in the same frame with the status `403`:
   the reason, who grants the roles, and links to the main page and to the own profile. The filter chain answers before
@@ -437,10 +437,13 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   purge hook of CEN replaces the owner of the images with `[deleted]`; the images stay, because they belong to their
   articles. The author of a system information stays ({adr-059}). The hook removes the profile from the authors of the
   articles and keeps the stored name, because an author name stays with the article for good ({adr-071}, {adr-064}).
-. **AI assistance.** If the application has an `AiTextGenerator` of `torg-ai`, the editing page offers a button that
-  formulates the English variant from the source and, in the variants `de`, `fr`, and `es`, a button that translates
-  the stored English variant ({adr-071}). The page shows beforehand which data goes to the provider. The result goes into
-  the unsaved form, and only the editor saves and releases it. Without a key, the buttons are hidden.
+. **AI assistance.** If the application has an `AiTextGenerator` of `torg-ai`, the English editing page offers a button
+  that formulates the English variant from the source, and every text field of every language has a button that
+  translates its present text, also an unsaved one, into one chosen other language or into all others ({adr-071}). The
+  page shows beforehand which data goes to the provider. A formulation goes into the unsaved form; the translations wait
+  in the form until the editor saves each into its language, existing text only with a confirmation. Only the editor
+  saves and releases. Without a key, the buttons are hidden. The editing page of a debrief or report lists its team with
+  the consent of each member to the AI processing.
 . **Sessions.** With the profile `redis`, the sessions of the editors live in Redis ({adr-027}), so several replicas
   work and a restart signs nobody out. Without it, they live in the memory of the application. While the editing page
   holds unsaved text, it sends a request every ten minutes, so the session does not end while an editor writes.
@@ -669,6 +672,13 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-31
+| The events of the released articles carry the names of the authors, the AI flag of each variant, and the switch of the
+  AI label; a rename of an author and a change of the label or of the authors send `cen.article.updated` ({adr-071}).
+| 2026-12-31
+| The translation with AI works for every text field of every language, from the present text of the field, into one or
+  all other languages ({adr-071}). The AI label stands right below the headline. The navigation and the activities of the
+  main page show the debriefs; the editing page lists the team of a debrief or report.
 | 2026-12-31
 | CEN sends the events `cen.article.released`, `cen.article.updated`, `cen.article.withdrawn`, and `cen.article.deleted`
   to the exchange `cen.events`. `released` and `updated` carry the full texts of the complete language variants and the

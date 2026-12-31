@@ -5,9 +5,11 @@
 
 package de.paladinsinn.torg.cen.data.mapper;
 
+import de.paladinsinn.torg.cen.data.model.ArticleAuthorEmbeddable;
 import de.paladinsinn.torg.cen.data.model.ArticleEntity;
 import de.paladinsinn.torg.cen.data.model.ArticleVariantEmbeddable;
 import de.paladinsinn.torg.cen.domain.Article;
+import de.paladinsinn.torg.cen.domain.ArticleAuthor;
 import de.paladinsinn.torg.cen.domain.ArticleVariant;
 import de.paladinsinn.torg.cen.domain.SourceKind;
 import de.paladinsinn.torg.cen.domain.SourceRef;
@@ -80,8 +82,20 @@ public interface ArticleEntityMapper {
         return entity.getVariants().entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey,
                 variant -> new ArticleVariant(variant.getKey(), variant.getValue().getTitle(),
                         variant.getValue().getTeaser(), variant.getValue().getText(),
-                        variant.getValue().getTitleImageAlt())));
+                        variant.getValue().getTitleImageAlt(), variant.getValue().isAiAssisted())));
     }
+
+    /**
+     * @param author the domain author.
+     * @return the embeddable.
+     */
+    ArticleAuthorEmbeddable toEmbeddable(ArticleAuthor author);
+
+    /**
+     * @param author the embeddable.
+     * @return the domain author.
+     */
+    ArticleAuthor toDomain(ArticleAuthorEmbeddable author);
 
     /**
      * @param ids the stored ids of the linked operatives; {@code null} if they are not read yet.

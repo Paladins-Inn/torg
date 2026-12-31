@@ -1627,3 +1627,47 @@ body .torg-toast-region:has(> [data-toast-init="pending"]) {
     --torg-cookies-edge: var(--cen-breaking);
     --torg-cookies-heading-font: var(--cen-headline-font);
 }
+
+/* The AI label of an article (ADR-071): the unchanged basic EU icon right below the headline, never covered. */
+.cen-ai-label {
+    margin: 0 0 0.75rem;
+}
+
+.cen-ai-label img {
+    display: block;
+}
+
+/* The authors below the text of an article (ADR-071). */
+.cen-article-authors {
+    margin-top: 1.5rem;
+    font-style: italic;
+}
+
+/* The translation of a field with AI: the choice of the language and its button in one row (ADR-071). */
+.cen-translate {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    margin: 0.25rem 0 1rem;
+}
+
+.cen-translate > .form-select {
+    width: auto;
+}
+
+.cen-translate > .btn {
+    flex: none;
+}
+
+/* The data that a formulation sends to the AI service, as the service gets it. */
+.cen-ai-data {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 20rem;
+    overflow-y: auto;
+}
+
+.cen-ai-switch {
+    margin: 1rem 0;
+}

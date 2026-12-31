@@ -14,3 +14,6 @@ changelog/2026-12-29-101-expand.yaml|2026-12-29-101-expand|paladins-inn
 changelog/2026-12-29-102-migrate.yaml|2026-12-29-102-migrate|paladins-inn
 changelog/2026-12-31-001-expand.yaml|2026-12-31-001-expand|paladins-inn
 changelog/2026-12-31-002-expand.yaml|2026-12-31-002-expand|paladins-inn
+changelog/2026-12-31-003-expand.yaml|2026-12-31-003-expand|paladins-inn
+changelog/2026-12-31-004-expand.yaml|2026-12-31-004-expand|paladins-inn
+changelog/2026-12-31-005-migrate.yaml|2026-12-31-005-migrate|paladins-inn

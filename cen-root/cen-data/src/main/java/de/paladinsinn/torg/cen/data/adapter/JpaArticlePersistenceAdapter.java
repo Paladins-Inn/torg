@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.cen.data.adapter;
 
+import de.paladinsinn.torg.cen.application.port.out.ArticleAuthorPort;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
 import de.paladinsinn.torg.cen.data.mapper.ArticleEntityMapper;
 import de.paladinsinn.torg.cen.data.model.ArticleEntity;
@@ -36,7 +37,7 @@ import java.util.stream.Collectors;
  * command of the editor.
  */
 @Transactional(readOnly = true)
-public class JpaArticlePersistenceAdapter implements ArticlePersistencePort {
+public class JpaArticlePersistenceAdapter implements ArticlePersistencePort, ArticleAuthorPort {
     private final CenArticleRepository repository;
     private final ArticleEntityMapper mapper;
     private final CenSourceRepository sources;
@@ -148,6 +149,17 @@ public class JpaArticlePersistenceAdapter implements ArticlePersistencePort {
             repository.deleteFormerVariants(id);
             repository.deleteFormerStates(id);
         });
+    }
+
+    @Override
+    public List<UUID> articlesOf(final UUID profile) {
+        return repository.findAuthoredBy(profile);
+    }
+
+    @Override
+    @Transactional
+    public int release(final UUID profile) {
+        return repository.releaseAuthor(profile);
     }
 
     @Override

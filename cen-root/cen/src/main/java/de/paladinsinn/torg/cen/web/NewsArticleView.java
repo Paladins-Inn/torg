@@ -22,8 +22,18 @@ package de.paladinsinn.torg.cen.web;
  * @param dateIso     the release time as ISO 8601 in UTC for the attribute {@code datetime}, or {@code null}.
  * @param homeHref    the main page of the faction of the page.
  * @param editHref    the editing page for an editor of the faction of the article, or {@code null} for everybody else.
+ * @param aiLabel     the AI label, or {@code null} for a text without AI output or with a hidden label (ADR-071).
+ * @param authors     the names of the authors, joined for the page, or {@code null} without authors (ADR-071).
  */
 public record NewsArticleView(String title, String kind, String language, String notice, TitleImageView image,
                               String teaserHtml, String textHtml, String ced, String cedIso, String date,
-                              String dateIso, String homeHref, String editHref) {
+                              String dateIso, String homeHref, String editHref, AiLabel aiLabel, String authors) {
+    /**
+     * The basic EU icon of AI-generated content (ADR-071), shipped unchanged.
+     *
+     * @param src the address of the icon.
+     * @param alt the alternative text in the language of the page.
+     */
+    public record AiLabel(String src, String alt) {
+    }
 }

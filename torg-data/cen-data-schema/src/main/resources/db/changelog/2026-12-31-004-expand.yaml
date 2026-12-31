@@ -1,0 +1,28 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The AI provenance in the change log of the articles (ADR-066, ADR-071): the flag of the language variants and the switch of
+# the AI label with its flag of a change. Expand step only: new nullable columns (ADR-004, ADR-011). The changeset waits
+# while the audit tables are absent (torg-persistence not on the classpath).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-31-004-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: cen-data-schema-1.0.1
+      comment: Adds the AI provenance to the change log of the articles (ADR-071).
+      preConditions:
+        - onFail: CONTINUE
+        - onFailMessage: cen_article_aud is missing; the changeset runs later.
+        - tableExists:
+            tableName: cen_article_aud
+      changes:
+        - addColumn:
+            tableName: cen_article_variant_aud
+            columns:
+              - column: {name: ai_assisted, type: boolean}
+        - addColumn:
+            tableName: cen_article_aud
+            columns:
+              - column: {name: ai_label_hidden, type: boolean}
+              - column: {name: ai_label_hidden_mod, type: boolean}

@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.cen.web.editor;
 
+import de.paladinsinn.torg.cen.domain.MarkdownLink;
+
 /**
  * Builds the Markdown links of the link pickers (ADR-065).
  */
@@ -18,8 +20,6 @@ final class MarkdownLinks {
      * @return the Markdown link; characters with a meaning in Markdown are escaped.
      */
     static String link(final String text, final String url) {
-        String label = text == null || text.isBlank() ? url : text;
-        return "[" + label.strip().replaceAll("\\s+", " ").replaceAll("([\\\\\\[\\]])", "\\\\$1") + "]("
-                + url.strip().replace("(", "%28").replace(")", "%29") + ")";
+        return MarkdownLink.of(text, url);
     }
 }

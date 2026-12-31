@@ -65,6 +65,31 @@ class AdminRole {
 }
 
 
+class AiArticleWriter {
+	{field} {static} ~FORMULATE : String
+	{field} {static} ~FORMULATION : String
+	{field} {static} -LANGUAGES : Map
+	{field} {static} ~TRANSLATE : String
+	{field} -generator : ObjectProvider
+	{method} +formulate ( data : String ) : WrittenArticle
+	{method} -generate ( request : AiRequest ) : Object
+	{method} +isAvailable () : boolean
+	{method} +translate ( field : ArticleField , from : String , to : String , text : String ) : String
+	{method}  {static} ~translation ( field : ArticleField , from : String , to : String ) : String
+}
+
+
+class AiLabel {
+	{field} -alt : String
+	{field} -src : String
+	{method} +alt () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +src () : String
+	{method} +toString () : String
+}
+
+
 class ArticleCloudEvents {
 	{field} {static} ~NEWS_PATH : String
 	{field} -baseUrl : String
@@ -90,6 +115,8 @@ class ArticleCloudEvents {
 
 
 class ArticleData {
+	{field} -aiLabelHidden : boolean
+	{field} -authors : List
 	{field} -ced : LocalDate
 	{field} -faction : String
 	{field} -happened : OffsetDateTime
@@ -100,6 +127,8 @@ class ArticleData {
 	{field} -titleImage : UUID
 	{field} -url : String
 	{field} -version : int
+	{method} +aiLabelHidden () : boolean
+	{method} +authors () : List
 	{method} +ced () : LocalDate
 	{method} +equals ( o : Object ) : boolean
 	{method} +faction () : String
@@ -128,7 +157,9 @@ class ArticleDeletedV1 {
 
 
 class ArticleForm {
+	{field} {static} ~AI_ASSISTED : String
 	{field} {static} ~FRAMING : String
+	{field} -aiAssisted : boolean
 	{field} -framings : Map
 	{field} -language : String
 	{field} -teaser : String
@@ -136,7 +167,9 @@ class ArticleForm {
 	{field} -title : String
 	{field} -titleImage : UUID
 	{field} -titleImageAlt : String
+	{method} +aiAssisted () : boolean
 	{method} +equals ( o : Object ) : boolean
+	{method} ~field ( field : ArticleField ) : String
 	{method} +framings () : Map
 	{method} ~hasTextOf ( stored : ArticleVariant ) : boolean
 	{method} +hashCode () : int
@@ -155,6 +188,7 @@ class ArticleForm {
 	{method} +toString () : String
 	{method}  {static} ~uuid ( value : String ) : UUID
 	{method} ~variant () : ArticleVariant
+	{method} ~withProposal ( proposal : ArticleVariant ) : ArticleForm
 	{method} ~withoutText () : ArticleForm
 }
 
@@ -225,6 +259,38 @@ class ArticleWithdrawnV1 {
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +toString () : String
+}
+
+
+class Assist {
+	{field} -aiAssisted : boolean
+	{field} -asked : boolean
+	{field} -available : boolean
+	{field} -data : String
+	{field} -formulate : boolean
+	{field} -labelShown : boolean
+	{field} -labelSwitch : boolean
+	{field} -omitted : String
+	{method} +aiAssisted () : boolean
+	{method} +asked () : boolean
+	{method} +available () : boolean
+	{method} +data () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +formulate () : boolean
+	{method} +hashCode () : int
+	{method} +labelShown () : boolean
+	{method} +labelSwitch () : boolean
+	{method} +omitted () : String
+	{method} +proposals () : List
+	{method} +targets () : List
+	{method} +toString () : String
+}
+
+
+class AuthorProfileListener {
+	{field} -authors : ArticleAuthorCommand
+	{method} +beforePurge ( profileId : UUID ) : void
+	{method} +renamed ( event : UserProfileRenamed ) : void
 }
 
 
@@ -422,6 +488,8 @@ class CenImageConfiguration {
 
 
 class CenProfilePurgeConfiguration {
+	{method} +cenAuthorProfileListener ( authors : ArticleAuthorCommand ) : AuthorProfileListener
+	{method} +cenEditorNames ( profiles : UserProfilePersistencePort ) : ProfileEditorNames
 	{method} +cenProfilePurgeHook ( images : ImageCommand ) : CenProfilePurgeHook
 }
 
@@ -486,12 +554,16 @@ class CenSitemapConfiguration {
 
 class CenUseCaseConfiguration {
 	{field} {static} +DRAFT_BUNDLE : String
+	{method} +cenArticleAssistContext ( articles : ArticlePersistencePort , sources : SourcePersistencePort , articleLinks : ArticleLinks ) : ArticleAssistContextService
+	{method} +cenArticleAssistant ( context : ArticleAssistContextQuery , writer : ArticleWriterPort , links : LinkPolicy ) : ArticleAssistantService
+	{method} +cenArticleAuthors ( authors : ArticleAuthorPort , articles : ArticlePersistencePort , sources : SourcePersistencePort , events : ArticleEventPort ) : ArticleAuthorService
 	{method} +cenArticleDeletion ( articles : ArticlePersistencePort , events : ArticleDeletionEventPort ) : ArticleDeletionService
-	{method} +cenArticleEditor ( articles : ArticlePersistencePort , sources : SourcePersistencePort , factions : FactionCatalogue , links : LinkPolicy , clock : Clock , properties : CenProperties , articleLinks : ArticleLinks , events : ArticleEventPort ) : ArticleEditorService
+	{method} +cenArticleEditor ( articles : ArticlePersistencePort , sources : SourcePersistencePort , factions : FactionCatalogue , links : LinkPolicy , clock : Clock , properties : CenProperties , articleLinks : ArticleLinks , events : ArticleEventPort , names : EditorNames ) : ArticleEditorService
 	{method} +cenArticleEvents ( publisher : ApplicationEventPublisher , sender : EventSender , properties : CenProperties , i18n : TorgI18nProperties ) : ArticleCloudEvents
 	{method} +cenArticleHistory ( articles : ArticlePersistencePort , history : ArticleHistoryPort ) : ArticleHistoryService
 	{method} +cenArticleLinkService ( articles : ArticlePersistencePort , sources : SourcePersistencePort , links : ArticleLinks , clock : Clock ) : ArticleLinkService
 	{method} +cenArticleLinks ( renderer : ArticleRenderer ) : ArticleLinks
+	{method} +cenArticleWriter ( generator : ObjectProvider ) : AiArticleWriter
 	{method} +cenCampaignEvents ( campaigns : CampaignPersistencePort ) : CampaignEventService
 	{method} +cenClock () : Clock
 	{method} +cenDcisEventListener ( ingestion : SourceEventCommand , campaigns : CampaignEventCommand , mapper : DcisEventMapper ) : DcisEventListener
@@ -510,6 +582,17 @@ class ChangeAuthors {
 	{field} -callers : SecurityCallerFactory
 	{field} -profiles : UserProfileQuery
 	{method} ~name ( actor : UUID , authentication : Authentication ) : String
+}
+
+
+class Choice {
+	{field} -label : String
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +label () : String
+	{method} +toString () : String
+	{method} +value () : String
 }
 
 
@@ -712,6 +795,7 @@ class EditArticlePage {
 	{field} -text : MarkdownEditorView
 	{field} -unsaved : boolean
 	{method} +actions () : Actions
+	{method} +assist () : Assist
 	{method} +codexLink () : CodexLink
 	{method} +conflict () : String
 	{method} +deletion () : Deletion
@@ -746,9 +830,15 @@ class EditArticlePage {
 
 
 class EditorArticleController {
+	{field} {static} ~AI_DONE : String
+	{field} {static} ~AI_LABEL : String
+	{field} {static} ~AI_LABEL_SHOWN : String
+	{field} {static} ~AI_SHORTENED : String
+	{field} {static} -APPLY : String
 	{field} {static} -CANCEL : String
 	{field} {static} -CONFIRM : String
 	{field} {static} -DELETION_RULES : Set
+	{field} {static} -FORMULATION : String
 	{field} {static} ~GONE : String
 	{field} {static} ~IMAGE : String
 	{field} {static} -LANGUAGE : String
@@ -757,12 +847,18 @@ class EditorArticleController {
 	{field} {static} ~PREVIEW_TEMPLATE : String
 	{field} {static} -STATE : String
 	{field} {static} -TEXT : MediaType
+	{field} {static} -TRANSLATE : String
+	{field} {static} -TRANSLATE_TO : String
 	{field} {static} ~VIEW : String
 	{field} -articles : ArticleEditorQuery
 	{field} -editor : ArticleEditorCommand
 	{method} +acknowledge ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
 	{method} +addImage ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
+	{method} -aiLabel ( sent : Submission , seen : SeenArticle ) : SeenArticle
+	{method} +applyTranslation ( id : UUID , key : String , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
 	{method}  {static} -ask ( sent : Submission , severity : Severity , code : String ) : void
+	{method} -assistErrors ( sent : Submission , refused : AssistRefusedException , field : String ) : List
+	{method} -assistant ( sent : Submission ) : ArticleAssistant
 	{method} -attach ( sent : Submission , image : UUID ) : Article
 	{method} -change ( sent : Submission , command : Command ) : ModelAndView
 	{method} -change ( sent : Submission , command : Command , left : UnaryOperator ) : ModelAndView
@@ -771,6 +867,7 @@ class EditorArticleController {
 	{method} +deleteVariant ( id : UUID , answer : String , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
 	{method} +edit ( id : UUID , language : String , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
 	{method} -error ( status : HttpStatus , sent : Submission , key : String ) : ResponseEntity
+	{method} +formulate ( id : UUID , answer : String , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
 	{method} -frame ( sent : Submission ) : EditorFrame
 	{method} -frame ( request : HttpServletRequest , locale : Locale , view : EditorArticleView , language : String ) : EditorFrame
 	{method} -gone ( sent : Submission ) : ModelAndView
@@ -794,6 +891,7 @@ class EditorArticleController {
 	{method} -submission ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : Submission
 	{method}  {static} -tooLong ( t : MessageLocalizer , form : ArticleForm ) : List
 	{method}  {static} -tooLong ( errors : List , t : MessageLocalizer , field : String , value : String , max : int ) : void
+	{method} +translate ( id : UUID , field : String , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
 	{method} +withdraw ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
 }
 
@@ -884,13 +982,17 @@ class EditorLinkController {
 
 
 class EditorViews {
+	{field} {static} ~ALL_LANGUAGES : String
 	{field} {static} -ASPECTS : List
 	{field} {static} ~MAX_LINKS : int
 	{field} {static} -TEASER_ROWS : int
 	{field} {static} -TEXT_ROWS : int
 	{field} -articles : ArticleEditorQuery
+	{field} -assistant : ArticleAssistant
 	{field} -time : UserTime
 	{method} ~article ( caller : EditorCaller , frame : EditorFrame , view : EditorArticleView , rendering : Rendering , imageUrl : String ) : EditArticlePage
+	{method} -assist ( t : MessageLocalizer , caller : EditorCaller , article : Article , rendering : Rendering ) : Assist
+	{method} ~assistant () : Optional
 	{method}  {static} -conflict ( t : MessageLocalizer , rendering : Rendering , otherText : boolean ) : String
 	{method} -date ( value : Instant ) : String
 	{method}  {static} -deletion ( t : MessageLocalizer , stored : ArticleVariant , asked : boolean ) : Deletion
@@ -1018,6 +1120,19 @@ class FieldError {
 	{method} +field () : String
 	{method} +hashCode () : int
 	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class FormulatedArticle {
+	{field} -teaser : String
+	{field} -text : String
+	{field} -title : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +teaser () : String
+	{method} +text () : String
+	{method} +title () : String
 	{method} +toString () : String
 }
 
@@ -1186,6 +1301,23 @@ class ListPager {
 
 
 class Member {
+	{field} -aiConsent : String
+	{field} -dcisUrl : String
+	{field} -description : String
+	{field} -name : String
+	{field} -outcome : String
+	{method} +aiConsent () : String
+	{method} +dcisUrl () : String
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +outcome () : String
+	{method} +toString () : String
+}
+
+
+class Member {
 	{field} +description : String
 	{field} +operative : UUID
 	{field} +status : String
@@ -1242,6 +1374,7 @@ class More {
 
 
 class NewsArticleView {
+	{field} -authors : String
 	{field} -ced : String
 	{field} -cedIso : String
 	{field} -date : String
@@ -1254,6 +1387,8 @@ class NewsArticleView {
 	{field} -teaserHtml : String
 	{field} -textHtml : String
 	{field} -title : String
+	{method} +aiLabel () : AiLabel
+	{method} +authors () : String
 	{method} +ced () : String
 	{method} +cedIso () : String
 	{method} +date () : String
@@ -1284,6 +1419,7 @@ class NewsController {
 
 class NewsViews {
 	{field} {static} -ACTIVITIES : String
+	{field} {static} ~AI_ICON : String
 	{field} {static} ~TICKER_MIN_SECONDS : int
 	{field} {static} ~TICKER_SECONDS_PER_ENTRY : int
 	{field} {static} ~TITLE_IMAGE_ASPECT : double
@@ -1428,12 +1564,43 @@ class PreviewPage {
 }
 
 
+class ProfileEditorNames {
+	{field} -profiles : UserProfilePersistencePort
+	{method} +displayName ( profile : UUID ) : Optional
+}
+
+
 class ProfileLayout {
 	{field} {static} -EDIT : String
 	{method}  {static} +csrf () : CsrfToken
 	{method}  {static} -formPage ( action : String ) : String
 	{method}  {static} +frame ( page : UserProfilePage ) : CenFrame
 	{method}  {static} -request () : HttpServletRequest
+}
+
+
+class Proposal {
+	{field} -apply : String
+	{field} -error : String
+	{field} -id : String
+	{field} -label : String
+	{field} -language : String
+	{field} -name : String
+	{field} -replaceName : String
+	{field} -replaces : String
+	{field} -text : String
+	{method} +apply () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +error () : String
+	{method} +hashCode () : int
+	{method} +id () : String
+	{method} +label () : String
+	{method} +language () : String
+	{method} +name () : String
+	{method} +replaceName () : String
+	{method} +replaces () : String
+	{method} +text () : String
+	{method} +toString () : String
 }
 
 
@@ -1496,6 +1663,7 @@ class SourceFacts {
 	{method} +imageUrl () : String
 	{method} +longText () : String
 	{method} +summary () : String
+	{method} +team () : List
 	{method} +toString () : String
 }
 
@@ -1650,6 +1818,15 @@ class TitleImageView {
 }
 
 
+class TranslatedText {
+	{field} -text : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
 class UnreadArticleLinks {
 	{field} -links : ArticleLinkCommand
 	{method} +afterSingletonsInstantiated () : void
@@ -1657,12 +1834,14 @@ class UnreadArticleLinks {
 
 
 class VariantData {
+	{field} -aiAssisted : boolean
 	{field} -language : String
 	{field} -teaser : String
 	{field} -text : String
 	{field} -title : String
 	{field} -titleImageAlt : String
 	{field} -url : String
+	{method} +aiAssisted () : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +language () : String
@@ -1739,6 +1918,8 @@ ArticlePage *--  NewsArticleView : article
 ArticleReleasedV1 *--  ArticleData : data
 ArticleUpdatedV1 *--  ArticleData : data
 ArticleWithdrawnV1 *--  ArticleKeyData : data
+Assist "1" o-- "0..*"  Choice : targets
+Assist "1" o-- "0..*"  Proposal : proposals
 BriefingCreatedV1 --|>  BriefingEvent
 BriefingDeletedV1 --|>  BriefingEvent
 BriefingEvent --|>  DcisObjectEvent
@@ -1787,6 +1968,7 @@ EditArticlePage "1" o-- "0..*"  ImageItem : images
 EditArticlePage "1" o-- "0..*"  LanguageTab : languages
 EditArticlePage *--  Actions : actions
 EditArticlePage *--  ArticleForm : form
+EditArticlePage *--  Assist : assist
 EditArticlePage *--  CodexLink : codexLink
 EditArticlePage *--  Deletion : deletion
 EditArticlePage *--  EditorFrame : frame
@@ -1828,6 +2010,7 @@ MissionDeletedV1 --|>  MissionEvent
 MissionEvent --|>  DcisObjectEvent
 MissionPublishedV1 --|>  MissionEvent
 MissionUpdatedV1 --|>  MissionEvent
+NewsArticleView *--  AiLabel : aiLabel
 NewsArticleView *--  TitleImageView : image
 NewsController *--  CenFrames : frames
 NewsController *--  EditorCallerFactory : callers
@@ -1853,6 +2036,7 @@ ReportUpdatedV1 --|>  ReportEvent
 SectionView "1" o-- "0..*"  More : more
 SectionView "1" o-- "0..*"  TeaserView : teasers
 SourceFacts "1" o-- "0..*"  Fact : facts
+SourceFacts "1" o-- "0..*"  Member : team
 SystemInformationAdminController *--  CenFrames : frames
 SystemInformationPage *--  CenFrame : frame
 SystemInformationPage *--  ListPager : paging

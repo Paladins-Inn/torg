@@ -1,5 +1,70 @@
 @startuml
 
+interface ArticleAssistContextQuery {
+	{method}  {abstract} +addresses ( markdown : String ) : List
+	{method}  {abstract} +context ( caller : EditorCaller , article : UUID ) : Optional
+	{method}  {abstract} +linkedOperatives ( variant : ArticleVariant ) : Set
+	{method}  {abstract} +operatives ( operatives : Collection ) : Map
+}
+
+
+class ArticleAssistContextService {
+	{field} -reader : OperativeLinkReader
+	{method} +addresses ( markdown : String ) : List
+	{method} +context ( caller : EditorCaller , article : UUID ) : Optional
+	{method} +linkedOperatives ( variant : ArticleVariant ) : Set
+	{method} +operatives ( operatives : Collection ) : Map
+}
+
+
+interface ArticleAssistant {
+	{method}  {abstract} +formulate ( caller : EditorCaller , article : UUID ) : Formulation
+	{method}  {abstract} +formulationData ( caller : EditorCaller , article : UUID ) : Optional
+	{method}  {abstract} +isAvailable () : boolean
+	{method}  {abstract} +translate ( caller : EditorCaller , article : UUID , field : ArticleField , from : String , text : String , targets : List ) : Translation
+}
+
+
+class ArticleAssistantService {
+	{field} -links : LinkPolicy
+	{field} {static} -log : Logger
+	{method}  {static} -block ( data : StringBuilder , name : String , value : String ) : void
+	{method}  {static} -call ( request : Supplier ) : Object
+	{method} +formulate ( caller : EditorCaller , article : UUID ) : Formulation
+	{method} +formulationData ( caller : EditorCaller , article : UUID ) : Optional
+	{method} +isAvailable () : boolean
+	{method}  {static} -languages ( from : String , targets : List ) : List
+	{method}  {static} -line ( data : StringBuilder , name : String , value : String ) : void
+	{method}  {static} -named ( found : Context , linked : Set ) : Set
+	{method} -prepare ( found : Context , placeholders : OperativePlaceholders ) : Prepared
+	{method} -requireAvailable () : void
+	{method} -requireConsents ( operatives : Collection ) : void
+	{method} -requireLinksOnly ( restored : String , allowed : Collection ) : void
+	{method}  {static} -restore ( placeholders : OperativePlaceholders , answer : String , markdown : boolean ) : String
+	{method} +translate ( caller : EditorCaller , article : UUID , field : ArticleField , from : String , text : String , targets : List ) : Translation
+	{method}  {static} -usable ( source : SourceObject ) : boolean
+}
+
+
+interface ArticleAuthorCommand {
+	{method}  {abstract} +profilePurged ( profile : UUID ) : void
+	{method}  {abstract} +profileRenamed ( profile : UUID , name : String ) : void
+}
+
+
+interface ArticleAuthorPort {
+	{method}  {abstract} +articlesOf ( profile : UUID ) : List
+	{method}  {abstract} +release ( profile : UUID ) : int
+}
+
+
+class ArticleAuthorService {
+	{field} {static} -log : Logger
+	{method} +profilePurged ( profile : UUID ) : void
+	{method} +profileRenamed ( profile : UUID , name : String ) : void
+}
+
+
 class ArticleDeletion {
 	{field} -deleted : List
 	{field} -images : List
@@ -31,8 +96,10 @@ class ArticleDeletionService {
 
 
 class ArticleDetailView {
+	{field} -aiLabel : boolean
 	{field} -articleFaction : String
 	{field} -articleId : UUID
+	{field} -authors : List
 	{field} -ced : LocalDate
 	{field} -faction : String
 	{field} -fallbackLanguage : boolean
@@ -47,8 +114,10 @@ class ArticleDetailView {
 	{field} -title : String
 	{field} -titleImage : UUID
 	{field} -titleImageAlt : String
+	{method} +aiLabel () : boolean
 	{method} +articleFaction () : String
 	{method} +articleId () : UUID
+	{method} +authors () : List
 	{method} +ced () : LocalDate
 	{method} +equals ( o : Object ) : boolean
 	{method} +faction () : String
@@ -78,6 +147,7 @@ interface ArticleEditorCommand {
 	{method}  {abstract} +release ( caller : EditorCaller , article : UUID , seen : SeenArticle ) : Article
 	{method}  {abstract} +saveContent ( caller : EditorCaller , article : UUID , seen : SeenArticle , variant : ArticleVariant , titleImage : UUID ) : Article
 	{method}  {abstract} +saveVariant ( caller : EditorCaller , article : UUID , seen : SeenArticle , variant : ArticleVariant ) : Article
+	{method}  {abstract} +setAiLabelHidden ( caller : EditorCaller , article : UUID , seen : SeenArticle , hidden : boolean ) : Article
 	{method}  {abstract} +setTitleImage ( caller : EditorCaller , article : UUID , seen : SeenArticle , image : UUID ) : Article
 	{method}  {abstract} +withdraw ( caller : EditorCaller , article : UUID ) : Article
 }
@@ -109,6 +179,7 @@ class ArticleEditorService {
 	{method} +article ( caller : EditorCaller , article : UUID ) : Optional
 	{method} +articles ( caller : EditorCaller , filter : ArticleFilter , page : int , size : int ) : WorkList
 	{method} +attachImage ( caller : EditorCaller , article : UUID , seen : SeenArticle , image : UUID ) : Article
+	{method} -authored ( changed : Article , caller : EditorCaller ) : Article
 	{method} -change ( change : Change , caller : EditorCaller , id : UUID , command : BiFunction ) : Article
 	{method} -changeSeen ( change : Change , caller : EditorCaller , id : UUID , seen : SeenArticle , command : BiFunction ) : Article
 	{method} +dcisLinks ( caller : EditorCaller , text : String , limit : int ) : List
@@ -125,10 +196,12 @@ class ArticleEditorService {
 	{method}  {static} -requireSeen ( article : UUID , seen : boolean ) : void
 	{method} +saveContent ( caller : EditorCaller , article : UUID , seen : SeenArticle , variant : ArticleVariant , titleImage : UUID ) : Article
 	{method} +saveVariant ( caller : EditorCaller , article : UUID , seen : SeenArticle , variant : ArticleVariant ) : Article
+	{method} +setAiLabelHidden ( caller : EditorCaller , article : UUID , seen : SeenArticle , hidden : boolean ) : Article
 	{method} +setTitleImage ( caller : EditorCaller , article : UUID , seen : SeenArticle , image : UUID ) : Article
 	{method} -summaries ( found : List ) : List
 	{method} +summaries ( caller : EditorCaller , ids : Collection ) : List
 	{method} -summary ( article : Article , source : SourceObject ) : EditorArticleSummary
+	{method} -team ( source : SourceObject ) : List
 	{method} +withdraw ( caller : EditorCaller , article : UUID ) : Article
 	{method} -withoutNewNames ( before : Article , after : Article ) : Article
 }
@@ -264,6 +337,32 @@ class ArticleTeaser {
 }
 
 
+class ArticleWriterException {
+	{field} -reason : String
+	{field} {static} -serialVersionUID : long
+}
+
+
+interface ArticleWriterPort {
+	{method}  {abstract} +formulate ( data : String ) : WrittenArticle
+	{method}  {abstract} +isAvailable () : boolean
+	{method}  {abstract} +translate ( field : ArticleField , from : String , to : String , text : String ) : String
+}
+
+
+class AssistRefusedException {
+	{field} {static} +CONSENT : String
+	{field} {static} +EMPTY : String
+	{field} {static} +INVALID_OUTPUT : String
+	{field} {static} +NO_SOURCE : String
+	{field} {static} +TOO_LONG : String
+	{field} {static} +UNAVAILABLE : String
+	{field} -operatives : Set
+	{field} -reason : String
+	{field} {static} -serialVersionUID : long
+}
+
+
 interface CampaignEventCommand {
 	{method}  {abstract} +update ( campaign : Campaign ) : boolean
 }
@@ -322,6 +421,19 @@ class Changes {
 
 
 class ConcurrentArticleChangeException {
+}
+
+
+class Context {
+	{field} -article : Article
+	{field} -operatives : Map
+	{field} -source : SourceObject
+	{method} +article () : Article
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +operatives () : Map
+	{method} +source () : SourceObject
+	{method} +toString () : String
 }
 
 
@@ -387,7 +499,13 @@ class EditorArticleView {
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +source () : SourceObject
+	{method} +team () : List
 	{method} +toString () : String
+}
+
+
+interface EditorNames {
+	{method}  {abstract} +displayName ( profile : UUID ) : Optional
 }
 
 
@@ -427,6 +545,28 @@ enum Field {
 	{field} +TITLE_IMAGE
 	{field} +TITLE_IMAGE_ALT
 	{field} +WITHDRAWN
+}
+
+
+class Formulation {
+	{field} -shortened : boolean
+	{field} -variant : ArticleVariant
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +shortened () : boolean
+	{method} +toString () : String
+	{method} +variant () : ArticleVariant
+}
+
+
+class FormulationData {
+	{field} -omitted : int
+	{field} -text : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +omitted () : int
+	{method} +text () : String
+	{method} +toString () : String
 }
 
 
@@ -513,6 +653,8 @@ enum Part {
 
 
 class PublishedArticle {
+	{field} -aiLabelHidden : boolean
+	{field} -authors : List
 	{field} -ced : LocalDate
 	{field} -faction : String
 	{field} -happened : Instant
@@ -523,6 +665,8 @@ class PublishedArticle {
 	{field} -titleImage : UUID
 	{field} -variants : List
 	{field} -version : int
+	{method} +aiLabelHidden () : boolean
+	{method} +authors () : List
 	{method} +ced () : LocalDate
 	{method} +equals ( o : Object ) : boolean
 	{method} +faction () : String
@@ -660,6 +804,23 @@ interface SourcePersistencePort {
 }
 
 
+class TeamEntry {
+	{field} -aiConsent : boolean
+	{field} -dcisUrl : String
+	{field} -description : String
+	{field} -name : String
+	{field} -outcome : String
+	{method} +aiConsent () : boolean
+	{method} +dcisUrl () : String
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +outcome () : String
+	{method} +toString () : String
+}
+
+
 class TickerItem {
 	{field} -ced : LocalDate
 	{field} -happened : Instant
@@ -673,6 +834,19 @@ class TickerItem {
 	{method} +kind () : SourceKind
 	{method} +name () : String
 	{method} +sourceId () : UUID
+	{method} +toString () : String
+}
+
+
+class Translation {
+	{field} -failures : Map
+	{field} -shortened : Set
+	{field} -texts : Map
+	{method} +equals ( o : Object ) : boolean
+	{method} +failures () : Map
+	{method} +hashCode () : int
+	{method} +shortened () : Set
+	{method} +texts () : Map
 	{method} +toString () : String
 }
 
@@ -701,13 +875,39 @@ enum WorkListTab {
 }
 
 
+class WrittenArticle {
+	{field} -teaser : String
+	{field} -text : String
+	{field} -title : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +teaser () : String
+	{method} +text () : String
+	{method} +title () : String
+	{method} +toString () : String
+}
 
 
+
+
+ArticleAssistContextService *--  ArticleLinks : links
+ArticleAssistContextService *--  ArticlePersistencePort : articles
+ArticleAssistContextService *--  SourcePersistencePort : sources
+ArticleAssistContextService ..|>  ArticleAssistContextQuery
+ArticleAssistantService *--  ArticleAssistContextQuery : context
+ArticleAssistantService *--  ArticleWriterPort : writer
+ArticleAssistantService ..|>  ArticleAssistant
+ArticleAuthorService *--  ArticleAuthorPort : authors
+ArticleAuthorService *--  ArticleEventPort : events
+ArticleAuthorService *--  ArticlePersistencePort : articles
+ArticleAuthorService *--  SourcePersistencePort : sources
+ArticleAuthorService ..|>  ArticleAuthorCommand
 ArticleDeletionService *--  ArticleDeletionEventPort : events
 ArticleDeletionService *--  ArticlePersistencePort : articles
 ArticleDeletionService ..|>  ArticleDeletionCommand
 ArticleEditorService *--  ArticleEventPort : events
 ArticleEditorService *--  ArticlePersistencePort : articles
+ArticleEditorService *--  EditorNames : names
 ArticleEditorService *--  SourcePersistencePort : sources
 ArticleEditorService ..|>  ArticleEditorCommand
 ArticleEditorService ..|>  ArticleEditorQuery
@@ -724,6 +924,8 @@ CampaignEventService ..|>  CampaignEventCommand
 CategoryView "1" o-- "0..*"  ArticleTeaser : articles
 Change *--  Field : field
 Changes "1" o-- "0..*"  Change : changes
+EditorArticleView "1" o-- "0..*"  TeamEntry : team
+EditorNames *--  EditorNames : NONE
 ExpiryService *--  ArticlePersistencePort : articles
 ExpiryService *--  SourcePersistencePort : sources
 ExpiryService ..|>  ExpiryCommand

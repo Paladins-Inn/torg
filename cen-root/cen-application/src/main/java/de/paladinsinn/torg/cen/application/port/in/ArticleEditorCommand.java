@@ -108,6 +108,18 @@ public interface ArticleEditorCommand {
     Article withdraw(EditorCaller caller, UUID article);
 
     /**
+     * Turns the AI label of the article off or on (ADR-071). An editor who reviewed the text and takes the editorial
+     * responsibility may hide the label.
+     *
+     * @param caller  the editor.
+     * @param article the id of the article.
+     * @param seen    the page of the editor; another state or notice than it showed refuses the change.
+     * @param hidden  whether the label is hidden.
+     * @return the changed article.
+     */
+    Article setAiLabelHidden(EditorCaller caller, UUID article, SeenArticle seen, boolean hidden);
+
+    /**
      * Removes the notice about the source object.
      *
      * @param caller  the editor.

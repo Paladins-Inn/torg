@@ -4,7 +4,7 @@ include::partial$config.adoc[]
 
 This page describes the editor area of Core Earth News. An editor turns the drafts that come from the Delphi Council
 Information System (DCIS) into articles of a faction.
-Technical background: {adr-026}, {adr-042}, {adr-065}.
+Technical background: {adr-026}, {adr-042}, {adr-065}, {adr-071}.
 
 [[access, Access]]
 == Access
@@ -138,6 +138,55 @@ following cases. It keeps your text and shows the stored text beside it.
 * The article has another notice than your page showed. Read the notice before you go on.
 
 Every button of the page keeps the text in the form. If you leave the page with unsaved text, the browser asks first.
+
+Every editor who saves a change of an article becomes one of its authors. The article page names the authors with the
+display name of their user profiles, in the order of their first change. The names also stay after an account is
+deleted. For the articles of before 31 December 2026, the authors come from the history of the articles.
+
+The source of a debrief or report lists its team: the operatives whose handlers consent to the naming, with their personal
+outcomes and debriefs, and whether the consent covers the processing by AI.
+
+[[ai, Writing and Translating with AI]]
+== Writing and Translating with AI
+
+If the administrators set up the AI service, the editing page offers two functions. Without it, the page shows neither.
+The AI never saves or releases anything: you check each proposal and save it yourself.
+
+=== Writing the English Text
+
+. Open the English text of the article.
+. Open **Data that goes to the AI service** in the source to see what the AI gets. Operatives appear only as placeholders
+  such as `{{op1}}`. Members of a team whose handlers did not consent to the AI processing are left out, and the page says
+  how many.
+. Click **Write the English text with AI**. If the form holds unsaved text, the page asks first; **Keep my text** keeps it.
+. The proposal stands in the form: title, teaser, and text, with links to the operatives. Read and change it.
+. Click **Save**. The text in this language then counts as written with AI, also after later changes.
+
+An article about an operative can be written with AI only if the handler consented to the declaration of version
+`2026-12-31` or later. An older consent covers the naming only.
+
+=== Translating a Field
+
+Each field has a choice of the language and the button **Translate**. The source is what the field holds now, also unsaved
+text, in the language of the page.
+
+. Choose one language or **All other languages**.
+. Click **Translate** below the field.
+. The translations stand in the area **Translations by AI**. If a language fails, the page names it; the others stay.
+. Check each translation, change it if needed, and click **Save the translation**. It goes into the same field of its
+  language.
+. If that field already holds text, tick **Replace the existing text** first. The text that would be replaced stands
+  above.
+
+The translations are lost when you leave the page or use another button. A text is not translated if it links an
+operative without a consent to the AI processing, if the article is about such an operative, or if the team of its source
+holds one; the page names each operative.
+
+=== The AI Label
+
+A language with AI text shows the EU icon for AI-generated content on the article page. The switch **Show the AI label to
+readers** above the buttons turns it off for the whole article. Turn it off only if you checked the text and take the
+editorial responsibility for it. The history records the switch.
 
 [[history, History of an Article]]
 == History of an Article

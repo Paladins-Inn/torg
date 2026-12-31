@@ -134,12 +134,14 @@ public class ArticleCloudEvents implements ArticleEventPort, ArticleDeletionEven
                 article.source().id(), article.ced(), time(article.happened()), time(article.released()), page,
                 article.titleImage(),
                 article.images().stream().map(image -> new ArticleData.ImageData(image, image(image))).toList(),
-                article.variants().stream().map(variant -> variant(variant, page)).toList());
+                article.variants().stream().map(variant -> variant(variant, page)).toList(), article.aiLabelHidden(),
+                article.authors());
     }
 
     private ArticleData.VariantData variant(final ArticleVariant variant, final String page) {
         return new ArticleData.VariantData(variant.language(), variant.title(), variant.teaser(), variant.text(),
-                variant.titleImageAlt(), page + "?" + pageLanguageParameter + "=" + variant.language());
+                variant.titleImageAlt(), page + "?" + pageLanguageParameter + "=" + variant.language(),
+                variant.aiAssisted());
     }
 
     private String image(final UUID image) {

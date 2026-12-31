@@ -41,7 +41,7 @@ public class CenFrames {
     static final String SECTION = "section.";
     /** The categories of the navigation, in their order; the main page links the briefings. */
     private static final List<SourceKind> CATEGORIES = List.of(SourceKind.NOTE_TO_OPERATIVES,
-            SourceKind.DECISION_POINT, SourceKind.MISSION, SourceKind.REPORT, SourceKind.OPERATIVE);
+            SourceKind.DECISION_POINT, SourceKind.MISSION, SourceKind.REPORT, SourceKind.DEBRIEF, SourceKind.OPERATIVE);
     /** The flags of torg-content (ADR-054). */
     private static final String FLAGS = "/torg/flags/";
 

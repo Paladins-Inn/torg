@@ -1,6 +1,16 @@
 @startuml
 
+class ArticleAuthorEmbeddable {
+	{field} +name : String
+	{field} +profileId : UUID
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+}
+
+
 class ArticleEntity {
+	{field} +aiLabelHidden : boolean
 	{field} +created : Instant
 	{field} +edited : boolean
 	{field} +faction : String
@@ -26,7 +36,9 @@ class ArticleEntity {
 interface ArticleEntityMapper {
 	{method} +ids ( operatives : Set ) : UUID[]
 	{method} +operatives ( ids : UUID[] ) : Set
+	{method}  {abstract} +toDomain ( author : ArticleAuthorEmbeddable ) : ArticleAuthor
 	{method}  {abstract} +toDomain ( entity : ArticleEntity ) : Article
+	{method}  {abstract} +toEmbeddable ( author : ArticleAuthor ) : ArticleAuthorEmbeddable
 	{method}  {abstract} +toEmbeddable ( variant : ArticleVariant ) : ArticleVariantEmbeddable
 	{method} +transfer ( article : Article , entity : ArticleEntity ) : void
 	{method}  {abstract} +update ( article : Article , entity : ArticleEntity ) : void
@@ -35,13 +47,18 @@ interface ArticleEntityMapper {
 
 
 class ArticleEntityMapperImpl {
+	{method} #articleAuthorEmbeddableListToArticleAuthorList ( list : List ) : List
+	{method} #articleAuthorListToArticleAuthorEmbeddableList ( list : List ) : List
+	{method} +toDomain ( author : ArticleAuthorEmbeddable ) : ArticleAuthor
 	{method} +toDomain ( entity : ArticleEntity ) : Article
+	{method} +toEmbeddable ( author : ArticleAuthor ) : ArticleAuthorEmbeddable
 	{method} +toEmbeddable ( variant : ArticleVariant ) : ArticleVariantEmbeddable
 	{method} +update ( article : Article , entity : ArticleEntity ) : void
 }
 
 
 class ArticleVariantEmbeddable {
+	{field} +aiAssisted : boolean
 	{field} +teaser : String
 	{field} +text : String
 	{field} +title : String
@@ -84,6 +101,7 @@ interface CenArticleRepository {
 	{method}  {abstract} +deleteFormerVariants ( id : UUID ) : void
 	{method}  {abstract} +deleteFormerVariantsNaming ( operative : UUID ) : void
 	{method}  {abstract} +deleteVersion ( id : UUID , version : int ) : int
+	{method}  {abstract} +findAuthoredBy ( profile : UUID ) : List
 	{method}  {abstract} +findByFactionAndState ( faction : String , state : String ) : List
 	{method}  {abstract} +findBySourceKindAndSourceId ( sourceKind : String , sourceId : UUID ) : List
 	{method}  {abstract} +findByStateAndEditedFalse ( state : String ) : List
@@ -91,6 +109,7 @@ interface CenArticleRepository {
 	{method}  {abstract} +findPage ( faction : String , states : Collection , kinds : Collection , notice : boolean , page : Pageable ) : List
 	{method}  {abstract} +findWithUnreadLinks () : List
 	{method}  {abstract} +lockWithUnreadLinks ( id : UUID ) : Optional
+	{method}  {abstract} +releaseAuthor ( profile : UUID ) : int
 }
 
 
@@ -131,6 +150,7 @@ class JpaArticleHistoryAdapter {
 
 class JpaArticlePersistenceAdapter {
 	{field} -revisions : Revisions
+	{method} +articlesOf ( profile : UUID ) : List
 	{method} +countByState ( filter : ArticleFilter ) : Map
 	{method}  {static} -created ( article : Article ) : ArticleEntity
 	{method} +delete ( id : UUID , version : int ) : boolean
@@ -147,6 +167,7 @@ class JpaArticlePersistenceAdapter {
 	{method}  {static} -kinds ( filter : ArticleFilter ) : Set
 	{method} +lockWithUnreadLinks ( id : UUID ) : Optional
 	{method}  {static} -names ( values : Set ) : List
+	{method} +release ( profile : UUID ) : int
 	{method} +save ( article : Article ) : Article
 	{method}  {static} -unchanged ( stored : ArticleEntity , article : Article ) : ArticleEntity
 }
@@ -251,6 +272,7 @@ class TeamMemberEmbeddable {
 
 
 
+ArticleEntity "1" o-- "0..*"  ArticleAuthorEmbeddable : authors
 ArticleEntity "1" o-- "0..*"  ArticleVariantEmbeddable : variants
 ArticleEntityMapperImpl ..|>  ArticleEntityMapper
 CampaignEntityMapperImpl ..|>  CampaignEntityMapper

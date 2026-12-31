@@ -5,7 +5,7 @@ id: 9c7d3e52-4b8a-4d6f-8e21-5a0b1c4d7e33
 
 **Note:** This English translation is provided for convenience only. Only the German version, the [Nutzungsbedingungen](/articles/terms-of-service?lang=de), is legally binding.
 
-As of: 29 December 2026
+As of: 31 December 2026
 
 ## § 1 Provider and Scope
 
@@ -200,6 +200,11 @@ Besides the factions involved and the times, this is:
 1. of notes to operatives, missions, and decision points, the name and the descriptions,
 1. of reports, the name and the result,
 1. of operatives, the name, the description, and the experience points, but **only with the consent under paragraph 10**.
+   <!-- CEN begin (ADR-071, AI assistance and authors; moves to the legal texts of CEN, package 7b) -->
+1. of debriefs, the name of the mission, the description, and the outcome,
+1. of the confirmed members of the team of a debrief or report, the personal debrief and the personal outcome, but
+   **only with the consent under paragraph 10**.
+   <!-- CEN end -->
 
 Of a briefing, Core Earth News uses only the faction and the times.
 Images from the DCIS are not included; only editors see their address.
@@ -219,10 +224,18 @@ the following additions:
 
 1. The other editors of the same faction may change, translate, release, withdraw, and delete your texts, and crop,
    replace, and remove your images.
-1. Core Earth News names no author. You agree that your articles appear without your name.
+   <!-- CEN begin (ADR-071, AI assistance and authors; moves to the legal texts of CEN, package 7b) -->
+1. Core Earth News names as authors of an article the editors who saved a change of it, with the display name of their
+   user profiles, in the order of their first change. This also applies to the articles that were published before
+   31 December 2026; their authors come from the change log of the articles. You agree that your name appears in this
+   way, also in copies of the articles in other systems.
+   <!-- CEN end -->
 1. For texts and images of third parties, it is enough that their licence permits this use.
+   <!-- CEN begin (ADR-071, AI assistance and authors; moves to the legal texts of CEN, package 7b) -->
 1. Articles and their images remain when your work as an editor ends or your account is deleted; after the deletion, they
-   are no longer linked to any account.
+   are no longer linked to any account. In deviation from paragraph 4, the names of the authors stay with the articles,
+   because they are part of the published work.
+   <!-- CEN end -->
 
 (10) Core Earth News may name an operative only with the consent of its handler.
 The following applies:
@@ -249,6 +262,24 @@ The following applies:
 1. The DCIS records the beginning and the end of the consent and stores an evidence, which remains for a limited time even
    after the deletion of the account.
    The [Privacy Policy](/articles/data-protection) describes the details.
+   <!-- CEN begin (ADR-071, AI assistance and authors; moves to the legal texts of CEN, package 7b) -->
+1. Only a consent to the version `2026-12-31` or a later version of the declaration also covers the processing of the
+   data of the operative by an AI service under paragraph 11. An earlier consent covers the naming only; the handler
+   confirms the new version in the DCIS for the AI processing.
+
+(11) The editors of Core Earth News may let an AI service write an English article from the data under paragraph 7 or
+translate the texts of an article.
+The following applies:
+
+1. The AI service is provided by Anthropic, PBC in the United States. The [Privacy Policy](/articles/data-protection)
+   describes the data and the transfer.
+1. Data of an operative goes to the AI service only with a consent under paragraph 10 that covers the AI processing.
+   Operatives appear in the request only as placeholders, not with their names.
+1. The result is a proposal. Only an editor takes it into an article, checks it, and releases it; nothing is published
+   by the AI service alone.
+1. An article with text written with the help of AI shows the EU icon for AI-generated content. An editor who checked the
+   text and takes the editorial responsibility for it may turn the label off.
+   <!-- CEN end -->
 
 ## § 7 Rights in the Game Content
 

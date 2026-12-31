@@ -80,6 +80,20 @@
         <input type="hidden" name="state" value="${page.seen().state().name()}">
         <input type="hidden" name="notice" value="${page.seen().notice() == null ? "" : page.seen().notice().name()}">
         <input type="hidden" name="language" value="${form.language()}">
+        @if(page.assist().aiAssisted())
+            <%-- The form holds AI output; saving records it in the variant (ADR-071). --%>
+            <input type="hidden" name="aiAssisted" value="true">
+        @endif
+        @if(page.assist().asked())
+            <div class="cen-alert" id="cen-formulate-question" tabindex="-1" data-cen-focus role="group" aria-labelledby="cen-formulate-heading">
+                <h2 id="cen-formulate-heading">${t.text("editor.ai.formulate.question")}</h2>
+                <p>${t.text("editor.ai.formulate.question.text")}</p>
+                <div class="cen-button-row">
+                    <button type="submit" class="btn cen-button-primary" id="cen-formulate-confirm" name="formulation" value="confirm" formaction="${page.path()}/formulate"><i class="bi bi-stars me-1" aria-hidden="true"></i>${t.text("editor.ai.formulate.confirm")}</button>
+                    <button type="submit" class="btn cen-button" id="cen-formulate-cancel" name="formulation" value="cancel" formaction="${page.path()}/formulate"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>${t.text("editor.ai.formulate.cancel")}</button>
+                </div>
+            </div>
+        @endif
         @if(page.deletion() != null && page.deletion().asked())
             <div class="cen-alert" id="cen-delete-variant-question" tabindex="-1" data-cen-focus role="group" aria-labelledby="cen-delete-variant-heading">
                 <h2 id="cen-delete-variant-heading">${page.deletion().question()}</h2>
@@ -106,10 +120,13 @@
                     <input class="form-control" type="text" id="f-title" name="title" value="${form.title()}" maxlength="200" lang="${form.language()}"
                            aria-describedby="${page.describedBy(null, "f-title")}" aria-invalid="${page.error("f-title") != null ? "true" : null}">
                     @template.cen.fragments.fieldError(id = "f-title", error = page.error("f-title"))
+                    @template.cen.fragments.translateControl(t = t, page = page, field = "title")
                 </div>
                 !{var editorTexts = de.paladinsinn.torg.core.content.markdown.MarkdownEditorTexts.forLocale(t.locale());}
                 @template.torg.markdown.markdownEditor(view = page.teaser(), text = editorTexts)
+                @template.cen.fragments.translateControl(t = t, page = page, field = "teaser")
                 @template.torg.markdown.markdownEditor(view = page.text(), text = editorTexts)
+                @template.cen.fragments.translateControl(t = t, page = page, field = "text")
                 <p class="cen-field-error" id="cen-inline-error" hidden></p>
 
                 <section class="cen-editor-section" aria-labelledby="cen-images-heading">
@@ -135,8 +152,36 @@
                                aria-invalid="${page.error("f-title-image-alt") != null ? "true" : null}">
                         <div class="form-text" id="f-title-image-alt-help">${t.text("editor.field.title-image-alt.hint")}</div>
                         @template.cen.fragments.fieldError(id = "f-title-image-alt", error = page.error("f-title-image-alt"))
+                        @template.cen.fragments.translateControl(t = t, page = page, field = "title-image-alt")
                     </div>
                 </section>
+                @if(!page.assist().proposals().isEmpty())
+                    <%-- The translations of the AI service wait here for the decision of the editor (ADR-071). Saving one
+                         stores it in the field of its language; existing text goes only with the confirmation. --%>
+                    <section class="cen-editor-section cen-proposals" id="cen-proposals" tabindex="-1" aria-labelledby="cen-proposals-heading">
+                        <h2 id="cen-proposals-heading">${t.text("editor.ai.proposals")}</h2>
+                        <p class="form-text">${t.text("editor.ai.proposals.hint")}</p>
+                        @for(var proposal : page.assist().proposals())
+                            <div class="mb-3 cen-proposal">
+                                <label class="form-label" for="${proposal.id()}">${proposal.label()}</label>
+                                <textarea class="form-control" id="${proposal.id()}" name="${proposal.name()}" rows="4" lang="${proposal.language()}"
+                                          aria-describedby="${proposal.error() != null ? proposal.id() + "-error" : null}" aria-invalid="${proposal.error() != null ? "true" : null}">${proposal.text()}</textarea>
+                                @template.cen.fragments.fieldError(id = proposal.id(), error = proposal.error())
+                                @if(proposal.replaces() != null)
+                                    <details class="mt-1">
+                                        <summary>${t.text("editor.ai.proposal.existing")}</summary>
+                                        <p class="cen-source-text" lang="${proposal.language()}">${proposal.replaces()}</p>
+                                    </details>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="${proposal.id()}-replace" name="${proposal.replaceName()}" value="true">
+                                        <label class="form-check-label" for="${proposal.id()}-replace">${t.text("editor.ai.proposal.replace")}</label>
+                                    </div>
+                                @endif
+                                <button type="submit" class="btn btn-sm cen-button mt-1" name="apply" value="${proposal.apply()}" formaction="${page.path()}/translations/apply"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text("editor.ai.proposal.apply")}</button>
+                            </div>
+                        @endfor
+                    </section>
+                @endif
                 @if(page.deletion() != null && !page.deletion().asked())
                     <section class="cen-editor-section" aria-labelledby="cen-delete-variant-section">
                         <h2 id="cen-delete-variant-section">${t.text("editor.delete-variant.title")}</h2>
@@ -161,12 +206,41 @@
                         <h3>${t.text("editor.source.long-text")}</h3>
                         <p class="cen-source-text">${page.source().longText()}</p>
                     @endif
+                    @if(!page.source().team().isEmpty())
+                        <h3>${t.text("editor.source.team")}</h3>
+                        <ul class="cen-source-team">
+                            @for(var member : page.source().team())
+                                <li><a href="${member.dcisUrl()}">${member.name()}</a>
+                                    @if(member.outcome() != null) (${member.outcome()})@endif
+                                    <span class="form-text">${member.aiConsent()}</span>
+                                    @if(member.description() != null)
+                                        <p class="cen-source-text">${member.description()}</p>
+                                    @endif
+                                </li>
+                            @endfor
+                        </ul>
+                    @endif
                     <ul class="cen-source-links">
                         <li><a href="${page.source().dcisUrl()}">${t.text("editor.source.dcis")}</a></li>
                         @if(page.source().imageUrl() != null)
                             <li>${t.text("editor.source.image")} <code class="cen-code">${page.source().imageUrl()}</code></li>
                         @endif
                     </ul>
+                    @if(page.assist().formulate())
+                        <%-- The formulation with the AI service (ADR-071): the editor sees beforehand what goes to it. --%>
+                        <section class="cen-ai" aria-labelledby="cen-ai-heading">
+                            <h3 id="cen-ai-heading">${t.text("editor.ai.formulate.title")}</h3>
+                            <p class="form-text" id="cen-ai-hint">${t.text("editor.ai.formulate.hint")}</p>
+                            <details>
+                                <summary>${t.text("editor.ai.formulate.data")}</summary>
+                                <pre class="cen-ai-data">${page.assist().data()}</pre>
+                                @if(page.assist().omitted() != null)
+                                    <p class="form-text">${page.assist().omitted()}</p>
+                                @endif
+                            </details>
+                            <button type="submit" class="btn cen-button" id="cen-formulate" formaction="${page.path()}/formulate" aria-describedby="cen-ai-hint"><i class="bi bi-stars me-1" aria-hidden="true"></i>${t.text("editor.ai.formulate")}</button>
+                        </section>
+                    @endif
                     @if(page.original() != null)
                         <details>
                             <summary>${t.text("editor.original")}</summary>
@@ -211,6 +285,15 @@
             </div>
         </div>
 
+        @if(page.assist().labelSwitch())
+            <%-- The switch of the AI label (ADR-071); the marker tells the server that the page showed it. --%>
+            <div class="form-check cen-ai-switch">
+                <input type="hidden" name="aiLabel" value="present">
+                <input class="form-check-input" type="checkbox" id="f-ai-label" name="aiLabelShown" value="true" checked="${page.assist().labelShown()}" aria-describedby="f-ai-label-help">
+                <label class="form-check-label" for="f-ai-label">${t.text("editor.ai.label")}</label>
+                <div class="form-text" id="f-ai-label-help">${t.text("editor.ai.label.hint")}</div>
+            </div>
+        @endif
         <div class="cen-action-bar" role="group" aria-label="${t.text("editor.actions")}">
             <button type="submit" class="btn cen-button-primary" id="cen-save"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text(page.actions().withdraw() ? "editor.action.save-public" : "editor.action.save")}</button>
             <button type="submit" class="btn cen-button" id="cen-preview" formaction="${page.path()}/preview" formtarget="_blank" data-cen-keeps-form><i class="bi bi-eye me-1" aria-hidden="true"></i>${t.text("editor.action.preview")}</button>

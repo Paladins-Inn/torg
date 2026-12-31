@@ -480,6 +480,33 @@ editor is responsible for the rights to them under § 5 of the terms of service.
 editor as its owner ({adr-042}). Before the purge of a closed user profile, Core Earth News replaces this ID with
 `[deleted]` ({adr-064}). The images stay, because they belong to the articles.
 
+[[cen-authors, Authors of the Articles]]
+**Authors of the articles (Core Earth News, {adr-071}):** an article stores the ID of the user profile and the display name
+of every editor who saved a change of it. The article page publishes the names (Article 6(1)(f): the interest in naming
+the authors of the reports). The project owner decided on 2026-12-31 to name the authors also retroactively, from the
+change log, without the consent of the editors; the terms of service change and announce it.
+
+* The stored name follows the display name of the profile while the profile exists.
+* The purge of a closed user profile removes the ID and keeps the name: an author name is part of the published work and
+  stays without a fixed time limit (Article 17(3)(a)). This is the one exception to the deletion three years after the
+  closing ({adr-064}). The privacy policy MUST state it.
+* A profile that was purged before the backfill is no longer in the change log and is not named.
+
+[[cen-ai, AI Assistance]]
+**AI assistance (Core Earth News, {adr-071}):** only a button of an editor sends data to the AI service of Anthropic PBC in
+the USA, a processor under Article 28.
+
+* Data of an operative goes to it only with a consent to the version `2026-12-31` or later. An article about an operative
+  without it is not formulated, a team member without it is left out, and a text that links such an operative is not
+  translated. The consents are checked again before the result is shown.
+* The operatives appear only as placeholders; their names and links never reach the provider. Free text MAY name persons;
+  the editor sees beforehand which data goes out. This rest risk is accepted.
+* No user profile, no contact data, no credential, and no name of an editor goes to the provider. No log, metric, or trace
+  holds a prompt or an answer.
+* The privacy policy MUST name Anthropic as recipient and the ground of the transfer to the USA. Before the API key goes
+  to production, the data processing agreement, the ground of the transfer, and the retention of the provider MUST be
+  checked.
+
 [[section-concepts-test-data]]
 == Test Data
 

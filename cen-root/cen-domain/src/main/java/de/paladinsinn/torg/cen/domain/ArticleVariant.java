@@ -16,8 +16,11 @@ import java.util.Objects;
  * @param teaser        the teaser (short text).
  * @param text          the article text.
  * @param titleImageAlt the alternative text of the title image in this language; empty for a decorative title image.
+ * @param aiAssisted    whether an editor took the output of an AI service into the variant (ADR-071); the flag stays
+ *                      when the text changes later.
  */
-public record ArticleVariant(String language, String title, String teaser, String text, String titleImageAlt) {
+public record ArticleVariant(String language, String title, String teaser, String text, String titleImageAlt,
+                             boolean aiAssisted) {
     /** The longest title (column {@code title}). */
     public static final int MAX_TITLE = 200;
     /** The longest teaser (column {@code teaser}). */
@@ -35,6 +38,7 @@ public record ArticleVariant(String language, String title, String teaser, Strin
      * @param teaser   the teaser.
      * @param text     the article text.
      * @param titleImageAlt the alternative text of the title image.
+     * @param aiAssisted    whether the variant holds AI output.
      * @throws ArticleRuleException if the language is unknown or a text is too long.
      */
     public ArticleVariant {
@@ -52,6 +56,20 @@ public record ArticleVariant(String language, String title, String teaser, Strin
     }
 
     /**
+     * Creates a variant without AI output.
+     *
+     * @param language      the language code.
+     * @param title         the title.
+     * @param teaser        the teaser.
+     * @param text          the article text.
+     * @param titleImageAlt the alternative text of the title image.
+     */
+    public ArticleVariant(final String language, final String title, final String teaser, final String text,
+                          final String titleImageAlt) {
+        this(language, title, teaser, text, titleImageAlt, false);
+    }
+
+    /**
      * Creates a variant without an alternative text of the title image, for example of a generated draft.
      *
      * @param language the language code.
@@ -60,14 +78,46 @@ public record ArticleVariant(String language, String title, String teaser, Strin
      * @param text     the article text.
      */
     public ArticleVariant(final String language, final String title, final String teaser, final String text) {
-        this(language, title, teaser, text, "");
+        this(language, title, teaser, text, "", false);
     }
 
     /**
      * @return the variant without the alternative text of the title image.
      */
     public ArticleVariant withoutTitleImageAlt() {
-        return new ArticleVariant(language, title, teaser, text);
+        return new ArticleVariant(language, title, teaser, text, "", aiAssisted);
+    }
+
+    /**
+     * @param assisted whether the variant holds AI output.
+     * @return the variant with the flag; the texts stay.
+     */
+    public ArticleVariant withAiAssisted(final boolean assisted) {
+        return new ArticleVariant(language, title, teaser, text, titleImageAlt, assisted);
+    }
+
+    /**
+     * @param field the field.
+     * @return the text of the field.
+     */
+    public String field(final ArticleField field) {
+        return switch (field) {
+            case TITLE -> title;
+            case TEASER -> teaser;
+            case TEXT -> text;
+            case TITLE_IMAGE_ALT -> titleImageAlt;
+        };
+    }
+
+    /**
+     * @param field the field.
+     * @param value the new text of the field.
+     * @return the variant with the text in the field; the other fields and the flag stay.
+     */
+    public ArticleVariant withField(final ArticleField field, final String value) {
+        return new ArticleVariant(language, field == ArticleField.TITLE ? value : title,
+                field == ArticleField.TEASER ? value : teaser, field == ArticleField.TEXT ? value : text,
+                field == ArticleField.TITLE_IMAGE_ALT ? value : titleImageAlt, aiAssisted);
     }
 
     /**

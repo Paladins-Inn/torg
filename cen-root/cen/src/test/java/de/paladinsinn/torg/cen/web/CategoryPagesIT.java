@@ -106,9 +106,6 @@ class CategoryPagesIT {
         String current = "href=\"/category/" + kind.area() + "?faction=delphi-council\" aria-current=\"page\"";
         if (kind == SourceKind.BRIEFING) {
             assertThat(html).contains("<h1 class=\"cen-page-title\">Briefings</h1>").doesNotContain("aria-current=\"page\"");
-        } else if (kind == SourceKind.DEBRIEF) {
-            // The navigation does not list the debriefs yet (package 7, work package 9 decides their place).
-            assertThat(html).contains("<h1 class=\"cen-page-title\">Debriefs</h1>").doesNotContain("aria-current=\"page\"");
         } else {
             assertThat(html).containsOnlyOnce(current);
         }

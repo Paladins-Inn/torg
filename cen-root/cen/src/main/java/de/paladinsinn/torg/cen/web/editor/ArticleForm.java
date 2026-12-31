@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.cen.web.editor;
 
 import de.paladinsinn.torg.cen.domain.Article;
+import de.paladinsinn.torg.cen.domain.ArticleField;
 import de.paladinsinn.torg.cen.domain.ArticleVariant;
 import de.paladinsinn.torg.core.content.image.web.ImageFramingForm;
 import de.paladinsinn.torg.core.domain.image.ImageFraming;
@@ -28,11 +29,15 @@ import java.util.function.Function;
  * @param titleImage    the title image, or {@code null} for none.
  * @param titleImageAlt the alternative text of the title image in the language of the variant.
  * @param framings      the framings that the form sent, by image; without JavaScript there are none.
+ * @param aiAssisted    whether the form holds the output of an AI service, which the saved variant then records
+ *                      (ADR-071).
  */
 public record ArticleForm(String language, String title, String teaser, String text, UUID titleImage,
-                          String titleImageAlt, Map<UUID, ImageFraming> framings) {
+                          String titleImageAlt, Map<UUID, ImageFraming> framings, boolean aiAssisted) {
     /** The prefix of the names of the framing inputs of an image, followed by its id. */
     static final String FRAMING = "framing-";
+    /** The name of the hidden input that marks AI output in the form. */
+    static final String AI_ASSISTED = "aiAssisted";
 
     /**
      * Copies the framings and normalises the line ends that a browser sends.
@@ -43,6 +48,22 @@ public record ArticleForm(String language, String title, String teaser, String t
         text = lines(text);
         titleImageAlt = lines(titleImageAlt).strip();
         framings = Map.copyOf(framings);
+    }
+
+    /**
+     * A form without AI output.
+     *
+     * @param language      the language of the variant.
+     * @param title         the title.
+     * @param teaser        the teaser.
+     * @param text          the text.
+     * @param titleImage    the title image, or {@code null}.
+     * @param titleImageAlt the alternative text of the title image.
+     * @param framings      the framings by image.
+     */
+    public ArticleForm(final String language, final String title, final String teaser, final String text,
+                       final UUID titleImage, final String titleImageAlt, final Map<UUID, ImageFraming> framings) {
+        this(language, title, teaser, text, titleImage, titleImageAlt, framings, false);
     }
 
     private static String lines(final String value) {
@@ -64,7 +85,7 @@ public record ArticleForm(String language, String title, String teaser, String t
                 .ifPresent(framing -> framings.put(image, framing)));
         return new ArticleForm(language, parameter.apply("title"),
                 parameter.apply("teaser"), parameter.apply("text"), uuid(parameter.apply("titleImage")),
-                parameter.apply("titleImageAlt"), framings);
+                parameter.apply("titleImageAlt"), framings, "true".equals(parameter.apply(AI_ASSISTED)));
     }
 
     /**
@@ -98,7 +119,24 @@ public record ArticleForm(String language, String title, String teaser, String t
      * @return the language variant for the use cases.
      */
     ArticleVariant variant() {
-        return new ArticleVariant(language, title, teaser, text, titleImageAlt);
+        return new ArticleVariant(language, title, teaser, text, titleImageAlt, aiAssisted);
+    }
+
+    /**
+     * @param proposal the English variant that an AI service wrote.
+     * @return the form with its title, teaser, and text, marked as AI output; the title image stays.
+     */
+    ArticleForm withProposal(final ArticleVariant proposal) {
+        return new ArticleForm(language, proposal.title(), proposal.teaser(), proposal.text(), titleImage,
+                titleImageAlt, framings, true);
+    }
+
+    /**
+     * @param field the field.
+     * @return the text of the field in the form.
+     */
+    String field(final ArticleField field) {
+        return variant().field(field);
     }
 
     /**
@@ -108,7 +146,7 @@ public record ArticleForm(String language, String title, String teaser, String t
     boolean matches(final Article article) {
         ArticleVariant stored = stored(article, language);
         return hasTextOf(stored) && stored.titleImageAlt().equals(titleImageAlt)
-                && Objects.equals(article.titleImage(), titleImage);
+                && Objects.equals(article.titleImage(), titleImage) && (!aiAssisted || stored.aiAssisted());
     }
 
     /**
@@ -123,7 +161,7 @@ public record ArticleForm(String language, String title, String teaser, String t
      * @return the form without the text of its language, with the title image and the framings of the article.
      */
     ArticleForm withoutText() {
-        return new ArticleForm(language, "", "", "", titleImage, "", framings);
+        return new ArticleForm(language, "", "", "", titleImage, "", framings, false);
     }
 
     /**
@@ -135,6 +173,6 @@ public record ArticleForm(String language, String title, String teaser, String t
         Map<UUID, ImageFraming> left = new LinkedHashMap<>(framings);
         left.keySet().retainAll(article.images());
         return new ArticleForm(language, title, teaser, text, kept ? titleImage : null,
-                kept ? titleImageAlt : "", left);
+                kept ? titleImageAlt : "", left, aiAssisted);
     }
 }

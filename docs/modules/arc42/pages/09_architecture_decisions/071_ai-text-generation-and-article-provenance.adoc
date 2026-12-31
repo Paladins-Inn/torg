@@ -140,16 +140,33 @@ The limits count per replica, because the module keeps no shared state.
 === Data for the Provider
 
 . **What CEN sends.** To formulate an article, CEN sends the fields of the source copy that a news text may use
-  ({adr-065}), for a debrief also its description, the outcome, and the ratings of the confirmed team members. To
-  translate, it sends the stored English variant. It sends no contact data, no user profile, and no credentials.
+  ({adr-065}): the kind, the faction of the article, the name, the CED, the date of the game, the outcome, the
+  description, and the long text; for a debrief or report also the personal debriefs and the personal outcomes of the
+  confirmed team members; for an operative its description and its experience points. To translate, it sends the text of
+  one field of the editing page in the language of the page, also an unsaved one. It sends no contact data, no user
+  profile, no name of an editor, and no credentials.
+. **Translation by field.** Every text field of the editing page (title, teaser, text, and the alternative text of the
+  title image) has a translation into one chosen other language or into all others. Each language is one request; a
+  failed language names its reason and leaves the others. The translations wait in the form beside the text. The editor
+  saves each into its language; existing text of that field goes only with a confirmation of the editor. Everything
+  works without JavaScript. The formulation writes English only.
 . **Operatives as placeholders.** The names of the operatives go to the model as placeholders `{{opN}}`. CEN replaces
   them in the answer with the link `[Name](<DCIS URL>)`, so the rules of the links and the consents of {adr-065} apply.
-  A title names no operative.
+  A name from the DCIS is escaped like a link of the link picker. A translation replaces every inline link to an
+  operative in the source text with a placeholder and keeps the shown name as written. A title names no operative. An
+  answer that holds an unknown placeholder, or that links or shows an address that the request did not hold (a web
+  address, an autolink of any scheme, a link, or an image of the article), is refused. The check uses a pattern of the
+  addresses and the links that the renderer of the pages reads, before and after the placeholders become links. A text that is longer than its
+  field is cut at the end of a paragraph, and the editor gets a warning.
 . **Free text.** A description or a debrief MAY name persons in its free text. The editor sees beforehand which data goes
   to the provider. This rest risk is accepted and stated in the privacy policy.
 . **Consent.** CEN sends data of an operative only with a consent to the version `2026-12-31` or a later version of the
-  declaration ({adr-041}). This applies to every operative that the source names and to every operative that the
-  article links. CEN checks the consents before the request and again before it shows the result.
+  declaration ({adr-041}): the copy of the operative stores the version (`newsConsentDeclaration`, column
+  `news_consent_declaration`), and `SourceObject.coversAiProcessing()` compares it. An article about an operative without
+  such a consent is not formulated, and a team member without it is left out of the data. A text of an article is not
+  translated if it links an operative without such a consent, if the article is about such an operative, or if the team
+  of its source holds one, because the text can hold their data. A missing copy counts as no consent. CEN checks the
+  consents before the request and again before it shows the result.
 . **Provider.** Anthropic processes the data in the United States. Before the key goes to production, a data processing
   agreement, the ground of the transfer, and the retention of the provider MUST be checked, and the privacy policy and
   the terms of service MUST name the processing.
@@ -159,13 +176,15 @@ The limits count per replica, because the module keeps no shared state.
 . **Provenance.** Each language variant of an article stores whether an editor took AI output into it (expand-only
   column in `cen-data-schema`, {adr-011}). The flag stays when the editor changes the text later. Only a new variant
   starts without it.
-. **Switch of the editor.** The article has a switch that hides the label. An editor who reviewed the text and takes the
-  editorial responsibility MAY turn the label off, because Article 50(4) of the AI Act then asks for no label. The
-  switch is on for every article, and the change log records it ({adr-066}).
-. **Icon.** A variant with AI output and an article whose label is not hidden show the basic EU icon ({eu-ai-icons}) at
-  the headline of the article page, before the reader reaches the text. CEN ships the SVG file of the icon (black, or
-  white on dark backgrounds) unchanged. The icon has an alternative text in the language of the page, for example
-  "Written with the help of AI", and no overlay covers it.
+. **Switch of the editor.** The article has a switch that hides the label (column `ai_label_hidden`). An editor who
+  reviewed the text and takes the editorial responsibility MAY turn the label off, because Article 50(4) of the AI Act
+  then asks for no label. The editing page shows the switch for an article or a form with AI output, and the change log
+  records it ({adr-066}).
+. **Icon.** A variant with AI output and an article whose label is not hidden show the basic EU icon ({eu-ai-icons})
+  right below the headline of the article page, before the title image and the text. CEN ships the SVG files of the icon
+  of the European Commission unchanged (`/ai/eu-ai-icon-black.svg`, and the white one for dark backgrounds); the light
+  pages use the black one. The icon has an alternative text in the language of the page, for example "Written with the
+  help of AI", and no overlay covers it.
 . **Copies.** The events of the articles and the results of the MCP server carry the flag and the switch, so a copy can
   show the label too.
 
@@ -174,13 +193,17 @@ The limits count per replica, because the module keeps no shared state.
 . **Authors.** Every editor who saved a change of an article is one of its authors. Changes by events and jobs have no
   author, and the AI is no author: the editor who saved its output is.
 . **Name.** The name of an author is the display name of the user profile. CEN stores it with the article (expand-only
-  table in `cen-data-schema`). While the profile exists, the stored name follows a change of the display name.
+  table `cen_article_author` in `cen-data-schema`). While the profile exists, the stored name follows a change of the
+  display name: the event `UserProfileRenamed` of `torg-security` renames the entries, and every save of an editor takes
+  the present name. A profile without a display name names no author.
 . **Permanent name.** The name stays with the article for good, also after the closing and the purge of the profile. The
   purge hook of CEN removes the reference to the profile and keeps the name ({adr-064}). This is an exception to the
   deletion after three years: an author name is part of the published work. The privacy policy and the concept
   xref:08_concepts/data-protection.adoc[Data Protection] state it.
 . **Retroactive.** The authors of the existing articles come once from the change log ({adr-066}): the acting profiles of
-  the revisions of each article. A profile that was purged before is no longer in the change log and cannot be named.
+  the revisions of each article, in the order of their first revision, with the display names of their profiles (a
+  migrate changeset of `cen-data-schema`). A profile that was purged before is no longer in the change log and cannot be
+  named.
 . **Display.** The page of a released article lists its authors in the order of their first change. The events of the
   articles and the results of the MCP server carry them.
 . **Project owner decision.** The project owner decided on 2026-12-31 to name the authors, also retroactively and without
@@ -209,6 +232,16 @@ The following table lists the changes of this ADR ({adr-001}).
 | Date | Change
 | 2026-12-31
 | Decision accepted.
+| 2026-12-31
+| Aligned with the implementation: the data of a formulation, the translation of every field into one or all other
+  languages, the consent through `newsConsentDeclaration`, the checks of the answer, the placement of the icon below the
+  headline, the switch of the label for articles with AI output, and the names that follow `UserProfileRenamed`.
+| 2026-12-31
+| The events `cen.article.released` and `cen.article.updated` carry the names of the authors, the AI flag of each variant,
+  and the switch of the label. A rename stores each article of the author, and a released article then sends `updated`,
+  like a change of the label or of the authors. A translation also needs the consents of the operative of the article and
+  of the team of its source. An answer is checked with the links that the renderer of the pages reads, and a name from
+  the DCIS is escaped in its link.
 |===
 
 == Further Reading

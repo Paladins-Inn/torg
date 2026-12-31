@@ -34,4 +34,8 @@ public class ArticleVariantEmbeddable {
 
     @Column(name = "title_image_alt", length = 250, nullable = false)
     private String titleImageAlt;
+
+    /** Whether an editor took the output of an AI service into the variant (ADR-071). */
+    @Column(name = "ai_assisted", nullable = false)
+    private boolean aiAssisted;
 }

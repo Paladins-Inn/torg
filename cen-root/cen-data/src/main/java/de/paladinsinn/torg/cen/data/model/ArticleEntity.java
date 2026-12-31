@@ -107,6 +107,20 @@ public class ArticleEntity {
     @MapKeyColumn(name = "language", length = 8, nullable = false)
     private Map<String, ArticleVariantEmbeddable> variants = new HashMap<>();
 
+    /** Whether an editor turned the AI label off (ADR-071). */
+    @Column(name = "ai_label_hidden", nullable = false)
+    private boolean aiLabelHidden;
+
+    /**
+     * The authors in the order of their first change (ADR-071). They are not in the change log: they come from it, and their
+     * names stay after the purge of a profile.
+     */
+    @NotAudited
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "cen_article_author", joinColumns = @JoinColumn(name = "article_id"))
+    @OrderColumn(name = "position")
+    private List<ArticleAuthorEmbeddable> authors = new ArrayList<>();
+
     /** The ids of the operatives that the variants link to; {@code null} until the application has read them. */
     @JdbcTypeCode(SqlTypes.ARRAY)
     @Column(name = "linked_operatives")

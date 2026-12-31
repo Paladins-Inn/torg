@@ -48,11 +48,11 @@ public class NewsQueryService implements NewsQuery {
     public static final int NOTES = 4;
     /** The number of decision points on the main page. */
     public static final int DECISION_POINTS = 3;
-    /** The number of missions and reports together on the main page. */
+    /** The number of missions, reports, and debriefs together on the main page. */
     public static final int ACTIVITIES = 8;
     /** The kinds with an area of their own on the main page. */
     private static final Set<SourceKind> MAIN_PAGE_KINDS = Set.of(SourceKind.NOTE_TO_OPERATIVES,
-            SourceKind.DECISION_POINT, SourceKind.MISSION, SourceKind.REPORT);
+            SourceKind.DECISION_POINT, SourceKind.MISSION, SourceKind.REPORT, SourceKind.DEBRIEF);
     /** The latest release first; the id makes the order total, so the pages of a category never overlap. */
     private static final Comparator<ArticleTeaser> BY_RELEASE = Comparator
             .comparing(ArticleTeaser::released, Comparator.nullsLast(Comparator.<Instant>reverseOrder()))
@@ -113,7 +113,7 @@ public class NewsQueryService implements NewsQuery {
         List<ArticleTeaser> points = ofKinds(rest, SourceKind.DECISION_POINT)
                 .sorted(latest(ArticleTeaser::ced, ArticleTeaser::happened))
                 .limit(DECISION_POINTS).toList();
-        List<ArticleTeaser> activities = ofKinds(rest, SourceKind.MISSION, SourceKind.REPORT)
+        List<ArticleTeaser> activities = ofKinds(rest, SourceKind.MISSION, SourceKind.REPORT, SourceKind.DEBRIEF)
                 .limit(ACTIVITIES).toList();
 
         Set<UUID> shown = Stream.of(notes, points, activities).flatMap(List::stream).map(ArticleTeaser::articleId)

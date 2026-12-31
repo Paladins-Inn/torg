@@ -22,7 +22,7 @@ Council. From top to bottom, it shows the following parts.
   below the image. The lead article does not appear in another part of the page again.
 . **Turning points.** The three turning points with the latest Core Earth Date, each in a third of the width. On a phone, the three tiles stand one
   below the other.
-. **Missions and reports.** The eight missions and reports that were released last. This part and the rumours show four
+. **Missions and reports.** The eight missions, reports, and debriefs that were released last. This part and the rumours show four
   tiles side by side on a wide screen, two on a tablet, and one on a phone.
 . **Read the briefings.** The link to the briefings, if there are any.
 
@@ -64,7 +64,7 @@ The ticker is a navy bar with a red label in front. It moves from right to left,
 == Categories
 
 The category navigation below the logo stands on every page. It opens all released articles of one kind: **Rumours**,
-**Turning points**, **Missions**, **Reports**, or **Heroic operatives**. The link of the open category is shown in bold
+**Turning points**, **Missions**, **Reports**, **Debriefs**, or **Heroic operatives**. The link of the open category is shown in bold
 with a bar below it. The briefings have such a page too; the main page links it.
 
 Three links at the top of a category page switch between the views.
@@ -109,8 +109,12 @@ The headline of a teaser opens the article page `https://<cen-host>/news/<id>`. 
 * The link back to the news of the faction.
 * The headline, the title image, the kind, and the release date. The title image has an alternative text for screen
   readers unless it is pure decoration.
+* The EU icon for AI-generated content right below the headline, if the text in this language was written with the help
+  of AI. Its alternative text says **Written with the help of AI**. An editor who checked the text and takes the editorial
+  responsibility for it can turn the icon off.
 * The teaser and the full text with its images and links. A link can lead to an object of the DCIS or to a page of the
   Torg Codex.
+* The authors below the text: the editors who saved a change of the article, in the order of their first change.
 * The notice of another language, if the article is not available in the language of the page.
 
 An article that does not exist or that the editors have not released shows the page **Page not found**.

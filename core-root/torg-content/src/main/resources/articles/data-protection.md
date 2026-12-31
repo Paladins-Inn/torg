@@ -765,7 +765,11 @@ The following further data is linked to you:
   Readers do not see it.
 * **System information:** A system information message stores the name of the administrator who wrote it last.
   Only administrators see the name.
-* **Articles:** An article does not store who wrote or changed it.
+  <!-- CEN begin (ADR-071, AI assistance and authors; moves to the legal texts of CEN, package 7b) -->
+* **Articles:** An article stores its authors: the internal ID (UUID) of your user profile and your name, if you saved a
+  change of it as an editor. Readers of a released article see the names of its authors, and the copies of the
+  released articles to the other systems of Torganized Play carry them, but never the ID of your profile.
+  <!-- CEN end -->
 
 **Purpose:** Your account in Core Earth News and checking your rights as editor and administrator.\
 **Legal basis:** Art. 6(1)(b) GDPR.\
@@ -776,6 +780,12 @@ The deletion does not take place as long as a legal dispute is ongoing or expect
 in writing.
 Before it deletes the profile, Core Earth News replaces the ID of your profile at the images with `[deleted]`.
 The images and the articles remain.
+<!-- CEN begin (ADR-071, AI assistance and authors; moves to the legal texts of CEN, package 7b) -->
+Your name as the author of an article remains with the article as well; only the ID of your profile is removed from it.
+An author name is part of the published work, so Core Earth News keeps it without a fixed time limit (Art. 6(1)(f) GDPR:
+our interest and that of the readers in the naming of the authors of the reports; Art. 17(3)(a) GDPR). You can object
+to this (see "Your Rights").
+<!-- CEN end -->
 The name in a system information message remains as well.
 
 ### Data from the DCIS
@@ -790,8 +800,15 @@ The copy contains only the data that an article may use:
 * of **operatives without your consent**: only ID, faction, times, and the technical information that the consent is missing
   and whether the operative is pseudonymised.
 
-Core Earth News does not take over who owns an operative, nor any commanders, teams, registrations, locations, and
-internal notes.
+<!-- CEN begin (ADR-071, AI assistance and authors; moves to the legal texts of CEN, package 7b) -->
+Core Earth News also receives the debriefs of the briefings. Of a debrief, the copy contains the name of the mission, the
+description, and the outcome. Of the confirmed members of the team of a debrief or report, it contains the ID of the
+operative, the personal debrief, and the personal outcome, but **only for operatives with your consent**; without it,
+nothing about the operative is stored, and the end of the consent deletes these entries.
+
+Core Earth News does not take over who owns an operative, nor any commanders, registrations, locations, and internal
+notes.
+<!-- CEN end -->
 
 The copies become drafts of articles.
 The editors of a faction choose what appears and write the articles.
@@ -826,6 +843,41 @@ The copy of an operative stays, however, while an article links to the operative
 Edited, released, and withdrawn articles remain with their copy without a fixed time limit.
 When your consent for an operative ends, the unedited draft about it and its data in the copy are deleted as soon as Core
 Earth News processes the message of the DCIS.
+
+<!-- CEN begin (ADR-071, AI assistance and authors; moves to the legal texts of CEN, package 7b) -->
+### Writing and translating with AI
+
+Editors can let an AI service write an English article from the copy of a DCIS data object, or translate a text of an
+article into another language.
+The AI service is provided by **Anthropic, PBC** (548 Market Street, PMB 90375, San Francisco, CA 94104, USA).
+Only a button of an editor starts a request; Core Earth News never sends data on its own.
+
+* **What goes to Anthropic:** to write, the fields of the copy that an article may use: kind, faction, name,
+  description, outcome, Core Earth Date, and the date of the game; for a debrief or report also the personal debriefs and
+  outcomes of the confirmed members of the team; for an operative its description and experience points. To translate,
+  the text of the field to translate, also an unsaved one.
+* **Operatives:** data of an operative goes to Anthropic only with your consent to the version `2026-12-31` or a later
+  version of the declaration (see "Wording of the declaration"). An earlier consent covers the naming only. Operatives
+  appear in the request only as placeholders such as `{{op1}}`, never with their names or the links to their pages; the
+  answer gets the links back on our server.
+* **Free text:** a description or a debrief may name persons in its free text. Core Earth News cannot recognise such
+  names. The editor sees beforehand which data goes to Anthropic.
+* **What does not go to Anthropic:** user profiles, contact data, credentials, and the names of the editors.
+* **Result:** the answer is a proposal in the form of the editor. Only an editor saves and releases it. An article with
+  text written with AI shows the EU icon for AI-generated content, unless an editor who checked the text turned the
+  label off.
+* **Logs and metrics:** Core Earth News logs no request and no answer. It counts the requests, their duration, and the
+  tokens, without content.
+
+**Purpose:** Helping the editors to write and translate the reports on the shared campaign.\
+**Legal basis:** for data of operatives, Art. 6(1)(a) GDPR (your consent); for the other contributions and the texts of
+the editors, Art. 6(1)(f) GDPR (our interest in the reports in four languages with little effort).\
+**Recipient and transfer:** Anthropic processes the data in the USA as our processor under Art. 28 GDPR. The transfer is
+based on the EU-US Data Privacy Framework (Art. 45 GDPR) if Anthropic is certified, otherwise on the standard contractual
+clauses of the European Commission (Art. 46(2)(c) GDPR).\
+**Storage period:** Core Earth News stores no request and no answer. Anthropic keeps them only for the period that its
+terms for the API name, at most 30 days, unless the law requires longer.
+<!-- CEN end -->
 
 ### Images from other websites
 
@@ -1004,6 +1056,10 @@ Your data is transmitted to the following recipients, insofar as this is necessa
   server receives the IP address of the viewer when the portrait is shown.
 
 * **IAM system of pandur.org**: holds your registered accounts and signs you in to the platform.
+  <!-- CEN begin (ADR-071, AI assistance and authors; moves to the legal texts of CEN, package 7b) -->
+* **Anthropic, PBC** (USA): writes and translates texts of Core Earth News at the request of an editor, as a processor
+  under Art. 28 GDPR (see "Writing and translating with AI").
+  <!-- CEN end -->
 
 Within the platform, the sign-in service is part of the sign-in that you start yourself.
 Within the platform, other users see your data only under the rules described above for the DCIS and for Core Earth
@@ -1022,6 +1078,10 @@ DriveThruRPG, the Torg Codex cannot read your library.
 A direct message of the DCIS is delivered by Discord; the transfer is necessary to notify you about the changes to the
 system and the status changes (Art. 49(1)(b) GDPR, where there is no adequacy decision).
 Articles of Core Earth News that name your operative go to Discord only with your consent (Art. 6(1)(a) GDPR).
+<!-- CEN begin (ADR-071, AI assistance and authors; moves to the legal texts of CEN, package 7b) -->
+Anthropic is based in the USA; the requests of the editors of Core Earth News go to Anthropic on the basis of the EU-US
+Data Privacy Framework or of the standard contractual clauses (see "Writing and translating with AI").
+<!-- CEN end -->
 An email goes through the mail relay of the operator of the platform to your mailbox; the provider of your mailbox may
 be in a third country, which we cannot influence.
 
@@ -1054,6 +1114,11 @@ be in a third country, which we cannot influence.
 * Copies of the DCIS data in Core Earth News without an article: 90 days after the last message of the DCIS; the copy of
   an operative stays while an article links to the operative or its consent exists.
 * Edited articles, their images, and the system information in Core Earth News: without a fixed time limit.
+  <!-- CEN begin (ADR-071, AI assistance and authors; moves to the legal texts of CEN, package 7b) -->
+* Names of the authors of the articles in Core Earth News: without a fixed time limit, also after the deletion of the user
+  profile.
+* Requests to the AI service of Core Earth News: not stored by Core Earth News; at Anthropic at most 30 days.
+  <!-- CEN end -->
 * Objects marked as deleted: pseudonymisation and deletion within 14 days as soon as the campaign no longer needs
   them.
 * Content of the shared campaign: without a fixed time limit, as long as the campaign is run on the platform; after

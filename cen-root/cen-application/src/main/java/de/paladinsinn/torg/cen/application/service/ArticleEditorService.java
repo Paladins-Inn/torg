@@ -21,6 +21,7 @@ import de.paladinsinn.torg.cen.application.port.out.ArticleEventPort;
 import de.paladinsinn.torg.cen.application.port.out.ArticleKey;
 import de.paladinsinn.torg.cen.application.port.out.ArticleLinks;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
+import de.paladinsinn.torg.cen.application.port.out.EditorNames;
 import de.paladinsinn.torg.cen.application.port.out.PublishedArticle;
 import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
 import de.paladinsinn.torg.cen.domain.Article;
@@ -34,6 +35,7 @@ import de.paladinsinn.torg.cen.domain.FactionCatalogue;
 import de.paladinsinn.torg.cen.domain.LinkPolicy;
 import de.paladinsinn.torg.cen.domain.SourceObject;
 import de.paladinsinn.torg.cen.domain.SourceRef;
+import de.paladinsinn.torg.cen.domain.TeamMember;
 import de.paladinsinn.torg.cen.domain.event.ArticleChanged;
 import de.paladinsinn.torg.cen.domain.event.ArticleChanged.Change;
 import lombok.extern.slf4j.Slf4j;
@@ -74,6 +76,7 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
     private final Duration expiry;
     private final OperativeLinkReader reader;
     private final ArticleEventPort events;
+    private final EditorNames names;
 
     /**
      * @param articles the articles.
@@ -89,6 +92,25 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
                                 final FactionCatalogue factions, final LinkPolicy links, final Clock clock,
                                 final Duration expiry, final ArticleLinks articleLinks,
                                 final ArticleEventPort events) {
+        this(articles, sources, factions, links, clock, expiry, articleLinks, events, EditorNames.NONE);
+    }
+
+    /**
+     * @param articles     the articles.
+     * @param sources      the source copies.
+     * @param factions     the faction catalogue.
+     * @param links        the link rules.
+     * @param clock        the clock.
+     * @param expiry       the lifetime of unedited drafts ({@code cen.drafts.expiry}), for the work list.
+     * @param articleLinks the links of the rendered variants.
+     * @param events       the events of the changes.
+     * @param names        the display names of the editors, the names of the authors (ADR-071).
+     */
+    public ArticleEditorService(final ArticlePersistencePort articles, final SourcePersistencePort sources,
+                                final FactionCatalogue factions, final LinkPolicy links, final Clock clock,
+                                final Duration expiry, final ArticleLinks articleLinks,
+                                final ArticleEventPort events, final EditorNames names) {
+        this.names = Objects.requireNonNull(names, "names");
         this.articles = Objects.requireNonNull(articles, "articles");
         this.sources = Objects.requireNonNull(sources, "sources");
         this.factions = Objects.requireNonNull(factions, "factions");
@@ -156,6 +178,12 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
     }
 
     @Override
+    public Article setAiLabelHidden(final EditorCaller caller, final UUID article, final SeenArticle seen,
+                                    final boolean hidden) {
+        return changeSeen(Change.SAVED, caller, article, seen, (current, now) -> current.withAiLabelHidden(hidden));
+    }
+
+    @Override
     public Article acknowledgeNotice(final EditorCaller caller, final UUID article, final SeenArticle seen) {
         return change(Change.NOTICE_ACKNOWLEDGED, caller, article, (current, now) -> {
             requireSeen(article, current.notice() == seen.notice());
@@ -198,10 +226,25 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
 
     @Override
     public Optional<EditorArticleView> article(final EditorCaller caller, final UUID article) {
-        return articles.findById(article).filter(found -> caller.mayEdit(found.faction()))
-                .map(found -> new EditorArticleView(found,
-                        sources.findAll(List.of(found.source())).stream().findFirst().orElse(null),
-                        links.dcisUrl(found.source())));
+        return articles.findById(article).filter(found -> caller.mayEdit(found.faction())).map(found -> {
+            SourceObject source = sources.findAll(List.of(found.source())).stream().findFirst().orElse(null);
+            return new EditorArticleView(found, source, links.dcisUrl(found.source()), team(source));
+        });
+    }
+
+    /** The members of the team of a debrief or report with the names of their operatives (ADR-065). */
+    private List<EditorArticleView.TeamEntry> team(final SourceObject source) {
+        if (source == null || source.team().isEmpty()) {
+            return List.of();
+        }
+        Map<SourceRef, SourceObject> operatives = sources.findAll(source.team().stream().map(TeamMember::ref).toList())
+                .stream().collect(Collectors.toMap(SourceObject::ref, Function.identity()));
+        return source.team().stream().map(member -> {
+            SourceObject operative = operatives.get(member.ref());
+            return new EditorArticleView.TeamEntry(operative == null ? null : operative.name(),
+                    links.dcisUrl(member.ref()), member.outcome(), member.description(),
+                    operative != null && operative.coversAiProcessing());
+        }).toList();
     }
 
     @Override
@@ -297,7 +340,7 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
                            final BiFunction<Article, Instant, Article> command) {
         Article current = articles.findById(id).filter(found -> caller.mayEdit(found.faction()))
                 .orElseThrow(() -> new ArticleNotFoundException(id));
-        Article saved = articles.save(command.apply(current, clock.instant()));
+        Article saved = articles.save(authored(command.apply(current, clock.instant()), caller));
         log.info("Article changed. article={} state={} profile={}", id, saved.state(), caller.profileId());
         events.publish(new ArticleChanged(id, change));
         announce(change, current, saved);
@@ -320,6 +363,13 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
         } else if (!published.sameContent(PublishedArticle.of(before, source))) {
             events.updated(published);
         }
+    }
+
+    /** Every editor who saves a change is an author (ADR-071); events and jobs never come here. */
+    private Article authored(final Article changed, final EditorCaller caller) {
+        UUID profile = caller.profileId();
+        return profile == null ? changed
+                : names.displayName(profile).map(name -> changed.withAuthor(profile, name)).orElse(changed);
     }
 
     private EditorArticleSummary summary(final Article article, final SourceObject source) {

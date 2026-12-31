@@ -1,0 +1,37 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The authors of the existing articles from the change log (ADR-066, ADR-071): every user profile that acted in a revision
+# of an article, in the order of its first revision, with the display name of the profile. Revisions without an actor
+# (events, jobs, purged profiles) name nobody, and a profile without a display name is left out. Runs once; the
+# applications name the authors of later changes themselves. The changeset waits while the change log or the user profiles
+# are absent (torg-persistence or torg-security not on the classpath).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-31-005-migrate
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: cen-data-schema-1.0.1
+      comment: Names the authors of the existing articles from the change log (ADR-071).
+      preConditions:
+        - onFail: CONTINUE
+        - onFailMessage: cen_article_aud or torg_user_profile is missing; the changeset runs later.
+        - tableExists:
+            tableName: cen_article_aud
+        - tableExists:
+            tableName: torg_user_profile
+        - tableExists:
+            tableName: cen_article_author
+      changes:
+        - sql:
+            sql: >-
+              INSERT INTO cen_article_author (article_id, position, profile_id, name)
+              SELECT first.id, ROW_NUMBER() OVER (PARTITION BY first.id ORDER BY first.rev) - 1, first.actor, profile.name
+              FROM (SELECT aud.id AS id, rev.actor_profile_id AS actor, MIN(aud.rev) AS rev
+                    FROM cen_article_aud aud JOIN torg_revision rev ON rev.id = aud.rev
+                    WHERE rev.actor_profile_id IS NOT NULL
+                    GROUP BY aud.id, rev.actor_profile_id) first
+              JOIN cen_article article ON article.id = first.id
+              JOIN torg_user_profile profile ON profile.id = first.actor
+              WHERE profile.name IS NOT NULL AND btrim(profile.name) <> ''
+              AND NOT EXISTS (SELECT 1 FROM cen_article_author known WHERE known.article_id = first.id)

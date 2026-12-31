@@ -78,12 +78,12 @@ class CenFramesTest {
         assertThat(frame.title()).isEqualTo("Titel");
         assertThat(frame.withTitle("Other").title()).isEqualTo("Other");
         assertThat(frame.categories()).extracting(CategoryLink::label).containsExactly("Gerüchte",
-                "Wendepunkte", "Missionen", "Berichte", "Heldenhafte Agenten");
+                "Wendepunkte", "Missionen", "Berichte", "Debriefs", "Heldenhafte Agenten");
         assertThat(frame.categories()).extracting(CategoryLink::href).containsExactly(
                 "/cen/category/note-to-operatives?faction=synthetic-faction",
                 "/cen/category/decision-point?faction=synthetic-faction",
                 "/cen/category/mission?faction=synthetic-faction", "/cen/category/report?faction=synthetic-faction",
-                "/cen/category/operative?faction=synthetic-faction");
+                "/cen/category/debrief?faction=synthetic-faction", "/cen/category/operative?faction=synthetic-faction");
         assertThat(frame.categories()).noneMatch(CategoryLink::current);
         assertThat(frame.languages()).extracting(LanguageLink::tag, LanguageLink::label, LanguageLink::href,
                 LanguageLink::flagUrl, LanguageLink::current).containsExactly(
@@ -148,7 +148,7 @@ class CenFramesTest {
         assertThat(missions.statusUrl()).isEqualTo(frame.statusUrl());
         CenFrame briefings = frame.withCategory("briefing");
         assertThat(briefings.title()).isEqualTo("Briefings");
-        assertThat(briefings.categories()).hasSize(5).noneMatch(CategoryLink::current);
+        assertThat(briefings.categories()).hasSize(6).noneMatch(CategoryLink::current);
         assertThat(briefings.categoryUrl("briefing")).isEqualTo("/cen/category/briefing?faction=delphi-council");
     }
 

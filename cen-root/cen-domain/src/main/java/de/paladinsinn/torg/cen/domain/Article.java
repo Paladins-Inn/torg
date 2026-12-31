@@ -45,12 +45,15 @@ import java.util.UUID;
  * @param variants   the language variants by language code.
  * @param linkedOperatives the operatives that a language variant links to, as readers can follow the links; a name
  *                         without a link is not recognised. The use cases set them whenever a variant changes.
+ * @param aiLabelHidden    whether an editor turned the AI label off, taking the editorial responsibility for the text
+ *                         (ADR-071).
+ * @param authors          the editors who saved a change of the article, in the order of their first change (ADR-071).
  */
 @Builder(toBuilder = true)
 public record Article(UUID id, int version, String faction, SourceRef source, ArticleState state, boolean edited,
                       SourceNotice notice, Instant created, Instant modified, Instant released, Instant withdrawn,
                       UUID titleImage, List<UUID> images, Map<String, ArticleVariant> variants,
-                      Set<SourceRef> linkedOperatives) {
+                      Set<SourceRef> linkedOperatives, boolean aiLabelHidden, List<ArticleAuthor> authors) {
     /**
      * Checks the mandatory parts and copies the collections.
      */
@@ -63,6 +66,64 @@ public record Article(UUID id, int version, String faction, SourceRef source, Ar
         variants = variants == null ? Map.of() : Map.copyOf(variants);
         linkedOperatives = linkedOperatives == null ? Set.of()
                 : Collections.unmodifiableSet(new LinkedHashSet<>(linkedOperatives));
+        authors = authors == null ? List.of() : List.copyOf(authors);
+    }
+
+    /**
+     * @return {@code true} if a language variant holds AI output.
+     */
+    public boolean isAiAssisted() {
+        return variants.values().stream().anyMatch(ArticleVariant::aiAssisted);
+    }
+
+    /**
+     * @param language the language code of a variant.
+     * @return {@code true} if readers of the variant see the AI label: the variant holds AI output, and no editor turned
+     *         the label off (ADR-071).
+     */
+    public boolean showsAiLabel(final String language) {
+        ArticleVariant variant = variants.get(language);
+        return !aiLabelHidden && variant != null && variant.aiAssisted();
+    }
+
+    /**
+     * Turns the AI label off or on. The switch changes no text, so the state and the time of the last change stay.
+     *
+     * @param hidden whether the label is hidden.
+     * @return the article with the switch.
+     */
+    public Article withAiLabelHidden(final boolean hidden) {
+        return toBuilder().aiLabelHidden(hidden).build();
+    }
+
+    /**
+     * Names an editor as author: a new author goes to the end, a known author keeps the place and takes the present
+     * display name of the profile.
+     *
+     * @param profileId the id of the user profile of the editor.
+     * @param name      the display name of the profile; blank names no author.
+     * @return the article with the author.
+     */
+    public Article withAuthor(final UUID profileId, final String name) {
+        if (profileId == null || name == null || name.isBlank()) {
+            return this;
+        }
+        ArticleAuthor author = new ArticleAuthor(profileId, name);
+        List<ArticleAuthor> changed = new ArrayList<>(authors);
+        int known = -1;
+        for (int i = 0; i < changed.size(); i++) {
+            if (profileId.equals(changed.get(i).profileId())) {
+                known = i;
+            }
+        }
+        if (known < 0) {
+            changed.add(author);
+        } else if (changed.get(known).equals(author)) {
+            return this;
+        } else {
+            changed.set(known, author);
+        }
+        return toBuilder().authors(changed).build();
     }
 
     /**
@@ -99,7 +160,7 @@ public record Article(UUID id, int version, String faction, SourceRef source, Ar
     public static Article draft(final UUID id, final String faction, final SourceRef source,
                                 final ArticleVariant variant, final Instant now) {
         return new Article(id, 0, faction, source, ArticleState.DRAFT, false, null, now, now, null, null, null,
-                List.of(), Map.of(variant.language(), variant), Set.of());
+                List.of(), Map.of(variant.language(), variant), Set.of(), false, List.of());
     }
 
     /**
@@ -175,7 +236,8 @@ public record Article(UUID id, int version, String faction, SourceRef source, Ar
     }
 
     /**
-     * Sets a variant: creates it or replaces the variant of its language.
+     * Sets a variant: creates it or replaces the variant of its language. A variant that held AI output keeps the flag
+     * (ADR-071).
      *
      * @param variant the variant.
      * @param now     the current time.
@@ -184,7 +246,9 @@ public record Article(UUID id, int version, String faction, SourceRef source, Ar
      */
     public Article withVariant(final ArticleVariant variant, final Instant now) {
         Map<String, ArticleVariant> changed = new TreeMap<>(variants);
-        changed.put(variant.language(), variant);
+        ArticleVariant before = variants.get(variant.language());
+        // The AI label stays with a variant that once held AI output (ADR-071).
+        changed.put(variant.language(), before != null && before.aiAssisted() ? variant.withAiAssisted(true) : variant);
         if (state == ArticleState.RELEASED && changed.values().stream().noneMatch(ArticleVariant::isComplete)) {
             throw new ArticleRuleException(ArticleRuleException.INCOMPLETE);
         }

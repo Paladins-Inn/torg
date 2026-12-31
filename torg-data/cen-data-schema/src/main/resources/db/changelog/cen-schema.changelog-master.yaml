@@ -69,6 +69,18 @@ databaseChangeLog:
       file: 2026-12-31-002-expand.yaml
       relativeToChangelogFile: true
   - include:
+      # The AI provenance and the authors of the articles (ADR-071).
+      file: 2026-12-31-003-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      # The AI provenance in the change log of the articles; waits for the audit tables (ADR-066, ADR-071).
+      file: 2026-12-31-004-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      # The authors of the existing articles from the change log; waits for the change log and the user profiles (ADR-071).
+      file: 2026-12-31-005-migrate.yaml
+      relativeToChangelogFile: true
+  - include:
       # Version tag of cen-data-schema (ADR-047): always the last changeset of the schema master.
       file: cen-data-schema-version.yaml
       relativeToChangelogFile: true

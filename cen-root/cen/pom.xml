@@ -89,6 +89,11 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
     </dependency>
+    <!-- Shared Torg core: text generation with AI for the editors (ADR-071); without torg.ai.api-key no generator. -->
+    <dependency>
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-ai</artifactId>
+    </dependency>
     <!-- Shared Torg core: images (ADR-042), file-based articles (ADR-054), and internationalization (ADR-044). -->
     <dependency>
       <groupId>de.paladins-inn.torg.core</groupId>

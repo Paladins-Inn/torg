@@ -47,6 +47,8 @@ import java.util.stream.Stream;
  */
 @Component
 public class NewsViews {
+    /** The basic EU icon of AI-generated content, black for the light content area (ADR-071). */
+    static final String AI_ICON = "/ai/eu-ai-icon-black.svg";
     /** The seconds of one pass of the ticker per entry. */
     static final int TICKER_SECONDS_PER_ENTRY = 6;
     /** The shortest pass of the ticker in seconds. */
@@ -103,7 +105,7 @@ public class NewsViews {
                 section(frame, SourceKind.DECISION_POINT, news.decisionPoints().stream().map(tile).toList(),
                         news.more()),
                 new SectionView(ACTIVITIES, t.text("home.activities"), news.activities().stream().map(tile).toList(),
-                        Stream.of(SourceKind.MISSION, SourceKind.REPORT)
+                        Stream.of(SourceKind.MISSION, SourceKind.REPORT, SourceKind.DEBRIEF)
                                 .flatMap(kind -> more(frame, kind, news.more())).toList()),
                 news.briefings() ? frame.categoryUrl(SourceKind.BRIEFING.area()) : null);
     }
@@ -209,7 +211,9 @@ public class NewsViews {
                 html(article.text(), CenArticleImageResolver.IMAGES, article.images(), ctx),
                 CoreEarthDates.label(time, article.ced()), CoreEarthDates.iso(article.ced()),
                 date(article.released()), iso(article.released()),
-                frame.homeUrl(), editHref));
+                frame.homeUrl(), editHref,
+                article.aiLabel() ? new NewsArticleView.AiLabel(ctx + AI_ICON, t.text("article.ai-label")) : null,
+                article.authors().isEmpty() ? null : t.text("article.authors", String.join(", ", article.authors()))));
     }
 
     /**

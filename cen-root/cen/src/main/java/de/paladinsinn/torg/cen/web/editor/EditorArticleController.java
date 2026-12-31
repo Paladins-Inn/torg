@@ -5,13 +5,16 @@
 
 package de.paladinsinn.torg.cen.web.editor;
 
+import de.paladinsinn.torg.cen.application.port.in.ArticleAssistant;
 import de.paladinsinn.torg.cen.application.port.in.ArticleEditorCommand;
 import de.paladinsinn.torg.cen.application.port.in.ArticleEditorQuery;
 import de.paladinsinn.torg.cen.application.port.in.ArticleNotFoundException;
+import de.paladinsinn.torg.cen.application.port.in.AssistRefusedException;
 import de.paladinsinn.torg.cen.application.port.in.ConcurrentArticleChangeException;
 import de.paladinsinn.torg.cen.application.port.in.EditorArticleView;
 import de.paladinsinn.torg.cen.application.port.in.SeenArticle;
 import de.paladinsinn.torg.cen.domain.Article;
+import de.paladinsinn.torg.cen.domain.ArticleField;
 import de.paladinsinn.torg.cen.domain.ArticleLanguage;
 import de.paladinsinn.torg.cen.domain.ArticleRuleException;
 import de.paladinsinn.torg.cen.domain.ArticleState;
@@ -100,6 +103,22 @@ public class EditorArticleController {
     private static final Set<String> DELETION_RULES = Set.of(ArticleRuleException.NO_VARIANT,
             ArticleRuleException.LAST_VARIANT, ArticleRuleException.LAST_COMPLETE);
     private static final MediaType TEXT = new MediaType(MediaType.TEXT_PLAIN, StandardCharsets.UTF_8);
+    /** The marker of the switch of the AI label in the form (ADR-071). */
+    static final String AI_LABEL = "aiLabel";
+    /** The checkbox of the switch: checked, readers see the AI label. */
+    static final String AI_LABEL_SHOWN = "aiLabelShown";
+    /** The answer to the question before a formulation replaces unsaved text. */
+    private static final String FORMULATION = "formulation";
+    /** The field to translate, the value of the button. */
+    private static final String TRANSLATE = "translate";
+    /** The start of the name of the choice of the target language of a field. */
+    private static final String TRANSLATE_TO = "translate-to-";
+    /** The proposal to save, the value of the button. */
+    private static final String APPLY = "apply";
+    /** The toast after a formulation or a translation. */
+    static final String AI_DONE = "editor.message.ai-done";
+    /** The toast after a text was cut to its longest length. */
+    static final String AI_SHORTENED = "editor.message.ai-shortened";
 
     private final ArticleEditorQuery articles;
     private final ArticleEditorCommand editor;
@@ -255,6 +274,7 @@ public class EditorArticleController {
                 seen = SeenArticle.of(editor.saveContent(sent.caller(), sent.id(), seen, form.variant(),
                         form.titleImage()));
             }
+            seen = aiLabel(sent, seen);
             images.frame(sent.id(), form.framings(), sent.owner());
             if (release) {
                 editor.release(sent.caller(), sent.id(), seen);
@@ -263,6 +283,21 @@ public class EditorArticleController {
         } catch (ArticleRuleException rule) {
             return refused(sent, rule);
         }
+    }
+
+    /**
+     * Stores the switch of the AI label if the page showed it and the editor changed it (ADR-071). The page sends the
+     * marker {@value #AI_LABEL} with the switch, because a browser sends no unchecked checkbox.
+     */
+    private SeenArticle aiLabel(final Submission sent, final SeenArticle seen) {
+        if (sent.request().getParameter(AI_LABEL) == null) {
+            return seen;
+        }
+        boolean hidden = !"true".equals(sent.request().getParameter(AI_LABEL_SHOWN));
+        if (hidden == sent.view().article().aiLabelHidden()) {
+            return seen;
+        }
+        return SeenArticle.of(editor.setAiLabelHidden(sent.caller(), sent.id(), seen, hidden));
     }
 
     /** Attaches a stored image; an image that no article takes is deleted again. */
@@ -482,6 +517,171 @@ public class EditorArticleController {
     /** Asks for the toast of a message that is no change; a change has an event instead. */
     private static void ask(final Submission sent, final Severity severity, final String code) {
         UserToasts.publish(sent.request(), UserToastRequested.of(severity, code));
+    }
+
+    /**
+     * Writes the English text with the AI service from the source object (ADR-071). The result goes into the unsaved form;
+     * the editor reads it and saves it. If the form holds unsaved text, the page asks first: the answer {@code confirm}
+     * writes, {@code cancel} keeps the text.
+     *
+     * @param id             the id of the article.
+     * @param answer         the answer to the question; empty for the first request.
+     * @param authentication the authentication of the editor.
+     * @param request        the request.
+     * @param locale         the language of the page.
+     * @return the editing page with the proposal in the form.
+     */
+    @PostMapping("/formulate")
+    public ModelAndView formulate(@PathVariable("id") final UUID id,
+                                  @RequestParam(name = FORMULATION, defaultValue = "") final String answer,
+                                  final Authentication authentication, final HttpServletRequest request,
+                                  final Locale locale) {
+        return run(submission(id, authentication, request, locale), sent -> {
+            ArticleAssistant ai = assistant(sent);
+            ArticleForm form = sent.form();
+            if (!ArticleLanguage.DEFAULT.equals(form.language())) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+            }
+            if (CANCEL.equals(answer)) {
+                return page(sent, sent.view(), EditorViews.Rendering.of(form, List.of()), HttpStatus.OK);
+            }
+            if (!CONFIRM.equals(answer) && !form.matches(sent.view().article())) {
+                return page(sent, sent.view(), EditorViews.Rendering.formulation(form), HttpStatus.OK);
+            }
+            try {
+                ArticleAssistant.Formulation proposal = ai.formulate(sent.caller(), id);
+                ask(sent, Severity.INFO, AI_DONE);
+                if (proposal.shortened()) {
+                    ask(sent, Severity.WARNING, AI_SHORTENED);
+                }
+                return page(sent, sent.view(), EditorViews.Rendering.of(form.withProposal(proposal.variant()),
+                        List.of()), HttpStatus.OK);
+            } catch (AssistRefusedException refused) {
+                return page(sent, sent.view(), EditorViews.Rendering.of(form, assistErrors(sent, refused,
+                        FieldError.PAGE)), HttpStatus.UNPROCESSABLE_CONTENT);
+            }
+        });
+    }
+
+    /**
+     * Translates the text of one field of the form, also an unsaved one, into one other language or into all others
+     * (ADR-071). Each language is one request; a failed language leaves the others. The translations wait in the form for
+     * the decision of the editor.
+     *
+     * @param id             the id of the article.
+     * @param field          the code of the field.
+     * @param authentication the authentication of the editor.
+     * @param request        the request.
+     * @param locale         the language of the page.
+     * @return the editing page with the translations.
+     */
+    @PostMapping("/translate")
+    public ModelAndView translate(@PathVariable("id") final UUID id,
+                                  @RequestParam(name = TRANSLATE, defaultValue = "") final String field,
+                                  final Authentication authentication, final HttpServletRequest request,
+                                  final Locale locale) {
+        return run(submission(id, authentication, request, locale), sent -> {
+            ArticleAssistant ai = assistant(sent);
+            ArticleField chosen = ArticleField.of(field)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+            ArticleForm form = sent.form();
+            String target = Objects.toString(request.getParameter(TRANSLATE_TO + chosen.code()), "");
+            List<String> targets = EditorViews.ALL_LANGUAGES.equals(target)
+                    ? Arrays.stream(ArticleLanguage.values()).map(ArticleLanguage::code).toList() : List.of(target);
+            List<TranslationProposal> proposals = new ArrayList<>(TranslationProposal.read(request::getParameter));
+            MessageLocalizer t = frame(sent).page().t();
+            List<FieldError> errors = new ArrayList<>();
+            String anchor = "f-translate-" + chosen.code();
+            try {
+                ArticleAssistant.Translation translation = ai.translate(sent.caller(), id, chosen, form.language(),
+                        form.field(chosen), targets);
+                translation.texts().forEach((language, text) -> {
+                    proposals.removeIf(known -> known.language().equals(language) && known.field() == chosen);
+                    proposals.add(new TranslationProposal(language, chosen, text));
+                });
+                translation.failures().forEach((language, reason) -> errors.add(new FieldError(anchor,
+                        t.text("editor.ai.translate.failed", t.languageName(Locale.forLanguageTag(language)),
+                                t.text("editor.ai.error." + reason)))));
+                if (!translation.texts().isEmpty()) {
+                    ask(sent, Severity.INFO, AI_DONE);
+                }
+                if (!translation.shortened().isEmpty()) {
+                    ask(sent, Severity.WARNING, AI_SHORTENED);
+                }
+            } catch (AssistRefusedException refused) {
+                errors.addAll(assistErrors(sent, refused, anchor));
+            }
+            return page(sent, sent.view(), EditorViews.Rendering.of(form, errors)
+                    .withProposals(proposals, Map.of()), errors.isEmpty() ? HttpStatus.OK : HttpStatus.UNPROCESSABLE_CONTENT);
+        });
+    }
+
+    /**
+     * Saves a translation of the AI service into the field of its language (ADR-071). Existing text of that field is
+     * replaced only with the confirmation of the editor. The form of the page keeps its unsaved text and the other
+     * translations.
+     *
+     * @param id             the id of the article.
+     * @param key            the key of the translation, for example {@code de-title}.
+     * @param authentication the authentication of the editor.
+     * @param request        the request.
+     * @param locale         the language of the page.
+     * @return the editing page.
+     */
+    @PostMapping("/translations/apply")
+    public ModelAndView applyTranslation(@PathVariable("id") final UUID id,
+                                         @RequestParam(name = APPLY, defaultValue = "") final String key,
+                                         final Authentication authentication, final HttpServletRequest request,
+                                         final Locale locale) {
+        return run(submission(id, authentication, request, locale), sent -> {
+            List<TranslationProposal> proposals = new ArrayList<>(TranslationProposal.read(request::getParameter));
+            TranslationProposal chosen = proposals.stream().filter(proposal -> proposal.key().equals(key)).findFirst()
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+            Article stored = sent.view().article();
+            ArticleVariant target = stored.variants().getOrDefault(chosen.language(),
+                    new ArticleVariant(chosen.language(), "", "", ""));
+            String existing = target.field(chosen.field());
+            MessageLocalizer t = frame(sent).page().t();
+            String problem = null;
+            if (chosen.text().length() > chosen.field().maxLength()) {
+                problem = t.text("editor.ai.apply.too-long", chosen.text().length(), chosen.field().maxLength());
+            } else if (!existing.isBlank() && !existing.equals(chosen.text())
+                    && !"true".equals(request.getParameter(chosen.replaceName()))) {
+                problem = t.text("editor.ai.apply.confirm");
+            }
+            if (problem != null) {
+                return page(sent, sent.view(), EditorViews.Rendering.of(sent.form(), List.of())
+                        .withProposals(proposals, Map.of(chosen.key(), problem)), HttpStatus.UNPROCESSABLE_CONTENT);
+            }
+            Article changed;
+            try {
+                changed = editor.saveVariant(sent.caller(), id, sent.seen(),
+                        target.withField(chosen.field(), chosen.text()).withAiAssisted(true));
+            } catch (ArticleRuleException rule) {
+                return refused(sent, rule);
+            }
+            proposals.remove(chosen);
+            EditorArticleView view = new EditorArticleView(changed, sent.view().source(), sent.view().dcisUrl(),
+                    sent.view().team());
+            return page(sent, view, EditorViews.Rendering.of(sent.form().rebased(changed), List.of())
+                    .withProposals(proposals, Map.of()), HttpStatus.OK);
+        });
+    }
+
+    /** The AI assistance; without an AI service, its addresses do not exist. */
+    private ArticleAssistant assistant(final Submission sent) {
+        return views.assistant().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    /** The errors of a refused AI request; a missing consent names each operative. */
+    private List<FieldError> assistErrors(final Submission sent, final AssistRefusedException refused,
+                                          final String field) {
+        MessageLocalizer t = frame(sent).page().t();
+        if (refused.getOperatives().isEmpty()) {
+            return List.of(new FieldError(field, t.text("editor.ai.error." + refused.getReason())));
+        }
+        return refused.getOperatives().stream().map(operative -> new FieldError(field,
+                t.text("editor.ai.error.consent-of", articles.dcisUrl(operative)))).toList();
     }
 
     /**

@@ -643,7 +643,8 @@ them.
 
 | cen.article.released | An editor releases an article, for the first time or again after a withdrawal.
 | cen.article.updated | A released article changes in a way that a reader sees. An editor changes a complete language
-  variant, the title image, or the images, or an event of the DCIS changes the Core Earth Date or the time of the
+  variant, the title image, the images, or the switch of the AI label, an editor becomes a new author, a user profile
+  of an author changes its display name, or an event of the DCIS changes the Core Earth Date or the time of the
   happening.
 | cen.article.withdrawn | An editor withdraws a released article.
 | cen.article.deleted | An editor deletes an article that was released at least once.
@@ -679,7 +680,12 @@ The events differ from the common rules in three points:
 | images | object[] | The images of the article, in their order: `id` (UUID) and `url` (string, the absolute address).
 | variants | object[] | The complete language variants, sorted by language code: `language` (string), `title` (string),
   `teaser` and `text` (string, the full Markdown source), `titleImageAlt` (string, empty for a decorative image), and
-  `url` (string, the absolute address of the detail page in this language).
+  `url` (string, the absolute address of the detail page in this language), and `aiAssisted` (boolean, whether the
+  variant holds text written with the help of AI, {adr-071}).
+| aiLabelHidden | boolean | Whether an editor turned the AI label of the article off. A copy shows the EU icon for a
+  variant with `aiAssisted` only while this is `false` ({adr-071}).
+| authors | string[] | The display names of the authors, in the order of their first change; empty if none is known. The
+  names stay after the deletion of an account ({adr-071}).
 |===
 
 .Withdrawn and Deleted Articles (`withdrawn`, `deleted`)
@@ -699,13 +705,14 @@ The following rules apply to the events of the articles:
 . A receiver removes the article at `withdrawn` and at `deleted`. A later `released` brings it back.
 . A text references an image of the article as `image:<uuid>`, with the ID from `images`. Links to the DCIS and the
   Torg Codex are absolute addresses.
-. The events carry the names of operatives only as the published text shows them ({adr-041}). They carry nothing about
-  the editors, no notice, no draft, and no former text ({adr-066}).
+. The events carry the names of operatives only as the published text shows them ({adr-041}). Of the editors, they
+  carry only the names of the authors, never a profile ID ({adr-071}). They carry no notice, no draft, and no former text
+  ({adr-066}).
 . CEN sends the events after the commit of the change, also when an event of the DCIS causes the change.
 . While `cen.public-base-url` is empty, CEN sends no `released` and no `updated` and logs a warning instead. Without the
   addresses, a receiver could not resolve the images of the texts. The events `withdrawn` and `deleted` are always
   sent.
-. A new optional field, for example the authors of an article, keeps the version `v1` ({adr-003}). Receivers MUST
+. A new optional field keeps the version `v1` ({adr-003}). Receivers MUST
   ignore fields that they do not know.
 
 [[dead-letter-contract]]

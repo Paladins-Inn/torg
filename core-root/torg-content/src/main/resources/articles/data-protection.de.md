@@ -794,7 +794,12 @@ Diese weiteren Daten sind mit dir verbunden:
 * **Systeminformationen:** Eine Systeminformation speichert den Namen des Administrators, der sie zuletzt geschrieben
   hat.
   Den Namen sehen nur Administratoren.
-* **Artikel:** Ein Artikel speichert nicht, wer ihn geschrieben oder geändert hat.
+  <!-- CEN begin (ADR-071, AI assistance and authors; moves to the legal texts of CEN, package 7b) -->
+* **Artikel:** Ein Artikel speichert seine Verfasser: die interne Kennung (UUID) deines Nutzerprofils und deinen Namen,
+  wenn du als Redakteur eine Änderung an ihm gespeichert hast. Leser eines veröffentlichten Artikels sehen die Namen
+  seiner Verfasser, und die Kopien der veröffentlichten Artikel an die anderen Systeme von Torganized Play enthalten sie,
+  aber nie die Kennung deines Profils.
+  <!-- CEN end -->
 
 **Zweck:** Dein Konto in Core Earth News und die Prüfung deiner Rechte in Redaktion und Verwaltung.\
 **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO.\
@@ -805,6 +810,12 @@ Die Löschung unterbleibt, solange ein Rechtsstreit läuft oder zu erwarten ist 
 zugestimmt hast.
 Vor der Löschung des Profils ersetzt Core Earth News die Kennung deines Profils bei den Bildern durch `[deleted]`.
 Die Bilder und die Artikel bleiben erhalten.
+<!-- CEN begin (ADR-071, AI assistance and authors; moves to the legal texts of CEN, package 7b) -->
+Auch dein Name als Verfasser eines Artikels bleibt beim Artikel; nur die Kennung deines Profils wird daraus entfernt.
+Ein Verfassername ist Teil des veröffentlichten Werks, deshalb behält Core Earth News ihn ohne feste Frist (Art. 6 Abs. 1
+lit. f DSGVO: unser Interesse und das der Leser an der Nennung der Verfasser der Berichte; Art. 17 Abs. 3 lit. a DSGVO).
+Du kannst dem widersprechen (siehe „Deine Rechte“).
+<!-- CEN end -->
 Auch der Name in einer Systeminformation bleibt erhalten.
 
 ### Daten aus dem DCIS
@@ -819,8 +830,14 @@ Die Kopie enthält nur die Angaben, die ein Artikel verwenden darf:
 * von **Agenten ohne deine Einwilligung**: nur Kennung, Fraktion, Zeitpunkte und die technischen Angaben, dass die
   Einwilligung fehlt und ob der Agent pseudonymisiert ist.
 
-Core Earth News übernimmt nicht, wem ein Agent gehört, und auch keine Commander, Teams, Anmeldungen, Orte und internen
-Notizen.
+<!-- CEN begin (ADR-071, AI assistance and authors; moves to the legal texts of CEN, package 7b) -->
+Core Earth News erhält auch die Debriefs der Briefings. Von einem Debrief enthält die Kopie den Namen der Mission, die
+Beschreibung und das Ergebnis. Von den bestätigten Mitgliedern des Teams eines Debriefs oder Berichts enthält sie die
+Kennung des Agenten, das persönliche Debrief und das persönliche Ergebnis, aber **nur für Agenten mit deiner
+Einwilligung**; ohne sie wird zu dem Agenten nichts gespeichert, und das Ende der Einwilligung löscht diese Einträge.
+
+Core Earth News übernimmt nicht, wem ein Agent gehört, und auch keine Commander, Anmeldungen, Orte und internen Notizen.
+<!-- CEN end -->
 
 Aus den Kopien entstehen Entwürfe für Artikel.
 Die Redaktion einer Fraktion wählt aus, was erscheint, und schreibt die Artikel.
@@ -858,6 +875,41 @@ Die Kopie eines Agenten bleibt jedoch, solange ein Artikel auf ihn verlinkt oder
 Bearbeitete, veröffentlichte und zurückgezogene Artikel bleiben mit ihrer Kopie ohne feste Frist erhalten.
 Endet deine Einwilligung für einen Agenten, werden der unbearbeitete Entwurf über ihn und seine Angaben in der Kopie
 gelöscht, sobald Core Earth News die Nachricht des DCIS verarbeitet.
+
+<!-- CEN begin (ADR-071, AI assistance and authors; moves to the legal texts of CEN, package 7b) -->
+### Schreiben und Übersetzen mit KI
+
+Redakteure können einen KI-Dienst aus der Kopie eines Datenobjekts des DCIS einen englischen Artikel schreiben oder einen
+Text eines Artikels in eine andere Sprache übersetzen lassen.
+Den KI-Dienst stellt **Anthropic, PBC** (548 Market Street, PMB 90375, San Francisco, CA 94104, USA) bereit.
+Nur ein Knopf eines Redakteurs startet eine Anfrage; Core Earth News sendet nie von sich aus Daten.
+
+* **Was an Anthropic geht:** zum Schreiben die Felder der Kopie, die ein Artikel verwenden darf: Art, Fraktion, Name,
+  Beschreibung, Ergebnis, Core Earth Date und Datum des Spiels; bei einem Debrief oder Bericht auch die persönlichen
+  Debriefs und Ergebnisse der bestätigten Mitglieder des Teams; bei einem Agenten seine Beschreibung und seine
+  Erfahrungspunkte. Zum Übersetzen den Text des zu übersetzenden Felds, auch einen ungespeicherten.
+* **Agenten:** Daten eines Agenten gehen nur mit deiner Einwilligung in die Fassung `2026-12-31` oder eine spätere
+  Fassung der Erklärung an Anthropic (siehe „Wortlaut der Erklärung“). Eine frühere Einwilligung umfasst nur die Nennung.
+  Agenten erscheinen in der Anfrage nur als Platzhalter wie `{{op1}}`, nie mit ihrem Namen oder dem Link auf ihre Seite;
+  die Antwort erhält die Links auf unserem Server zurück.
+* **Freitext:** Eine Beschreibung oder ein Debrief kann in seinem Freitext Personen nennen. Core Earth News kann solche
+  Namen nicht erkennen. Der Redakteur sieht vorher, welche Daten an Anthropic gehen.
+* **Was nicht an Anthropic geht:** Nutzerprofile, Kontaktdaten, Zugangsdaten und die Namen der Redakteure.
+* **Ergebnis:** Die Antwort ist ein Vorschlag im Formular des Redakteurs. Nur ein Redakteur speichert und veröffentlicht
+  ihn. Ein Artikel mit Text, der mit KI geschrieben wurde, zeigt das EU-Symbol für KI-generierte Inhalte, außer ein
+  Redakteur, der den Text geprüft hat, hat die Kennzeichnung abgeschaltet.
+* **Protokolle und Metriken:** Core Earth News protokolliert keine Anfrage und keine Antwort. Es zählt die Anfragen, ihre
+  Dauer und die Tokens, ohne Inhalte.
+
+**Zweck:** Unterstützung der Redaktion beim Schreiben und Übersetzen der Berichte über die gemeinsame Kampagne.\
+**Rechtsgrundlage:** für Daten von Agenten Art. 6 Abs. 1 lit. a DSGVO (deine Einwilligung); für die übrigen Beiträge und
+die Texte der Redakteure Art. 6 Abs. 1 lit. f DSGVO (unser Interesse an Berichten in vier Sprachen mit wenig Aufwand).\
+**Empfänger und Übermittlung:** Anthropic verarbeitet die Daten in den USA als unser Auftragsverarbeiter nach Art. 28
+DSGVO. Die Übermittlung stützt sich auf das EU-US Data Privacy Framework (Art. 45 DSGVO), wenn Anthropic zertifiziert ist,
+sonst auf die Standardvertragsklauseln der Europäischen Kommission (Art. 46 Abs. 2 lit. c DSGVO).\
+**Speicherdauer:** Core Earth News speichert keine Anfrage und keine Antwort. Anthropic bewahrt sie nur so lange auf, wie
+seine Bedingungen für die API es nennen, höchstens 30 Tage, sofern das Gesetz nicht länger verlangt.
+<!-- CEN end -->
 
 ### Bilder von anderen Websites
 
@@ -1044,6 +1096,10 @@ Deine Daten werden an folgende Empfänger übermittelt, soweit das für den Dien
   Server beim Anzeigen die IP-Adresse des Betrachters.
 
 * **IAM-System von pandur.org**: führt deine registrierten Accounts und meldet dich bei der Plattform an.
+  <!-- CEN begin (ADR-071, AI assistance and authors; moves to the legal texts of CEN, package 7b) -->
+* **Anthropic, PBC** (USA): schreibt und übersetzt auf Anfrage eines Redakteurs Texte von Core Earth News, als
+  Auftragsverarbeiter nach Art. 28 DSGVO (siehe „Schreiben und Übersetzen mit KI“).
+  <!-- CEN end -->
 
 Innerhalb der Plattform ist der Anmeldedienst Teil des Anmeldevorgangs, den du selbst auslöst.
 Innerhalb der Plattform sehen andere Nutzer deine Daten nur nach den Regeln, die oben beim DCIS und bei Core Earth News
@@ -1064,6 +1120,10 @@ System und die Statusänderungen zu benachrichtigen (Art. 49 Abs. 1 lit. b DSGVO
 besteht).
 Artikel von Core Earth News, die deinen Agenten nennen, gehen nur mit deiner Einwilligung an Discord (Art. 6 Abs. 1 lit. a
 DSGVO).
+<!-- CEN begin (ADR-071, AI assistance and authors; moves to the legal texts of CEN, package 7b) -->
+Anthropic hat seinen Sitz in den USA; die Anfragen der Redakteure von Core Earth News gehen auf Grundlage des EU-US Data
+Privacy Framework oder der Standardvertragsklauseln an Anthropic (siehe „Schreiben und Übersetzen mit KI“).
+<!-- CEN end -->
 Eine E-Mail geht über den Mail-Relay des Betreibers der Plattform an dein E-Mail-Postfach; der Anbieter deines
 Postfachs kann in einem Drittland sitzen, darauf haben wir keinen Einfluss.
 
@@ -1097,6 +1157,10 @@ Postfachs kann in einem Drittland sitzen, darauf haben wir keinen Einfluss.
 * Kopien der Daten des DCIS in Core Earth News ohne Artikel: 90 Tage nach der letzten Nachricht des DCIS; die Kopie eines
   Agenten bleibt, solange ein Artikel auf ihn verlinkt oder die Einwilligung für ihn besteht.
 * Bearbeitete Artikel, ihre Bilder und die Systeminformationen in Core Earth News: ohne feste Frist.
+  <!-- CEN begin (ADR-071, AI assistance and authors; moves to the legal texts of CEN, package 7b) -->
+* Namen der Verfasser der Artikel in Core Earth News: ohne feste Frist, auch nach der Löschung des Nutzerprofils.
+* Anfragen an den KI-Dienst von Core Earth News: von Core Earth News nicht gespeichert; bei Anthropic höchstens 30 Tage.
+  <!-- CEN end -->
 * Als gelöscht markierte Objekte: Pseudonymisierung und Löschung innerhalb von 14 Tagen, sobald sie für die Kampagne
   nicht mehr notwendig sind.
 * Inhalte der gemeinsamen Kampagne: ohne feste Frist, solange die Kampagne auf der Plattform geführt wird; nach der

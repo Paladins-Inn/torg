@@ -5,6 +5,16 @@
 
 package de.paladinsinn.torg.cen.config;
 
+import de.paladinsinn.torg.cen.ai.AiArticleWriter;
+import de.paladinsinn.torg.cen.application.port.in.ArticleAssistContextQuery;
+import de.paladinsinn.torg.cen.application.port.out.ArticleAuthorPort;
+import de.paladinsinn.torg.cen.application.port.out.ArticleWriterPort;
+import de.paladinsinn.torg.cen.application.port.out.EditorNames;
+import de.paladinsinn.torg.cen.application.service.ArticleAssistContextService;
+import de.paladinsinn.torg.cen.application.service.ArticleAssistantService;
+import de.paladinsinn.torg.cen.application.service.ArticleAuthorService;
+import de.paladinsinn.torg.core.ai.api.AiTextGenerator;
+import org.springframework.beans.factory.ObjectProvider;
 import de.paladinsinn.torg.cen.application.port.in.ArticleLinkCommand;
 import de.paladinsinn.torg.cen.application.port.in.CampaignEventCommand;
 import de.paladinsinn.torg.cen.application.port.in.ExpiryCommand;
@@ -199,6 +209,7 @@ public class CenUseCaseConfiguration {
      * @param properties the configuration, for the lifetime of the drafts.
      * @param articleLinks the links of the rendered articles.
      * @param events   the events of the changes.
+     * @param names    the display names of the editors, the names of the authors (ADR-071).
      * @return the use cases of the editors.
      */
     @Bean
@@ -207,9 +218,57 @@ public class CenUseCaseConfiguration {
                                                  final FactionCatalogue factions, final LinkPolicy links,
                                                  final Clock clock, final CenProperties properties,
                                                  final ArticleLinks articleLinks,
-                                                 final ArticleEventPort events) {
+                                                 final ArticleEventPort events, final EditorNames names) {
         return new ArticleEditorService(articles, sources, factions, links, clock,
-                properties.getDrafts().getExpiry(), articleLinks, events);
+                properties.getDrafts().getExpiry(), articleLinks, events, names);
+    }
+
+    /**
+     * @param authors  the author entries of the articles.
+     * @param articles the articles.
+     * @param sources  the source copies.
+     * @param events   the announcements of the released articles.
+     * @return the use case that keeps the names of the authors (ADR-071).
+     */
+    @Bean
+    public ArticleAuthorService cenArticleAuthors(final ArticleAuthorPort authors,
+                                                  final ArticlePersistencePort articles,
+                                                  final SourcePersistencePort sources, final ArticleEventPort events) {
+        return new ArticleAuthorService(authors, articles, sources, events);
+    }
+
+    /**
+     * @param articles     the articles.
+     * @param sources      the source copies.
+     * @param articleLinks the links of the rendered articles.
+     * @return the reads of the AI assistance, each in a read-only transaction (ADR-071).
+     */
+    @Bean
+    public ArticleAssistContextService cenArticleAssistContext(final ArticlePersistencePort articles,
+                                                               final SourcePersistencePort sources,
+                                                               final ArticleLinks articleLinks) {
+        return new ArticleAssistContextService(articles, sources, articleLinks);
+    }
+
+    /**
+     * @param generator the generator of torg-ai; missing without {@code torg.ai.api-key}.
+     * @return the adapter of the AI service (ADR-071).
+     */
+    @Bean
+    public AiArticleWriter cenArticleWriter(final ObjectProvider<AiTextGenerator> generator) {
+        return new AiArticleWriter(generator);
+    }
+
+    /**
+     * @param context the reads of the assistance, through their transactional proxy.
+     * @param writer  the AI service.
+     * @param links   the link rules.
+     * @return the AI assistance of the editors, without a transaction (ADR-049, ADR-071).
+     */
+    @Bean
+    public ArticleAssistantService cenArticleAssistant(final ArticleAssistContextQuery context,
+                                                       final ArticleWriterPort writer, final LinkPolicy links) {
+        return new ArticleAssistantService(context, writer, links);
     }
 
     /**

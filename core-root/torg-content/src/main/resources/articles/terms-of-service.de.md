@@ -5,7 +5,7 @@ id: 9c7d3e52-4b8a-4d6f-8e21-5a0b1c4d7e33
 
 **Hinweis:** Nur diese deutsche Fassung ist rechtlich verbindlich. Die [englische Übersetzung](/articles/terms-of-service?lang=en) wird nur als Annehmlichkeit angeboten.
 
-Stand: 29. Dezember 2026
+Stand: 31. Dezember 2026
 
 ## § 1 Anbieter und Geltungsbereich
 
@@ -205,6 +205,11 @@ Das sind neben den beteiligten Fraktionen und den Zeitpunkten:
 1. von Notizen an Agenten, Missionen und Entscheidungspunkten der Name und die Beschreibungen,
 1. von Berichten der Name und das Ergebnis,
 1. von Agenten der Name, die Beschreibung und die Erfahrungspunkte, aber **nur mit der Einwilligung nach Absatz 10**.
+   <!-- CEN begin (ADR-071, AI assistance and authors; moves to the legal texts of CEN, package 7b) -->
+1. von Debriefs der Name der Mission, die Beschreibung und das Ergebnis,
+1. von den bestätigten Mitgliedern des Teams eines Debriefs oder Berichts das persönliche Debrief und das persönliche
+   Ergebnis, aber **nur mit der Einwilligung nach Absatz 10**.
+   <!-- CEN end -->
 
 Von einem Briefing verwendet Core Earth News nur die Fraktion und die Zeitpunkte.
 Bilder aus dem DCIS gehören nicht dazu; ihre Adresse sehen nur Redakteure.
@@ -227,10 +232,18 @@ folgenden Ergänzungen:
 
 1. Die anderen Redakteure derselben Fraktion dürfen deine Texte ändern, übersetzen, veröffentlichen, zurückziehen und
    löschen und deine Bilder zuschneiden, austauschen und entfernen.
-1. Core Earth News nennt keinen Verfasser. Du bist damit einverstanden, dass deine Artikel ohne deinen Namen erscheinen.
+   <!-- CEN begin (ADR-071, AI assistance and authors; moves to the legal texts of CEN, package 7b) -->
+1. Core Earth News nennt als Verfasser eines Artikels die Redakteure, die eine Änderung an ihm gespeichert haben, mit dem
+   Anzeigenamen ihres Benutzerprofils, in der Reihenfolge ihrer ersten Änderung. Das gilt auch für die Artikel, die vor dem
+   31. Dezember 2026 veröffentlicht wurden; ihre Verfasser ergeben sich aus dem Änderungsprotokoll der Artikel. Du bist
+   damit einverstanden, dass dein Name so erscheint, auch in Kopien der Artikel in anderen Systemen.
+   <!-- CEN end -->
 1. Bei Texten und Bildern Dritter genügt es, dass deren Lizenz diese Nutzung erlaubt.
+   <!-- CEN begin (ADR-071, AI assistance and authors; moves to the legal texts of CEN, package 7b) -->
 1. Artikel und ihre Bilder bleiben erhalten, wenn deine Mitarbeit endet oder dein Konto gelöscht wird; nach der Löschung
-   sind sie mit keinem Konto mehr verbunden.
+   sind sie mit keinem Konto mehr verbunden. Abweichend von Absatz 4 bleiben die Namen der Verfasser bei den Artikeln, weil
+   sie Teil des veröffentlichten Werks sind.
+   <!-- CEN end -->
 
 (10) Core Earth News darf einen Agenten nur mit der Einwilligung seines Führungsoffiziers nennen.
 Dafür gilt:
@@ -257,6 +270,24 @@ Dafür gilt:
 1. Das DCIS hält Beginn und Ende der Einwilligung fest und speichert einen Nachweis, der auch nach der Löschung des Kontos
    für begrenzte Zeit erhalten bleibt.
    Die Einzelheiten beschreibt die [Datenschutzerklärung](/articles/data-protection).
+   <!-- CEN begin (ADR-071, AI assistance and authors; moves to the legal texts of CEN, package 7b) -->
+1. Nur eine Einwilligung in die Fassung `2026-12-31` oder eine spätere Fassung der Erklärung umfasst auch die Verarbeitung
+   der Daten des Agenten durch einen KI-Dienst nach Absatz 11. Eine frühere Einwilligung umfasst nur die Nennung; für die
+   KI-Verarbeitung bestätigt der Führungsoffizier die neue Fassung im DCIS.
+
+(11) Die Redakteure von Core Earth News dürfen einen KI-Dienst aus den Angaben nach Absatz 7 einen englischen Artikel
+schreiben oder die Texte eines Artikels übersetzen lassen.
+Dafür gilt:
+
+1. Den KI-Dienst stellt Anthropic, PBC in den Vereinigten Staaten bereit. Die Daten und die Übermittlung beschreibt die
+   [Datenschutzerklärung](/articles/data-protection).
+1. Daten eines Agenten gehen nur mit einer Einwilligung nach Absatz 10, die die KI-Verarbeitung umfasst, an den KI-Dienst.
+   Agenten erscheinen in der Anfrage nur als Platzhalter, nicht mit ihrem Namen.
+1. Das Ergebnis ist ein Vorschlag. Nur ein Redakteur übernimmt ihn in einen Artikel, prüft ihn und veröffentlicht ihn;
+   der KI-Dienst allein veröffentlicht nichts.
+1. Ein Artikel mit Text, der mit Hilfe von KI geschrieben wurde, zeigt das EU-Symbol für KI-generierte Inhalte. Ein
+   Redakteur, der den Text geprüft hat und die redaktionelle Verantwortung übernimmt, darf die Kennzeichnung abschalten.
+   <!-- CEN end -->
 
 ## § 7 Rechte an den Spielinhalten
 

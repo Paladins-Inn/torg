@@ -42,6 +42,7 @@ import java.util.Objects;
  * @param original    the English variant beside a translation, or {@code null}.
  * @param deletion    the deletion of the stored text in the language of the form, or {@code null} if there is none.
  * @param source      the facts of the source object.
+ * @param assist      the AI functions of the page and the AI label (ADR-071).
  */
 public record EditArticlePage(EditorFrame frame, String path, String heading, String state, Actions actions,
                               String publicUrl, String notice, SeenArticle seen, boolean result,
@@ -50,7 +51,7 @@ public record EditArticlePage(EditorFrame frame, String path, String heading, St
                               MarkdownEditorView teaser, MarkdownEditorView text, List<ImageItem> images, ImageFieldView newImage,
                               LinkResults links, String linkQuery, CodexLink codexLink, String conflict,
                               StoredText stored, StoredText original, Deletion deletion,
-                              SourceFacts source) {
+                              SourceFacts source, Assist assist) {
     /**
      * Copies the lists.
      */
@@ -158,14 +159,83 @@ public record EditArticlePage(EditorFrame frame, String path, String heading, St
      * @param longText the long text, or {@code null}.
      * @param dcisUrl  the object in the DCIS.
      * @param imageUrl the image of the object in the DCIS, or {@code null}.
+     * @param team     the members of the team of a debrief or report.
      */
-    public record SourceFacts(List<Fact> facts, String summary, String longText, String dcisUrl, String imageUrl) {
+    public record SourceFacts(List<Fact> facts, String summary, String longText, String dcisUrl, String imageUrl,
+                              List<Member> team) {
         /**
-         * Copies the facts.
+         * Copies the facts and the team.
          */
         public SourceFacts {
             facts = List.copyOf(facts);
+            team = List.copyOf(team);
         }
+    }
+
+    /**
+     * A member of the team of the source object.
+     *
+     * @param name        the name of the operative.
+     * @param dcisUrl     the page of the operative in the DCIS.
+     * @param outcome     the personal outcome, or {@code null}.
+     * @param description the personal debrief, or {@code null}.
+     * @param aiConsent   the text whether the consent covers the AI processing.
+     */
+    public record Member(String name, String dcisUrl, String outcome, String description, String aiConsent) {
+    }
+
+    /**
+     * The AI functions of the page (ADR-071).
+     *
+     * @param available    whether the AI service is configured; without it, the page shows no AI button.
+     * @param formulate    whether the page offers the formulation: the AI service exists, the form is English, and the
+     *                     source object can be written about.
+     * @param data         what a formulation sends to the AI service, or {@code null}.
+     * @param omitted      the note about the team members that a formulation leaves out, or {@code null}.
+     * @param asked        whether the page asks before the formulation replaces unsaved text.
+     * @param targets      the languages that a field can be translated into, with the choice of all.
+     * @param proposals    the translations that wait for the decision of the editor.
+     * @param aiAssisted   whether the form holds AI output; the form sends it back.
+     * @param labelSwitch  whether the page shows the switch of the AI label: the article or the form holds AI output.
+     * @param labelShown   whether readers see the AI label.
+     */
+    public record Assist(boolean available, boolean formulate, String data, String omitted, boolean asked,
+                         List<Choice> targets, List<Proposal> proposals, boolean aiAssisted, boolean labelSwitch,
+                         boolean labelShown) {
+        /**
+         * Copies the lists.
+         */
+        public Assist {
+            targets = List.copyOf(targets);
+            proposals = List.copyOf(proposals);
+        }
+    }
+
+    /**
+     * A target language of a translation.
+     *
+     * @param value the language code, or {@code all}.
+     * @param label the name of the language.
+     */
+    public record Choice(String value, String label) {
+    }
+
+    /**
+     * A translation that waits for the decision of the editor. It is part of the form until the editor saves it into its
+     * language or leaves the page.
+     *
+     * @param id          the id of the text area.
+     * @param name        the name of the text area.
+     * @param language    the language code of the translation.
+     * @param label       the language and the field, for the label.
+     * @param text        the translation.
+     * @param replaces    the text that the translation would replace, or {@code null} if the field is empty.
+     * @param replaceName the name of the checkbox that confirms the replacement.
+     * @param apply       the value of the button that saves the translation.
+     * @param error       the error of the translation, or {@code null}.
+     */
+    public record Proposal(String id, String name, String language, String label, String text, String replaces,
+                           String replaceName, String apply, String error) {
     }
 
     /**

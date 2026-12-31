@@ -69,7 +69,7 @@ public class CenSecurityConfig {
      */
     static final String[] PUBLIC_PAGES = {
         "/", "/news/*", "/category/*", "/articles/*", "/images/**", "/css/**", "/js/**",
-        "/webjars/**", "/torg/**", "/brand/**", "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/manifest.webmanifest", "/error",
+        "/webjars/**", "/torg/**", "/brand/**", "/ai/**", "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/manifest.webmanifest", "/error",
         // The sitemap and the robots rules (ADR-069).
         "/sitemap.xml", "/robots.txt"
     };

@@ -126,6 +126,23 @@ public interface CenArticleRepository extends JpaRepository<ArticleEntity, UUID>
     @Query(nativeQuery = true, value = "DELETE FROM cen_article WHERE id = :id AND version = :version")
     int deleteVersion(@Param("id") UUID id, @Param("version") int version);
 
+    /**
+     * @param profile the id of a user profile.
+     * @return the ids of the articles that name the profile as an author (ADR-071).
+     */
+    @Query(nativeQuery = true, value = "SELECT DISTINCT article_id FROM cen_article_author WHERE profile_id = :profile")
+    List<UUID> findAuthoredBy(@Param("profile") UUID profile);
+
+    /**
+     * Removes the reference to a purged profile from its author entries; the names stay (ADR-071).
+     *
+     * @param profile the id of the user profile.
+     * @return the number of changed entries.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = "UPDATE cen_article_author SET profile_id = NULL WHERE profile_id = :profile")
+    int releaseAuthor(@Param("profile") UUID profile);
+
     /** The articles whose former states were about an operative or linked to it, deleted articles included. */
     String FORMERLY_NAMING = " IN (SELECT id FROM cen_article_aud WHERE source_kind = 'OPERATIVE' AND source_id = :operative"
             + " OR :operative = ANY(linked_operatives))";
