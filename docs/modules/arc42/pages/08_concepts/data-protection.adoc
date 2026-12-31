@@ -465,6 +465,8 @@ its handler ({gdpr}, Article 6(1)(a)).
   faction, the XP, and the link of the operatives that they name. The privacy policy MUST name Discord as this recipient.
   There is no consent for the website only: a handler who does not want this gives no consent.
 * Without a consent, Core Earth News stores no name, no description, no XP, and no address of a portrait of the operative.
+  It also stores no entry of the operative in the team of a debrief or report: no personal debrief and no personal
+  outcome. When the consent ends, also by the pseudonymisation, Core Earth News deletes these entries.
 * The copy of an operative stays while an article links to the operative or the consent exists. Every other copy without an
   article is deleted 90 days after the last event.
 

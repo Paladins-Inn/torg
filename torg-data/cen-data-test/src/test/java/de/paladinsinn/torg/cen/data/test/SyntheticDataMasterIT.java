@@ -58,6 +58,7 @@ class SyntheticDataMasterIT {
                             "db/changelog/2026-12-28-001-expand.yaml", "db/changelog/2026-12-28-002-migrate.yaml",
                             "db/changelog/2026-12-28-003-expand.yaml",
                             "db/changelog/2026-12-29-001-expand.yaml", "db/changelog/2026-12-29-002-migrate.yaml",
+                            "db/changelog/2026-12-31-001-expand.yaml", "db/changelog/2026-12-31-002-expand.yaml",
                             "db/changelog/cen-data-schema-version.yaml", "db/load/cen-test-news.yaml",
                             "db/changelog/cen-data-test-version.yaml");
             assertThat(strings(connection, "SELECT labels FROM databasechangelog WHERE id = '2026-12-27-001-test-data'"))

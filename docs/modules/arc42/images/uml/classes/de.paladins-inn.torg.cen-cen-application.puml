@@ -576,12 +576,20 @@ class SourceIngestionService {
 	{field} {static} -log : Logger
 	{field} -reader : OperativeLinkReader
 	{method} -allConsent ( article : Article ) : boolean
+	{method} -changed ( former : SourceRecord , source : SourceObject , now : Instant ) : void
+	{method} -children ( parent : SourceObject ) : Stream
 	{method} -consentBegan ( source : SourceObject , about : List , now : Instant ) : void
 	{method} -createDrafts ( source : SourceObject , existing : List , now : Instant ) : void
+	{method} -forgetMembership ( source : SourceObject ) : void
 	{method} -forgetPerson ( source : SourceObject , before : boolean ) : void
-	{method} +ingest ( received : SourceObject ) : IngestionResult
+	{method} +ingest ( event : SourceObject ) : IngestionResult
 	{method} -isDeleted ( source : SourceRef ) : boolean
+	{method}  {static} -isFirstJoin ( previous : SourceObject , source : SourceObject ) : boolean
 	{method} -linking ( operative : SourceObject ) : Stream
+	{method} -parentOf ( child : SourceObject ) : SourceObject
+	{method} -prepared ( event : SourceObject ) : SourceObject
+	{method} -rejoinChildren ( parent : SourceObject , now : Instant ) : void
+	{method} -rejoinDebriefs ( briefing : SourceObject , mission : SourceObject , now : Instant ) : void
 	{method} -repairNotices ( former : SourceRecord , now : Instant ) : void
 	{method} -updated ( article : Article , source : SourceObject , now : Instant ) : Article
 	{method} -withoutConsent ( previous : SourceObject , source : SourceObject , about : List , now : Instant ) : void
@@ -592,6 +600,8 @@ interface SourcePersistencePort {
 	{method}  {abstract} +deleteWithoutArticlesReceivedBefore ( before : Instant ) : int
 	{method}  {abstract} +find ( ref : SourceRef ) : Optional
 	{method}  {abstract} +findAll ( refs : Collection ) : List
+	{method}  {abstract} +findByParent ( parent : UUID ) : List
+	{method}  {abstract} +forgetTeamMember ( operative : UUID ) : void
 	{method}  {abstract} +lock ( ref : SourceRef ) : Optional
 	{method}  {abstract} +lockAll ( refs : Collection ) : List
 	{method}  {abstract} +save ( record : SourceRecord ) : void

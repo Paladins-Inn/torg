@@ -13,7 +13,9 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
@@ -22,8 +24,9 @@ import java.util.UUID;
 /**
  * The copy of a DCIS object in Core Earth News (ADR-065). An operative without the consent of its handler has no
  * publishable data here, whatever the event or the database says. It holds only the fields that a news text may use;
- * the internal fields of the DCIS events (internal notes, success criteria, teams, commanders, and others) never reach
- * it.
+ * the internal fields of the DCIS events (internal notes, success criteria, commanders, and others) never reach it. The
+ * team of a debrief or report holds only the operatives whose handlers consent; the ingestion removes the others.
+ * A debrief takes its factions and its time from its briefing and its name from the mission of the briefing.
  *
  * @param ref           the kind and the DCIS id.
  * @param version       the version of the object in the DCIS.
@@ -50,13 +53,16 @@ import java.util.UUID;
  * @param deleted       the deletion time in the DCIS, or {@code null}.
  * @param newsConsentDeclaration the version of the declaration that the handler of an operative confirmed (ADR-041), or
  *                      {@code null} without a consent and for other kinds; it tells what the consent covers.
+ * @param parentId      the DCIS id of the parent: the briefing of a debrief or the mission of a briefing; {@code null}
+ *                      for the other kinds.
+ * @param team          the members of the team of a debrief or report, sorted by operative; empty for the other kinds.
  */
 @Builder(toBuilder = true)
 public record SourceObject(SourceRef ref, int version, String name, String summary, String longText,
                            Set<String> factions, LocalDate ced, boolean cedAssigned, Instant happened, String imageUrl,
                            UUID imageId, String outcome, Integer xp, Boolean pseudonymized, Boolean newsConsent,
                            Boolean dcisPublished, Instant rated, Instant created, Instant modified, Instant deleted,
-                           String newsConsentDeclaration) {
+                           String newsConsentDeclaration, UUID parentId, List<TeamMember> team) {
     /**
      * The first version of the declaration that covers the processing of the debriefs and reports by an AI service
      * (ADR-041). The versions are dates in ISO 8601, so their order is the order of the texts.
@@ -72,6 +78,8 @@ public record SourceObject(SourceRef ref, int version, String name, String summa
     public SourceObject {
         Objects.requireNonNull(ref, "ref");
         factions = factions == null ? Set.of() : Set.copyOf(new TreeSet<>(factions));
+        team = team == null ? List.of()
+                : team.stream().sorted(Comparator.comparing(TeamMember::operative)).toList();
         boolean personRemoved = Boolean.TRUE.equals(pseudonymized) && deleted != null;
         if (ref.kind() == SourceKind.OPERATIVE && (personRemoved || !Boolean.TRUE.equals(newsConsent))) {
             newsConsent = false;
@@ -130,7 +138,64 @@ public record SourceObject(SourceRef ref, int version, String name, String summa
         if (cedOpen) {
             expected.ced(ced).cedAssigned(cedAssigned);
         }
-        return (cedFilled || declared) && equals(expected.build());
+        boolean added = cedFilled || declared;
+        if (previous.parentId == null && parentId != null) {
+            expected.parentId(parentId);
+            added = true;
+        }
+        if (previous.team.isEmpty() && !team.isEmpty()) {
+            expected.team(team);
+            added = true;
+        }
+        if (ref.kind() == SourceKind.DEBRIEF) {
+            added |= filledByTheJoin(previous, expected);
+        }
+        return added && equals(expected.build());
+    }
+
+    /** Takes the fields of the join that the stored debrief did not have yet. */
+    private boolean filledByTheJoin(final SourceObject previous, final SourceObjectBuilder expected) {
+        boolean filled = false;
+        if (previous.factions.isEmpty() && !factions.isEmpty()) {
+            expected.factions(factions);
+            filled = true;
+        }
+        if (previous.happened == null && happened != null) {
+            expected.happened(happened);
+            filled = true;
+        }
+        if (previous.name == null && name != null) {
+            expected.name(name);
+            filled = true;
+        }
+        return filled;
+    }
+
+    /**
+     * Completes a debrief from its parents: the factions and the time of the game of its briefing, and the name of the
+     * mission of the briefing. A missing parent leaves the fields empty, so a debrief without its briefing has no
+     * faction and gets no draft. Every other kind stays as it is.
+     *
+     * @param briefing the copy of the briefing, or {@code null}.
+     * @param mission  the copy of the mission of the briefing, or {@code null}.
+     * @return the completed debrief.
+     */
+    public SourceObject joined(final SourceObject briefing, final SourceObject mission) {
+        if (ref.kind() != SourceKind.DEBRIEF) {
+            return this;
+        }
+        return toBuilder().factions(briefing == null ? Set.of() : briefing.factions)
+                .happened(briefing == null ? null : briefing.happened)
+                .name(mission == null ? null : mission.name).build();
+    }
+
+    /**
+     * @param operatives the operatives whose handlers consent to their naming.
+     * @return the object with the members of its team among these operatives only.
+     */
+    public SourceObject keepingTeam(final Set<UUID> operatives) {
+        return toBuilder().team(team.stream().filter(member -> operatives.contains(member.operative())).toList())
+                .build();
     }
 
     /**
@@ -220,6 +285,13 @@ public record SourceObject(SourceRef ref, int version, String name, String summa
         // Later fields only when they have a value, so the copies of before keep their fingerprints (ADR-065).
         if (newsConsentDeclaration != null) {
             canonical.append("declaration=").append(newsConsentDeclaration).append(SEPARATOR);
+        }
+        if (parentId != null) {
+            canonical.append("parent=").append(parentId).append(SEPARATOR);
+        }
+        for (TeamMember member : team) {
+            canonical.append("member=").append(member.operative()).append(SEPARATOR).append(member.description())
+                    .append(SEPARATOR).append(member.outcome()).append(SEPARATOR);
         }
         return HexFormat.of().formatHex(digest(FINGERPRINT_ALGORITHM)
                 .digest(canonical.toString().getBytes(StandardCharsets.UTF_8)));

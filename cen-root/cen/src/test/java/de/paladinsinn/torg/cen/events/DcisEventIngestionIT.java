@@ -303,7 +303,7 @@ class DcisEventIngestionIT {
         assertThat(expiry.expire().drafts()).isGreaterThanOrEqualTo(1);
         assertThat(articlesOf(SourceKind.REPORT, id)).isEmpty();
 
-        assertThat(registry.all()).hasSize(26).allSatisfy(descriptor -> {
+        assertThat(registry.all()).hasSize(29).allSatisfy(descriptor -> {
             assertThat(descriptor.type()).isEqualTo("de.paladinsinn.torg." + descriptor.routingKey() + ".v1");
             assertThat(descriptor.routingKey()).startsWith("dcis.");
         });

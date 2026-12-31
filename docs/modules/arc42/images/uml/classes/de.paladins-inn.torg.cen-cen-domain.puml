@@ -267,6 +267,7 @@ class ResolvedVariant {
 
 enum SourceKind {
 	{field} +BRIEFING
+	{field} +DEBRIEF
 	{field} +DECISION_POINT
 	{field} +MISSION
 	{field} +NOTE_TO_OPERATIVES
@@ -302,6 +303,7 @@ class SourceObject {
 	{field} -newsConsent : Boolean
 	{field} -newsConsentDeclaration : String
 	{field} -outcome : String
+	{field} -parentId : UUID
 	{field} -pseudonymized : Boolean
 	{field} -rated : Instant
 	{field} -summary : String
@@ -318,6 +320,7 @@ class SourceObject {
 	{method}  {static} ~digest ( algorithm : String ) : MessageDigest
 	{method} +equals ( o : Object ) : boolean
 	{method} +factions () : Set
+	{method} -filledByTheJoin ( previous : SourceObject , expected : SourceObjectBuilder ) : boolean
 	{method} +fingerprint () : String
 	{method} +happened () : Instant
 	{method} +hashCode () : int
@@ -327,6 +330,8 @@ class SourceObject {
 	{method} +isPersonRemoved () : boolean
 	{method} +isPublicInDcis ( now : Instant ) : boolean
 	{method} +isUsable () : boolean
+	{method} +joined ( briefing : SourceObject , mission : SourceObject ) : SourceObject
+	{method} +keepingTeam ( operatives : Set ) : SourceObject
 	{method} +longText () : String
 	{method} +modified () : Instant
 	{method} +name () : String
@@ -335,10 +340,12 @@ class SourceObject {
 	{method} +onlyAddsData ( previous : SourceObject ) : boolean
 	{method} +onlyFillsCed ( previous : SourceObject ) : boolean
 	{method} +outcome () : String
+	{method} +parentId () : UUID
 	{method} +pseudonymized () : Boolean
 	{method} +rated () : Instant
 	{method} +ref () : SourceRef
 	{method} +summary () : String
+	{method} +team () : List
 	{method} +toBuilder () : SourceObjectBuilder
 	{method} +toString () : String
 	{method} +version () : int
@@ -362,6 +369,7 @@ class SourceObjectBuilder {
 	{field} -newsConsent : Boolean
 	{field} -newsConsentDeclaration : String
 	{field} -outcome : String
+	{field} -parentId : UUID
 	{field} -pseudonymized : Boolean
 	{field} -rated : Instant
 	{field} -summary : String
@@ -383,10 +391,12 @@ class SourceObjectBuilder {
 	{method} +newsConsent ( newsConsent : Boolean ) : SourceObjectBuilder
 	{method} +newsConsentDeclaration ( newsConsentDeclaration : String ) : SourceObjectBuilder
 	{method} +outcome ( outcome : String ) : SourceObjectBuilder
+	{method} +parentId ( parentId : UUID ) : SourceObjectBuilder
 	{method} +pseudonymized ( pseudonymized : Boolean ) : SourceObjectBuilder
 	{method} +rated ( rated : Instant ) : SourceObjectBuilder
 	{method} +ref ( ref : SourceRef ) : SourceObjectBuilder
 	{method} +summary ( summary : String ) : SourceObjectBuilder
+	{method} +team ( team : List ) : SourceObjectBuilder
 	{method} +toString () : String
 	{method} +version ( version : int ) : SourceObjectBuilder
 	{method} +xp ( xp : Integer ) : SourceObjectBuilder
@@ -416,6 +426,20 @@ class SourceRef {
 }
 
 
+class TeamMember {
+	{field} -description : String
+	{field} -operative : UUID
+	{field} -outcome : String
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +operative () : UUID
+	{method} +outcome () : String
+	{method} +ref () : SourceRef
+	{method} +toString () : String
+}
+
+
 
 
 Article "1" o-- "0..*"  ArticleVariant : variants
@@ -433,7 +457,9 @@ ArticleFilter "1" o-- "0..*"  ArticleState : states
 ArticleFilter *--  SourceKind : kind
 ArticleRuleException "1" o-- "0..*"  SourceRef : operatives
 ResolvedVariant *--  ArticleVariant : variant
+SourceObject "1" o-- "0..*"  TeamMember : team
 SourceObject *--  SourceRef : ref
+SourceObjectBuilder "1" o-- "0..*"  TeamMember : team
 SourceObjectBuilder -->  SourceRef : ref
 SourceRecord *--  SourceObject : source
 SourceRef *--  SourceKind : kind

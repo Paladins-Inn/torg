@@ -107,16 +107,27 @@ and write the text, the teaser, and the images. Readers do not sign in.
   point, factions, the Core Earth Date (CED), the time of the happening, the title image URL (the portrait of an operative) or image id of the
   DCIS, the outcome of a report, the XP of an operative, whether an operative is pseudonymised, whether it has a
   consent, and the version of the declaration of the consent, whether a mission is published, the rating time of a decision point, and the DCIS times `created`, `modified`, and `deleted`. The event classes do not declare the other fields, so CEN never reads them:
-  internal notes, success criteria, DriveThruRPG links, teams, registrations, consents, commanders, locations, and
+  internal notes, success criteria, DriveThruRPG links, registrations of briefings, consents, commanders, locations, and
   awards.
-. **Debriefs and teams.** Each debrief of a briefing is a source object of its own and gets its own draft for the
-  faction of the briefing. Its copy holds its description and the reference to its briefing (`parent_id`); the copy of a
-  briefing holds the reference to its mission. CEN joins a debrief, its briefing, and the mission in any order of the
-  events and keeps the copy of a parent while a child refers to it. A report and a debrief give CEN the members of the
-  team with the state `CONFIRMED` only, with their ratings (table `cen_source_team`). CEN stores a team member only with
-  the consent of its handler to the version `2026-12-31` or a later one ({adr-041}); the end of the consent and the
-  pseudonymisation delete the entries. The success criteria of a mission stay out, because they are protected texts and
-  spoilers. A field that an event fills for the first time gives no notice `SOURCE_CHANGED`.
+. **Debriefs and teams.** Every debrief of the DCIS is a source object of its own (kind `DEBRIEF`) with a draft for the
+  faction of its briefing.
+** The copy stores its parent (column `parent_id`): the briefing of a debrief and the mission of a briefing. A debrief takes
+   the factions and the time of the game from its briefing and its name from the mission of the briefing. Its summary is
+   the description of the debrief, and its outcome is the outcome of the debrief.
+** The join does not depend on the order of the events. A debrief without its briefing has no faction and no draft. When a
+   briefing or a mission arrives or changes, CEN completes its debriefs again; the first completion with a faction creates
+   the drafts. An event locks the copies of the parents for reading before its own copy, and an event of a parent locks its
+   own copy before the copies of the children.
+** The copy of a debrief or report holds its team (table `cen_source_team`): the operative, its personal debrief, and its
+   personal outcome. A report gives only its confirmed members. CEN stores a member only while the handler of the operative
+   consents to the naming ({adr-041}); without a consent, nothing about the operative is stored. When a consent ends, also
+   by the pseudonymisation, CEN deletes the operative from every team. A later consent does not restore it: the DCIS sends
+   the debrief again only on a repetition of all objects ({adr-062}).
+** The first value of the parent, of the team, and of the fields of the join changes no text and gives no notice
+   `SOURCE_CHANGED`. Later changes give it like every other change.
+** The drafts of a debrief name the mission, the outcome, and the CED only. They never copy the description or the
+   personal debriefs, because these texts can name persons.
+** The success criteria of the missions stay out of CEN: they are protected texts and spoilers.
 . **Core Earth Date.** The CED is a day of the game world without a time zone ({adr-062}), so CEN never converts it. An
   article takes its CED from its source object; nobody changes it in CEN.
 ** The CED of an event decides (field `ced`). An event without a CED keeps the stored one. If there is none, CEN assigns the
@@ -270,7 +281,8 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   new draft from later events.
 . **Retention of source copies.** The same job deletes a source copy that has no article any more when its last event
   is older than `cen.sources.retention` (default `P90D`). A later event of the object starts again with a new copy and
-  new drafts. The job keeps the copy of an operative while an article links to the operative or its consent exists.
+  new drafts. The job keeps the copy of an operative while an article links to the operative or its consent exists, and
+  the copy of a parent while another copy names it as its parent. The team of a copy goes with the copy.
 
 === Factions
 
@@ -308,7 +320,7 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   the category page of each of its kinds that has at least one released article outside the main page; the text of the
   link names the kind. The default articles of the decision points count like articles of the faction.
 . **Category pages.** `/category/<area>` shows the released articles of one kind; `<area>` is the area of the event
-  catalogue, for example `note-to-operatives`. All six kinds have such a page. An unknown area or faction answers 404.
+  catalogue, for example `note-to-operatives`. All seven kinds have such a page. An unknown area or faction answers 404.
   * The parameter `view` selects the tiles (`tiles`, the default), a list without images (`list`), or a calendar
     (`calendar`). An unknown view shows the tiles.
   * The tiles and the list show the latest release first, in pages with the shared pager of `torg-content` and its page
@@ -635,7 +647,7 @@ The following table lists the changes of this ADR ({adr-001}).
 | Date | Change
 | 2026-12-31
 | Each debrief is a source object with a draft of its own; CEN reads the confirmed team members of reports and debriefs
-  with the consent to the version `2026-12-31`. The editing page formulates and translates with AI on request
+  with the consent to the naming; only the version `2026-12-31` allows the AI processing. The editing page formulates and translates with AI on request
   ({adr-071}). The detail page names the editors as authors, also of earlier articles, and shows the EU icon for AI
   content unless an editor hides it. The purge keeps the names of the authors. Project owner decision: the authors are
   named without the consent of the editors.
@@ -643,6 +655,10 @@ The following table lists the changes of this ADR ({adr-001}).
   API keys for it, and CEN still has no REST API ({adr-070}).
   The sitemap lists the main page, the category pages, and the released articles ({adr-069}).
   The copy of an operative stores the version of the declaration of its consent. Only a consent from the version
+  CEN reads the debriefs (`dcis.debrief.#`): every debrief is a source object with a draft for the faction of its briefing,
+  joined with its briefing and mission in any order. The copies of debriefs and reports hold their teams, only with the
+  consent of the handlers; the end of a consent deletes the operative from every team. The retention keeps a parent while a
+  copy names it.
   `2026-12-31` on covers the processing by the AI service of Anthropic.
 | 2026-12-29
 | The work list is a table with one tab for unpublished and one for published articles, with selectable page sizes. Editors

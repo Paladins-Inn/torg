@@ -10,10 +10,14 @@ import lombok.Setter;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 
 /**
- * The data of the events of a report (area {@code report}). The commander, the note, and the team with its personal
- * debriefs are not read.
+ * The data of the events of a report (area {@code report}). The commander and the note are not read. Of the team, only
+ * the confirmed members with their personal debriefs are read; the ingestion keeps only the members whose handlers
+ * consent (ADR-041).
  */
 @Getter
 @Setter
@@ -30,4 +34,29 @@ public abstract class ReportEvent extends DcisObjectEvent {
     private String imageUrl;
     /** The Core Earth Date (CED), a day without a time zone, or {@code null}. */
     private LocalDate ced;
+    /** The registrations with their personal debriefs. */
+    private List<Member> team = new ArrayList<>();
+
+    /**
+     * A registration of an operative for the report with its personal debrief.
+     */
+    @Getter
+    @Setter
+    public static class Member {
+        /** The operative. */
+        private UUID operative;
+        /** The status of the registration: {@code TENTATIVE}, {@code CONFIRMED}, or {@code DECLINED}. */
+        private String status;
+        /** The personal debrief, or {@code null}. */
+        private String description;
+        /** The personal outcome, or {@code null}. */
+        private String success;
+
+        /**
+         * @return {@code true} if the operative took part.
+         */
+        public boolean isConfirmed() {
+            return "CONFIRMED".equals(status);
+        }
+    }
 }

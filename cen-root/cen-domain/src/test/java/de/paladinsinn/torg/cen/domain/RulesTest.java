@@ -120,7 +120,7 @@ class RulesTest {
                 .containsExactly("https://dcis.example.org/notes-to-operatives/" + ID,
                         "https://dcis.example.org/missions/" + ID, "https://dcis.example.org/history/" + ID,
                         "https://dcis.example.org/reports/" + ID, "https://dcis.example.org/briefings/" + ID,
-                        "https://dcis.example.org/operative/" + ID);
+                        "https://dcis.example.org/operative/" + ID, "https://dcis.example.org/debriefs/" + ID);
     }
 
     @Test

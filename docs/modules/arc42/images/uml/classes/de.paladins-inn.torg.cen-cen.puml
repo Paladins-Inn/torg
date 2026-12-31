@@ -134,6 +134,7 @@ abstract class BriefingEvent {
 	{field} +ced : LocalDate
 	{field} +date : OffsetDateTime
 	{field} +faction : String
+	{field} +mission : UUID
 }
 
 
@@ -459,6 +460,7 @@ class DcisEventListener {
 	{method} -ingest ( source : SourceObject ) : void
 	{method} +on ( event : BriefingEvent ) : void
 	{method} +on ( event : CampaignEvent ) : void
+	{method} +on ( event : DebriefEvent ) : void
 	{method} +on ( event : DecisionPointEvent ) : void
 	{method} +on ( event : MissionEvent ) : void
 	{method} +on ( event : NoteToOperativesEvent ) : void
@@ -468,10 +470,13 @@ class DcisEventListener {
 
 
 interface DcisEventMapper {
+	{method} +confirmed ( team : List ) : List
 	{method} +instant ( time : OffsetDateTime ) : Instant
+	{method} +personal ( team : List ) : List
 	{method} +single ( faction : String ) : Set
 	{method}  {abstract} +toCampaign ( event : CampaignEvent ) : Campaign
 	{method}  {abstract} +toSource ( event : BriefingEvent ) : SourceObject
+	{method}  {abstract} +toSource ( event : DebriefEvent ) : SourceObject
 	{method}  {abstract} +toSource ( event : DecisionPointEvent ) : SourceObject
 	{method}  {abstract} +toSource ( event : MissionEvent ) : SourceObject
 	{method}  {abstract} +toSource ( event : NoteToOperativesEvent ) : SourceObject
@@ -483,6 +488,7 @@ interface DcisEventMapper {
 class DcisEventMapperImpl {
 	{method} +toCampaign ( event : CampaignEvent ) : Campaign
 	{method} +toSource ( event : BriefingEvent ) : SourceObject
+	{method} +toSource ( event : DebriefEvent ) : SourceObject
 	{method} +toSource ( event : DecisionPointEvent ) : SourceObject
 	{method} +toSource ( event : MissionEvent ) : SourceObject
 	{method} +toSource ( event : NoteToOperativesEvent ) : SourceObject
@@ -497,6 +503,26 @@ abstract class DcisObjectEvent {
 	{field} +id : UUID
 	{field} +modified : OffsetDateTime
 	{field} +version : int
+}
+
+
+class DebriefCreatedV1 {
+}
+
+
+class DebriefDeletedV1 {
+}
+
+
+abstract class DebriefEvent {
+	{field} +briefing : UUID
+	{field} +ced : LocalDate
+	{field} +description : String
+	{field} +success : String
+}
+
+
+class DebriefUpdatedV1 {
 }
 
 
@@ -1041,6 +1067,15 @@ class ListPager {
 }
 
 
+class Member {
+	{field} +description : String
+	{field} +operative : UUID
+	{field} +status : String
+	{field} +success : String
+	{method} +isConfirmed () : boolean
+}
+
+
 class MessageSourceDraftTemplates {
 	{field} {static} -DATE : DateTimeFormatter
 	{field} -messages : MessageSource
@@ -1256,6 +1291,13 @@ class PageChoice {
 	{method} +requested () : boolean
 	{method} +size () : PageSize
 	{method} +toString () : String
+}
+
+
+class PersonalDebrief {
+	{field} +description : String
+	{field} +operative : UUID
+	{field} +success : String
 }
 
 
@@ -1585,6 +1627,11 @@ CodexLink *--  CodexLink : EMPTY
 Day "1" o-- "0..*"  Entry : entries
 DcisEventListener *--  DcisEventMapper : mapper
 DcisEventMapperImpl ..|>  DcisEventMapper
+DebriefCreatedV1 --|>  DebriefEvent
+DebriefDeletedV1 --|>  DebriefEvent
+DebriefEvent "1" o-- "0..*"  PersonalDebrief : team
+DebriefEvent --|>  DcisObjectEvent
+DebriefUpdatedV1 --|>  DebriefEvent
 DecisionPointCreatedV1 --|>  DecisionPointEvent
 DecisionPointDeletedV1 --|>  DecisionPointEvent
 DecisionPointEvent --|>  DcisObjectEvent
@@ -1656,6 +1703,7 @@ PreviewPage *--  ArticlePage : article
 PreviewPage *--  TeaserView : teaser
 ReportCreatedV1 --|>  ReportEvent
 ReportDeletedV1 --|>  ReportEvent
+ReportEvent "1" o-- "0..*"  Member : team
 ReportEvent --|>  DcisObjectEvent
 ReportRegistrationChangedV1 --|>  ReportEvent
 ReportUpdatedV1 --|>  ReportEvent

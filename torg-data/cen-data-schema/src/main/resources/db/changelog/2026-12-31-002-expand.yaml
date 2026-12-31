@@ -1,0 +1,32 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The debriefs and the team data of Core Earth News (ADR-065): the parent of a source object (the briefing of a debrief,
+# the mission of a briefing), and the members of the team of a debrief or report with their personal debrief. A member is
+# stored only with the consent of the handler of the operative; the end of the consent deletes its rows. Expand step only:
+# a new nullable column and a new table (ADR-004, ADR-011).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-31-002-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: cen-data-schema-1.0.1
+      comment: Adds the parent of the source objects and the team members of the debriefs and reports (ADR-065).
+      changes:
+        - addColumn:
+            tableName: cen_source
+            columns:
+              - column: {name: parent_id, type: uuid, remarks: "The DCIS ID of the parent: the briefing of a debrief, the mission of a briefing; NULL otherwise."}
+        - createIndex: {tableName: cen_source, indexName: cen_source_parent_idx, columns: [{column: {name: parent_id}}]}
+        - createTable:
+            tableName: cen_source_team
+            remarks: The team members of a debrief or report, only operatives with the consent of their handler (ADR-041).
+            columns:
+              - column: {name: kind, type: varchar(32), constraints: {nullable: false}}
+              - column: {name: source_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: operative_id, type: uuid, remarks: "The DCIS ID of the operative.", constraints: {nullable: false}}
+              - column: {name: description, type: varchar(20000), remarks: "The personal debrief of the operative, or NULL."}
+              - column: {name: outcome, type: varchar(32), remarks: "The personal outcome of the operative, or NULL."}
+        - addPrimaryKey: {tableName: cen_source_team, columnNames: "kind, source_id, operative_id", constraintName: cen_source_team_pk}
+        - addForeignKeyConstraint: {baseTableName: cen_source_team, baseColumnNames: "kind, source_id", constraintName: cen_source_team_source_fk, referencedTableName: cen_source, referencedColumnNames: "kind, source_id", onDelete: CASCADE}
+        - createIndex: {tableName: cen_source_team, indexName: cen_source_team_operative_idx, columns: [{column: {name: operative_id}}]}

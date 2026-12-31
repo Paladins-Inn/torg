@@ -260,6 +260,7 @@ torg:
           - dcis.decision-point.#
           - dcis.report.#
           - dcis.briefing.#
+          - dcis.debrief.#
           - dcis.operative.#
           - dcis.campaign.#
 

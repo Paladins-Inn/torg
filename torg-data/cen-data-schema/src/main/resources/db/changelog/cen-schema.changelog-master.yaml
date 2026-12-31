@@ -65,6 +65,10 @@ databaseChangeLog:
       file: 2026-12-31-001-expand.yaml
       relativeToChangelogFile: true
   - include:
+      # The parent of the source objects and the team members of the debriefs and reports (ADR-065).
+      file: 2026-12-31-002-expand.yaml
+      relativeToChangelogFile: true
+  - include:
       # Version tag of cen-data-schema (ADR-047): always the last changeset of the schema master.
       file: cen-data-schema-version.yaml
       relativeToChangelogFile: true

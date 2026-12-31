@@ -18,6 +18,7 @@ import de.paladinsinn.torg.cen.domain.Campaign;
 import de.paladinsinn.torg.cen.domain.SourceObject;
 import de.paladinsinn.torg.cen.domain.SourceRecord;
 import de.paladinsinn.torg.cen.domain.SourceRef;
+import de.paladinsinn.torg.cen.domain.TeamMember;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -89,6 +90,19 @@ final class InMemoryStores {
         public int deleteWithoutArticlesReceivedBefore(final Instant before) {
             retentionEnd = before;
             return 1;
+        }
+
+        @Override
+        public List<SourceRecord> findByParent(final UUID parent) {
+            return records.values().stream().filter(record -> parent.equals(record.source().parentId())).toList();
+        }
+
+        @Override
+        public void forgetTeamMember(final UUID operative) {
+            records.replaceAll((ref, record) -> new SourceRecord(record.source().keepingTeam(
+                    record.source().team().stream().map(TeamMember::operative)
+                            .filter(member -> !member.equals(operative)).collect(Collectors.toSet())),
+                    record.received(), record.consentEnded()));
         }
     }
 

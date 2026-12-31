@@ -7,6 +7,7 @@ package de.paladinsinn.torg.cen.events;
 
 import de.paladinsinn.torg.cen.domain.Campaign;
 import de.paladinsinn.torg.cen.domain.SourceObject;
+import de.paladinsinn.torg.cen.domain.TeamMember;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
@@ -14,12 +15,14 @@ import org.mapstruct.ReportingPolicy;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Set;
 
 /**
  * Maps the data of the DCIS events to source objects (ADR-014, ADR-065). Only the fields of the event classes reach
  * the source object; the time of the happening is the publish date of a note, the start of a mission, the target of a
- * decision point, the date of a briefing or report, and the creation of an operative.
+ * decision point, the date of a briefing or report, and the creation of an operative. A debrief gets its time from its
+ * briefing in the ingestion. The team of a report holds its confirmed members only.
  */
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR,
         imports = {de.paladinsinn.torg.cen.domain.SourceRef.class, de.paladinsinn.torg.cen.domain.SourceKind.class})
@@ -41,6 +44,8 @@ public interface DcisEventMapper {
     @Mapping(target = "newsConsent", ignore = true)
     @Mapping(target = "newsConsentDeclaration", ignore = true)
     @Mapping(target = "cedAssigned", ignore = true)
+    @Mapping(target = "parentId", ignore = true)
+    @Mapping(target = "team", ignore = true)
     SourceObject toSource(NoteToOperativesEvent event);
 
     /**
@@ -60,6 +65,8 @@ public interface DcisEventMapper {
     @Mapping(target = "newsConsent", ignore = true)
     @Mapping(target = "newsConsentDeclaration", ignore = true)
     @Mapping(target = "cedAssigned", ignore = true)
+    @Mapping(target = "parentId", ignore = true)
+    @Mapping(target = "team", ignore = true)
     SourceObject toSource(MissionEvent event);
 
     /**
@@ -78,6 +85,8 @@ public interface DcisEventMapper {
     @Mapping(target = "newsConsent", ignore = true)
     @Mapping(target = "newsConsentDeclaration", ignore = true)
     @Mapping(target = "cedAssigned", ignore = true)
+    @Mapping(target = "parentId", ignore = true)
+    @Mapping(target = "team", ignore = true)
     SourceObject toSource(DecisionPointEvent event);
 
     /**
@@ -100,6 +109,8 @@ public interface DcisEventMapper {
     @Mapping(target = "newsConsent", ignore = true)
     @Mapping(target = "newsConsentDeclaration", ignore = true)
     @Mapping(target = "cedAssigned", ignore = true)
+    @Mapping(target = "parentId", source = "mission")
+    @Mapping(target = "team", ignore = true)
     SourceObject toSource(BriefingEvent event);
 
     /**
@@ -120,6 +131,8 @@ public interface DcisEventMapper {
     @Mapping(target = "newsConsent", ignore = true)
     @Mapping(target = "newsConsentDeclaration", ignore = true)
     @Mapping(target = "cedAssigned", ignore = true)
+    @Mapping(target = "parentId", ignore = true)
+    @Mapping(target = "team", expression = "java(confirmed(event.getTeam()))")
     SourceObject toSource(ReportEvent event);
 
     /**
@@ -138,7 +151,33 @@ public interface DcisEventMapper {
     @Mapping(target = "rated", ignore = true)
     @Mapping(target = "cedAssigned", ignore = true)
     @Mapping(target = "ced", ignore = true)
+    @Mapping(target = "parentId", ignore = true)
+    @Mapping(target = "team", ignore = true)
     SourceObject toSource(OperativeEvent event);
+
+    /**
+     * @param event the event data.
+     * @return the source object; the factions, the time, and the name come from the briefing and its mission.
+     */
+    @Mapping(target = "ref", expression = "java(new SourceRef(SourceKind.DEBRIEF, event.getId()))")
+    @Mapping(target = "parentId", source = "briefing")
+    @Mapping(target = "summary", source = "description")
+    @Mapping(target = "outcome", source = "success")
+    @Mapping(target = "team", expression = "java(personal(event.getTeam()))")
+    @Mapping(target = "factions", ignore = true)
+    @Mapping(target = "happened", ignore = true)
+    @Mapping(target = "name", ignore = true)
+    @Mapping(target = "longText", ignore = true)
+    @Mapping(target = "imageUrl", ignore = true)
+    @Mapping(target = "imageId", ignore = true)
+    @Mapping(target = "xp", ignore = true)
+    @Mapping(target = "dcisPublished", ignore = true)
+    @Mapping(target = "rated", ignore = true)
+    @Mapping(target = "pseudonymized", ignore = true)
+    @Mapping(target = "newsConsent", ignore = true)
+    @Mapping(target = "newsConsentDeclaration", ignore = true)
+    @Mapping(target = "cedAssigned", ignore = true)
+    SourceObject toSource(DebriefEvent event);
 
     /**
      * @param event an event of the campaign.
@@ -154,6 +193,27 @@ public interface DcisEventMapper {
      */
     default Instant instant(final OffsetDateTime time) {
         return time == null ? null : time.toInstant().truncatedTo(ChronoUnit.MICROS);
+    }
+
+    /**
+     * @param team the registrations of a report; may be {@code null}.
+     * @return the confirmed members with their personal debriefs.
+     */
+    default List<TeamMember> confirmed(final List<ReportEvent.Member> team) {
+        return team == null ? List.of() : team.stream().filter(ReportEvent.Member::isConfirmed)
+                .filter(member -> member.getOperative() != null)
+                .map(member -> new TeamMember(member.getOperative(), member.getDescription(), member.getSuccess()))
+                .toList();
+    }
+
+    /**
+     * @param team the personal debriefs of a debrief; may be {@code null}.
+     * @return the members with their personal debriefs.
+     */
+    default List<TeamMember> personal(final List<DebriefEvent.PersonalDebrief> team) {
+        return team == null ? List.of() : team.stream().filter(member -> member.getOperative() != null)
+                .map(member -> new TeamMember(member.getOperative(), member.getDescription(), member.getSuccess()))
+                .toList();
     }
 
     /**

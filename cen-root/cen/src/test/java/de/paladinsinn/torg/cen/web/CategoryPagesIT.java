@@ -29,6 +29,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -59,6 +60,18 @@ class CategoryPagesIT {
         CenNewsData.remove(jdbc);
         CenNewsData.insert(jdbc);
         CenNewsData.fill(jdbc, "OPERATIVE", OPERATIVES);
+        // A released debrief, so the category of the debriefs has a tile too; CenNewsData.remove deletes it.
+        UUID debrief = UUID.fromString(CenNewsData.ID_PREFIX + "0006-4000-8000-000000000001");
+        jdbc.update("INSERT INTO cen_source (kind, source_id, row_version, version, name, happened, ced, fingerprint,"
+                + " received) VALUES ('DEBRIEF', ?, 0, 1, 'SYN-NEWS Debrief Source', '2026-11-01T12:00:00Z',"
+                + " '2018-11-01', 'syn-news-debrief', now())", debrief);
+        jdbc.update("INSERT INTO cen_source_faction (kind, source_id, faction_slug) VALUES ('DEBRIEF', ?, ?)", debrief,
+                CenNewsData.FACTION);
+        jdbc.update("INSERT INTO cen_article (id, version, faction_slug, source_kind, source_id, state, edited, created,"
+                + " modified, released) VALUES (?, 0, ?, 'DEBRIEF', ?, 'RELEASED', true, '2026-11-01T12:00:00Z',"
+                + " '2026-11-01T12:00:00Z', '2026-11-01T12:00:00Z')", debrief, CenNewsData.FACTION, debrief);
+        jdbc.update("INSERT INTO cen_article_variant (article_id, language, title, teaser, text) VALUES (?, 'en',"
+                + " 'SYN-NEWS Debrief', 'SYN-NEWS debrief teaser.', 'SYN-NEWS debrief text.')", debrief);
     }
 
     @AfterAll
@@ -93,6 +106,9 @@ class CategoryPagesIT {
         String current = "href=\"/category/" + kind.area() + "?faction=delphi-council\" aria-current=\"page\"";
         if (kind == SourceKind.BRIEFING) {
             assertThat(html).contains("<h1 class=\"cen-page-title\">Briefings</h1>").doesNotContain("aria-current=\"page\"");
+        } else if (kind == SourceKind.DEBRIEF) {
+            // The navigation does not list the debriefs yet (package 7, work package 9 decides their place).
+            assertThat(html).contains("<h1 class=\"cen-page-title\">Debriefs</h1>").doesNotContain("aria-current=\"page\"");
         } else {
             assertThat(html).containsOnlyOnce(current);
         }

@@ -75,7 +75,8 @@ public interface CenSourceRepository extends JpaRepository<SourceEntity, SourceK
 
     /**
      * Deletes the source copies without article whose last event came before the given time, but not the copy of an
-     * operative that an article links to or that has a consent; the factions go by the cascade of the database.
+     * operative that an article links to or that has a consent, and not the copy of a parent that another copy names;
+     * the factions and the teams go by the cascade of the database.
      *
      * @param before the end of the retention.
      * @return the number of deleted source copies.
@@ -84,8 +85,28 @@ public interface CenSourceRepository extends JpaRepository<SourceEntity, SourceK
     @Query(nativeQuery = true, value = "DELETE FROM cen_source s WHERE s.received < :before AND NOT EXISTS"
             + " (SELECT 1 FROM cen_article a WHERE a.source_kind = s.kind AND a.source_id = s.source_id)"
             + " AND NOT (s.kind = 'OPERATIVE' AND (s.news_consent IS TRUE OR EXISTS"
-            + " (SELECT 1 FROM cen_article a WHERE s.source_id = ANY(a.linked_operatives))))")
+            + " (SELECT 1 FROM cen_article a WHERE s.source_id = ANY(a.linked_operatives))))"
+            + " AND NOT EXISTS (SELECT 1 FROM cen_source c WHERE c.parent_id = s.source_id)")
     int deleteWithoutArticlesReceivedBefore(@Param("before") Instant before);
+
+    /**
+     * @param parentId the DCIS id of a parent.
+     * @return the source copies that name it as their parent.
+     */
+    List<SourceEntity> findByParentId(UUID parentId);
+
+    /**
+     * Removes an operative from the teams of all source copies (ADR-041). The statement writes the rows of the teams
+     * only, so it waits for no event that holds the copy of a debrief or report. It keeps the persistence context, so
+     * the change log of the articles of the same transaction stays intact; the event of an operative loads no copy of a
+     * debrief or report.
+     *
+     * @param operative the DCIS id of the operative.
+     * @return the number of removed rows.
+     */
+    @Modifying(flushAutomatically = true)
+    @Query(nativeQuery = true, value = "DELETE FROM cen_source_team WHERE operative_id = :operative")
+    int deleteTeamMember(@Param("operative") UUID operative);
 
     /**
      * Locks the source copies of operatives for reading until the end of the transaction and tells which of them the DCIS

@@ -51,6 +51,7 @@ public final class LinkPolicy {
             case REPORT -> "/reports/";
             case BRIEFING -> "/briefings/";
             case OPERATIVE -> "/operative/";
+            case DEBRIEF -> "/debriefs/";
         };
         return trimmed(dcisBase.toString()) + path + source.id();
     }

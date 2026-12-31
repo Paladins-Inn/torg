@@ -79,6 +79,14 @@ public class DcisEventListener {
     }
 
     /**
+     * @param event an event of a debrief.
+     */
+    @EventListener
+    public void on(final DebriefEvent event) {
+        ingest(mapper.toSource(event));
+    }
+
+    /**
      * @param event an event of a report.
      */
     @EventListener

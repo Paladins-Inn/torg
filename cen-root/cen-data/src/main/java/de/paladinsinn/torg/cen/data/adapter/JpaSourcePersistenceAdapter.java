@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * JPA adapter of the source copies (ADR-065).
@@ -101,6 +102,17 @@ public class JpaSourcePersistenceAdapter implements SourcePersistencePort {
     @Transactional
     public int deleteWithoutArticlesReceivedBefore(final Instant before) {
         return repository.deleteWithoutArticlesReceivedBefore(before);
+    }
+
+    @Override
+    public List<SourceRecord> findByParent(final UUID parent) {
+        return repository.findByParentId(parent).stream().map(this::record).toList();
+    }
+
+    @Override
+    @Transactional
+    public void forgetTeamMember(final UUID operative) {
+        repository.deleteTeamMember(operative);
     }
 
     private static SourceKey key(final SourceRef ref) {

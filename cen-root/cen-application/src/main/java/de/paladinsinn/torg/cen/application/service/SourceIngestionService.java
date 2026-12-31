@@ -19,6 +19,7 @@ import de.paladinsinn.torg.cen.domain.SourceNotice;
 import de.paladinsinn.torg.cen.domain.SourceObject;
 import de.paladinsinn.torg.cen.domain.SourceRecord;
 import de.paladinsinn.torg.cen.domain.SourceRef;
+import de.paladinsinn.torg.cen.domain.TeamMember;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
@@ -29,6 +30,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -57,7 +59,17 @@ import java.util.stream.Stream;
  *     texts of an editor stay right.</li>
  *     <li>A repetition of an event without a consent gives the notice to the articles that missed the end of the consent.
  *     </li>
+ *     <li>A debrief takes its factions and its time from its briefing and its name from the mission of the briefing,
+ *     whatever arrives first. When a briefing or a mission arrives or changes, its debriefs are completed again; the
+ *     first completion with a faction creates the drafts of a debrief, and the first value of a field gives no notice.
+ *     </li>
+ *     <li>The team of a debrief or report keeps only the operatives whose handlers consent; the others are never
+ *     stored. When a consent ends, the operative leaves every stored team.</li>
  * </ol>
+ *
+ * <p>An event locks the parents of its object and the operatives of its team for reading before it locks its own copy.
+ * An event of a parent locks its own copy before the copies of the children, so either waits for the other and finds
+ * its result.</p>
  *
  * <p>Logs name the kind, the id, and the version of the object, never its texts.</p>
  */
@@ -97,7 +109,8 @@ public class SourceIngestionService implements SourceEventCommand {
     }
 
     @Override
-    public IngestionResult ingest(final SourceObject received) {
+    public IngestionResult ingest(final SourceObject event) {
+        SourceObject received = prepared(event);
         // Holds the copy: an editor who checks a consent waits, or this event waits and then finds the new link.
         Optional<SourceRecord> stored = sources.lock(received.ref());
         SourceObject source = received.dated(stored.map(SourceRecord::source).orElse(null), campaigns.currentCed());
@@ -111,6 +124,8 @@ public class SourceIngestionService implements SourceEventCommand {
                 createDrafts(source, existing, now);
             }
             forgetPerson(source, false);
+            forgetMembership(source);
+            rejoinChildren(source, now);
             log.info("Source received. kind={} id={} version={}", source.ref().kind(), source.ref().id(),
                     source.version());
             return IngestionResult.CREATED;
@@ -127,12 +142,25 @@ public class SourceIngestionService implements SourceEventCommand {
             log.debug("Repeated source event ignored. kind={} id={}", source.ref().kind(), source.ref().id());
             return IngestionResult.DUPLICATE;
         }
+        changed(former, source, now);
+        rejoinChildren(source, now);
+        log.info("Source changed. kind={} id={} version={} deleted={}", source.ref().kind(), source.ref().id(),
+                source.version(), source.isDeleted());
+        return IngestionResult.UPDATED;
+    }
+
+    /** Stores the next state of a copy and updates the articles about it. */
+    private void changed(final SourceRecord former, final SourceObject source, final Instant now) {
+        SourceObject previous = former.source();
         sources.save(former.next(source, now));
         List<Article> about = articles.findBySource(source.ref());
         if (source.isUsable() && previous.isUsable()) {
             boolean noticed = !source.onlyAddsData(previous);
             about.stream().filter(article -> noticed || article.isUneditedDraft() && !source.isDeleted())
                     .forEach(article -> articles.save(updated(article, source, now)));
+            if (isFirstJoin(previous, source)) {
+                createDrafts(source, about, now);
+            }
         } else if (source.isUsable()) {
             consentBegan(source, about, now);
         } else {
@@ -140,9 +168,75 @@ public class SourceIngestionService implements SourceEventCommand {
             repairNotices(former, now);
         }
         forgetPerson(source, previous.isPersonRemoved());
-        log.info("Source changed. kind={} id={} version={} deleted={}", source.ref().kind(), source.ref().id(),
-                source.version(), source.isDeleted());
-        return IngestionResult.UPDATED;
+        forgetMembership(source);
+    }
+
+    /** A debrief that learns the faction of its briefing for the first time gets its drafts now. */
+    private static boolean isFirstJoin(final SourceObject previous, final SourceObject source) {
+        return source.ref().kind() == SourceKind.DEBRIEF && previous.factions().isEmpty()
+                && !source.factions().isEmpty();
+    }
+
+    /**
+     * Completes a debrief from its parents and keeps the members of a team whose handlers consent. The copies of the
+     * parents and of the operatives stay locked for reading until the end of the transaction.
+     */
+    private SourceObject prepared(final SourceObject event) {
+        SourceObject source = event;
+        if (source.ref().kind() == SourceKind.DEBRIEF) {
+            SourceObject briefing = parentOf(source);
+            source = source.joined(briefing, briefing == null ? null : parentOf(briefing));
+        }
+        if (source.ref().kind().hasTeam() && !source.team().isEmpty()) {
+            Set<UUID> consenting = sources.lockAll(source.team().stream().map(TeamMember::ref).toList()).stream()
+                    .filter(SourceObject::isUsable).map(operative -> operative.ref().id()).collect(Collectors.toSet());
+            source = source.keepingTeam(consenting);
+        }
+        return source;
+    }
+
+    private SourceObject parentOf(final SourceObject child) {
+        if (child.parentId() == null) {
+            return null;
+        }
+        return sources.lockAll(List.of(new SourceRef(child.ref().kind().parent(), child.parentId()))).stream()
+                .findFirst().orElse(null);
+    }
+
+    /** Completes the debriefs of a briefing, or of the briefings of a mission, with the new state of the parent. */
+    private void rejoinChildren(final SourceObject parent, final Instant now) {
+        if (parent.ref().kind() == SourceKind.BRIEFING) {
+            SourceObject mission = parent.parentId() == null ? null
+                    : sources.find(new SourceRef(SourceKind.MISSION, parent.parentId())).map(SourceRecord::source)
+                            .orElse(null);
+            rejoinDebriefs(parent, mission, now);
+        } else if (parent.ref().kind() == SourceKind.MISSION) {
+            children(parent).forEach(briefing -> rejoinDebriefs(briefing, parent, now));
+        }
+    }
+
+    private void rejoinDebriefs(final SourceObject briefing, final SourceObject mission, final Instant now) {
+        children(briefing).forEach(debrief -> sources.lock(debrief.ref()).ifPresent(former -> {
+            SourceObject next = former.source().joined(briefing, mission);
+            if (!next.fingerprint().equals(former.source().fingerprint())) {
+                changed(former, next, now);
+                log.info("Source completed from its parents. kind={} id={} version={}", next.ref().kind(),
+                        next.ref().id(), next.version());
+            }
+        }));
+    }
+
+    /** The copies whose parent is the given object. */
+    private Stream<SourceObject> children(final SourceObject parent) {
+        return sources.findByParent(parent.ref().id()).stream().map(SourceRecord::source)
+                .filter(child -> child.ref().kind().parent() == parent.ref().kind());
+    }
+
+    /** An operative without a consent leaves every stored team (ADR-041). */
+    private void forgetMembership(final SourceObject source) {
+        if (source.ref().kind() == SourceKind.OPERATIVE && !source.isUsable()) {
+            sources.forgetTeamMember(source.ref().id());
+        }
     }
 
     /** The change log holds former texts with the name of the person: they go in the transaction of the event. */

@@ -108,8 +108,10 @@ class CenDataConfiguration {
 
 
 interface CenSourceRepository {
+	{method}  {abstract} +deleteTeamMember ( operative : UUID ) : int
 	{method}  {abstract} +deleteWithoutArticlesReceivedBefore ( before : Instant ) : int
 	{method}  {abstract} +findByKeyIn ( keys : Collection ) : List
+	{method}  {abstract} +findByParentId ( parentId : UUID ) : List
 	{method}  {abstract} +lockByKey ( key : SourceKey ) : Optional
 	{method}  {abstract} +lockByKeyIn ( keys : Collection ) : List
 	{method}  {abstract} +lockRemovedPersons ( operatives : Collection ) : List
@@ -160,6 +162,8 @@ class JpaSourcePersistenceAdapter {
 	{method} +deleteWithoutArticlesReceivedBefore ( before : Instant ) : int
 	{method} +find ( ref : SourceRef ) : Optional
 	{method} +findAll ( refs : Collection ) : List
+	{method} +findByParent ( parent : UUID ) : List
+	{method} +forgetTeamMember ( operative : UUID ) : void
 	{method}  {static} -key ( ref : SourceRef ) : SourceKey
 	{method} +lock ( ref : SourceRef ) : Optional
 	{method} +lockAll ( refs : Collection ) : List
@@ -187,6 +191,7 @@ class SourceEntity {
 	{field} +newsConsent : Boolean
 	{field} +newsConsentDeclaration : String
 	{field} +outcome : String
+	{field} +parentId : UUID
 	{field} +pseudonymized : Boolean
 	{field} +rated : Instant
 	{field} +received : Instant
@@ -208,6 +213,10 @@ interface SourceEntityMapper {
 
 
 class SourceEntityMapperImpl {
+	{method} #teamMemberEmbeddableSetToTeamMemberList ( set : Set ) : List
+	{method} #teamMemberEmbeddableToTeamMember ( teamMemberEmbeddable : TeamMemberEmbeddable ) : TeamMember
+	{method} #teamMemberListToTeamMemberEmbeddableSet ( list : List ) : Set
+	{method} #teamMemberToTeamMemberEmbeddable ( teamMember : TeamMember ) : TeamMemberEmbeddable
 	{method} +toDomain ( entity : SourceEntity ) : SourceObject
 	{method} +update ( source : SourceObject , entity : SourceEntity ) : void
 }
@@ -229,6 +238,17 @@ interface StateCount {
 }
 
 
+class TeamMemberEmbeddable {
+	{field} +description : String
+	{field} +operative : UUID
+	{field} +outcome : String
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 
 
 ArticleEntity "1" o-- "0..*"  ArticleVariantEmbeddable : variants
@@ -242,6 +262,7 @@ JpaCampaignPersistenceAdapter *--  CampaignEntityMapper : mapper
 JpaCampaignPersistenceAdapter *--  CenCampaignRepository : repository
 JpaSourcePersistenceAdapter *--  CenSourceRepository : repository
 JpaSourcePersistenceAdapter *--  SourceEntityMapper : mapper
+SourceEntity "1" o-- "0..*"  TeamMemberEmbeddable : team
 SourceEntity -->  SourceKey : key
 SourceEntityMapperImpl ..|>  SourceEntityMapper
 

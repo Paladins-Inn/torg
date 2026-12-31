@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Driven port of the source copies (ADR-065).
@@ -70,10 +71,24 @@ public interface SourcePersistencePort {
 
     /**
      * Deletes the source copies without article whose last event came before the given time. The copy of an operative
-     * stays while an article links to the operative or its consent exists.
+     * stays while an article links to the operative or its consent exists, and the copy of a parent stays while a copy
+     * names it as its parent.
      *
      * @param before the end of the retention.
      * @return the number of deleted source copies.
      */
     int deleteWithoutArticlesReceivedBefore(Instant before);
+
+    /**
+     * @param parent the DCIS id of a parent: a briefing or a mission.
+     * @return the stored copies that name it as their parent, in no particular order.
+     */
+    List<SourceRecord> findByParent(UUID parent);
+
+    /**
+     * Removes an operative from the teams of all stored copies, because the consent of its handler ended (ADR-041).
+     *
+     * @param operative the DCIS id of the operative.
+     */
+    void forgetTeamMember(UUID operative);
 }

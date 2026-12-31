@@ -99,6 +99,17 @@ public class SourceEntity {
     @Column(name = "news_consent_declaration", length = 16)
     private String newsConsentDeclaration;
 
+    /** The DCIS id of the parent: the briefing of a debrief or the mission of a briefing; {@code null} otherwise. */
+    @Column(name = "parent_id")
+    private UUID parentId;
+
+    /** The members of the team of a debrief or report; only operatives with a consent (ADR-041). */
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "cen_source_team",
+            joinColumns = {@JoinColumn(name = "kind", referencedColumnName = "kind"),
+                @JoinColumn(name = "source_id", referencedColumnName = "source_id")})
+    private Set<TeamMemberEmbeddable> team = new LinkedHashSet<>();
+
     @Column(name = "dcis_published")
     private Boolean dcisPublished;
 
