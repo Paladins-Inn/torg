@@ -16,7 +16,7 @@ Exceptional deeds of the characters are remembered and can have an impact on the
 
 == Players
 
-Players create characters and register them in the DCIS as `operatives` of the Delphi Council (or other faction of the possibility wars).
+Players create characters and register them in the DCIS as `operatives` of the Delphi Council or of another faction of the possibility wars.
 
 :shot: dcis/operatives/form-handler
 :shot-alt: Registration of a new operative in the DCIS
