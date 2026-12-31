@@ -3,8 +3,10 @@
 ** Editors
 *** xref:cen/editors/articles.adoc[]
 *** xref:cen/editors/user-profile.adoc[]
+*** xref:cen/editors/ai-assistants.adoc[]
 ** Administrators
 *** xref:cen/administrators/setup.adoc[]
 *** xref:cen/administrators/monitoring-alerts.adoc[]
 *** xref:cen/administrators/system-information.adoc[]
+*** xref:cen/administrators/mcp-server.adoc[]
 *** xref:cen/administrators/user-profiles.adoc[]

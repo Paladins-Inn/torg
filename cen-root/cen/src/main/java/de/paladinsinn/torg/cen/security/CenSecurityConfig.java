@@ -50,9 +50,10 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
  * faction catalogue. The check of the profile state of {@code torg-security} runs before the authorization, so a
  * profile locked or closed during a session loses the editor area and the admin pages on the next request.</p>
  *
- * <p>CEN has no REST API and no API keys: the REST API of the system information of {@code torg-content} is denied like
- * every other path that is not named here. Without an identity provider CEN fails closed: everything that is not public
- * is denied.</p>
+ * <p>CEN has no REST API: the REST API of the system information of {@code torg-content} is denied like every other path
+ * that is not named here. The profile pages offer the API keys of the profiles, which are valid only at the MCP server
+ * {@code /mcp}; its stateless chain of the package {@code mcp} comes first (ADR-070). Without an identity provider CEN
+ * fails closed: everything that is not public is denied.</p>
  */
 @Slf4j
 @Configuration(proxyBeanMethods = false)
@@ -88,9 +89,6 @@ public class CenSecurityConfig {
 
     /** The pages of the user profiles (ADR-064). */
     static final String[] PROFILE_PAGES = {"/user-profile", "/user-profile/**"};
-
-    /** The pages of the API keys of the profiles: CEN has no REST API and no API keys. */
-    static final String[] API_KEY_PAGES = {"/user-profile/*/api-keys", "/user-profile/*/api-keys/**"};
 
     /** The profile of the single sign-on (ADR-027, ADR-064). */
     static final String SSO_PROFILE = "sso";
@@ -163,7 +161,6 @@ public class CenSecurityConfig {
                 .requestMatchers(cookieChoice).permitAll()
                 .requestMatchers(EDITOR_PAGES).access(editorsOnly(callers))
                 .requestMatchers(ADMIN_PAGES).access(adminsOnly())
-                .requestMatchers(API_KEY_PAGES).denyAll()
                 .requestMatchers(CenSecurityConfig::showsRefusal).permitAll()
                 .requestMatchers(PROFILE_PAGES).access(profilesOnly())
                 .anyRequest().denyAll());

@@ -46,3 +46,45 @@ The following table lists the building blocks of the lists with pages and of the
 | The question before a deletion and the deletion. It deletes the images after the transaction; a failure for one image is logged
   and does not stop the others.
 |===
+
+[[cen-mcp-server, MCP Server]]
+== MCP Server
+
+The following table lists the building blocks of the MCP server of CEN for AI assistants ({adr-065}, {adr-070}). They live
+in the package `de.paladinsinn.torg.cen.mcp` of the module `cen` on top of the core module `torg-mcp`, and they use only the
+driving ports.
+
+.Building blocks of the MCP server
+[cols="<.<2m,<.<1m,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Building Block | Module | Responsibility
+
+| CenMcpConfiguration
+| cen
+| The stateless filter chain of `/mcp` and `/mcp/sso` before the chain of the pages: the profile API keys, which are valid
+  only here, and the bearer tokens with an audience. It also provides the policies and the mapping of the exceptions.
+| CenMcpPolicy
+| cen
+| The rules of the editor area (`cen-editor`, `EditorCallerFactory`) and of the admin pages (`cen-admin`, `AdminRole`) for
+  the guard and the list filter of `torg-mcp`.
+| CenMcpSupport
+| cen
+| The editor, the profile caller, and the author of a system information from the security context of the request; the shown
+  state of an article (`SeenArticle`) and the paging of the tool arguments.
+| NewsMcpTools, InfoArticleMcpTools
+| cen
+| The public tools: the news of a faction through `NewsQuery`, with the authors and the AI label of an article ({adr-071}),
+  and the file-based articles.
+| EditorArticleMcpTools, EditorChangeMcpTools
+| cen
+| The tools of the editor area through `ArticleEditorQuery`, `ArticleEditorCommand`, `ArticleDeletionCommand`, and
+  `ArticleHistoryQuery`. A saved variant records the AI flag. Images come only from the remote import of `torg-content`.
+| ProfileMcpTools, SystemInformationMcpTools
+| cen
+| The tools of the shared user profiles of `torg-security` and of the system information of `torg-content`, with the rules of
+  the profile pages and of the admin pages.
+| CenMcpMapper, CenMcpExceptionClassifier
+| cen
+| The MapStruct mapper of the editor view to the DTOs of the package `mcp.dto`, and the stable error codes of the exceptions
+  of the use cases.
+|===

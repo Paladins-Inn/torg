@@ -96,7 +96,8 @@ class ProfileUiIT extends CenUiTestSupport {
         profileLink(page).click();
         assertThat(page.locator("h1")).containsText(NAME);
         assertThat(page.locator(".torg-user-profile")).containsText("Editor of the faction " + FACTION_NAME);
-        LayoutRules.assertAbsent(page.locator("#torg-up-tab-api-keys, #torg-up-tab-connections"));
+        LayoutRules.assertAbsent(page.locator("#torg-up-tab-connections"));
+        assertThat(page.locator("#torg-up-tab-api-keys")).isVisible();
         LayoutRules.assertNoHorizontalOverflow(page);
         assertReadable(page, "h1", "dt", "dd", ".badge", ".btn", ".nav-link", "code", ".text-body-secondary");
         page.waitForLoadState(LoadState.NETWORKIDLE);

@@ -4,6 +4,17 @@
 spring:
   application:
     name: cen
+  # The MCP server of Spring AI (ADR-070); torg-mcp sets the protocol STATELESS and the type SYNC.
+  ai:
+    mcp:
+      server:
+        name: cen
+        instructions: >-
+          Core Earth News (CEN) of Torganized Play: the news articles of the factions about the happenings of the
+          campaign, with their authors and the AI label. Editors also read and change the articles of their factions,
+          and administrators the system information and the user profiles. Tools that change data need a signed-in
+          caller with an active user profile; destructive tools need the argument confirm with the exact id of their
+          target.
   main:
     banner-mode: off
   profiles:
@@ -87,6 +98,9 @@ server:
     session:
       cookie:
         same-site: lax
+  # The ForwardedHeaderFilter of Spring takes the client address from X-Forwarded-For. The rate limit of the anonymous MCP
+  # callers counts by this address (ADR-070), so the ingress MUST overwrite the header and never pass on the value of
+  # the client.
   request:
     header:
       forwarded:
@@ -97,6 +111,8 @@ management:
     distribution:
       slo:
         http.server.requests: 2s, 3s
+        # The calls of the MCP tools (ADR-070), with the same buckets.
+        "[torg.mcp.tool.calls]": 2s, 3s
   otlp:
     metrics:
       export:
@@ -178,8 +194,23 @@ torg:
       - /images/**
       - /webjars/**
       - /actuator/**
+      # The MCP server answers in English and sets no cookie (ADR-070).
+      - /mcp
+      - /mcp/**
       - /sitemap.xml
       - /robots.txt
+  mcp:
+    # The MCP server of CEN (ADR-070): /mcp for anonymous callers and the API keys of the profiles in the header
+    # X-API-Key, /mcp/sso for bearer tokens (401 with the protected resource metadata). The tools copy the rules of the
+    # pages: the readers' pages for everyone, the editor area for the editors, the admin pages for the administrators.
+    # writes.enabled=false switches every writing tool off; tools.<group>.enabled=false a group (news, info-articles,
+    # editor, profiles, system-information).
+    enabled: ${CEN_MCP_ENABLED:true}
+    writes:
+      enabled: ${CEN_MCP_WRITES_ENABLED:true}
+    # The values of the header Origin that a request may carry; empty: only requests without the header (non-browser
+    # clients).
+    allowed-origins: ${CEN_MCP_ALLOWED_ORIGINS:}
   sitemap:
     # /sitemap.xml and /robots.txt of torg-content (ADR-069): the public pages of the readers and the articles.
     enabled: true
@@ -222,21 +253,21 @@ torg:
       drivethru-key:
         enabled: false
     api-keys:
-      # CEN has no REST API; the prefix only separates the digests from those of other applications.
+      # CEN has no REST API; the profile API keys are valid only at the MCP server /mcp (ADR-064, ADR-070).
       prefix: cen_
     session-state:
       enabled: true
     web:
       # The shared profile pages in the frame of CEN (src/main/jte/cen/layout/userProfile.jte), without the parts that CEN
-      # does not use: the Discord link, the API keys, the preferred notification channel (CEN sends no notifications),
-      # and the public visibility (no profile is public).
+      # does not use: the Discord link, the preferred notification channel (CEN sends no notifications), and the public
+      # visibility (no profile is public). The API keys are for the MCP server only (ADR-070).
       enabled: true
       base-path: /user-profile
       layout-view: cen/layout/userProfile
       discord-link:
         enabled: false
       api-keys:
-        enabled: false
+        enabled: true
       notification-channel:
         enabled: false
       public-visibility:

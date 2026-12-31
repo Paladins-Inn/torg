@@ -308,13 +308,19 @@ public record Article(UUID id, int version, String faction, SourceRef source, Ar
     }
 
     /**
-     * Detaches an image; a detached title image is no title image any more, and its alternative texts go.
+     * Detaches an image; a detached title image is no title image any more, and its alternative texts go. Only an image
+     * of the article can be detached, so a caller that deletes the detached image never deletes an image of another
+     * article.
      *
      * @param image the id of the image.
      * @param now   the current time.
      * @return the changed article.
+     * @throws ArticleRuleException with {@link ArticleRuleException#IMAGE_NOT_ATTACHED} if the image is not attached.
      */
     public Article detachImage(final UUID image, final Instant now) {
+        if (!images.contains(image)) {
+            throw new ArticleRuleException(ArticleRuleException.IMAGE_NOT_ATTACHED);
+        }
         List<UUID> changed = new ArrayList<>(images);
         changed.remove(image);
         ArticleBuilder edited = edit(now).images(changed);

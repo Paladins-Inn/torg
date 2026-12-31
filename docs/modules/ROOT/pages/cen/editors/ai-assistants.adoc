@@ -1,0 +1,128 @@
+= AI Assistants in Core Earth News
+include::partial$config.adoc[]
+:description: How to connect an AI assistant such as Claude Code, Claude Desktop, or a claude.ai connector to the MCP server of Core Earth News (CEN), which tools it offers to readers, editors, and administrators, and how its safeguards work.
+
+Core Earth News (CEN) offers its news and its editor functions to AI assistants through the Model Context Protocol
+(MCP). An assistant reads and changes exactly what your role allows on the pages of CEN, and nothing more. This page
+explains how to connect an assistant, which tools it gets, and how CEN protects the articles. Technical background:
+{adr-065}, {adr-070}, {adr-071}.
+
+[[connect, Connecting an Assistant]]
+== Connecting an Assistant
+
+CEN has two MCP addresses with the same tools:
+
+[cols="1,3"]
+|===
+| Address | Use
+
+| `https://<cen-host>/mcp`
+| Without a credential, the assistant reads the released news, like a reader of the pages. With an API key of your
+  user profile in the header `X-API-Key`, it acts as you.
+
+| `https://<cen-host>/mcp/sso`
+| The assistant signs you in at the single sign-on of the Torganized Play. Use it with assistants that support OAuth,
+  for example the connectors of claude.ai.
+|===
+
+To connect Claude Code without a login, for the news only:
+
+. Run `claude mcp add --transport http cen https://<cen-host>/mcp`.
+. Ask the assistant, for example: "What happened to the Delphi Council in the last Core Earth week?"
+
+To connect Claude Code with an API key:
+
+. Create an API key on your user profile, as described in xref:cen/editors/user-profile.adoc#api-keys[]. Give the key
+  only the roles that the assistant needs.
+. Run `claude mcp add --transport http cen https://<cen-host>/mcp --header "X-API-Key: <your key>"`.
+. Ask the assistant, for example: "Which drafts of the Delphi Council have a notice about a changed mission?"
+
+To connect an assistant with the single sign-on, add the address `https://<cen-host>/mcp/sso`. The assistant opens the
+login page of the single sign-on and keeps the token that it gets.
+
+Never paste an API key into a chat. Enter it only in the configuration of the assistant. An API key of CEN works only
+at the MCP server; CEN has no REST API.
+
+[[tools, Tools by Role]]
+== Tools by Role
+
+The assistant lists only the tools that your role allows. A tool that it calls without permission answers `denied`.
+
+[cols="1,3"]
+|===
+| Role | Tools
+
+| Everyone, also without a login
+| The factions with news and the current Core Earth Date; the main page, the categories, and the calendar of a
+  faction; a released article with its Markdown text, its authors, and whether it carries the AI label; the information
+  articles, for example `about` and the legal texts; the system information that CEN shows now.
+
+| Every signed-in user
+| Your own profile and its history; changing your name and your time zone.
+
+| `editor` or `editor/<faction-slug>`
+| The work list of your factions; an article with its language variants, the AI flag of each variant, its authors,
+  its images, the copy of its DCIS object, and the team of a debrief or report; the reader view of a stored variant;
+  the DCIS objects to link; the change log of an article. Saving and deleting a language variant, setting the title
+  image, importing an image from another website, removing an image, showing or hiding the AI label, releasing,
+  withdrawing, acknowledging a notice, and deleting an article.
+
+| `admin`
+| All user profiles: listing them, granting and revoking the roles `admin`, `editor`, and `editor/<faction-slug>`,
+  reloading the roles, locking, unlocking, closing, and restoring profiles, the retention hold, and manual history
+  entries; the system information.
+|===
+
+The use cases of CEN make the final decision in every case, as on the pages. For example, an editor of one faction
+sees no article of another faction: it answers `not_found`.
+
+[[editing, Editing Articles with an Assistant]]
+== Editing Articles with an Assistant
+
+* **Read first.** Every tool that changes an article needs the `state` and the `notice` that `editor_article_get`
+  showed. If the article changed since, the tool answers `conflict`; read it again and repeat the change.
+* **AI label.** Text that an assistant saves is AI output, so the saved variant records the AI flag, and the article
+  shows the EU icon for AI-assisted content (xref:cen/editors/articles.adoc[]). Hide the label with
+  `editor_ai_label_set` only after you reviewed the text and take the editorial responsibility for it.
+* **Authors.** You are an author of every article that you change, also through an assistant. The readers see your
+  name.
+* **Release.** Only an editor releases an article. The assistant does it only on your request with
+  `editor_article_release`; the rules of the links and of the consents of the operatives apply as on the editing page.
+* **Images.** The assistant adds an image only from the public https address of another website, if the image import
+  is on. It uploads no files.
+* **No AI service of CEN.** The buttons that formulate and translate with the AI service of CEN are not offered over
+  MCP; your assistant writes the text itself.
+
+[[safeguards, Safeguards]]
+== Safeguards
+
+* **Changes need an active profile.** A tool that changes data needs a signed-in user with an active profile. A locked
+  or closed profile changes nothing.
+* **Destructive tools need a confirmation.** A tool that deletes, withdraws, or removes something, for example
+  `editor_article_delete`, `editor_article_withdraw`, or `profile_lock`, needs the argument `confirm` with the exact id
+  of its target. A deleted article cannot be restored.
+* **Limits.** CEN limits the requests per minute: 60 for anonymous callers, 120 for signed-in users, and 20 calls of
+  changing tools. Above the limit, the request answers `429`, and a changing tool answers `rate_limited`.
+* **No secrets through the chat.** No tool creates or shows API keys, closes your own account, or uploads images. Use
+  the pages of CEN for these.
+
+[[errors, Answers and Errors]]
+== Answers and Errors
+
+The tools answer with JSON objects. Pages are counted from 1. An image is at `https://<cen-host>/images/<id>`.
+
+A failed call answers with one of these codes:
+
+[cols="1,3"]
+|===
+| Code | Meaning
+
+| `not_found` | The object does not exist, or you may not see it.
+| `denied` | Your role does not allow the tool or the change.
+| `invalid` | An argument is missing or wrong, or a rule of the article is broken; the answer names the violations, for
+example `incomplete`, `operative-consent` with the operatives as `operative:<id>`, or `confirm` for a missing or wrong
+confirmation.
+| `conflict` | Somebody changed the article at the same moment, or its state prevents the change.
+| `unavailable` | The tool is switched off, or a system that it needs is not available.
+| `rate_limited` | You called too many changing tools in the last minute.
+|===

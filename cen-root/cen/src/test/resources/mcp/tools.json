@@ -1,0 +1,1298 @@
+[ {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Shows or hides the label for AI-assisted content of a news article. Hide it only if the editor reviewed the text and takes the editorial responsibility. Needs the state and notice read with editor_article_get.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "hidden" : {
+        "description" : "True to hide the label, false to show it.",
+        "type" : "boolean"
+      },
+      "id" : {
+        "description" : "The id of the article.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "notice" : {
+        "description" : "The notice that editor_article_get showed; empty for none.",
+        "type" : "string"
+      },
+      "state" : {
+        "description" : "The state that editor_article_get showed.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "hidden", "state" ],
+    "type" : "object"
+  },
+  "name" : "editor_ai_label_set"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows the fields that a revision of a news article changed, with the values before and after.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the article.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "revision" : {
+        "description" : "The number of the revision.",
+        "format" : "int64",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "id", "revision" ],
+    "type" : "object"
+  },
+  "name" : "editor_article_changes"
+}, {
+  "annotations" : {
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Deletes a news article with its language variants and images; no tool restores it. An article that changed since it was read is skipped. Needs the state and notice read with editor_article_get and confirm with the exact id of the article.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "confirm" : {
+        "description" : "The exact id of the article, to confirm.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the article.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "notice" : {
+        "description" : "The notice that editor_article_get showed; empty for none.",
+        "type" : "string"
+      },
+      "state" : {
+        "description" : "The state that editor_article_get showed.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "state" ],
+    "type" : "object"
+  },
+  "name" : "editor_article_delete"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows a news article as an editor sees it: its state and notice (which the changing tools need), its language variants with the AI flag, the switch of the AI label, its authors, its images, the copy of its DCIS object, and the team of a debrief or report.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the article.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "editor_article_get"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows a stored language variant of a news article as the readers would see it after the release: the teaser and the article with its authors and AI label.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the article.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "language" : {
+        "description" : "The language: en, de, fr, or es.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "editor_article_preview"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Releases a news article to the readers; it needs a complete English variant. Needs the state and notice read with editor_article_get.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the article.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "notice" : {
+        "description" : "The notice that editor_article_get showed; empty for none.",
+        "type" : "string"
+      },
+      "state" : {
+        "description" : "The state that editor_article_get showed.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "state" ],
+    "type" : "object"
+  },
+  "name" : "editor_article_release"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the revisions of the change log of a news article, the latest first.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the article.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "page" : {
+        "description" : "The page, counted from 1.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "editor_article_revisions"
+}, {
+  "annotations" : {
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Withdraws a released news article from the readers. Needs confirm with the exact id of the article.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "confirm" : {
+        "description" : "The exact id of the article, to confirm.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the article.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "editor_article_withdraw"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Searches the DCIS objects that an article of the caller may link, with the address of each in the DCIS.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "limit" : {
+        "description" : "The most results, at most 20.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "text" : {
+        "description" : "Text searched in the names.",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "editor_dcis_links"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the slugs of the factions whose news articles the caller edits.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : { },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "editor_factions"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : false,
+    "openWorldHint" : true,
+    "readOnlyHint" : false
+  },
+  "description" : "Downloads an image once from the public https address of another website and adds it to a news article. Needs the state and notice read with editor_article_get. Answers unavailable if the import is switched off.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the article.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "notice" : {
+        "description" : "The notice that editor_article_get showed; empty for none.",
+        "type" : "string"
+      },
+      "state" : {
+        "description" : "The state that editor_article_get showed.",
+        "type" : "string"
+      },
+      "url" : {
+        "description" : "The public https address of the image.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "url", "state" ],
+    "type" : "object"
+  },
+  "name" : "editor_image_import"
+}, {
+  "annotations" : {
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Removes an image from a news article and deletes it. Needs the state and notice read with editor_article_get and confirm with the exact id of the image.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "confirm" : {
+        "description" : "The exact id of the image, to confirm.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the article.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "image" : {
+        "description" : "The id of the image.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "notice" : {
+        "description" : "The notice that editor_article_get showed; empty for none.",
+        "type" : "string"
+      },
+      "state" : {
+        "description" : "The state that editor_article_get showed.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "image", "state" ],
+    "type" : "object"
+  },
+  "name" : "editor_image_remove"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Removes the notice about a change of the DCIS object of a news article. Needs the state and notice read with editor_article_get.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the article.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "notice" : {
+        "description" : "The notice that editor_article_get showed; empty for none.",
+        "type" : "string"
+      },
+      "state" : {
+        "description" : "The state that editor_article_get showed.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "state" ],
+    "type" : "object"
+  },
+  "name" : "editor_notice_acknowledge"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Makes one of the images of a news article its title image, or removes the title image. Needs the state and notice read with editor_article_get.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the article.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "image" : {
+        "description" : "The id of an image of the article; empty for no title image.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "notice" : {
+        "description" : "The notice that editor_article_get showed; empty for none.",
+        "type" : "string"
+      },
+      "state" : {
+        "description" : "The state that editor_article_get showed.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "state" ],
+    "type" : "object"
+  },
+  "name" : "editor_title_image_set"
+}, {
+  "annotations" : {
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Deletes one language variant of a news article; the last complete variant of a released article stays. Needs the state and notice read with editor_article_get and confirm with the exact id of the article.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "confirm" : {
+        "description" : "The exact id of the article, to confirm.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the article.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "language" : {
+        "description" : "The language: en, de, fr, or es.",
+        "type" : "string"
+      },
+      "notice" : {
+        "description" : "The notice that editor_article_get showed; empty for none.",
+        "type" : "string"
+      },
+      "state" : {
+        "description" : "The state that editor_article_get showed.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "language", "state" ],
+    "type" : "object"
+  },
+  "name" : "editor_variant_delete"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Saves the texts of one language variant of a news article (a new language creates the variant). The variant records that it holds AI output. Needs the state and notice read with editor_article_get.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the article.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "notice" : {
+        "description" : "The notice that editor_article_get showed; empty for none.",
+        "type" : "string"
+      },
+      "state" : {
+        "description" : "The state that editor_article_get showed, for example DRAFT.",
+        "type" : "string"
+      },
+      "variant" : {
+        "description" : "The language and the texts; teaser and text in Markdown.",
+        "properties" : {
+          "language" : {
+            "type" : "string"
+          },
+          "teaser" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "titleImageAlt" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "required" : [ "id", "state", "variant" ],
+    "type" : "object"
+  },
+  "name" : "editor_variant_save"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the news articles of a faction that the caller edits: the drafts, articles in edit, and withdrawn articles (tab unpublished) or the released ones (tab published), with the number of articles in each state.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The slug of the faction.",
+        "type" : "string"
+      },
+      "kind" : {
+        "description" : "The kind of the DCIS objects, for example mission; all if empty.",
+        "type" : "string"
+      },
+      "notice" : {
+        "description" : "True for only the articles with a notice about their DCIS object.",
+        "type" : "boolean"
+      },
+      "page" : {
+        "description" : "The page, counted from 1.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "tab" : {
+        "description" : "The tab: unpublished (default) or published.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "faction" ],
+    "type" : "object"
+  },
+  "name" : "editor_worklist"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows an information article of Core Earth News with its Markdown text.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "language" : {
+        "description" : "The language: en, de, fr, or es.",
+        "type" : "string"
+      },
+      "slug" : {
+        "description" : "The slug of the article, for example about.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "slug" ],
+    "type" : "object"
+  },
+  "name" : "info_article_get"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the information articles of Core Earth News, for example about, the changelog, and the legal texts. The news articles have tools of their own.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "language" : {
+        "description" : "The language: en, de, fr, or es.",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "info_articles_list"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows a released news article with its Markdown text, its authors, and whether it carries the label for AI-assisted content. Another language answers if the wanted one is missing.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The slug of the faction whose pages show the article; the faction of the article if empty.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the article.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "language" : {
+        "description" : "The language: en, de, fr, or es.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "news_article"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the released news articles of one kind of a faction whose Core Earth Date lies in a period, in the order of the date.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The slug of the faction.",
+        "type" : "string"
+      },
+      "from" : {
+        "description" : "The first Core Earth Date (ISO 8601 date).",
+        "type" : "string"
+      },
+      "kind" : {
+        "description" : "The kind, for example mission.",
+        "type" : "string"
+      },
+      "language" : {
+        "description" : "The language: en, de, fr, or es.",
+        "type" : "string"
+      },
+      "to" : {
+        "description" : "The Core Earth Date after the last one (ISO 8601 date).",
+        "type" : "string"
+      }
+    },
+    "required" : [ "faction", "kind", "from", "to" ],
+    "type" : "object"
+  },
+  "name" : "news_calendar"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the released news articles of one kind of a faction, the latest release first.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The slug of the faction.",
+        "type" : "string"
+      },
+      "kind" : {
+        "description" : "The kind: note-to-operatives, mission, decision-point, report, briefing, operative, or debrief.",
+        "type" : "string"
+      },
+      "language" : {
+        "description" : "The language: en, de, fr, or es.",
+        "type" : "string"
+      },
+      "page" : {
+        "description" : "The page, counted from 1.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "faction", "kind" ],
+    "type" : "object"
+  },
+  "name" : "news_category"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows the current Core Earth Date of the campaign as an ISO 8601 date.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : { },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "news_current_ced"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the slugs of the factions whose news Core Earth News shows, for example delphi-council.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : { },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "news_factions"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows the main page of the news of a faction: the ticker, the lead article, the notes to operatives, the decision points, and the latest activities.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The slug of the faction, for example delphi-council.",
+        "type" : "string"
+      },
+      "language" : {
+        "description" : "The language: en, de, fr, or es.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "faction" ],
+    "type" : "object"
+  },
+  "name" : "news_main_page"
+}, {
+  "annotations" : {
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Closes the user profile of another person; it is deleted after its retention. The own profile is closed only in the web UI. Needs confirm with the exact id.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "confirm" : {
+        "description" : "The exact id of the profile, to confirm.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "profile_close"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows a user profile with the fields the caller may see.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "profile_get"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the history entries of a user profile that the caller may see.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "page" : {
+        "description" : "The page, counted from 1.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "visibility" : {
+        "description" : "The visibility: public, private, or secret.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "profile_history"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : false,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Adds a manual entry to the history of a user profile, as the role policy allows.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "data" : {
+        "description" : "The text of the entry.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "visibility" : {
+        "description" : "The visibility: public, private, or secret.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "data" ],
+    "type" : "object"
+  },
+  "name" : "profile_history_add"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows the changed values of a history entry of a user profile.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "entry" : {
+        "description" : "The id of the history entry.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "entry" ],
+    "type" : "object"
+  },
+  "name" : "profile_history_changes"
+}, {
+  "annotations" : {
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Locks a user profile: it signs in no more and changes nothing. Needs confirm with the exact id.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "confirm" : {
+        "description" : "The exact id of the profile, to confirm.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "profile_lock"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows the own user profile of the caller.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : { },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "profile_me"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Restores a closed user profile before its deletion.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "profile_restore"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Keeps a closed user profile beyond its retention, or releases the hold.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "hold" : {
+        "description" : "True to hold, false to release.",
+        "type" : "boolean"
+      },
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "hold" ],
+    "type" : "object"
+  },
+  "name" : "profile_retention_hold"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Grants a role to a user profile: admin, editor, or editor/<faction-slug>. The change goes to the single sign-on first.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "role" : {
+        "description" : "The role.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "role" ],
+    "type" : "object"
+  },
+  "name" : "profile_role_grant"
+}, {
+  "annotations" : {
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Revokes a role of a user profile; nobody revokes the own role admin. Needs confirm with the exact id of the profile.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "confirm" : {
+        "description" : "The exact id of the profile, to confirm.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "role" : {
+        "description" : "The role.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "role" ],
+    "type" : "object"
+  },
+  "name" : "profile_role_revoke"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Reads the roles of a user profile again from the single sign-on.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "profile_roles_reload"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Unlocks a locked user profile.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "profile_unlock"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Changes the name and the time zone of a user profile.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "profile" : {
+        "description" : "The new name and time zone.",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "timeZone" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "required" : [ "id", "profile" ],
+    "type" : "object"
+  },
+  "name" : "profile_update"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the user profiles of Core Earth News; administrators only.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "includeClosed" : {
+        "description" : "Whether closed profiles are listed.",
+        "type" : "boolean"
+      },
+      "includeLocked" : {
+        "description" : "Whether locked profiles are listed.",
+        "type" : "boolean"
+      },
+      "page" : {
+        "description" : "The page, counted from 1.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "role" : {
+        "description" : "A role, for example editor or editor/delphi-council.",
+        "type" : "string"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "text" : {
+        "description" : "Text searched in the names, or the complete id.",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "profiles_list"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows the current system information with its version, which an edit names.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : { },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "system_information_current"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Edits a system information message; it names the version read with system_information_get.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the message.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "message" : {
+        "description" : "The texts, the start, the end, and the version.",
+        "properties" : {
+          "end" : {
+            "type" : "string"
+          },
+          "start" : {
+            "type" : "string"
+          },
+          "texts" : {
+            "type" : "object"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "required" : [ "id", "message" ],
+    "type" : "object"
+  },
+  "name" : "system_information_edit"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows a system information message.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the message.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "system_information_get"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the system information messages, the newest first.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "page" : {
+        "description" : "The page, counted from 1.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "system_information_history"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : false,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Publishes a new system information message; it replaces the current one.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "message" : {
+        "description" : "The texts by language tag, the start, and the end (ISO 8601).",
+        "properties" : {
+          "end" : {
+            "type" : "string"
+          },
+          "start" : {
+            "type" : "string"
+          },
+          "texts" : {
+            "type" : "object"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "required" : [ "message" ],
+    "type" : "object"
+  },
+  "name" : "system_information_publish"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows the system information that Core Earth News shows to every visitor now.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : { },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "system_information_shown"
+}, {
+  "annotations" : {
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Withdraws the current system information message. Needs its id and confirm with the exact id.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "confirm" : {
+        "description" : "The exact id of the message, to confirm.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the current message.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "system_information_withdraw"
+} ]

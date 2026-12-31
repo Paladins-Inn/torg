@@ -112,6 +112,16 @@ class ArticleTest {
     }
 
     @Test
+    void onlyAnAttachedImageIsDetached() {
+        Article article = draft(SourceKind.MISSION).attachImage(IMAGE, NOW);
+
+        assertThatThrownBy(() -> article.detachImage(UUID.randomUUID(), NOW))
+                .isInstanceOf(ArticleRuleException.class).extracting("code")
+                .isEqualTo(ArticleRuleException.IMAGE_NOT_ATTACHED);
+        assertThat(article.detachImage(IMAGE, NOW).images()).isEmpty();
+    }
+
+    @Test
     void anUneditedDraftIsRegeneratedAndOtherArticlesGetNotices() {
         Article draft = draft(SourceKind.MISSION).noticed(SourceNotice.SOURCE_DELETED, NOW);
         ArticleVariant changed = new ArticleVariant("en", "SYN new", "SYN new", "SYN new");

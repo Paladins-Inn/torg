@@ -1,10 +1,10 @@
 = Your User Profile in Core Earth News
 include::partial$config.adoc[]
-:description: How you view, change, and close your own user profile in Core Earth News (CEN).
+:description: How you view, change, and close your own user profile in Core Earth News (CEN), and how you create API keys for AI assistants.
 
-Your user profile is your account in Core Earth News. This page describes how to change your name and your time zone
-and how to close your account. Readers need no profile.
-Technical background: {adr-064}, {adr-065}.
+Your user profile is your account in Core Earth News. This page describes how to change your name and your time zone,
+how to create API keys for AI assistants, and how to close your account. Readers need no profile.
+Technical background: {adr-064}, {adr-065}, {adr-070}.
 
 [[open, Opening Your Profile]]
 == Opening Your Profile
@@ -20,11 +20,12 @@ the page **No access** with a link to your profile.
 .Own profile of an editor
 image::cen/editor/own-profile-editor-desktop.png[The own profile with the roles, the data of the profile, and the buttons Edit and Close my account, and the button with the name in the banner, on a desktop screen, as seen by an editor]
 
-The profile has two tabs.
+The profile has three tabs.
 
 * **Details** shows your roles and the data of your profile, first **Name**, which you can change, and **User name**.
 * **History** lists the changes of your profile, for example a new role. Open **Changes** at an entry to
   compare the values before and after it.
+* **API keys** lists the keys of your AI assistants; see <<api-keys>>.
 
 Only you and the administrators see your profile. For everyone else, it does not exist.
 
@@ -50,6 +51,24 @@ Only you and the administrators see your profile. For everyone else, it does not
 Core Earth News shows no profile publicly and sends no notifications, so there are no settings for them.
 
 Your user name, your email address, and your roles come from the single sign-on.
+
+[[api-keys, API Keys for AI Assistants]]
+== API Keys for AI Assistants
+
+An API key lets an AI assistant use the MCP server of Core Earth News at `https://<cen-host>/mcp` with your rights,
+without a login at the single sign-on (xref:cen/editors/ai-assistants.adoc[]). A key of Core Earth News starts with
+`cen_`. It works only at the MCP server: Core Earth News has no REST API, and the pages ignore the key.
+
+. Open your profile, and open the tab **API keys**.
+. Click **New API key**.
+. Enter a description, choose the roles of the key from your own roles, and choose the last day on which the key
+  works.
+. Click **Create API key**.
+. On the page that follows, click **Copy to the clipboard**, and enter the key in the configuration of your assistant.
+
+Core Earth News shows the key only once and stores only a digest of it. If you lose the key, create a new one and
+revoke the old one. In the list, you change the description, the roles, and the expiry of a key, or revoke it; a
+revoked key stops working at once. A key has the roles that you chose, as far as your profile still holds them.
 
 [[close, Closing Your Account]]
 == Closing Your Account

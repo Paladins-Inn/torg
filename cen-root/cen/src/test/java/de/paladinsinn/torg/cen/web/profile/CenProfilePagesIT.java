@@ -141,8 +141,9 @@ class CenProfilePagesIT {
         String html = page(get(BASE + "/" + own).with(editor), 200);
         assertThat(html).contains("cen-faction-delphi-council", "id=\"cen-main\"", "/webjars/htmx.org/",
                 "SYN Editor &lt;x&gt;", "href=\"" + BASE + "/" + own + "?lang=de\"");
-        assertThat(main(html)).contains("torg-up-tab-details", "torg-up-tab-history", "Edit", "Close my account")
-                .doesNotContain("torg-up-tab-api-keys", "torg-up-tab-connections", "torg-up-discord", "name=\"roles\"",
+        assertThat(main(html)).contains("torg-up-tab-details", "torg-up-tab-history", "torg-up-tab-api-keys", "Edit",
+                        "Close my account")
+                .doesNotContain("torg-up-tab-connections", "torg-up-discord", "name=\"roles\"",
                         "href=\"" + BASE + "\"", "/lock");
         assertThat(page(get(BASE + "/" + own + "/history").with(editor).header("HX-Request", "true"), 200))
                 .contains("id=\"torg-up-history\"").doesNotContain("<header");
@@ -174,10 +175,13 @@ class CenProfilePagesIT {
     }
 
     @Test
-    void cenHasNoApiKeysAndNoRestApiOfTheProfiles() throws Exception {
+    void cenHasTheApiKeysOfTheMcpServerButNoRestApiOfTheProfiles() throws Exception {
         UUID admin = profile("SYN Admin");
-        for (String path : List.of(BASE + "/" + admin + "/api-keys", BASE + "/" + admin + "/api-keys/new",
-                "/api/user-profile", "/api/user-profile/me")) {
+        // The API keys are valid only at the MCP server (ADR-070); their pages are the shared profile pages.
+        for (String path : List.of(BASE + "/" + admin + "/api-keys", BASE + "/" + admin + "/api-keys/new")) {
+            mvc.perform(get(path).with(login(admin, ADMIN))).andExpect(status().isOk());
+        }
+        for (String path : List.of("/api/user-profile", "/api/user-profile/me")) {
             mvc.perform(get(path).with(login(admin, ADMIN))).andExpect(status().isForbidden());
         }
         mvc.perform(get("/api/user-profile/me").header("X-API-Key", "cen_syn")).andExpect(status().isForbidden());
