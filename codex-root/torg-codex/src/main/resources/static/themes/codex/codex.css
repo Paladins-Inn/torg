@@ -665,3 +665,10 @@ a.entity-ref {
     background-color: var(--codex-parchment);
     color: var(--codex-heading);
 }
+
+/* The portrait in the credits (ADR-054). */
+.codex-article img[src="/static/img/mh-avatar.png"] {
+    display: block;
+    width: 100px;
+    height: 100px;
+}
