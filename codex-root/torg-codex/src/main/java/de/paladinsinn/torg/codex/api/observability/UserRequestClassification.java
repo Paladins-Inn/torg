@@ -29,6 +29,10 @@ public final class UserRequestClassification {
 
     private static final Set<String> LIBRARY_ROUTES = Set.of("/library/reload", "/library/sync/cancel");
 
+    /** The bounded completion routes of the MCP server (ADR-070). */
+    private static final Set<String> MCP_ROUTES = Set.of("/mcp", "/mcp/sso",
+            "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-protected-resource/mcp/sso");
+
     private static final Set<String> BACKGROUND_CONTROL_PATHS = Set.of(
             "/notifications/stream",
             "/notifications/ack",
@@ -69,6 +73,10 @@ public final class UserRequestClassification {
         if ("/api".equals(path) || path.startsWith("/api/")) {
             return new Classification(RequestTier.USER_REQUEST, "api", "unmatched");
         }
+        if (isMcp(path)) {
+            // The MCP server for AI assistants (ADR-070): both URLs and the protected resource metadata.
+            return new Classification(RequestTier.USER_REQUEST, "mcp", MCP_ROUTES.contains(path) ? path : "unmatched");
+        }
         if ("/discord".equals(path) || path.startsWith("/discord/")) {
             return new Classification(RequestTier.USER_REQUEST, "discord", "unmatched");
         }
@@ -85,6 +93,11 @@ public final class UserRequestClassification {
             return new Classification(RequestTier.USER_REQUEST, "reader-page", "unmatched");
         }
         return new Classification(RequestTier.USER_REQUEST, "unmatched", "unmatched");
+    }
+
+    private static boolean isMcp(final String path) {
+        return "/mcp".equals(path) || path.startsWith("/mcp/")
+                || path.startsWith("/.well-known/oauth-protected-resource/mcp");
     }
 
     private static boolean isApiDocs(final String path) {

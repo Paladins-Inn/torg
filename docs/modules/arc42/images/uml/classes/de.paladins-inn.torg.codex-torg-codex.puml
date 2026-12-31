@@ -138,6 +138,33 @@ class Authoring {
 }
 
 
+class Browse {
+	{field} -area : String
+	{field} -ownership : String
+	{field} -total : int
+	{method} +area () : String
+	{method} +entries () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +ownership () : String
+	{method} +toString () : String
+	{method} +total () : int
+}
+
+
+class BrowseEntry {
+	{field} -id : UUID
+	{field} -name : String
+	{field} -slug : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +slug () : String
+	{method} +toString () : String
+}
+
+
 class CatalogAccessConfiguration {
 	{method} ~catalogAccessPolicy () : CatalogAccessPolicy
 	{method} ~deckAccessPolicy () : DeckAccessPolicy
@@ -201,6 +228,21 @@ class CatalogCloudEventPublisher {
 }
 
 
+class CatalogEntry {
+	{field} -access : String
+	{field} -area : String
+	{field} -entry : Object
+	{field} -ownership : String
+	{method} +access () : String
+	{method} +area () : String
+	{method} +entry () : Object
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +ownership () : String
+	{method} +toString () : String
+}
+
+
 class CatalogEntryCloudEventPublisher {
 	{field} -clock : Clock
 	{field} -publisher : ApplicationEventPublisher
@@ -247,6 +289,19 @@ class CatalogEventsController {
 	{field} -repeats : CatalogRepeatCommand
 	{method} ~repeat ( model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
 	{method} ~show ( model : Model , request : HttpServletRequest ) : String
+}
+
+
+class CatalogList {
+	{field} -area : String
+	{field} -entries : List
+	{field} -ownership : String
+	{method} +area () : String
+	{method} +entries () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +ownership () : String
+	{method} +toString () : String
 }
 
 
@@ -366,6 +421,17 @@ class CatalogUsageObservabilityAdapter {
 }
 
 
+class Category {
+	{field} -accessibleCount : int
+	{field} -area : String
+	{method} +accessibleCount () : int
+	{method} +area () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class CategoryCard {
 	{field} -accessibleCount : int
 	{field} -area : CatalogArea
@@ -373,6 +439,33 @@ class CategoryCard {
 	{method} +area () : CatalogArea
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class Change {
+	{field} -after : Object
+	{field} -before : Object
+	{field} -field : String
+	{field} -label : String
+	{method} +after () : Object
+	{method} +before () : Object
+	{method} +equals ( o : Object ) : boolean
+	{method} +field () : String
+	{method} +hashCode () : int
+	{method} +label () : String
+	{method} +toString () : String
+}
+
+
+class Changes {
+	{field} -kind : String
+	{field} -previousKnown : boolean
+	{method} +changes () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +kind () : String
+	{method} +previousKnown () : boolean
 	{method} +toString () : String
 }
 
@@ -495,10 +588,39 @@ class CodexAuthController {
 }
 
 
+class CodexCatalogEventTools {
+	{field} -repeat : CatalogRepeatCommand
+	{method} +catalogEventsResend () : Sent
+}
+
+
 class CodexCategoryController {
 	{field} -browseQuery : CatalogBrowseQuery
 	{field} {static} -log : Logger
 	{method} +browseCategory ( queryParams : MultiValueMap , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+}
+
+
+class CodexEditorialTools {
+	{field} {static} ~AREA : String
+	{field} {static} ~DEFAULT_REVISIONS : int
+	{field} {static} -RELATIONSHIPS : String
+	{field} {static} -VALUES : String
+	{field} -catalog : EditorialCatalog
+	{field} -history : EditorialHistoryQuery
+	{method}  {static} -change ( values : Map , relationships : Map ) : Map
+	{method} +editorialChanges ( area : String , id : UUID , revision : long ) : Changes
+	{method} +editorialChoices ( area : String , purpose : String , record : UUID , field : String , query : String , offset : Integer , limit : Integer ) : Results
+	{method} +editorialCreate ( area : String , values : Map , relationships : Map ) : Record
+	{method} +editorialDelete ( area : String , id : UUID , confirm : String ) : Done
+	{method} +editorialFields ( area : String , record : UUID ) : List
+	{method} +editorialInitialValues ( area : String ) : Map
+	{method} +editorialRead ( area : String , id : UUID ) : Record
+	{method} +editorialRevisions ( area : String , id : UUID , page : Integer , size : Integer ) : RevisionPage
+	{method} +editorialSearch ( area : String , query : String , offset : Integer , limit : Integer ) : Results
+	{method} +editorialUpdate ( area : String , id : UUID , values : Map , relationships : Map ) : Record
+	{method} +editorialValidate ( area : String , record : UUID , values : Map , relationships : Map ) : Valid
+	{method}  {static} -purpose ( purpose : String ) : Purpose
 }
 
 
@@ -531,6 +653,137 @@ class CodexLoginReturnTo {
 }
 
 
+class CodexMcpCallers {
+	{field} {static} +ADMIN : String
+	{field} {static} +CHIEF_EDITOR_OR_ADMIN : String
+	{field} {static} +EDITORIAL : String
+	{method}  {static} +admin () : Policy
+	{method}  {static} +chiefEditorOrAdmin () : Policy
+	{method}  {static} +classifier () : McpCallerClassifier
+	{method}  {static} -classify ( authentication : Authentication ) : Optional
+	{method}  {static} +editorial () : Policy
+}
+
+
+class CodexMcpCatalog {
+	{field} {static} ~AREAS : String
+	{field} -areas : Map
+	{method}  {static} ~area ( value : String ) : CatalogArea
+	{method} ~entry ( area : CatalogArea , identifier : String , censor : Supplier ) : Optional
+	{method}  {static} -granted ( detail : Optional ) : Optional
+	{method} ~list ( area : CatalogArea , cosm : String ) : List
+	{method} -restricted ( area : CatalogArea , query : RestrictedCatalogQuery , summary : Function , detail : BiFunction , teasers : EntryTeaserMapper ) : void
+}
+
+
+class CodexMcpConfiguration {
+	{method} ~codexCatalogEventTools ( repeat : CatalogRepeatCommand ) : CodexCatalogEventTools
+	{method} ~codexEditorialTools ( catalog : EditorialCatalog , history : EditorialHistoryQuery , mapper : EditorialApiMapper , authors : EditorialAuthors ) : CodexEditorialTools
+	{method} ~codexMcpCatalog ( ports : Ports , mappers : Mappers , decks : DeckCatalogQuery , teasers : EntryTeaserMapper , results : CodexMcpMapper ) : CodexMcpCatalog
+	{method} ~codexMcpExceptions () : CodexMcpExceptions
+	{method} ~codexReaderTools ( catalog : CodexMcpCatalog , browse : CatalogBrowseQuery , overview : CodexOverviewQuery , references : CatalogReferenceQuery , downloads : DeckDownloadQuery , articles : ArticleQuery , articleMapper : ArticleMapper , products : CallerProductsPort , censors : CurrentUserCensorFactory , mapper : CodexMcpMapper ) : CodexReaderTools
+}
+
+
+class CodexMcpExceptions {
+	{method} +classify ( failure : Throwable ) : Optional
+	{method}  {static} -editorial ( failure : EditorialCatalogException ) : McpToolException
+}
+
+
+class CodexMcpLibraries {
+	{field} {static} ~PRUNE_AT : int
+	{field} {static} ~RETRY_AFTER_FAILURE : Duration
+	{field} -clock : Clock
+	{field} -coordinator : LibraryLoadCoordinator
+	{field} -driveThru : DriveThruRPGService
+	{field} -executor : ExecutorService
+	{field} -failures : Map
+	{field} -loading : Set
+	{field} {static} -log : Logger
+	{field} -references : CatalogReferenceQuery
+	{method} -codexIds ( snapshot : DriveThruLibrarySnapshot ) : Set
+	{method} +destroy () : void
+	{method} ~load ( fingerprint : ApiKeyFingerprint , key : String ) : void
+	{method} +resolve ( key : String ) : Resolution
+}
+
+
+interface CodexMcpMapper {
+	{method}  {abstract} +toBrowseEntries ( entries : List ) : List
+	{method}  {abstract} +toBrowseEntry ( resolved : ResolvedEntry ) : BrowseEntry
+	{method}  {abstract} +toCardRefs ( cards : List ) : List
+	{method}  {abstract} +toCategories ( categories : List ) : List
+	{method}  {abstract} +toCategory ( category : CategorySummary ) : Category
+	{method}  {abstract} +toRef ( reference : CatalogPublicationReference ) : PublicationRef
+	{method}  {abstract} +toRef ( card : DeckCard ) : DeckCardRef
+	{method}  {abstract} +toRef ( publication : Publication ) : PublicationRef
+	{method}  {abstract} +toReferenceRefs ( references : List ) : List
+	{method}  {abstract} +toRefs ( publications : List ) : List
+	{method}  {abstract} +toSummaries ( decks : List ) : List
+	{method}  {abstract} +toSummary ( deck : Deck ) : DeckSummary
+}
+
+
+class CodexMcpMapperImpl {
+	{method} +toBrowseEntries ( entries : List ) : List
+	{method} +toBrowseEntry ( resolved : ResolvedEntry ) : BrowseEntry
+	{method} +toCardRefs ( cards : List ) : List
+	{method} +toCategories ( categories : List ) : List
+	{method} +toCategory ( category : CategorySummary ) : Category
+	{method} +toRef ( reference : CatalogPublicationReference ) : PublicationRef
+	{method} +toRef ( card : DeckCard ) : DeckCardRef
+	{method} +toRef ( publication : Publication ) : PublicationRef
+	{method} +toReferenceRefs ( references : List ) : List
+	{method} +toRefs ( publications : List ) : List
+	{method} +toSummaries ( decks : List ) : List
+	{method} +toSummary ( deck : Deck ) : DeckSummary
+}
+
+
+class CodexMcpReaderAuthentication {
+	{field} {static} -ROLE_PREFIX : String
+	{field} -key : ApiKeyAuthenticationToken
+	{field} {static} -serialVersionUID : long
+	{method} +equals ( other : Object ) : boolean
+	{method} +getCredentials () : Object
+	{method} +getPrincipal () : Object
+	{method} +hashCode () : int
+	{method} +key () : ApiKeyAuthenticationToken
+	{method}  {static} +of ( key : ApiKeyAuthenticationToken , codexIds : Set ) : CodexMcpReaderAuthentication
+	{method}  {static} ~ownership ( authorities : Collection , codexIds : Set ) : List
+}
+
+
+class CodexMcpReaderOwnership {
+	{field} {static} +ATTRIBUTE : String
+	{field} -callers : SecurityCallerFactory
+	{field} {static} -log : Logger
+	{field} -profiles : UserProfileQuery
+	{method}  {static} +current () : State
+	{method} #doFilterInternal ( request : HttpServletRequest , response : HttpServletResponse , chain : FilterChain ) : void
+	{method} ~expand ( authentication : Authentication ) : State
+	{method} -storedKey ( authentication : Authentication ) : Optional
+	{method}  {static} -withOwnership ( authentication : Authentication , library : Resolution ) : Authentication
+}
+
+
+class CodexMcpResults {
+}
+
+
+class CodexMcpSecurityConfig {
+	{field} {static} ~MCP_CHAIN_ORDER : int
+	{field} {static} -log : Logger
+	{method} ~codexMcpAdminPolicy () : McpCallerPolicy
+	{method} ~codexMcpCallerClassifier () : McpCallerClassifier
+	{method} ~codexMcpChiefEditorOrAdminPolicy () : McpCallerPolicy
+	{method} ~codexMcpEditorialPolicy () : McpCallerPolicy
+	{method} ~codexMcpLibraries ( driveThru : DriveThruRPGService , coordinator : LibraryLoadCoordinator , references : CatalogReferenceQuery ) : CodexMcpLibraries
+	{method} ~codexMcpSecurityFilterChain ( http : HttpSecurity , support : McpSecurityChainSupport , authenticationManager : AuthenticationManager , libraries : CodexMcpLibraries , apiKeys : ObjectProvider , decoders : ObjectProvider , converters : ObjectProvider , profiles : ObjectProvider , callers : ObjectProvider , requestLoggers : ObjectProvider ) : SecurityFilterChain
+}
+
+
 class CodexNotFoundAdvice {
 	{field} {static} -log : Logger
 	{method}  {static} -acceptsHtml ( request : HttpServletRequest ) : boolean
@@ -560,6 +813,39 @@ class CodexProfileContacts {
 }
 
 
+class CodexProfileTools {
+	{field} {static} -CONFIRM : String
+	{field} {static} ~DEFAULT_PAGE_SIZE : int
+	{field} {static} -ID : String
+	{field} {static} ~MAX_PAGE_SIZE : int
+	{field} -access : ProfileAccess
+	{field} -callers : SecurityCallerFactory
+	{field} -changes : ProfileHistoryChangeQuery
+	{field} -command : UserProfileCommand
+	{field} -lifecycle : AccountLifecycle
+	{field} -mapper : UserProfileApiMapper
+	{field} -query : UserProfileQuery
+	{method} -caller () : SecurityCaller
+	{method} -detail ( profile : UserProfile , caller : SecurityCaller ) : UserProfileDetailDto
+	{method} -own ( caller : SecurityCaller ) : UserProfile
+	{method}  {static} -page ( page : Integer , size : Integer ) : PageRequest
+	{method} +profileClose ( id : UUID , confirm : String ) : UserProfileDetailDto
+	{method} +profileGet ( id : UUID ) : UserProfileDetailDto
+	{method} +profileGrantRole ( id : UUID , role : String ) : UserProfileDetailDto
+	{method} +profileHistory ( id : UUID , page : Integer , size : Integer ) : UserProfileHistoryPageDto
+	{method} +profileHistoryChanges ( id : UUID , entry : UUID ) : ProfileChangesDto
+	{method} +profileList ( text : String , role : String , includeLocked : Boolean , includeClosed : Boolean , page : Integer , size : Integer ) : UserProfilePageDto
+	{method} +profileLock ( id : UUID , confirm : String ) : UserProfileDetailDto
+	{method} +profileMe () : UserProfileDetailDto
+	{method} +profileReloadRoles ( id : UUID ) : UserProfileDetailDto
+	{method} +profileRestore ( id : UUID ) : UserProfileDetailDto
+	{method} +profileRetentionHold ( id : UUID , hold : boolean ) : UserProfileDetailDto
+	{method} +profileRevokeRole ( id : UUID , role : String , confirm : String ) : UserProfileDetailDto
+	{method} +profileUnlock ( id : UUID ) : UserProfileDetailDto
+	{method} +profileUpdateOwn ( name : String , publiclyVisible : Boolean , timeZone : String , preferredNotificationChannel : String ) : UserProfileDetailDto
+}
+
+
 class CodexReaderOidcAuthentication {
 	{field} {static} -ROLE_PREFIX : String
 	{field} -reader : DriveThruUserDetails
@@ -571,6 +857,31 @@ class CodexReaderOidcAuthentication {
 	{method}  {static} +of ( signIn : OAuth2AuthenticationToken , reader : DriveThruUserDetails ) : CodexReaderOidcAuthentication
 	{method} +readerDetails () : DriveThruUserDetails
 	{method} +withReaderDetails ( details : DriveThruUserDetails ) : CodexReaderOidcAuthentication
+}
+
+
+class CodexReaderTools {
+	{field} -articles : ArticleQuery
+	{field} -browse : CatalogBrowseQuery
+	{field} -downloads : DeckDownloadQuery
+	{field} -overview : CodexOverviewQuery
+	{field} -products : CallerProductsPort
+	{field} -references : CatalogReferenceQuery
+	{method} +articleGet ( slug : String , language : String ) : ArticleDetailDto
+	{method} +articleList ( language : String ) : List
+	{method}  {static} -blank ( value : String ) : String
+	{method} -browseResult ( area : CatalogArea , result : CatalogBrowseResult ) : Browse
+	{method} +catalogBrowse ( area : String , text : String , cosm : String , tag : String ) : Browse
+	{method} +catalogEntry ( area : String , id : String ) : CatalogEntry
+	{method} +catalogList ( area : String , cosm : String ) : CatalogList
+	{method} +catalogMembers ( area : String , listKey : String , text : String ) : Browse
+	{method} +catalogOverview () : Overview
+	{method}  {static} -criteria ( text : String , cosm : String , tag : String ) : CatalogFilterCriteria
+	{method} +deckDownloadLink ( deck : String , format : String ) : DeckDownload
+	{method} +myPublications () : MyPublications
+	{method}  {static} -ownership () : String
+	{method} +publicationLookup ( codexId : String , productId : Integer ) : List
+	{method}  {static} -set ( value : String ) : Set
 }
 
 
@@ -633,6 +944,27 @@ class CodexSystemInformationCallers {
 	{method} +current () : SystemInformationCaller
 	{method}  {static} ~displayName ( authentication : Authentication ) : String
 	{method}  {static} -hasText ( value : String ) : boolean
+}
+
+
+class CodexSystemInformationTools {
+	{field} {static} ~DEFAULT_PAGE_SIZE : int
+	{field} {static} -END : String
+	{field} {static} ~MAX_PAGE_SIZE : int
+	{field} {static} -START : String
+	{field} {static} -TEXTS : String
+	{field} -clock : Clock
+	{field} -command : SystemInformationCommand
+	{field} -defaultLanguage : String
+	{field} -mapper : SystemInformationDtoMapper
+	{field} -query : SystemInformationQuery
+	{method} -detail ( message : SystemInformation ) : SystemInformationDetailDto
+	{method} +systemInformationCurrent () : CurrentSystemInformation
+	{method} +systemInformationEdit ( id : UUID , version : Long , texts : Map , start : String , end : String ) : SystemInformationDetailDto
+	{method} +systemInformationGet ( id : UUID ) : SystemInformationDetailDto
+	{method} +systemInformationList ( page : Integer , size : Integer ) : SystemInformationPageDto
+	{method} +systemInformationPublish ( texts : Map , start : String , end : String ) : SystemInformationDetailDto
+	{method} +systemInformationWithdraw ( id : UUID , confirm : String ) : Done
 }
 
 
@@ -900,9 +1232,42 @@ class CsrfViewModel {
 }
 
 
+class CurrentSystemInformation {
+	{field} -message : Object
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +message () : Object
+	{method} +toString () : String
+}
+
+
 class CurrentUserCensorFactory {
 	{field} -markupService : TorgMarkupService
 	{method} +create () : Censor
+}
+
+
+class DeckCardRef {
+	{field} -code : String
+	{field} -publication : String
+	{method} +code () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +publication () : String
+	{method} +toString () : String
+}
+
+
+class DeckDownload {
+	{field} -fileName : String
+	{field} -format : String
+	{field} -path : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +fileName () : String
+	{method} +format () : String
+	{method} +hashCode () : int
+	{method} +path () : String
+	{method} +toString () : String
 }
 
 
@@ -917,10 +1282,42 @@ class DeckDownloadController {
 }
 
 
+class DeckSummary {
+	{field} -cards : int
+	{field} -cosm : String
+	{field} -id : UUID
+	{field} -name : String
+	{field} -slug : String
+	{field} -type : String
+	{method} +cards () : int
+	{method} +cosm () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +slug () : String
+	{method} +toString () : String
+	{method} +type () : String
+}
+
+
 class DeckUsageObservabilityAdapter {
 	{field} {static} +DOWNLOAD_COUNTER : String
 	{field} -registry : MeterRegistry
 	{method} +downloadServed ( deckSlug : String , format : DeckArchiveFormat ) : void
+}
+
+
+class DeckView {
+	{field} -missingProducts : List
+	{field} -ownedProducts : List
+	{method} +cards () : List
+	{method} +deck () : DeckSummary
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +missingProducts () : List
+	{method} +ownedProducts () : List
+	{method} +toString () : String
 }
 
 
@@ -1218,6 +1615,17 @@ class DiscordSessionRegistry {
 }
 
 
+class Done {
+	{field} -done : String
+	{field} -target : String
+	{method} +done () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +target () : String
+	{method} +toString () : String
+}
+
+
 class Draft {
 	{field} -change : Change
 	{field} -record : UUID
@@ -1270,6 +1678,10 @@ class EditPage {
 	{method} +title () : String
 	{method} +toString () : String
 	{method} +uploadsImages () : boolean
+}
+
+
+class EditorialApiDtos {
 }
 
 
@@ -1634,6 +2046,32 @@ class Failed {
 }
 
 
+class Field {
+	{field} -choices : List
+	{field} -key : String
+	{field} -kind : String
+	{field} -label : String
+	{field} -mutable : boolean
+	{field} -relationship : boolean
+	{field} -repeated : boolean
+	{field} -required : boolean
+	{field} -targetArea : String
+	{method} +children () : List
+	{method} +choices () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +key () : String
+	{method} +kind () : String
+	{method} +label () : String
+	{method} +mutable () : boolean
+	{method} +relationship () : boolean
+	{method} +repeated () : boolean
+	{method} +required () : boolean
+	{method} +targetArea () : String
+	{method} +toString () : String
+}
+
+
 class FieldProblem {
 	{field} -input : String
 	{field} -message : String
@@ -1901,6 +2339,19 @@ class InvalidKey {
 }
 
 
+class Issue {
+	{field} -code : String
+	{field} -field : String
+	{field} -message : String
+	{method} +code () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +field () : String
+	{method} +hashCode () : int
+	{method} +message () : String
+	{method} +toString () : String
+}
+
+
 class ItemController {
 	{field} {static} +MEDIA_TYPE : String
 	{field} -catalogQuery : RestrictedCatalogQuery
@@ -2142,6 +2593,30 @@ class LogoutTimingFilter {
 	{field} -meterRegistry : MeterRegistry
 	{method} #doFilterInternal ( request : HttpServletRequest , response : HttpServletResponse , filterChain : FilterChain ) : void
 	{method}  {static} -isLogoutSubmission ( request : HttpServletRequest ) : boolean
+}
+
+
+class Mappers {
+	{method} +cosms () : CosmMapper
+	{method} +equals ( o : Object ) : boolean
+	{method} +factions () : FactionMapper
+	{method} +hashCode () : int
+	{method} +items () : ItemMapper
+	{method} +miracleLists () : MiracleListMapper
+	{method} +miracles () : MiracleMapper
+	{method} +perkGroups () : PerkGroupMapper
+	{method} +perks () : PerkMapper
+	{method} +powerLists () : PowerListMapper
+	{method} +powers () : PowerMapper
+	{method} +publications () : PublicationMapper
+	{method} +races () : RaceMapper
+	{method} +shards () : ShardMapper
+	{method} +spellLists () : SpellListMapper
+	{method} +spells () : SpellMapper
+	{method} +tags () : TagMapper
+	{method} +threats () : ThreatMapper
+	{method} +toString () : String
+	{method} +vehicles () : VehicleMapper
 }
 
 
@@ -2411,6 +2886,17 @@ class MiracleUpdatedV1 {
 }
 
 
+class MyPublications {
+	{field} -codexIds : List
+	{field} -ownership : String
+	{method} +codexIds () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +ownership () : String
+	{method} +toString () : String
+}
+
+
 class NavContextViewModel {
 	{field} -activeArea : CatalogArea
 	{field} -authStatusTag : String
@@ -2615,6 +3101,20 @@ class Overview {
 	{method} +hashCode () : int
 	{method} +text () : Function
 	{method} +toString () : String
+}
+
+
+class Overview {
+	{field} -ownership : String
+	{field} -unlockedPercentage : double
+	{method} +categories () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +missingPublications () : List
+	{method} +ownedPublications () : List
+	{method} +ownership () : String
+	{method} +toString () : String
+	{method} +unlockedPercentage () : double
 }
 
 
@@ -2912,6 +3412,59 @@ class PerkUpdatedV1 {
 }
 
 
+class Policy {
+	{field} -name : String
+	{field} -rule : Predicate
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +permits ( caller : McpCaller ) : boolean
+	{method} +rule () : Predicate
+	{method} +toString () : String
+}
+
+
+class Ports {
+	{field} -cosms : RestrictedCatalogQuery
+	{field} -factions : RestrictedCatalogQuery
+	{field} -items : RestrictedCatalogQuery
+	{field} -miracleLists : RestrictedCatalogQuery
+	{field} -miracles : RestrictedCatalogQuery
+	{field} -perkGroups : RestrictedCatalogQuery
+	{field} -perks : RestrictedCatalogQuery
+	{field} -powerLists : RestrictedCatalogQuery
+	{field} -powers : RestrictedCatalogQuery
+	{field} -publications : CatalogQuery
+	{field} -races : RestrictedCatalogQuery
+	{field} -shards : RestrictedCatalogQuery
+	{field} -spellLists : RestrictedCatalogQuery
+	{field} -spells : RestrictedCatalogQuery
+	{field} -tags : CatalogQuery
+	{field} -threats : RestrictedCatalogQuery
+	{field} -vehicles : RestrictedCatalogQuery
+	{method} +cosms () : RestrictedCatalogQuery
+	{method} +equals ( o : Object ) : boolean
+	{method} +factions () : RestrictedCatalogQuery
+	{method} +hashCode () : int
+	{method} +items () : RestrictedCatalogQuery
+	{method} +miracleLists () : RestrictedCatalogQuery
+	{method} +miracles () : RestrictedCatalogQuery
+	{method} +perkGroups () : RestrictedCatalogQuery
+	{method} +perks () : RestrictedCatalogQuery
+	{method} +powerLists () : RestrictedCatalogQuery
+	{method} +powers () : RestrictedCatalogQuery
+	{method} +publications () : CatalogQuery
+	{method} +races () : RestrictedCatalogQuery
+	{method} +shards () : RestrictedCatalogQuery
+	{method} +spellLists () : RestrictedCatalogQuery
+	{method} +spells () : RestrictedCatalogQuery
+	{method} +tags () : CatalogQuery
+	{method} +threats () : RestrictedCatalogQuery
+	{method} +toString () : String
+	{method} +vehicles () : RestrictedCatalogQuery
+}
+
+
 class PowerController {
 	{field} -catalogQuery : RestrictedCatalogQuery
 	{method} +getById ( id : UUID ) : ResponseEntity
@@ -3155,6 +3708,18 @@ class PreviewWindow {
 }
 
 
+class Problem {
+	{field} -code : String
+	{field} -message : String
+	{method} +code () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +issues () : List
+	{method} +message () : String
+	{method} +toString () : String
+}
+
+
 class ProductOwnershipResolver {
 	{field} {static} -ROLE_PREFIX : String
 	{method} +current () : OwnedProducts
@@ -3350,6 +3915,19 @@ class PublicationMapperImpl {
 }
 
 
+class PublicationRef {
+	{field} -codexId : String
+	{field} -id : UUID
+	{field} -name : String
+	{method} +codexId () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +toString () : String
+}
+
+
 class PublicationRefDto {
 	{field} -id : UUID
 	{field} -title : String
@@ -3515,6 +4093,16 @@ class RaceUpdatedV1 {
 }
 
 
+class Record {
+	{field} -values : Map
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +record () : Result
+	{method} +toString () : String
+	{method} +values () : Map
+}
+
+
 class RedisSessionSource {
 	{field} {static} -ATTRIBUTE_PREFIX : String
 	{field} {static} -EXPIRES_PREFIX : String
@@ -3603,6 +4191,16 @@ class RequiredProductDto {
 }
 
 
+class Resolution {
+	{field} -codexIds : Set
+	{method} +codexIds () : Set
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +state () : State
+	{method} +toString () : String
+}
+
+
 class ResourceLoaderGatedAssetAdapter {
 	{field} {static} -ASSET_PATH : Pattern
 	{field} -location : String
@@ -3610,6 +4208,31 @@ class ResourceLoaderGatedAssetAdapter {
 	{method} +exists ( assetPath : String ) : boolean
 	{method} +read ( assetPath : String ) : Optional
 	{method} -resolve ( assetPath : String ) : Resource
+}
+
+
+class Result {
+	{field} -area : String
+	{field} -id : UUID
+	{field} -markupKey : String
+	{field} -name : String
+	{method} +area () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +markupKey () : String
+	{method} +name () : String
+	{method} +toString () : String
+}
+
+
+class Results {
+	{field} -nextOffset : Integer
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +items () : List
+	{method} +nextOffset () : Integer
+	{method} +toString () : String
 }
 
 
@@ -3621,6 +4244,37 @@ class RetiredArticleEditorialApiController {
 	{method} +draft () : ResponseEntity
 	{method}  {static} -gone () : ResponseEntity
 	{method} +update ( id : String ) : ResponseEntity
+}
+
+
+class Revision {
+	{field} -author : UUID
+	{field} -changes : String
+	{field} -created : String
+	{field} -kind : String
+	{method} +author () : UUID
+	{method} +changes () : String
+	{method} +created () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +kind () : String
+	{method} +toString () : String
+}
+
+
+class RevisionPage {
+	{field} -page : int
+	{field} -size : int
+	{field} -totalElements : long
+	{field} -totalPages : long
+	{method} +content () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +page () : int
+	{method} +size () : int
+	{method} +toString () : String
+	{method} +totalElements () : long
+	{method} +totalPages () : long
 }
 
 
@@ -3666,6 +4320,15 @@ class Section {
 	{method} +html () : String
 	{method} +label () : String
 	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class Sent {
+	{field} -sent : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +sent () : int
 	{method} +toString () : String
 }
 
@@ -4075,6 +4738,14 @@ class SseNotificationBroadcaster {
 	{method} -removeRegistration ( channelId : String , registration : EmitterRegistration ) : void
 	{method} -renderToasts ( surface : NotificationSurface , toasts : List ) : String
 	{method} +subscribe ( channelId : String , surface : NotificationSurface ) : SseEmitter
+}
+
+
+enum State {
+	{field} +FREE
+	{field} +LOADING
+	{field} +OWNED
+	{field} +UNAVAILABLE
 }
 
 
@@ -4563,9 +5234,11 @@ class UserNotificationPublished {
 class UserRequestClassification {
 	{field} {static} -BACKGROUND_CONTROL_PATHS : Set
 	{field} {static} -LIBRARY_ROUTES : Set
+	{field} {static} -MCP_ROUTES : Set
 	{method}  {static} +classify ( request : HttpServletRequest ) : Classification
 	{method}  {static} -isApiDocs ( path : String ) : boolean
 	{method}  {static} -isExcluded ( path : String ) : boolean
+	{method}  {static} -isMcp ( path : String ) : boolean
 	{method}  {static} -isReaderPage ( path : String ) : boolean
 	{method}  {static} -normalizePath ( request : HttpServletRequest ) : String
 	{method}  {static} +resolveCompletionRoute ( request : HttpServletRequest , classification : Classification ) : String
@@ -4580,6 +5253,15 @@ class UserRequestLoggingFilter {
 	{method}  {static} -logCompletion ( request : HttpServletRequest , classification : Classification , method : String , statusCode : int , startedNanos : long ) : void
 	{method}  {static} -logStart ( classification : Classification , method : String ) : void
 	{method} -registerAsyncCompletion ( request : HttpServletRequest , response : HttpServletResponse , classification : Classification , method : String , startedNanos : long , completedOnce : AtomicBoolean ) : void
+}
+
+
+class Valid {
+	{field} -valid : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +valid () : boolean
 }
 
 
@@ -4778,6 +5460,7 @@ AuthPageViewModel *--  NavContextViewModel : nav
 Authoring "1" o-- "0..*"  Option : links
 Authoring "1" o-- "0..*"  Option : markers
 Authoring *--  Authoring : NONE
+Browse "1" o-- "0..*"  BrowseEntry : entries
 CatalogAccessResponses *--  EntryTeaserMapper : teaserMapper
 CatalogCloudEventPublisher *--  CatalogEventProperties : properties
 CatalogEntryCloudEventPublisher *--  CatalogEventProperties : properties
@@ -4785,6 +5468,7 @@ CatalogEntryEvent ..|>  CatalogAreaHeader
 CatalogPageRequest *--  CatalogPageRequest : DEFAULT
 CatalogRouteRegistrar *--  CodexCategoryController : categoryController
 CatalogRouteRegistrar *--  CodexEntryDetailController : detailController
+Changes "1" o-- "0..*"  Change : changes
 Chrome "1" o-- "0..*"  Option : areas
 Chrome *--  CsrfViewModel : csrf
 Chrome *--  ToastRegionViewModel : toasts
@@ -4793,11 +5477,20 @@ CodexArticleController *--  CodexViewMapper : viewMapper
 CodexAuthController *--  CodexViewMapper : viewMapper
 CodexAuthController -->  WebNotificationSupport : notificationSupport
 CodexCategoryController *--  CodexViewMapper : viewMapper
+CodexEditorialTools *--  EditorialApiMapper : mapper
+CodexEditorialTools *--  EditorialAuthors : authors
 CodexEntryDetailController *--  CodexViewMapper : viewMapper
 CodexExceptionAdvice *--  CodexViewMapper : viewMapper
 CodexHomeController *--  CodexViewMapper : viewMapper
+CodexMcpMapperImpl ..|>  CodexMcpMapper
+CodexMcpReaderOwnership *--  CodexMcpLibraries : libraries
 CodexNotFoundAdvice *--  CodexViewMapper : viewMapper
 CodexNotificationController *--  WebNotificationSupport : notificationSupport
+CodexReaderTools *--  ArticleMapper : articleMapper
+CodexReaderTools *--  CodexMcpCatalog : catalog
+CodexReaderTools *--  CodexMcpMapper : mapper
+CodexReaderTools *--  CurrentUserCensorFactory : censors
+CodexSystemInformationTools *--  CodexSystemInformationCallers : callers
 CodexViewMapper *--  CurrentUserCensorFactory : censorFactory
 CodexViewMapper -->  WebNotificationSupport : notificationSupport
 Collaborators *--  DiscordCatalogService : catalog
@@ -4823,6 +5516,8 @@ CosmSummaryDto *--  CosmRefDto : cosm
 CosmUpdatedV1 *--  CosmData : data
 CosmUpdatedV1 ..|>  CatalogAreaHeader
 CurrentUserCensorFactory *--  ProductOwnershipResolver : ownershipResolver
+DeckView "1" o-- "0..*"  DeckCardRef : cards
+DeckView *--  DeckSummary : deck
 DeletePage *--  Chrome : chrome
 Detail *--  Chrome : chrome
 DetailHeader "1" o-- "0..*"  CosmBadgeViewModel : cosms
@@ -4879,6 +5574,7 @@ FactionSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
 FactionSummaryDto *--  CosmRefDto : cosm
 FactionUpdatedV1 *--  FactionData : data
 FactionUpdatedV1 ..|>  CatalogAreaHeader
+Field "1" o-- "0..*"  Field : children
 FilterPanelViewModel "1" o-- "0..*"  GroupingFacetGroup : groupingFacets
 Form *--  Chrome : chrome
 GallerySectionViewModel "1" o-- "0..*"  GalleryImageViewModel : images
@@ -4922,6 +5618,23 @@ LibrarySyncUserNotifications *--  CodexUserNotificationProperties : properties
 Links "1" o-- "0..*"  Option : options
 ListPage "1" o-- "0..*"  Hit : hits
 ListPage *--  Chrome : chrome
+Mappers *--  CosmMapper : cosms
+Mappers *--  FactionMapper : factions
+Mappers *--  ItemMapper : items
+Mappers *--  MiracleListMapper : miracleLists
+Mappers *--  MiracleMapper : miracles
+Mappers *--  PerkGroupMapper : perkGroups
+Mappers *--  PerkMapper : perks
+Mappers *--  PowerListMapper : powerLists
+Mappers *--  PowerMapper : powers
+Mappers *--  PublicationMapper : publications
+Mappers *--  RaceMapper : races
+Mappers *--  ShardMapper : shards
+Mappers *--  SpellListMapper : spellLists
+Mappers *--  SpellMapper : spells
+Mappers *--  TagMapper : tags
+Mappers *--  ThreatMapper : threats
+Mappers *--  VehicleMapper : vehicles
 Menu *--  Menu : NONE
 MiracleController *--  CatalogAccessResponses : responses
 MiracleController *--  CurrentUserCensorFactory : censorFactory
@@ -4962,6 +5675,9 @@ NotificationSessionListener *--  SseNotificationBroadcaster : sseBroadcaster
 NotificationsAcknowledgedV1 *--  NotificationsAcknowledged : event
 NotificationsAcknowledgedV1 ..|>  ClusterEventEnvelope
 Options "1" o-- "0..*"  Option : options
+Overview "1" o-- "0..*"  Category : categories
+Overview "1" o-- "0..*"  PublicationRef : missingPublications
+Overview "1" o-- "0..*"  PublicationRef : ownedPublications
 Overview *--  Chrome : chrome
 PaginationViewModel "1" o-- "0..*"  PageLink : pageLinks
 PaginationViewModel "1" o-- "0..*"  QueryParam : stateParams
@@ -5020,6 +5736,7 @@ Preview "1" o-- "0..*"  Option : ownerships
 Preview "1" o-- "0..*"  Section : sections
 PreviewWindow *--  Chrome : chrome
 PreviewWindow *--  Preview : preview
+Problem "1" o-- "0..*"  Issue : issues
 PublicationCard *--  PublicationThumbnailViewModel : thumbnail
 PublicationController *--  PublicationMapper : mapper
 PublicationController --  OptionalDriveThruApiKey
@@ -5039,11 +5756,15 @@ RaceMapperImpl -->  TorgMappingSupport : torgMappingSupport
 RaceMapperImpl ..|>  RaceMapper
 RaceSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
 RaceUpdatedV1 ..|>  CatalogEntryEvent
+Record *--  Result : record
 RedisSessionSource -->  SessionCounts : snapshot
 RedisSessionSource ..|>  ActiveSessionSource
 Registered ..|>  Outcome
 RenderedProseSection *--  SanitizedHtml : content
 RequiredProductDto *--  PublicationRefDto : publication
+Resolution *--  State : state
+Results "1" o-- "0..*"  Result : items
+RevisionPage "1" o-- "0..*"  Revision : content
 Search "1" o-- "0..*"  Option : results
 SessionCounts *--  SessionCounts : EMPTY
 ShardController *--  CatalogAccessResponses : responses

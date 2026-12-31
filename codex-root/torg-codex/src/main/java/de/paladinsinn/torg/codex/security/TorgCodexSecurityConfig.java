@@ -381,6 +381,9 @@ public class TorgCodexSecurityConfig {
                 : uri;
         return "/api".equals(path)
                 || path.startsWith("/api/")
+                || "/mcp".equals(path)
+                || path.startsWith("/mcp/")
+                || path.startsWith("/.well-known/oauth-protected-resource/")
                 || "/actuator".equals(path)
                 || path.startsWith("/actuator/")
                 || "/v3/api-docs".equals(path)

@@ -142,7 +142,14 @@ The following table describes these modules and the related building blocks.
   the Discord link come from `torg-security` ({adr-064}). The reader layout shows the profile pages at
   `/user-profile`, and the menu group **Administration** links the profiles, the system information, and the
   editorial pages.
-| Java 25, Spring Boot 4, JTE, Bootstrap 5, htmx, MapStruct
+  The MCP tools for AI assistants live in the package `mcp..` on top of `torg-mcp` ({adr-070}): the reader tools
+  read through the restricted driving ports and `CurrentUserCensorFactory` like the REST controllers, the editorial,
+  profile, and system information tools follow the admin REST API. The stateless chain of `/mcp` and `/mcp/sso`
+  (`security.CodexMcpSecurityConfig`) accepts anonymous callers, the DriveThruRPG key, profile API keys, and bearer
+  tokens. For a profile caller, `api.security.CodexMcpReaderOwnership` adds the `ROLE_<codex-id>` of the library of
+  the DriveThruRPG key that the profile stores; the first load runs in the background, and the caller reads the free
+  tier meanwhile.
+| Java 25, Spring Boot 4, JTE, Bootstrap 5, htmx, MapStruct, Spring AI MCP
 
 
 3+h| Level 1: Other Systems and Shared Building Blocks ({adr-033}, {adr-036})

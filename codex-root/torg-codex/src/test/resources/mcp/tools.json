@@ -1,0 +1,1140 @@
+[ {
+  "name" : "article_get",
+  "description" : "Reads an article of the Torg Codex by its slug, optionally in one language (en, de, fr, es).",
+  "annotations" : {
+    "title" : "Read an article",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "slug" : {
+        "type" : "string",
+        "description" : "The slug of the article, for example changelog."
+      },
+      "language" : {
+        "type" : "string",
+        "description" : "The language: en, de, fr, or es."
+      }
+    },
+    "required" : [ "slug" ]
+  }
+}, {
+  "name" : "article_list",
+  "description" : "Lists the articles of the Torg Codex, for example the changelog, optionally in one language (en, de, fr, es).",
+  "annotations" : {
+    "title" : "List the articles",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "language" : {
+        "type" : "string",
+        "description" : "The language: en, de, fr, or es."
+      }
+    },
+    "required" : [ ]
+  }
+}, {
+  "name" : "catalog_browse",
+  "description" : "Searches a catalogue area like the reader pages: by text, cosm, and tag. Lists the names and slugs of the entries that the caller may read.",
+  "annotations" : {
+    "title" : "Browse a catalogue area",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "area" : {
+        "type" : "string",
+        "description" : "The catalogue area: race, perk, perk_group, spell, spell_list, miracle, miracle_list, power, power_list, item, vehicle, cosm, shard, threat, publication, tag, deck, or faction (the name or the URL segment, for example spells)."
+      },
+      "text" : {
+        "type" : "string",
+        "description" : "The search text."
+      },
+      "cosm" : {
+        "type" : "string",
+        "description" : "The slug of a cosm, for example aysle."
+      },
+      "tag" : {
+        "type" : "string",
+        "description" : "The slug of a tag."
+      }
+    },
+    "required" : [ "area" ]
+  }
+}, {
+  "name" : "catalog_entry",
+  "description" : "Reads one catalogue entry, as GET /api/<area>/{id} does: the entry with the content that the caller owns, or the purchase teaser of a locked entry.",
+  "annotations" : {
+    "title" : "Read a catalogue entry",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "area" : {
+        "type" : "string",
+        "description" : "The catalogue area: race, perk, perk_group, spell, spell_list, miracle, miracle_list, power, power_list, item, vehicle, cosm, shard, threat, publication, tag, deck, or faction (the name or the URL segment, for example spells)."
+      },
+      "id" : {
+        "type" : "string",
+        "description" : "The id or slug of the entry."
+      }
+    },
+    "required" : [ "area", "id" ]
+  }
+}, {
+  "name" : "catalog_events_resend",
+  "description" : "Sends the events of the catalogue again to the other systems, for example after a recovery of the DCIS.",
+  "annotations" : {
+    "title" : "Send the catalogue events again",
+    "readOnlyHint" : false,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : { },
+    "required" : [ ]
+  }
+}, {
+  "name" : "catalog_list",
+  "description" : "Lists the summaries of a catalogue area, as GET /api/<area> does, optionally of one cosm.",
+  "annotations" : {
+    "title" : "List a catalogue area",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "area" : {
+        "type" : "string",
+        "description" : "The catalogue area: race, perk, perk_group, spell, spell_list, miracle, miracle_list, power, power_list, item, vehicle, cosm, shard, threat, publication, tag, deck, or faction (the name or the URL segment, for example spells)."
+      },
+      "cosm" : {
+        "type" : "string",
+        "description" : "The slug of a cosm."
+      }
+    },
+    "required" : [ "area" ]
+  }
+}, {
+  "name" : "catalog_members",
+  "description" : "Lists the members of a spell list, miracle list, power list, or perk group that the caller may read.",
+  "annotations" : {
+    "title" : "Members of a list",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "area" : {
+        "type" : "string",
+        "description" : "The area of the list: spell_list, miracle_list, power_list, or perk_group."
+      },
+      "listKey" : {
+        "type" : "string",
+        "description" : "The slug or id of the list."
+      },
+      "text" : {
+        "type" : "string",
+        "description" : "The search text."
+      }
+    },
+    "required" : [ "area", "listKey" ]
+  }
+}, {
+  "name" : "catalog_overview",
+  "description" : "Shows the readable entries per catalogue area, the owned and the missing publications, and the share of the unlocked content for the caller.",
+  "annotations" : {
+    "title" : "Catalogue overview",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : { },
+    "required" : [ ]
+  }
+}, {
+  "name" : "deck_download_link",
+  "description" : "Gives the link of the download of a card deck in the web UI; the download needs the same ownership in the browser. Formats: cards_webp, cards_jpg, foundry_sdf.",
+  "annotations" : {
+    "title" : "Link of a deck download",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "deck" : {
+        "type" : "string",
+        "description" : "The slug or id of the deck."
+      },
+      "format" : {
+        "type" : "string",
+        "description" : "The format: cards_webp, cards_jpg, or foundry_sdf."
+      }
+    },
+    "required" : [ "deck", "format" ]
+  }
+}, {
+  "name" : "editorial_changes",
+  "description" : "Shows the changed fields of a revision of a record.",
+  "annotations" : {
+    "title" : "Changes of a revision",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "area" : {
+        "type" : "string",
+        "description" : "The catalogue area as in the editorial admin API, for example spells, factions, or perk-groups."
+      },
+      "id" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The id of the record."
+      },
+      "revision" : {
+        "type" : "integer",
+        "format" : "int64",
+        "description" : "The number of the revision."
+      }
+    },
+    "required" : [ "area", "id", "revision" ]
+  }
+}, {
+  "name" : "editorial_choices",
+  "description" : "Lists the values that the editor may choose for a field: purposes assignment, drm-marker, codex-link, or relationship.",
+  "annotations" : {
+    "title" : "Choices of a field",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "area" : {
+        "type" : "string",
+        "description" : "The catalogue area as in the editorial admin API, for example spells, factions, or perk-groups."
+      },
+      "purpose" : {
+        "type" : "string",
+        "description" : "The purpose: assignment, drm-marker, codex-link, or relationship."
+      },
+      "record" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The id of the record."
+      },
+      "field" : {
+        "type" : "string",
+        "description" : "The key of the field."
+      },
+      "query" : {
+        "type" : "string",
+        "description" : "The search text."
+      },
+      "offset" : {
+        "type" : "integer",
+        "format" : "int32",
+        "description" : "The offset of the page."
+      },
+      "limit" : {
+        "type" : "integer",
+        "format" : "int32",
+        "description" : "The size of the page, at most 100."
+      }
+    },
+    "required" : [ "area", "purpose" ]
+  }
+}, {
+  "name" : "editorial_create",
+  "description" : "Creates a record of an area.",
+  "annotations" : {
+    "title" : "Create a record",
+    "readOnlyHint" : false,
+    "destructiveHint" : false,
+    "idempotentHint" : false,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "area" : {
+        "type" : "string",
+        "description" : "The catalogue area as in the editorial admin API, for example spells, factions, or perk-groups."
+      },
+      "values" : {
+        "type" : "object",
+        "description" : "The values keyed by the field keys of editorial_fields."
+      },
+      "relationships" : {
+        "type" : "object",
+        "description" : "The relationship changes keyed by field: {\"add\": [ids], \"remove\": [ids]}."
+      }
+    },
+    "required" : [ "area", "values" ]
+  }
+}, {
+  "name" : "editorial_delete",
+  "description" : "Deletes a faction (soft deletion). Repeat its id in confirm.",
+  "annotations" : {
+    "title" : "Delete a faction",
+    "readOnlyHint" : false,
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "area" : {
+        "type" : "string",
+        "description" : "The area; only factions can be deleted."
+      },
+      "id" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The id of the record."
+      },
+      "confirm" : {
+        "type" : "string",
+        "description" : "The id of the record again, to confirm the deletion."
+      }
+    },
+    "required" : [ "area", "id", "confirm" ]
+  }
+}, {
+  "name" : "editorial_fields",
+  "description" : "Describes the fields of a record of an area, or of a new record, with their kinds and whether the editor may change them.",
+  "annotations" : {
+    "title" : "Fields of a record",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "area" : {
+        "type" : "string",
+        "description" : "The catalogue area as in the editorial admin API, for example spells, factions, or perk-groups."
+      },
+      "record" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The id of the record; absent for a new record."
+      }
+    },
+    "required" : [ "area" ]
+  }
+}, {
+  "name" : "editorial_initial_values",
+  "description" : "Gives the initial values of a new record of an area.",
+  "annotations" : {
+    "title" : "Initial values",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "area" : {
+        "type" : "string",
+        "description" : "The catalogue area as in the editorial admin API, for example spells, factions, or perk-groups."
+      }
+    },
+    "required" : [ "area" ]
+  }
+}, {
+  "name" : "editorial_read",
+  "description" : "Reads a record with its complete Markdown source, if the editor may edit it.",
+  "annotations" : {
+    "title" : "Read a record",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "area" : {
+        "type" : "string",
+        "description" : "The catalogue area as in the editorial admin API, for example spells, factions, or perk-groups."
+      },
+      "id" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The id of the record."
+      }
+    },
+    "required" : [ "area", "id" ]
+  }
+}, {
+  "name" : "editorial_revisions",
+  "description" : "Lists the revisions of a record with their authors, as far as the editor may see them.",
+  "annotations" : {
+    "title" : "Revisions of a record",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "area" : {
+        "type" : "string",
+        "description" : "The catalogue area as in the editorial admin API, for example spells, factions, or perk-groups."
+      },
+      "id" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The id of the record."
+      },
+      "page" : {
+        "type" : "integer",
+        "format" : "int32",
+        "description" : "The page, from 0."
+      },
+      "size" : {
+        "type" : "integer",
+        "format" : "int32",
+        "description" : "The size of the page, at most 100."
+      }
+    },
+    "required" : [ "area", "id" ]
+  }
+}, {
+  "name" : "editorial_search",
+  "description" : "Searches the records of an area that the editor may edit.",
+  "annotations" : {
+    "title" : "Search editable records",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "area" : {
+        "type" : "string",
+        "description" : "The catalogue area as in the editorial admin API, for example spells, factions, or perk-groups."
+      },
+      "query" : {
+        "type" : "string",
+        "description" : "The search text."
+      },
+      "offset" : {
+        "type" : "integer",
+        "format" : "int32",
+        "description" : "The offset of the page."
+      },
+      "limit" : {
+        "type" : "integer",
+        "format" : "int32",
+        "description" : "The size of the page, at most 100."
+      }
+    },
+    "required" : [ "area" ]
+  }
+}, {
+  "name" : "editorial_update",
+  "description" : "Changes a record; the last save wins.",
+  "annotations" : {
+    "title" : "Change a record",
+    "readOnlyHint" : false,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "area" : {
+        "type" : "string",
+        "description" : "The catalogue area as in the editorial admin API, for example spells, factions, or perk-groups."
+      },
+      "id" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The id of the record."
+      },
+      "values" : {
+        "type" : "object",
+        "description" : "The values keyed by the field keys of editorial_fields."
+      },
+      "relationships" : {
+        "type" : "object",
+        "description" : "The relationship changes keyed by field: {\"add\": [ids], \"remove\": [ids]}."
+      }
+    },
+    "required" : [ "area", "id" ]
+  }
+}, {
+  "name" : "editorial_validate",
+  "description" : "Checks a change of a record, or a new record, without saving or rendering it.",
+  "annotations" : {
+    "title" : "Check a change",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "area" : {
+        "type" : "string",
+        "description" : "The catalogue area as in the editorial admin API, for example spells, factions, or perk-groups."
+      },
+      "record" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The id of the record; absent for a new record."
+      },
+      "values" : {
+        "type" : "object",
+        "description" : "The values keyed by the field keys of editorial_fields."
+      },
+      "relationships" : {
+        "type" : "object",
+        "description" : "The relationship changes keyed by field: {\"add\": [ids], \"remove\": [ids]}."
+      }
+    },
+    "required" : [ "area" ]
+  }
+}, {
+  "name" : "my_publications",
+  "description" : "Lists the codex ids of the publications that the caller owns, and whether the library of its user profile is still loading.",
+  "annotations" : {
+    "title" : "My publications",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : { },
+    "required" : [ ]
+  }
+}, {
+  "name" : "profile_close",
+  "description" : "Closes the user profile of another user; it is deleted after three years unless a retention hold applies. The own profile cannot be closed here. Repeat the id in confirm.",
+  "annotations" : {
+    "title" : "Close a profile",
+    "readOnlyHint" : false,
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "id" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The id of the user profile."
+      },
+      "confirm" : {
+        "type" : "string",
+        "description" : "The id of the user profile again, to confirm the action."
+      }
+    },
+    "required" : [ "id", "confirm" ]
+  }
+}, {
+  "name" : "profile_get",
+  "description" : "Shows a user profile as far as the caller may see it.",
+  "annotations" : {
+    "title" : "Show a profile",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "id" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The id of the user profile."
+      }
+    },
+    "required" : [ "id" ]
+  }
+}, {
+  "name" : "profile_grant_role",
+  "description" : "Grants a role: the chief editor grants editors/<codex-id>, the administrator also admin and chief-editor. Keycloak changes first.",
+  "annotations" : {
+    "title" : "Grant a role",
+    "readOnlyHint" : false,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "id" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The id of the user profile."
+      },
+      "role" : {
+        "type" : "string",
+        "description" : "The role: admin, chief-editor, or editors/<codex-id>."
+      }
+    },
+    "required" : [ "id", "role" ]
+  }
+}, {
+  "name" : "profile_history",
+  "description" : "Lists the history of a user profile, as far as the caller may see it.",
+  "annotations" : {
+    "title" : "History of a profile",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "id" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The id of the user profile."
+      },
+      "page" : {
+        "type" : "integer",
+        "format" : "int32",
+        "description" : "The page, from 0."
+      },
+      "size" : {
+        "type" : "integer",
+        "format" : "int32",
+        "description" : "The size of the page, at most 100."
+      }
+    },
+    "required" : [ "id" ]
+  }
+}, {
+  "name" : "profile_history_changes",
+  "description" : "Shows the changed fields of a history entry of a user profile.",
+  "annotations" : {
+    "title" : "Changes of a history entry",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "id" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The id of the user profile."
+      },
+      "entry" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The id of the entry."
+      }
+    },
+    "required" : [ "id", "entry" ]
+  }
+}, {
+  "name" : "profile_list",
+  "description" : "Lists the user profiles: the lean list for chief editors, the full list for administrators.",
+  "annotations" : {
+    "title" : "List the profiles",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "text" : {
+        "type" : "string",
+        "description" : "The search text."
+      },
+      "role" : {
+        "type" : "string",
+        "description" : "A role, for example chief-editor."
+      },
+      "includeLocked" : {
+        "type" : "boolean",
+        "description" : "Whether locked profiles are listed."
+      },
+      "includeClosed" : {
+        "type" : "boolean",
+        "description" : "Whether closed profiles are listed."
+      },
+      "page" : {
+        "type" : "integer",
+        "format" : "int32",
+        "description" : "The page, from 0."
+      },
+      "size" : {
+        "type" : "integer",
+        "format" : "int32",
+        "description" : "The size of the page, at most 100."
+      }
+    },
+    "required" : [ ]
+  }
+}, {
+  "name" : "profile_lock",
+  "description" : "Locks a user profile; it keeps no access. Repeat the id in confirm.",
+  "annotations" : {
+    "title" : "Lock a profile",
+    "readOnlyHint" : false,
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "id" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The id of the user profile."
+      },
+      "confirm" : {
+        "type" : "string",
+        "description" : "The id of the user profile again, to confirm the action."
+      }
+    },
+    "required" : [ "id", "confirm" ]
+  }
+}, {
+  "name" : "profile_me",
+  "description" : "Shows the own user profile.",
+  "annotations" : {
+    "title" : "My profile",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : { },
+    "required" : [ ]
+  }
+}, {
+  "name" : "profile_reload_roles",
+  "description" : "Reads the roles of a user profile again from Keycloak.",
+  "annotations" : {
+    "title" : "Reload the roles",
+    "readOnlyHint" : false,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "id" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The id of the user profile."
+      }
+    },
+    "required" : [ "id" ]
+  }
+}, {
+  "name" : "profile_restore",
+  "description" : "Restores a closed user profile.",
+  "annotations" : {
+    "title" : "Restore a profile",
+    "readOnlyHint" : false,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "id" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The id of the user profile."
+      }
+    },
+    "required" : [ "id" ]
+  }
+}, {
+  "name" : "profile_retention_hold",
+  "description" : "Sets or ends the retention hold of a user profile, which stops its deletion.",
+  "annotations" : {
+    "title" : "Retention hold",
+    "readOnlyHint" : false,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "id" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The id of the user profile."
+      },
+      "hold" : {
+        "type" : "boolean",
+        "description" : "Whether the hold applies."
+      }
+    },
+    "required" : [ "id", "hold" ]
+  }
+}, {
+  "name" : "profile_revoke_role",
+  "description" : "Revokes a role; nobody revokes the own role admin. Repeat the id of the profile in confirm.",
+  "annotations" : {
+    "title" : "Revoke a role",
+    "readOnlyHint" : false,
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "id" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The id of the user profile."
+      },
+      "role" : {
+        "type" : "string",
+        "description" : "The role: admin, chief-editor, or editors/<codex-id>."
+      },
+      "confirm" : {
+        "type" : "string",
+        "description" : "The id of the user profile again, to confirm the action."
+      }
+    },
+    "required" : [ "id", "role", "confirm" ]
+  }
+}, {
+  "name" : "profile_unlock",
+  "description" : "Unlocks a user profile.",
+  "annotations" : {
+    "title" : "Unlock a profile",
+    "readOnlyHint" : false,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "id" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The id of the user profile."
+      }
+    },
+    "required" : [ "id" ]
+  }
+}, {
+  "name" : "profile_update_own",
+  "description" : "Changes the name, the visibility, the time zone, or the preferred notification channel (discord, email, none) of the own user profile.",
+  "annotations" : {
+    "title" : "Change my profile",
+    "readOnlyHint" : false,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "name" : {
+        "type" : "string",
+        "description" : "The new name."
+      },
+      "publiclyVisible" : {
+        "type" : "boolean",
+        "description" : "Whether the profile is public."
+      },
+      "timeZone" : {
+        "type" : "string",
+        "description" : "The time zone, for example Europe/Berlin."
+      },
+      "preferredNotificationChannel" : {
+        "type" : "string",
+        "description" : "The preferred notification channel: discord, email, or none."
+      }
+    },
+    "required" : [ ]
+  }
+}, {
+  "name" : "publication_lookup",
+  "description" : "Finds the publications of a codex id or of a DriveThruRPG product id.",
+  "annotations" : {
+    "title" : "Find a publication",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "codexId" : {
+        "type" : "string",
+        "description" : "The codex id, for example core-rulebook."
+      },
+      "productId" : {
+        "type" : "integer",
+        "format" : "int32",
+        "description" : "The DriveThruRPG product id."
+      }
+    },
+    "required" : [ ]
+  }
+}, {
+  "name" : "system_information_current",
+  "description" : "Shows the system information that the pages of the Torg Codex show now, for example a planned maintenance.",
+  "annotations" : {
+    "title" : "Current system information",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : { },
+    "required" : [ ]
+  }
+}, {
+  "name" : "system_information_edit",
+  "description" : "Changes a message of the system information. Pass the version of system_information_get; a change in between answers conflict.",
+  "annotations" : {
+    "title" : "Change a system information",
+    "readOnlyHint" : false,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "id" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The id of the message."
+      },
+      "version" : {
+        "type" : "integer",
+        "format" : "int64",
+        "description" : "The version of the message from system_information_get."
+      },
+      "texts" : {
+        "type" : "object",
+        "description" : "The texts by language, for example {\"en\": \"…\", \"de\": \"…\"}."
+      },
+      "start" : {
+        "type" : "string",
+        "description" : "The start as ISO 8601 date and time with offset; absent for now."
+      },
+      "end" : {
+        "type" : "string",
+        "description" : "The end as ISO 8601 date and time with offset; absent for no end."
+      }
+    },
+    "required" : [ "id", "version", "texts" ]
+  }
+}, {
+  "name" : "system_information_get",
+  "description" : "Shows a message of the system information with the version that system_information_edit needs.",
+  "annotations" : {
+    "title" : "Show a system information",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "id" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The id of the message."
+      }
+    },
+    "required" : [ "id" ]
+  }
+}, {
+  "name" : "system_information_list",
+  "description" : "Lists all messages of the system information, newest first.",
+  "annotations" : {
+    "title" : "List the system information",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "page" : {
+        "type" : "integer",
+        "format" : "int32",
+        "description" : "The page, from 0."
+      },
+      "size" : {
+        "type" : "integer",
+        "format" : "int32",
+        "description" : "The size of the page, at most 100."
+      }
+    },
+    "required" : [ ]
+  }
+}, {
+  "name" : "system_information_publish",
+  "description" : "Publishes a new message of the system information; it replaces the current one.",
+  "annotations" : {
+    "title" : "Publish a system information",
+    "readOnlyHint" : false,
+    "destructiveHint" : false,
+    "idempotentHint" : false,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "texts" : {
+        "type" : "object",
+        "description" : "The texts by language, for example {\"en\": \"…\", \"de\": \"…\"}."
+      },
+      "start" : {
+        "type" : "string",
+        "description" : "The start as ISO 8601 date and time with offset; absent for now."
+      },
+      "end" : {
+        "type" : "string",
+        "description" : "The end as ISO 8601 date and time with offset; absent for no end."
+      }
+    },
+    "required" : [ "texts" ]
+  }
+}, {
+  "name" : "system_information_withdraw",
+  "description" : "Withdraws the current message of the system information at once. Pass its id and repeat it in confirm.",
+  "annotations" : {
+    "title" : "Withdraw the system information",
+    "readOnlyHint" : false,
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "id" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The id of the current message."
+      },
+      "confirm" : {
+        "type" : "string",
+        "description" : "The id of the current message again, to confirm."
+      }
+    },
+    "required" : [ "id", "confirm" ]
+  }
+} ]

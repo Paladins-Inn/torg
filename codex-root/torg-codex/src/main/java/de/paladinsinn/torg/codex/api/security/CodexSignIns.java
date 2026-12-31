@@ -51,12 +51,14 @@ public final class CodexSignIns {
 
     /**
      * @param authentication the authentication of the request; may be {@code null}.
-     * @return whether it is a profile credential: an OIDC sign-in, a bearer token, or a profile API key.
+     * @return whether it is a profile credential: an OIDC sign-in, a bearer token, or a profile API key, also with the
+     *         ownership of the stored DriveThruRPG key at the MCP server ({@link CodexMcpReaderAuthentication}).
      */
     public static boolean profileCredential(final Authentication authentication) {
         return browserSso(authentication)
                 || authentication instanceof JwtAuthenticationToken jwt && jwt.isAuthenticated()
-                || authentication instanceof ApiKeyAuthenticationToken key && key.isAuthenticated();
+                || authentication instanceof ApiKeyAuthenticationToken key && key.isAuthenticated()
+                || authentication instanceof CodexMcpReaderAuthentication reader && reader.isAuthenticated();
     }
 
     /**

@@ -1,4 +1,13 @@
 spring:
+  ai:
+    mcp:
+      server:
+        # The MCP server of torg-mcp (ADR-070); torg-mcp sets the protocol STATELESS and the type SYNC.
+        name: torg-codex
+        version: "@project.version@"
+        instructions: >-
+          The Torg Codex: the catalogue of Torg Eternity. Readers see the free tier, and owners the content of their
+          DriveThruRPG library. Editors, chief editors, and administrators get the tools of their roles.
   profiles:
     group:
       k8s:
@@ -131,6 +140,8 @@ torg:
     - /actuator/**
     - /api/**
     - /discord/**
+    - /mcp/**
+    - /.well-known/**
     - /v3/api-docs/**
     - /swagger-ui/**
     - /webjars/**
@@ -260,6 +271,24 @@ torg:
     api:
       # The REST API of the profiles follows the rules of the admin API: bearer token or profile API key.
       base-path: /api/admin/user-profile
+  mcp:
+    # The MCP server for AI assistants (torg-mcp, ADR-070): /mcp for anonymous callers, the DriveThruRPG key, and
+    # profile API keys, and /mcp/sso for bearer tokens with the OAuth discovery. Every tool follows the rules of its
+    # REST or admin path, and the content passes the same censoring. TORG_MCP_ENABLED=false switches it off.
+    enabled: ${TORG_MCP_ENABLED:true}
+    # A request with a header Origin is refused unless it is listed here; MCP clients send none.
+    allowed-origins: []
+    writes:
+      # The kill switch of all writing tools; a switched-off tool answers "unavailable".
+      enabled: ${TORG_MCP_WRITES_ENABLED:true}
+    rate-limit:
+      # Requests per minute and replica (ADR-070). Behind the ingress, the client address comes from the forwarded
+      # headers, which the profile k8s of the Helm chart MUST trust (server.request.header.forwarded.strategy:
+      # framework); otherwise every anonymous caller shares the limit of the address of the ingress.
+      anonymous-per-minute: ${TORG_MCP_ANONYMOUS_PER_MINUTE:60}
+      profile-per-minute: ${TORG_MCP_PROFILE_PER_MINUTE:120}
+      drivethru-per-minute: ${TORG_MCP_DRIVETHRU_PER_MINUTE:120}
+      writes-per-minute: ${TORG_MCP_WRITES_PER_MINUTE:20}
   images:
     # Upload endpoint of the shared image function (ADR-042) behind the admin OIDC chain (/admin/**).
     # Reading (GET /images/{id}) stays anonymous.
@@ -321,6 +350,8 @@ management:
       slo:
         "[http.server.requests]": 1500ms, 2s, 3s, 5s
         "[torg.codex.discord.interactions]": 3s
+        # The tool calls of the MCP server (torg-mcp, ADR-070): 2 s is the warning, 3 s the limit of the SLA panel.
+        "[torg.mcp.tool.calls]": 2s, 3s
   otlp:
     metrics:
       export:

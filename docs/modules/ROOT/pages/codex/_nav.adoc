@@ -2,6 +2,7 @@
 *** xref:codex/players/browsing-lists-and-filters.adoc[]
 *** xref:codex/players/register-to-discord.adoc[]
 *** xref:codex/players/user-profiles.adoc[]
+*** xref:codex/players/ai-assistants.adoc[]
 ** Editors
 *** xref:codex/editors/maintaining-factions.adoc[]
 *** xref:codex/editors/comparing-changes.adoc[]

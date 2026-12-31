@@ -15,7 +15,7 @@ import java.util.UUID;
  * Wire representations of the editorial admin API ({@code codex-root/torg-codex/src/test/resources/contracts/
  * admin-catalog.openapi.yaml}). They are never used on reader routes.
  */
-final class EditorialApiDtos {
+public final class EditorialApiDtos {
     private EditorialApiDtos() {
     }
 
@@ -26,7 +26,8 @@ final class EditorialApiDtos {
      * @param name display name
      * @param markupKey server-issued key of an authorized choice, omitted otherwise
      */
-    record Result(String area, UUID id, String name, @JsonInclude(JsonInclude.Include.NON_NULL) String markupKey) {
+    public record Result(String area, UUID id, String name,
+                         @JsonInclude(JsonInclude.Include.NON_NULL) String markupKey) {
     }
 
     /**
@@ -35,7 +36,7 @@ final class EditorialApiDtos {
      * @param nextOffset offset of the next page, omitted at the end
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    record Results(List<Result> items, Integer nextOffset) {
+    public record Results(List<Result> items, Integer nextOffset) {
     }
 
     /**
@@ -43,7 +44,7 @@ final class EditorialApiDtos {
      * @param record identity
      * @param values typed values keyed by field descriptor
      */
-    record Record(Result record, Map<String, Object> values) {
+    public record Record(Result record, Map<String, Object> values) {
     }
 
     /**
@@ -59,7 +60,7 @@ final class EditorialApiDtos {
      * @param targetArea referenced area
      * @param relationship whether the field changes only through relationship deltas
      */
-    record Field(String key, String label, String kind, boolean required, boolean mutable, boolean repeated,
+    public record Field(String key, String label, String kind, boolean required, boolean mutable, boolean repeated,
                  @JsonInclude(JsonInclude.Include.NON_EMPTY) List<String> choices,
                  @JsonInclude(JsonInclude.Include.NON_EMPTY) List<Field> children,
                  @JsonInclude(JsonInclude.Include.NON_NULL) String targetArea, boolean relationship) {
@@ -73,7 +74,7 @@ final class EditorialApiDtos {
      * @param changes path of the changed values, omitted if the caller may not read them
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    record Revision(String kind, String created, UUID author, String changes) {
+    public record Revision(String kind, String created, UUID author, String changes) {
     }
 
     /**
@@ -84,7 +85,7 @@ final class EditorialApiDtos {
      * @param totalElements number of all revisions
      * @param totalPages number of pages
      */
-    record RevisionPage(List<Revision> content, int page, int size, long totalElements, long totalPages) {
+    public record RevisionPage(List<Revision> content, int page, int size, long totalElements, long totalPages) {
     }
 
     /**
@@ -93,7 +94,7 @@ final class EditorialApiDtos {
      * @param previousKnown whether the values before are known
      * @param changes changed fields, in the order of the form
      */
-    record Changes(String kind, boolean previousKnown, List<Change> changes) {
+    public record Changes(String kind, boolean previousKnown, List<Change> changes) {
     }
 
     /**
@@ -104,7 +105,7 @@ final class EditorialApiDtos {
      * @param after value after, omitted when empty
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    record Change(String field, String label, Object before, Object after) {
+    public record Change(String field, String label, Object before, Object after) {
     }
 
     /**
@@ -113,7 +114,7 @@ final class EditorialApiDtos {
      * @param code reason
      * @param message explanation
      */
-    record Issue(String field, String code, String message) {
+    public record Issue(String field, String code, String message) {
     }
 
     /**
@@ -122,13 +123,13 @@ final class EditorialApiDtos {
      * @param message explanation
      * @param issues field diagnostics, omitted when empty
      */
-    record Problem(String code, String message, @JsonInclude(JsonInclude.Include.NON_EMPTY) List<Issue> issues) {
+    public record Problem(String code, String message, @JsonInclude(JsonInclude.Include.NON_EMPTY) List<Issue> issues) {
     }
 
     /**
      * Accepted draft.
      * @param valid always {@code true}
      */
-    record Valid(boolean valid) {
+    public record Valid(boolean valid) {
     }
 }

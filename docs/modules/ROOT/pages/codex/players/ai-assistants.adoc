@@ -1,0 +1,140 @@
+= AI Assistants in the Torg Codex
+include::partial$config.adoc[]
+:description: How you connect an AI assistant such as Claude Code to the MCP server of {codex}, which credentials it accepts, which tools each role gets, and which safeguards apply.
+
+{codex} offers its catalogue to AI assistants through the Model Context Protocol (MCP). An assistant such as
+Claude Code, Claude Desktop, or a connector of claude.ai calls the tools of {codex} and sees exactly what you see in
+the web UI: the free content without a sign-in, your publications with your DriveThruRPG library, and the editorial
+and admin functions of your roles.
+This page explains how you connect an assistant, which tools it gets, and which safeguards apply.
+Technical background: {adr-070}.
+
+== Two Addresses
+
+{codex} has two addresses for assistants. Both offer the same tools.
+
+[cols="<.<1m,<.<3a", options="header", frame="topbot", grid="rows"]
+|===
+| Address | Use
+| https://<codex-host>/mcp
+| For assistants without a sign-in, with your DriveThruRPG API key, or with an API key of your profile. The address
+never asks for a sign-in.
+| https://<codex-host>/mcp/sso
+| For assistants that sign in through the single sign-on (OAuth). Without a sign-in, it answers that a sign-in is
+needed, and the assistant starts it.
+|===
+
+== Connecting Claude Code
+
+Choose one of the following ways. Store a key only in the configuration of the assistant. Never paste a key into the
+chat: the chat is no safe place for a credential.
+
+. **Free content only.** Run `claude mcp add --transport http codex https://<codex-host>/mcp`.
+. **Your publications.** Add your DriveThruRPG API key:
+  `claude mcp add --transport http codex https://<codex-host>/mcp --header "Authorization: ApiKey <key>"`.
+  This way has no user profile, so it offers no editorial, profile, or admin tools.
+. **Your profile.** Create an API key in your profile (xref:codex/players/user-profiles.adoc#api-keys[API keys]) and
+  add it: `claude mcp add --transport http codex https://<codex-host>/mcp --header "X-API-Key: codex_<key>"`.
+. **Single sign-on.** Run `claude mcp add --transport http codex https://<codex-host>/mcp/sso`, and then sign in
+  with `/mcp` in Claude Code.
+
+Other assistants take the same address and header in their own configuration.
+
+== What the Assistant Sees
+
+The assistant reads the catalogue like the reader REST API:
+
+* Without a credential, it reads the free content. A locked entry answers with its purchase teaser.
+* With your DriveThruRPG API key, it reads the publications of your library.
+* With an API key of your profile or with the single sign-on, it reads the publications of the DriveThruRPG API key
+  that your profile stores. Without a stored key, it reads the free content.
+* Editorial roles never unlock purchased content, and a locked or closed profile owns nothing.
+
+Every reading result names the state of your library in `ownership`:
+
+[cols="<.<1m,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Value | Meaning
+| free | The assistant reads the free content.
+| owned | The assistant reads the publications of your library.
+| loading | {codex} loads the library of your profile for the first time. Until it is there, the assistant reads the
+free content. Ask again after a few seconds.
+| unavailable | The last load of your library failed, for example because DriveThruRPG refused the stored key.
+{codex} tries again after five minutes.
+|===
+
+== Tools
+
+`tools/list` shows only the tools that your credential and your roles allow. A hidden tool that the assistant calls
+by name is refused.
+
+=== Everybody
+
+* `catalog_overview`: the readable entries per area, your publications, and the share of the unlocked content.
+* `catalog_browse`: a search of an area by text, cosm, and tag, like the reader pages.
+* `catalog_list` and `catalog_entry`: the summaries of an area and one entry, like `GET /api/<area>` and
+  `GET /api/<area>/{id}`.
+* `catalog_members`: the members of a spell list, miracle list, power list, or perk group.
+* `publication_lookup`: the publications of a codex id or of a DriveThruRPG product id.
+* `deck_download_link`: the link of a card deck download in the web UI. The download needs the same ownership in the
+  browser.
+* `article_list` and `article_get`: the articles of {codex}, for example the changelog.
+* `system_information_current`: the system information that the pages show now.
+
+=== With a Credential
+
+* `my_publications`: the codex ids of your publications and the state of your library.
+
+=== With a User Profile
+
+These tools need an API key of your profile or the single sign-on, and an active profile.
+
+* `profile_me` and `profile_update_own`: your profile, and your name, visibility, time zone, and preferred
+  notification channel.
+* `profile_history` and `profile_history_changes`: the history of a profile, as far as you may see it.
+
+=== Editors and Chief Editors
+
+The editorial tools follow the editorial REST API `/api/admin/catalog`. An editor works on the publications of the
+role `editors/<codex-id>`, a chief editor on the whole catalogue. A record outside your scope answers like a missing
+one.
+
+* `editorial_search`, `editorial_fields`, `editorial_initial_values`, `editorial_read`, and `editorial_choices`: the
+  records with their Markdown source and the values that you may choose.
+* `editorial_validate`: checks a change without saving it.
+* `editorial_create` and `editorial_update`: creates and changes records. The last save wins.
+* `editorial_delete`: deletes a faction.
+* `editorial_revisions` and `editorial_changes`: the revisions of a record and the changes of a revision.
+
+The assistant gets no preview of a draft: the preview stays in the editorial pages of the browser ({adr-025}).
+
+=== Chief Editors and Admins
+
+* `profile_list` and `profile_get`: the profiles; chief editors see the lean list.
+* `profile_grant_role` and `profile_revoke_role`: chief editors grant and revoke `editors/<codex-id>`, admins also
+  `admin` and `chief-editor`. Nobody revokes the own role `admin`.
+* `catalog_events_resend`: sends the catalogue events again to the other systems.
+
+=== Admins
+
+* `profile_reload_roles`, `profile_lock`, `profile_unlock`, `profile_close`, `profile_restore`, and
+  `profile_retention_hold`: the management of the profiles. `profile_close` never closes your own profile.
+* `system_information_list`, `system_information_get`, `system_information_publish`, `system_information_edit`,
+  and `system_information_withdraw`: the system information. `system_information_edit` needs the version that
+  `system_information_get` shows ({adr-059}).
+
+== Safeguards
+
+* **Confirmation.** A tool that deletes, revokes, locks, closes, or withdraws needs the argument `confirm` with the
+  exact id of its target. Without it, the tool answers `invalid`.
+* **Rate limits.** {codex} limits the requests per minute: 60 without a credential, 120 with a credential, and 20
+  calls of writing tools. A request over the limit answers HTTP 429.
+* **Errors.** A failed call answers one of the codes `not_found`, `denied`, `invalid` (with the names of the wrong
+  arguments), `conflict`, `unavailable`, `rate_limited`, or `error`. It never repeats protected text.
+* **Logs.** {codex} logs every call of a writing tool with the tool, the kind of the credential, your profile, and
+  the outcome, never with the arguments.
+
+== Not Available Through MCP
+
+The following functions stay in the web UI: API keys, the DriveThruRPG API key of your profile, the Discord link,
+closing your own account, uploads of images, and the preview of drafts.

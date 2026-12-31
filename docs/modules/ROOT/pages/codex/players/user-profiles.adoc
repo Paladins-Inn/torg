@@ -120,8 +120,9 @@ xref:codex/players/register-to-discord.adoc[] describes the commands of the bot.
 [#api-keys]
 == API Keys
 
-An API key lets a program call the editorial REST API `/api/admin/**` with your rights, without a sign-in at the
-single sign-on. A key of {codex} starts with `codex_`. It does not work for the reader API: programs that read
+An API key lets a program call the editorial REST API `/api/admin/**` and the MCP server `/mcp` with your rights,
+without a sign-in at the single sign-on (xref:codex/players/ai-assistants.adoc[AI assistants]). A key of {codex}
+starts with `codex_`. It does not work for the reader API: programs that read
 the catalogue send the DriveThruRPG API key in the header `Authorization: ApiKey <key>`, as before.
 
 === Creating an API Key
