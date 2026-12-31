@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
@@ -24,6 +25,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class DocumentedScreenshotsTest {
     private static final Pattern REFERENCE = Pattern.compile("^image::dcis/(\\S+?\\.png)\\[", Pattern.MULTILINE);
+    /** The attribute {@code :shot:} and the include of the partial that shows the shot for every device. */
+    private static final Pattern SHOT = Pattern.compile(
+            "^(?::shot: (\\S+)|(include::partial\\$screenshot\\.adoc\\[]))", Pattern.MULTILINE);
+    private static final List<String> DEVICES = List.of("desktop", "tablet", "phone");
     private static final String LIST_MARKER = "# --- Unignored screenshots";
 
     private static Path root() {
@@ -51,9 +56,27 @@ class DocumentedScreenshotsTest {
         Set<String> paths = new TreeSet<>();
         try (Stream<Path> pages = Files.walk(root.resolve("docs/modules/ROOT/pages"))) {
             for (Path page : pages.filter(p -> p.toString().endsWith(".adoc")).toList()) {
-                Matcher matcher = REFERENCE.matcher(Files.readString(page));
+                String content = Files.readString(page);
+                Matcher matcher = REFERENCE.matcher(content);
                 while (matcher.find()) {
                     paths.add(matcher.group(1));
+                }
+                paths.addAll(included(content));
+            }
+        }
+        return paths;
+    }
+
+    private static Set<String> included(String content) {
+        Set<String> paths = new TreeSet<>();
+        String shot = "";
+        Matcher matcher = SHOT.matcher(content);
+        while (matcher.find()) {
+            if (matcher.group(2) == null) {
+                shot = matcher.group(1);
+            } else if (shot.startsWith("dcis/")) {
+                for (String device : DEVICES) {
+                    paths.add(shot.substring("dcis/".length()) + "-" + device + ".png");
                 }
             }
         }
