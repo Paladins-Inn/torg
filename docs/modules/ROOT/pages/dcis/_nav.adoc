@@ -6,6 +6,7 @@
 *** xref:dcis/players/decision-points.adoc[]
 *** xref:dcis/players/arbitrations.adoc[]
 *** xref:dcis/players/user-profiles.adoc[]
+*** xref:dcis/players/ai-assistants.adoc[]
 ** Game Masters
 *** xref:dcis/game-masters/briefings.adoc[]
 *** xref:dcis/game-masters/reports.adoc[]
@@ -30,4 +31,5 @@
 *** xref:dcis/administrators/notification-delivery.adoc[]
 *** xref:dcis/administrators/system-information.adoc[]
 *** xref:dcis/administrators/api-documentation.adoc[]
+*** xref:dcis/administrators/mcp-server.adoc[]
 *** xref:dcis/administrators/monitoring-alerts.adoc[]

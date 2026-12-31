@@ -594,6 +594,25 @@ class ArbitrationMayStartDto {
 }
 
 
+class ArbitrationMcpTools {
+	{field} {static} +GROUP : String
+	{field} -command : ArbitrationCommand
+	{field} -query : ArbitrationQuery
+	{method} +arbitrationAssignJudge ( id : UUID , judge : UUID , expectedJudge : UUID ) : ArbitrationDetailDto
+	{method} +arbitrationBlockAdd ( id : UUID , first : UUID , second : UUID ) : ArbitrationDetailDto
+	{method} +arbitrationBlockRemove ( id : UUID , first : UUID , second : UUID ) : ArbitrationDetailDto
+	{method} +arbitrationConclude ( id : UUID , conclusion : ArbitrationConcludeDto ) : ArbitrationDetailDto
+	{method} +arbitrationCreate ( arbitration : ArbitrationWriteDto ) : ArbitrationDetailDto
+	{method} +arbitrationDelete ( id : UUID , confirm : String ) : String
+	{method} +arbitrationGet ( id : UUID , includeDeleted : Boolean ) : ArbitrationDetailDto
+	{method} +arbitrationMayStart ( type : String , id : UUID , first : UUID , second : UUID ) : ArbitrationMayStartDto
+	{method} +arbitrationRestore ( id : UUID ) : ArbitrationDetailDto
+	{method} +arbitrationUpdate ( id : UUID , arbitration : ArbitrationWriteDto ) : ArbitrationDetailDto
+	{method} +arbitrationsSearch ( includeConcluded : Boolean , includeDeleted : Boolean , page : Integer , size : Integer ) : ArbitrationPageDto
+	{method} -require ( id : UUID , includeDeleted : boolean , caller : OperativeCaller ) : Arbitration
+}
+
+
 class ArbitrationNotificationListener {
 	{field} {static} -ARBITRATION_PATH : String
 	{field} {static} -NO_ROLE : String
@@ -875,6 +894,44 @@ class ArbitrationWriteDto {
 	{method} +parties () : List
 	{method} +subject () : ArbitrationSubjectDto
 	{method} +toString () : String
+}
+
+
+class ArticleMcpDto {
+	{field} -language : String
+	{field} -slug : String
+	{field} -text : String
+	{field} -title : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +language () : String
+	{method} +slug () : String
+	{method} +text () : String
+	{method} +title () : String
+	{method} +toString () : String
+}
+
+
+class ArticleMcpSummaryDto {
+	{field} -language : String
+	{field} -slug : String
+	{field} -title : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +language () : String
+	{method} +slug () : String
+	{method} +title () : String
+	{method} +toString () : String
+}
+
+
+class ArticleMcpTools {
+	{field} {static} +GROUP : String
+	{field} -articles : ArticleQuery
+	{method} +articleGet ( slug : String , language : String ) : ArticleMcpDto
+	{method} +articlesList ( language : String ) : List
+	{method}  {static} -locale ( language : String ) : Locale
+	{method}  {static} -tag ( article : Article ) : String
 }
 
 
@@ -1336,6 +1393,98 @@ class BriefingListView {
 }
 
 
+class BriefingMcpDto {
+	{field} -ced : LocalDate
+	{field} -commander : UUID
+	{field} -commanderName : String
+	{field} -created : OffsetDateTime
+	{field} -date : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -faction : String
+	{field} -id : UUID
+	{field} -location : String
+	{field} -maxOperatives : int
+	{field} -mission : UUID
+	{field} -modified : OffsetDateTime
+	{field} -participants : List
+	{field} -reservedPlaces : int
+	{field} -timeZone : String
+	{method} +ced () : LocalDate
+	{method} +commander () : UUID
+	{method} +commanderName () : String
+	{method} +created () : OffsetDateTime
+	{method} +date () : OffsetDateTime
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +location () : String
+	{method} +maxOperatives () : int
+	{method} +mission () : UUID
+	{method} +modified () : OffsetDateTime
+	{method} +participants () : List
+	{method} +reservedPlaces () : int
+	{method} +timeZone () : String
+	{method} +toString () : String
+}
+
+
+class BriefingMcpTools {
+	{field} {static} +GROUP : String
+	{field} -blockCommand : BriefingHandlerBlockCommand
+	{field} -blocks : BriefingHandlerBlockQuery
+	{field} -board : BulletinBoardQuery
+	{field} -clock : Clock
+	{field} -command : BriefingCommand
+	{field} -query : BriefingQuery
+	{method} +briefingAddOperative ( id : UUID , faction : String , operative : UUID , factionMismatchAcknowledged : Boolean ) : String
+	{method} +briefingAddableOperatives ( id : UUID , faction : String , otherFactions : Boolean ) : List
+	{method} +briefingBlockHandler ( id : UUID , faction : String , handler : UUID , confirm : String ) : BriefingHandlerBlocksDto
+	{method} +briefingBlockedHandlers ( id : UUID , faction : String ) : BriefingHandlerBlocksDto
+	{method} +briefingConfirm ( id : UUID , faction : String , operative : UUID , factionMismatchAcknowledged : Boolean , liftDecline : Boolean ) : String
+	{method} +briefingCreate ( briefing : BriefingMcpWriteDto ) : BriefingMcpDto
+	{method} +briefingDecline ( id : UUID , faction : String , operative : UUID ) : String
+	{method} +briefingDelete ( id : UUID , faction : String , confirm : String ) : String
+	{method} +briefingGet ( id : UUID , faction : String , includeDeleted : Boolean ) : BriefingMcpDto
+	{method} +briefingRegister ( id : UUID , faction : String , operative : UUID ) : String
+	{method} +briefingRestore ( id : UUID , faction : String ) : BriefingMcpDto
+	{method} +briefingUnblockHandler ( id : UUID , faction : String , handler : UUID ) : BriefingHandlerBlocksDto
+	{method} +briefingUnregister ( id : UUID , faction : String , operative : UUID ) : String
+	{method} +briefingUpdate ( id : UUID , briefing : BriefingMcpWriteDto ) : BriefingMcpDto
+	{method} +briefingsSearch ( faction : String , mission : UUID , commander : UUID , from : OffsetDateTime , to : OffsetDateTime , includeDeleted : Boolean , openPlacesOnly : Boolean , page : Integer , size : Integer ) : McpPage
+	{method} +bulletinBoard ( faction : String , page : Integer , size : Integer ) : BulletinBoardMcpDto
+	{method} -detail ( id : UUID , faction : String , includeDeleted : boolean , caller : OperativeCaller ) : BriefingMcpDto
+	{method} -handlerBlocks ( id : UUID , faction : String , caller : OperativeCaller ) : BriefingHandlerBlocksDto
+	{method} -require ( id : UUID , faction : String , includeDeleted : boolean , caller : OperativeCaller ) : Briefing
+}
+
+
+class BriefingMcpWriteDto {
+	{field} -ced : LocalDate
+	{field} -date : OffsetDateTime
+	{field} -faction : String
+	{field} -historyEntry : String
+	{field} -location : String
+	{field} -maxOperatives : Integer
+	{field} -mission : UUID
+	{field} -reservedPlaces : Integer
+	{field} -timeZone : String
+	{method} +ced () : LocalDate
+	{method} +date () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +hashCode () : int
+	{method} +historyEntry () : String
+	{method} +location () : String
+	{method} +maxOperatives () : Integer
+	{method} +mission () : UUID
+	{method} +reservedPlaces () : Integer
+	{method} +timeZone () : String
+	{method} +toString () : String
+}
+
+
 class BriefingPageDto {
 	{field} -page : int
 	{field} -size : int
@@ -1558,6 +1707,16 @@ class BriefingViewMapper {
 }
 
 
+class BulletinBoardMcpDto {
+	{field} -notes : List
+	{method} +briefings () : McpPage
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +notes () : List
+	{method} +toString () : String
+}
+
+
 class CalendarMonths {
 	{field} -clock : Clock
 	{method} +end ( month : YearMonth ) : OffsetDateTime
@@ -1753,6 +1912,17 @@ class CampaignFormView {
 	{method} +slug () : String
 	{method} +toString () : String
 	{method} +villains () : List
+}
+
+
+class CampaignMcpTools {
+	{field} {static} +GROUP : String
+	{field} -command : CampaignCommand
+	{field} -query : CampaignQuery
+	{field} -repeats : CampaignRepeatCommand
+	{method} +campaignCurrent () : CampaignDto
+	{method} +campaignRepeatEvents () : int
+	{method} +campaignUpdate ( campaign : CampaignWriteDto ) : CampaignDto
 }
 
 
@@ -2162,6 +2332,70 @@ class DcisCloudEvents {
 }
 
 
+class DcisMcpConfiguration {
+	{method} +dcisMcpExceptionClassifier () : McpExceptionClassifier
+	{method} +dcisMcpSecurityFilterChain ( http : HttpSecurity , support : McpSecurityChainSupport , decoders : ObjectProvider , converter : RoleGroupJwtAuthenticationConverter , apiKeys : ApiKeyAuthenticationFilterFactory ) : SecurityFilterChain
+}
+
+
+class DcisMcpExceptionClassifier {
+	{field} {static} ~ARGUMENT : String
+	{field} {static} -CONFLICT : List
+	{field} {static} -NOT_FOUND : List
+	{method} +classify ( failure : Throwable ) : Optional
+	{method}  {static} -invalid ( violations : List ) : McpToolException
+}
+
+
+interface DcisMcpMapper {
+	{method}  {static} -blankToNull ( text : String ) : String
+	{method} +briefing ( dto : BriefingMcpWriteDto ) : BriefingBuilder
+	{method} +debrief ( dto : DebriefMcpWriteDto ) : Debrief
+	{method} +level ( slug : String ) : OutcomeLevel
+	{method} +note ( dto : NoteMcpWriteDto , base : NoteToOperatives , contextPath : String ) : NoteToOperatives
+	{method}  {static} -period ( text : String , fallback : Period ) : Period
+	{method} +report ( dto : ReportMcpWriteDto , base : Report , faction : String , contextPath : String ) : Report
+	{method} +slug ( level : OutcomeLevel ) : String
+	{method} +text ( period : Period ) : String
+	{method}  {abstract} +toBriefing ( briefing : Briefing , participants : List ) : BriefingMcpDto
+	{method}  {abstract} +toDebrief ( debrief : Debrief ) : DebriefMcpDto
+	{method}  {abstract} +toNote ( note : NoteToOperatives ) : NoteMcpDto
+	{method} +toNote ( note : NoteToOperatives , internal : boolean ) : NoteMcpDto
+	{method} +toPage ( page : Page , converter : Function ) : McpPage
+	{method}  {abstract} +toRating ( rating : OperativeDebrief ) : OperativeDebriefMcpDto
+	{method}  {abstract} +toReport ( report : Report , participants : List ) : ReportMcpDto
+	{method}  {static} -utc ( value : OffsetDateTime ) : OffsetDateTime
+}
+
+
+class DcisMcpMapperImpl {
+	{method} #operativeDebriefSetToOperativeDebriefMcpDtoList ( set : Set ) : List
+	{method} +toBriefing ( briefing : Briefing , participants : List ) : BriefingMcpDto
+	{method} +toDebrief ( debrief : Debrief ) : DebriefMcpDto
+	{method} +toNote ( note : NoteToOperatives ) : NoteMcpDto
+	{method} +toRating ( rating : OperativeDebrief ) : OperativeDebriefMcpDto
+	{method} +toReport ( report : Report , participants : List ) : ReportMcpDto
+}
+
+
+class DcisMcpSupport {
+	{field} {static} +DEFAULT_PAGE_SIZE : int
+	{field} {static} +MAX_PAGE_SIZE : int
+	{field} -callers : OperativeCallerFactory
+	{field} -contextPath : String
+	{field} -localizer : MessageLocalizer
+	{field} -securityCallers : SecurityCallerFactory
+	{method} +api ( caller : OperativeCaller ) : ApiContext
+	{method} +authentication () : Authentication
+	{method} +caller () : OperativeCaller
+	{method}  {static} +flag ( value : Boolean ) : boolean
+	{method}  {static} +page ( page : Integer , size : Integer ) : PageRequest
+	{method} +refuseOwnProfile ( id : UUID ) : void
+	{method} +securityCaller () : SecurityCaller
+	{method}  {static} +text ( text : String ) : String
+}
+
+
 class DcisNotificationConfiguration {
 	{method} +arbitrationNotificationListener ( arbitrations : ArbitrationPersistencePort , profiles : UserProfilePersistencePort , publisher : ApplicationEventPublisher , properties : DcisNotificationProperties ) : ArbitrationNotificationListener
 	{method} +sharedProfileContacts ( profiles : UserProfilePersistencePort ) : SharedProfileContacts
@@ -2438,6 +2672,61 @@ class DebriefListView {
 	{method} +mayIncludeDeleted () : boolean
 	{method} +paging () : Paging
 	{method} +rows () : List
+	{method} +toString () : String
+}
+
+
+class DebriefMcpDto {
+	{field} -briefing : UUID
+	{field} -ced : LocalDate
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -description : String
+	{field} -id : UUID
+	{field} -modified : OffsetDateTime
+	{field} -success : String
+	{method} +briefing () : UUID
+	{method} +ced () : LocalDate
+	{method} +created () : OffsetDateTime
+	{method} +deleted () : OffsetDateTime
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +modified () : OffsetDateTime
+	{method} +success () : String
+	{method} +team () : List
+	{method} +toString () : String
+}
+
+
+class DebriefMcpTools {
+	{field} {static} +GROUP : String
+	{field} -command : DebriefCommand
+	{field} -query : DebriefQuery
+	{method} +debriefCreate ( briefing : UUID , faction : String , debrief : DebriefMcpWriteDto ) : DebriefMcpDto
+	{method} +debriefDelete ( id : UUID , faction : String , confirm : String ) : String
+	{method} +debriefGet ( id : UUID , faction : String , includeDeleted : Boolean ) : DebriefMcpDto
+	{method} +debriefOfBriefing ( briefing : UUID , faction : String ) : DebriefMcpDto
+	{method} +debriefRestore ( id : UUID , faction : String ) : DebriefMcpDto
+	{method} +debriefUpdate ( id : UUID , faction : String , debrief : DebriefMcpWriteDto ) : DebriefMcpDto
+	{method} +debriefsSearch ( faction : String , mission : UUID , includeDeleted : Boolean , page : Integer , size : Integer ) : McpPage
+	{method} -require ( id : UUID , faction : String , includeDeleted : boolean , caller : OperativeCaller ) : Debrief
+}
+
+
+class DebriefMcpWriteDto {
+	{field} -ced : LocalDate
+	{field} -description : String
+	{field} -historyEntry : String
+	{field} -success : String
+	{method} +ced () : LocalDate
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +historyEntry () : String
+	{method} +success () : String
+	{method} +team () : List
 	{method} +toString () : String
 }
 
@@ -2829,6 +3118,29 @@ class DecisionPointListView {
 	{method} +states () : List
 	{method} +tiles () : List
 	{method} +toString () : String
+}
+
+
+class DecisionPointMcpTools {
+	{field} {static} +GROUP : String
+	{field} -command : DecisionPointCommand
+	{field} -evaluation : DecisionPointEvaluationQuery
+	{field} -query : DecisionPointQuery
+	{method} -apply ( body : DecisionPointWriteDto , base : DecisionPoint ) : DecisionPoint
+	{method} +decisionPointCreate ( point : DecisionPointWriteDto ) : DecisionPointDetailDto
+	{method} +decisionPointDelete ( id : UUID , confirm : String ) : String
+	{method} +decisionPointEvaluation ( id : UUID ) : DecisionPointEvaluationDto
+	{method} +decisionPointGet ( id : UUID , includeDeleted : Boolean ) : DecisionPointDetailDto
+	{method} +decisionPointMissions ( id : UUID , page : Integer , size : Integer ) : MissionPageDto
+	{method} +decisionPointOperatives ( id : UUID , outcome : String , source : String , target : UUID , page : Integer , size : Integer ) : OutcomeOperativePageDto
+	{method} +decisionPointOutcomes ( id : UUID , outcome : String , source : String , target : UUID , page : Integer , size : Integer ) : OutcomeRowPageDto
+	{method} +decisionPointRate ( id : UUID , rating : DecisionPointRatingDto ) : DecisionPointDetailDto
+	{method} +decisionPointRestore ( id : UUID ) : DecisionPointDetailDto
+	{method} +decisionPointUpdate ( id : UUID , point : DecisionPointWriteDto ) : DecisionPointDetailDto
+	{method} +decisionPointsSearch ( faction : String , text : String , state : String , includeDeleted : Boolean , page : Integer , size : Integer ) : DecisionPointPageDto
+	{method} -detail ( point : DecisionPoint ) : DecisionPointDetailDto
+	{method}  {static} -filter ( outcome : String , source : String , target : UUID ) : OutcomeFilter
+	{method} -require ( id : UUID , includeDeleted : boolean , caller : OperativeCaller ) : DecisionPoint
 }
 
 
@@ -3729,6 +4041,31 @@ class FactionListView {
 	{method} +paging () : Paging
 	{method} +rows () : List
 	{method} +toString () : String
+}
+
+
+class FactionMcpTools {
+	{field} {static} +GROUP : String
+	{field} {static} -UUID_FORMAT : Pattern
+	{field} -command : FactionCommand
+	{field} -images : FactionImageCommand
+	{field} -query : FactionQuery
+	{field} -xp : FactionXpQuery
+	{field} -xpCommand : FactionXpCommand
+	{method}  {static} -balance ( balances : Map , slug : String ) : Integer
+	{method} +cosmsList () : List
+	{method} +factionCreate ( faction : FactionWriteDto ) : FactionDetailDto
+	{method} +factionDelete ( faction : String , confirm : String ) : String
+	{method} +factionGet ( faction : String ) : FactionDetailDto
+	{method} +factionImageRemove ( faction : String , kind : String , historyEntry : String ) : FactionDetailDto
+	{method} +factionImageSet ( faction : String , kind : String , imageId : UUID , sourceUrl : String , alt : String , historyEntry : String ) : FactionDetailDto
+	{method} +factionUpdate ( faction : String , changes : FactionWriteDto ) : FactionDetailDto
+	{method} +factionXpChange ( faction : String , changes : FactionXpWriteDto ) : FactionXpDto
+	{method} +factionXpGet ( faction : String ) : FactionXpDto
+	{method} +factionsList ( page : Integer , size : Integer ) : FactionPageDto
+	{method}  {static} -isId ( faction : String ) : boolean
+	{method}  {static} -kind ( kind : String ) : FactionImageKind
+	{method} -withXp ( detail : FactionDetailDto ) : FactionDetailDto
 }
 
 
@@ -4653,6 +4990,23 @@ class Look {
 }
 
 
+class McpPage {
+	{field} -content : List
+	{field} -page : int
+	{field} -size : int
+	{field} -totalElements : long
+	{field} -totalPages : int
+	{method} +content () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +page () : int
+	{method} +size () : int
+	{method} +toString () : String
+	{method} +totalElements () : long
+	{method} +totalPages () : int
+}
+
+
 class Member {
 	{field} -description : String
 	{field} -name : String
@@ -4991,6 +5345,24 @@ class MissionListView {
 	{method} +q () : String
 	{method} +rows () : List
 	{method} +toString () : String
+}
+
+
+class MissionMcpTools {
+	{field} {static} +GROUP : String
+	{field} -briefings : BriefingQuery
+	{field} -command : MissionCommand
+	{field} -query : MissionQuery
+	{method} +missionAssignFactions ( id : UUID , faction : String , factions : List ) : MissionDetailDto
+	{method} +missionCommanders ( id : UUID , faction : String ) : List
+	{method} +missionCreate ( faction : String , mission : MissionWriteDto ) : MissionDetailDto
+	{method} +missionDelete ( id : UUID , faction : String , confirm : String ) : String
+	{method} +missionGet ( id : UUID , faction : String , includeDeleted : Boolean ) : MissionDetailDto
+	{method} +missionOperatives ( id : UUID , faction : String ) : List
+	{method} +missionRestore ( id : UUID , faction : String ) : MissionDetailDto
+	{method} +missionUpdate ( id : UUID , faction : String , mission : MissionWriteDto ) : MissionDetailDto
+	{method} +missionsSearch ( faction : String , text : String , includeDeleted : Boolean , page : Integer , size : Integer ) : MissionPageDto
+	{method} -require ( id : UUID , faction : String , includeDeleted : boolean , caller : OperativeCaller ) : Mission
 }
 
 
@@ -5404,6 +5776,26 @@ class NewsConsentJob {
 }
 
 
+class NewsConsentMcpTools {
+	{field} {static} -ENGLISH : String
+	{field} {static} +GROUP : String
+	{field} -command : NewsConsentCommand
+	{field} -evidenceCommand : NewsConsentEvidenceCommand
+	{field} -evidences : NewsConsentEvidenceQuery
+	{field} -operatives : OperativeQuery
+	{field} -query : NewsConsentQuery
+	{field} -repeats : NewsConsentRepeatCommand
+	{method} +newsConsentDeclaration ( language : String ) : NewsConsentDeclarationDto
+	{method} +newsConsentEvidenceHold ( id : UUID , held : boolean ) : String
+	{method} +newsConsentEvidences ( operative : UUID , profile : UUID , page : Integer , size : Integer ) : NewsConsentEvidencePageDto
+	{method} +newsConsentGet ( operative : UUID , faction : String ) : NewsConsentDto
+	{method} +newsConsentGrant ( operative : UUID , faction : String , declaration : String , language : String , confirmed : boolean ) : String
+	{method} +newsConsentRepeatAll () : NewsConsentRepetitionDto
+	{method} +newsConsentWithdraw ( operative : UUID , faction : String , requestedByHandler : Boolean ) : String
+	{method} -require ( id : UUID , faction : String ) : Operative
+}
+
+
 class NewsConsentPagesController {
 	{field} {static} -CONSENT : String
 	{field} {static} -FIELD_IDS : Map
@@ -5677,6 +6069,81 @@ class NoteListView {
 	{method} +paging () : Paging
 	{method} +q () : String
 	{method} +tiles () : List
+	{method} +toString () : String
+}
+
+
+class NoteMcpDto {
+	{field} -ced : LocalDate
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -description : String
+	{field} -factions : List
+	{field} -id : UUID
+	{field} -imageUrl : String
+	{field} -internalNote : String
+	{field} -modified : OffsetDateTime
+	{field} -name : String
+	{field} -period : String
+	{field} -publishDate : OffsetDateTime
+	{field} -start : OffsetDateTime
+	{method} +ced () : LocalDate
+	{method} +created () : OffsetDateTime
+	{method} +deleted () : OffsetDateTime
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +factions () : List
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +imageUrl () : String
+	{method} +internalNote () : String
+	{method} +modified () : OffsetDateTime
+	{method} +name () : String
+	{method} +period () : String
+	{method} +publishDate () : OffsetDateTime
+	{method} +start () : OffsetDateTime
+	{method} +toString () : String
+}
+
+
+class NoteMcpTools {
+	{field} {static} +GROUP : String
+	{field} -command : NoteToOperativesCommand
+	{field} -query : NoteToOperativesQuery
+	{method} +noteAssignFactions ( id : UUID , faction : String , factions : List ) : NoteMcpDto
+	{method} +noteCreate ( faction : String , note : NoteMcpWriteDto ) : NoteMcpDto
+	{method} +noteDelete ( id : UUID , faction : String , confirm : String ) : String
+	{method} +noteGet ( id : UUID , faction : String , includeDeleted : Boolean ) : NoteMcpDto
+	{method} +noteRestore ( id : UUID , faction : String ) : NoteMcpDto
+	{method} +noteUpdate ( id : UUID , faction : String , note : NoteMcpWriteDto ) : NoteMcpDto
+	{method} +notesSearch ( faction : String , text : String , includeDeleted : Boolean , page : Integer , size : Integer ) : McpPage
+	{method} -require ( id : UUID , faction : String , includeDeleted : boolean , caller : OperativeCaller ) : NoteToOperatives
+}
+
+
+class NoteMcpWriteDto {
+	{field} -ced : LocalDate
+	{field} -description : String
+	{field} -factions : List
+	{field} -historyEntry : String
+	{field} -imageUrl : String
+	{field} -internalNote : String
+	{field} -name : String
+	{field} -period : String
+	{field} -publishDate : OffsetDateTime
+	{field} -start : OffsetDateTime
+	{method} +ced () : LocalDate
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +factions () : List
+	{method} +hashCode () : int
+	{method} +historyEntry () : String
+	{method} +imageUrl () : String
+	{method} +internalNote () : String
+	{method} +name () : String
+	{method} +period () : String
+	{method} +publishDate () : OffsetDateTime
+	{method} +start () : OffsetDateTime
 	{method} +toString () : String
 }
 
@@ -5972,6 +6439,19 @@ class OperativeData {
 }
 
 
+class OperativeDebriefMcpDto {
+	{field} -description : String
+	{field} -operative : UUID
+	{field} -success : String
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +operative () : UUID
+	{method} +success () : String
+	{method} +toString () : String
+}
+
+
 class OperativeDeletedV1 {
 	{method} +cloudEventSubject () : String
 	{method} +data () : OperativeData
@@ -6074,6 +6554,32 @@ class OperativeHistoryPagesController {
 	{method} -render ( request : HttpServletRequest , model : Model , operative : Operative , caller : OperativeCaller , filter : HistoryType , includeDeleted : boolean , page : int , data : String , errors : List ) : void
 	{method} -require ( id : UUID , faction : String ) : Operative
 	{method}  {static} ~type ( slug : String ) : HistoryType
+}
+
+
+class OperativeMcpTools {
+	{field} {static} +GROUP : String
+	{field} -briefings : BriefingQuery
+	{field} -changes : HistoryChangeQuery
+	{field} -command : OperativeCommand
+	{field} -history : HistoryQuery
+	{field} -owners : OperativeOwnerCommand
+	{field} -query : OperativeQuery
+	{field} -reports : ReportQuery
+	{method} +operativeAssignOwner ( id : UUID , faction : String , owner : UUID , historyEntry : String ) : OperativeDetailDto
+	{method} +operativeBriefings ( id : UUID , faction : String , includeDeleted : Boolean , page : Integer , size : Integer ) : Page
+	{method} +operativeCreate ( faction : String , operative : OperativeWriteDto ) : OperativeDetailDto
+	{method} +operativeDelete ( id : UUID , faction : String , confirm : String ) : OperativeDetailDto
+	{method} +operativeGet ( id : UUID , faction : String ) : OperativeDetailDto
+	{method} +operativeHistory ( id : UUID , faction : String , type : String , includeDeleted : Boolean , page : Integer , size : Integer ) : HistoryPageDto
+	{method} +operativeHistoryAdd ( id : UUID , faction : String , type : String , data : String ) : HistoryEntryDto
+	{method} +operativeHistoryChanges ( id : UUID , entry : UUID , faction : String ) : HistoryChangesDto
+	{method} +operativeReactivate ( id : UUID , faction : String ) : OperativeDetailDto
+	{method} +operativeReports ( id : UUID , faction : String , includeDeleted : Boolean , page : Integer , size : Integer ) : Page
+	{method} +operativeRetire ( id : UUID , faction : String ) : OperativeDetailDto
+	{method} +operativeUpdate ( id : UUID , faction : String , operative : OperativeWriteDto ) : OperativeDetailDto
+	{method} +operativesSearch ( faction : String , text : String , cosm : String , clearance : String , includeDeleted : Boolean , page : Integer , size : Integer ) : OperativePageDto
+	{method} -require ( id : UUID , faction : String ) : Operative
 }
 
 
@@ -6688,9 +7194,73 @@ class ProfileConcurrentChangeAdvice {
 }
 
 
+class ProfileExtensionMcpTools {
+	{field} {static} +GROUP : String
+	{field} -activities : ActivityQuery
+	{field} -command : UserProfileCommand
+	{field} -operatives : OperativeQuery
+	{field} -profiles : UserProfileQuery
+	{method} +profileBlacklist ( id : UUID ) : UserProfileBlacklistDto
+	{method} +profileBlacklistUpdate ( id : UUID , blacklist : List , historyEntry : String ) : UserProfileBlacklistDto
+	{method} +profileBriefings ( id : UUID , faction : String , includeDeleted : Boolean , page : Integer , size : Integer ) : BriefingPageDto
+	{method} +profileCommanderFactions ( id : UUID ) : UserProfileCommanderFactionsDto
+	{method} +profileCommanderFactionsUpdate ( id : UUID , factions : List ) : UserProfileCommanderFactionsDto
+	{method} +profileOperatives ( id : UUID , faction : String , page : Integer , size : Integer ) : OperativePageDto
+	{method} +profileReports ( id : UUID , faction : String , includeDeleted : Boolean , page : Integer , size : Integer ) : ReportPageDto
+}
+
+
 class ProfileLayout {
 	{method}  {static} +frame () : Frame
 	{method}  {static} +historyOwner () : String
+}
+
+
+class ProfileMcpTools {
+	{field} {static} +GROUP : String
+	{field} -access : ProfileAccess
+	{field} -changes : ProfileHistoryChangeQuery
+	{field} -command : UserProfileCommand
+	{field} -lifecycle : AccountLifecycle
+	{field} -mapper : UserProfileApiMapper
+	{field} -query : UserProfileQuery
+	{method} -detail ( profile : UserProfile , caller : SecurityCaller ) : UserProfileDetailDto
+	{method}  {static} -page ( page : Integer , size : Integer ) : PageRequest
+	{method} +profileClose ( id : UUID , confirm : String ) : UserProfileDetailDto
+	{method} +profileGet ( id : UUID ) : UserProfileDetailDto
+	{method} +profileHistory ( id : UUID , visibility : String , page : Integer , size : Integer ) : UserProfileHistoryPageDto
+	{method} +profileHistoryAdd ( id : UUID , visibility : String , data : String ) : UserProfileHistoryEntryDto
+	{method} +profileHistoryChanges ( id : UUID , entry : UUID ) : ProfileChangesDto
+	{method} +profileLock ( id : UUID , confirm : String ) : UserProfileDetailDto
+	{method} +profileMe () : UserProfileDetailDto
+	{method} +profileRestore ( id : UUID ) : UserProfileDetailDto
+	{method} +profileRetentionHold ( id : UUID , hold : boolean ) : UserProfileDetailDto
+	{method} +profileRoleGrant ( id : UUID , role : String ) : UserProfileDetailDto
+	{method} +profileRoleResign ( id : UUID , role : String , confirm : String ) : UserProfileDetailDto
+	{method} +profileRoleRevoke ( id : UUID , role : String , confirm : String ) : UserProfileDetailDto
+	{method} +profileRolesReload ( id : UUID ) : UserProfileDetailDto
+	{method} +profileUnlock ( id : UUID ) : UserProfileDetailDto
+	{method} +profileUpdate ( id : UUID , profile : ProfileMcpWriteDto ) : UserProfileDetailDto
+	{method} +profilesList ( text : String , role : String , includeLocked : Boolean , includeClosed : Boolean , page : Integer , size : Integer ) : UserProfilePageDto
+	{method} -reader () : SecurityCaller
+	{method}  {static} -visibilityOf ( slug : String ) : HistoryVisibility
+}
+
+
+class ProfileMcpWriteDto {
+	{field} -attributes : Map
+	{field} -name : String
+	{field} -preferredNotificationChannel : String
+	{field} -publiclyVisible : Boolean
+	{field} -timeZone : String
+	{method} +attributes () : Map
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +preferredNotificationChannel () : String
+	{method} +publiclyVisible () : Boolean
+	{method} +timeZone () : String
+	{method} +toString () : String
 }
 
 
@@ -6987,6 +7557,84 @@ class ReportListView {
 	{method} +paging () : Paging
 	{method} +tiles () : List
 	{method} +to () : String
+	{method} +toString () : String
+}
+
+
+class ReportMcpDto {
+	{field} -ced : LocalDate
+	{field} -commander : UUID
+	{field} -commanderName : String
+	{field} -created : OffsetDateTime
+	{field} -date : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -faction : String
+	{field} -id : UUID
+	{field} -imageUrl : String
+	{field} -modified : OffsetDateTime
+	{field} -name : String
+	{field} -note : UUID
+	{field} -participants : List
+	{field} -success : String
+	{method} +ced () : LocalDate
+	{method} +commander () : UUID
+	{method} +commanderName () : String
+	{method} +created () : OffsetDateTime
+	{method} +date () : OffsetDateTime
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +imageUrl () : String
+	{method} +modified () : OffsetDateTime
+	{method} +name () : String
+	{method} +note () : UUID
+	{method} +participants () : List
+	{method} +success () : String
+	{method} +toString () : String
+}
+
+
+class ReportMcpTools {
+	{field} {static} +GROUP : String
+	{field} -command : ReportCommand
+	{field} -query : ReportQuery
+	{method} -detail ( id : UUID , faction : String , includeDeleted : boolean , caller : OperativeCaller ) : ReportMcpDto
+	{method} +reportConfirm ( id : UUID , faction : String , operative : UUID , factionMismatchAcknowledged : Boolean , liftDecline : Boolean ) : String
+	{method} +reportCreate ( report : ReportMcpWriteDto ) : ReportMcpDto
+	{method} +reportDecline ( id : UUID , faction : String , operative : UUID ) : String
+	{method} +reportDelete ( id : UUID , faction : String , confirm : String ) : String
+	{method} +reportGet ( id : UUID , faction : String , includeDeleted : Boolean ) : ReportMcpDto
+	{method} +reportRateOperative ( id : UUID , faction : String , operative : UUID , description : String , success : String ) : String
+	{method} +reportRegister ( id : UUID , faction : String , operative : UUID ) : String
+	{method} +reportRestore ( id : UUID , faction : String ) : ReportMcpDto
+	{method} +reportUnregister ( id : UUID , faction : String , operative : UUID ) : String
+	{method} +reportUpdate ( id : UUID , faction : String , report : ReportMcpWriteDto ) : ReportMcpDto
+	{method} +reportsSearch ( faction : String , commander : UUID , from : OffsetDateTime , to : OffsetDateTime , includeDeleted : Boolean , page : Integer , size : Integer ) : McpPage
+	{method} -require ( id : UUID , faction : String , includeDeleted : boolean , caller : OperativeCaller ) : Report
+}
+
+
+class ReportMcpWriteDto {
+	{field} -ced : LocalDate
+	{field} -date : OffsetDateTime
+	{field} -faction : String
+	{field} -historyEntry : String
+	{field} -imageUrl : String
+	{field} -name : String
+	{field} -note : UUID
+	{field} -success : String
+	{method} +ced () : LocalDate
+	{method} +date () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +hashCode () : int
+	{method} +historyEntry () : String
+	{method} +imageUrl () : String
+	{method} +name () : String
+	{method} +note () : UUID
+	{method} +success () : String
 	{method} +toString () : String
 }
 
@@ -7381,6 +8029,42 @@ class SubjectData {
 }
 
 
+class SystemInformationMcpTools {
+	{field} {static} +GROUP : String
+	{field} -authors : SystemInformationAuthorResolver
+	{field} -clock : Clock
+	{field} -command : SystemInformationCommand
+	{field} -mapper : SystemInformationDtoMapper
+	{field} -properties : TorgSystemInformationProperties
+	{field} -query : SystemInformationQuery
+	{method} -caller () : SystemInformationCaller
+	{method} -now () : OffsetDateTime
+	{method}  {static} -rest ( message : SystemInformationMcpWriteDto ) : SystemInformationWriteDto
+	{method} +systemInformationCurrent () : SystemInformationDetailDto
+	{method} +systemInformationEdit ( id : UUID , message : SystemInformationMcpWriteDto ) : SystemInformationDetailDto
+	{method} +systemInformationGet ( id : UUID ) : SystemInformationDetailDto
+	{method} +systemInformationHistory ( page : Integer , size : Integer ) : SystemInformationPageDto
+	{method} +systemInformationPublish ( message : SystemInformationMcpWriteDto ) : SystemInformationDetailDto
+	{method} +systemInformationShown () : SystemInformationShownMcpDto
+	{method} +systemInformationWithdraw ( id : UUID , confirm : String ) : String
+}
+
+
+class SystemInformationMcpWriteDto {
+	{field} -end : String
+	{field} -start : String
+	{field} -texts : Map
+	{field} -version : Long
+	{method} +end () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +start () : String
+	{method} +texts () : Map
+	{method} +toString () : String
+	{method} +version () : Long
+}
+
+
 class SystemInformationPageView {
 	{field} -active : String
 	{field} -currentUrl : String
@@ -7445,6 +8129,19 @@ class SystemInformationPagesExceptionHandler {
 	{field} {static} -log : Logger
 	{method} +forbidden ( exception : SystemInformationAccessDeniedException , request : HttpServletRequest , response : HttpServletResponse ) : String
 	{method} +notFound ( exception : SystemInformationNotFoundException , request : HttpServletRequest , response : HttpServletResponse ) : String
+}
+
+
+class SystemInformationShownMcpDto {
+	{field} -end : String
+	{field} -start : String
+	{field} -texts : Map
+	{method} +end () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +start () : String
+	{method} +texts () : Map
+	{method} +toString () : String
 }
 
 
@@ -7937,6 +8634,8 @@ ArbitrationJudgeAssignedV1 *--  ArbitrationData : data
 ArbitrationListView "1" o-- "0..*"  ArbitrationRow : rows
 ArbitrationListView *--  Frame : frame
 ArbitrationListView *--  Paging : paging
+ArbitrationMcpTools *--  ArbitrationApiMapper : mapper
+ArbitrationMcpTools *--  DcisMcpSupport : support
 ArbitrationNotificationListener *--  DcisNotificationProperties : properties
 ArbitrationPageDto "1" o-- "0..*"  ArbitrationSummaryDto : content
 ArbitrationPagesController *--  ArbitrationViewMapper : arbitrations
@@ -7982,6 +8681,10 @@ BriefingHandlerBlocksView *--  Frame : frame
 BriefingListView "1" o-- "0..*"  BriefingTileView : tiles
 BriefingListView *--  Frame : frame
 BriefingListView *--  Paging : paging
+BriefingMcpTools *--  BriefingHandlerBlockApiMapper : blockMapper
+BriefingMcpTools *--  DcisMcpMapper : mapper
+BriefingMcpTools *--  DcisMcpSupport : support
+BriefingMcpTools *--  OperativeApiMapper : operatives
 BriefingPageDto "1" o-- "0..*"  BriefingSummaryDto : content
 BriefingPagesController *--  BriefingViewMapper : mapper
 BriefingPagesController *--  CalendarMonths : months
@@ -7996,6 +8699,7 @@ BriefingUpdatedV1 *--  BriefingData : data
 BriefingViewMapper *--  Factions : factions
 BriefingViewMapper *--  FormDates : dates
 BriefingViewMapper *--  TileViewMapper : tiles
+BulletinBoardMcpDto *--  McpPage : briefings
 CalendarMonths *--  FormDates : dates
 CalendarSectionView *--  CalendarView : calendar
 CalendarView "1" o-- "0..*"  Week : weeks
@@ -8008,6 +8712,8 @@ CampaignFormView "1" o-- "0..*"  Option : heroes
 CampaignFormView "1" o-- "0..*"  Option : villains
 CampaignFormView *--  CampaignFormInput : input
 CampaignFormView *--  Frame : frame
+CampaignMcpTools *--  CampaignApiMapper : mapper
+CampaignMcpTools *--  DcisMcpSupport : support
 CampaignPagesController *--  DcisViewMapper : views
 CampaignPagesController *--  FactionSelection : selection
 CampaignPagesController *--  Factions : factions
@@ -8023,6 +8729,8 @@ CosmUpdatedV1 *--  CosmData : data
 CosmUpdatedV1 ..|>  CodexCosmEvent
 DataObjectHistoryPagesController *--  DcisViewMapper : views
 Day "1" o-- "0..*"  Link : entries
+DcisMcpMapperImpl ..|>  DcisMcpMapper
+DcisMcpSupport *--  Factions : factions
 DcisProfileChanges *--  Factions : factions
 DcisViewMapper *--  Factions : factions
 DcisViewMapper -->  DcisWebProperties : webProperties
@@ -8037,6 +8745,10 @@ DebriefFormView *--  Frame : frame
 DebriefListView "1" o-- "0..*"  Row : rows
 DebriefListView *--  Frame : frame
 DebriefListView *--  Paging : paging
+DebriefMcpDto "1" o-- "0..*"  OperativeDebriefMcpDto : team
+DebriefMcpTools *--  DcisMcpMapper : mapper
+DebriefMcpTools *--  DcisMcpSupport : support
+DebriefMcpWriteDto "1" o-- "0..*"  OperativeDebriefMcpDto : team
 DebriefPagesController *--  BriefingViewMapper : mapper
 DebriefPagesController *--  DcisViewMapper : views
 DebriefPagesController *--  FactionSelection : selection
@@ -8067,6 +8779,10 @@ DecisionPointListView "1" o-- "0..*"  Option : factions
 DecisionPointListView "1" o-- "0..*"  Option : states
 DecisionPointListView *--  Frame : frame
 DecisionPointListView *--  Paging : paging
+DecisionPointMcpTools *--  DcisMcpSupport : support
+DecisionPointMcpTools *--  DecisionPointApiMapper : mapper
+DecisionPointMcpTools *--  DecisionPointImages : images
+DecisionPointMcpTools *--  MissionApiMapper : missions
 DecisionPointPageDto "1" o-- "0..*"  DecisionPointSummaryDto : content
 DecisionPointPagesController *--  DcisViewMapper : views
 DecisionPointPagesController *--  DecisionPointImages : images
@@ -8130,6 +8846,9 @@ FactionImagesView "1" o-- "0..*"  Shown : images
 FactionListView "1" o-- "0..*"  FactionRow : rows
 FactionListView *--  Frame : frame
 FactionListView *--  Paging : paging
+FactionMcpTools *--  DcisMcpSupport : support
+FactionMcpTools *--  DecisionPointApiMapper : xpMapper
+FactionMcpTools *--  FactionApiMapper : mapper
 FactionPageDto "1" o-- "0..*"  FactionSummaryDto : content
 FactionPagesController *--  DcisViewMapper : views
 FactionPagesController *--  FactionImageViewMapper : images
@@ -8207,6 +8926,8 @@ MissionFormView *--  PeriodPicker : period
 MissionListView "1" o-- "0..*"  MissionTileView : rows
 MissionListView *--  Frame : frame
 MissionListView *--  Paging : paging
+MissionMcpTools *--  DcisMcpSupport : support
+MissionMcpTools *--  MissionApiMapper : mapper
 MissionPageDto "1" o-- "0..*"  MissionSummaryDto : content
 MissionPagesController *--  BriefingViewMapper : mapper
 MissionPagesController *--  CalendarMonths : months
@@ -8229,6 +8950,8 @@ NewsConsentEvidenceView "1" o-- "0..*"  NewsConsentEvidenceRow : rows
 NewsConsentEvidenceView *--  Frame : frame
 NewsConsentEvidenceView *--  Paging : paging
 NewsConsentFormView *--  Frame : frame
+NewsConsentMcpTools *--  DcisMcpSupport : support
+NewsConsentMcpTools *--  NewsConsentApiMapper : mapper
 NewsConsentPagesController *--  DcisViewMapper : frames
 NewsConsentPagesController *--  NewsConsentViewMapper : views
 NewsConsentProperties *--  EvidenceDeletion : evidenceDeletion
@@ -8241,6 +8964,8 @@ NoteFormView *--  Frame : frame
 NoteListView "1" o-- "0..*"  NoteTile : tiles
 NoteListView *--  Frame : frame
 NoteListView *--  Paging : paging
+NoteMcpTools *--  DcisMcpMapper : mapper
+NoteMcpTools *--  DcisMcpSupport : support
 NotePagesController *--  DcisViewMapper : views
 NotePagesController *--  FactionSelection : selection
 NotePagesController *--  ImageFields : imageFields
@@ -8263,6 +8988,9 @@ OperativeDetailDto *--  CosmDto : cosm
 OperativeHistoryApiController *--  HistoryApiMapper : mapper
 OperativeHistoryChangesApiController *--  HistoryApiMapper : mapper
 OperativeHistoryPagesController *--  DcisViewMapper : views
+OperativeMcpTools *--  DcisMcpSupport : support
+OperativeMcpTools *--  HistoryApiMapper : historyMapper
+OperativeMcpTools *--  OperativeApiMapper : mapper
 OperativeOwnerPagesController *--  DcisViewMapper : views
 OperativePageDto "1" o-- "0..*"  OperativeSummaryDto : content
 OperativePagesController *--  DcisViewMapper : views
@@ -8295,6 +9023,11 @@ ProfileCommanderFactionsFormView *--  Frame : frame
 ProfileCommanderFactionsView *--  CommanderFactionsView : factions
 ProfileConcurrentChangeAdvice *--  DcisViewMapper : views
 ProfileConcurrentChangeAdvice *--  FactionSelection : selection
+ProfileExtensionMcpTools *--  DcisMcpSupport : support
+ProfileExtensionMcpTools *--  OperativeApiMapper : operativeMapper
+ProfileExtensionMcpTools *--  UserProfileActivityApiMapper : activityMapper
+ProfileExtensionMcpTools *--  UserProfileExtensionApiMapper : mapper
+ProfileMcpTools *--  DcisMcpSupport : support
 RejectedFormException *--  Reason : reason
 RelatedTileView *--  MissionTileView : mission
 RelatedTileView *--  NoteTile : note
@@ -8313,6 +9046,8 @@ ReportListView "1" o-- "0..*"  Option : commanders
 ReportListView "1" o-- "0..*"  ReportEntry : tiles
 ReportListView *--  Frame : frame
 ReportListView *--  Paging : paging
+ReportMcpTools *--  DcisMcpMapper : mapper
+ReportMcpTools *--  DcisMcpSupport : support
 ReportPageDto "1" o-- "0..*"  ReportSummaryDto : content
 ReportPagesController *--  CommanderFilter : commanders
 ReportPagesController *--  DcisViewMapper : views
@@ -8337,6 +9072,7 @@ Style *--  Style : LEVEL_1
 Style *--  Style : LEVEL_2
 Style *--  Style : LEVEL_3
 Style *--  Style : LEVEL_4
+SystemInformationMcpTools *--  DcisMcpSupport : support
 SystemInformationPageView *--  Frame : frame
 SystemInformationPageView *--  Paging : paging
 SystemInformationPagesController *--  DcisViewMapper : frames

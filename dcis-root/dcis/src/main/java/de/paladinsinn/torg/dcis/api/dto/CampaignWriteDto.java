@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.api.dto;
 
+import org.jspecify.annotations.Nullable;
+
 import java.time.LocalDate;
 import java.util.List;
 
@@ -18,6 +20,12 @@ import java.util.List;
  * @param villainFactions  the slugs of the factions of the villains.
  * @param historyEntry     the text of the history entry.
  */
-public record CampaignWriteDto(String name, String shortDescription, LocalDate ced,
-                               List<String> heroFactions, List<String> villainFactions, String historyEntry) {
+public record CampaignWriteDto(
+        @Nullable String name,
+        @Nullable String shortDescription,
+        @Nullable LocalDate ced,
+        @Nullable List<String> heroFactions,
+        @Nullable List<String> villainFactions,
+        @Nullable String historyEntry
+) {
 }

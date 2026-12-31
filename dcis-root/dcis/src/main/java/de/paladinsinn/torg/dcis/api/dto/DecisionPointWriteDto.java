@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.api.dto;
 
+import org.jspecify.annotations.Nullable;
+
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -23,14 +25,14 @@ import java.util.List;
  * @param ced              the Core Earth Date (CED), a day without a time zone, or {@code null}.
  */
 public record DecisionPointWriteDto(
-        String name,
-        String shortDescription,
-        String longText,
-        String image,
-        OffsetDateTime earliestStart,
-        OffsetDateTime target,
-        List<String> factions,
-        String historyEntry,
-        LocalDate ced
+        @Nullable String name,
+        @Nullable String shortDescription,
+        @Nullable String longText,
+        @Nullable String image,
+        @Nullable OffsetDateTime earliestStart,
+        @Nullable OffsetDateTime target,
+        @Nullable List<String> factions,
+        @Nullable String historyEntry,
+        @Nullable LocalDate ced
 ) {
 }

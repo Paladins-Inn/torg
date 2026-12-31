@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.api.dto;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.List;
 
 /**
@@ -19,10 +21,10 @@ import java.util.List;
  * @param historyEntry the text of the history entry; absent or blank for the default text (ADR-053).
  */
 public record ArbitrationWriteDto(
-        String name,
-        ArbitrationSubjectDto subject,
-        String claim,
-        List<ArbitrationPartyDto> parties,
-        String historyEntry
+        @Nullable String name,
+        @Nullable ArbitrationSubjectDto subject,
+        @Nullable String claim,
+        @Nullable List<ArbitrationPartyDto> parties,
+        @Nullable String historyEntry
 ) {
 }

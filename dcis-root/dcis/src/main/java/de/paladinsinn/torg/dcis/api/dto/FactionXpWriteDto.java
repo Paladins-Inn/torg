@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.api.dto;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * A direct change of the XP balance of a faction (ADR-062).
  *
@@ -12,5 +14,9 @@ package de.paladinsinn.torg.dcis.api.dto;
  * @param expectedBalance the balance that the caller read; mandatory. Another stored balance is refused.
  * @param historyEntry the text of the history entry; {@code null} or blank for the default text.
  */
-public record FactionXpWriteDto(Integer balance, Integer expectedBalance, String historyEntry) {
+public record FactionXpWriteDto(
+        @Nullable Integer balance,
+        @Nullable Integer expectedBalance,
+        @Nullable String historyEntry
+) {
 }

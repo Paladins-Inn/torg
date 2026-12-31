@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.api.dto;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * The writable fields of an operative. Players may change name, cosm, occupation, portrait and description of their
  * own operative; XP and notes are ignored unless the caller is ORGA or ADMIN (enforced by the use case).
@@ -20,13 +22,13 @@ package de.paladinsinn.torg.dcis.api.dto;
  * @param historyEntry the text of the history entry of the change; absent or blank for the default text (ADR-053).
  */
 public record OperativeWriteDto(
-        String name,
-        String cosm,
-        String occupation,
-        String portraitUrl,
-        String description,
-        Long xp,
-        String notes,
-        String historyEntry
+        @Nullable String name,
+        @Nullable String cosm,
+        @Nullable String occupation,
+        @Nullable String portraitUrl,
+        @Nullable String description,
+        @Nullable Long xp,
+        @Nullable String notes,
+        @Nullable String historyEntry
 ) {
 }

@@ -7,6 +7,7 @@ package de.paladinsinn.torg.dcis.api.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationPartyRole;
+import org.jspecify.annotations.Nullable;
 
 import java.util.UUID;
 
@@ -18,5 +19,5 @@ import java.util.UUID;
  * @param role    the role of the party.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public record ArbitrationPartyDto(UUID profile, String name, ArbitrationPartyRole role) {
+public record ArbitrationPartyDto(@Nullable UUID profile, @Nullable String name, @Nullable ArbitrationPartyRole role) {
 }

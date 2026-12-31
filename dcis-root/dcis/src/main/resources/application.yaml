@@ -1,6 +1,16 @@
 spring:
   application:
     name: dcis
+  # The MCP server of Spring AI (ADR-070); torg-mcp sets the protocol STATELESS and the type SYNC.
+  ai:
+    mcp:
+      server:
+        name: dcis
+        instructions: >-
+          The Delphi Council Information System (DCIS) of Torganized Play: operatives, factions, missions, briefings,
+          reports, debriefs, notes to operatives, decision points, arbitrations, and user profiles. Tools that change
+          data need a signed-in caller with an active user profile; destructive tools need the argument confirm with
+          the exact id of their target.
   main:
     banner-mode: off
   profiles:
@@ -97,6 +107,9 @@ server:
     session:
       cookie:
         same-site: lax
+  # The ForwardedHeaderFilter of Spring takes the client address from X-Forwarded-For. The rate limit of the anonymous MCP
+  # callers counts by this address (ADR-070), so the ingress MUST overwrite the header and never pass on the value of
+  # the client.
   request:
     header:
       forwarded:
@@ -126,6 +139,8 @@ management:
     distribution:
       slo:
         http.server.requests: 2s, 3s
+        # The calls of the MCP tools (ADR-070), with the same buckets.
+        "[torg.mcp.tool.calls]": 2s, 3s
   # Prometheus pulls the metrics; nothing is pushed over OTLP. The generic switch of the tracing export keeps the
   # trace ids for the log correlation (torg-observability) and exports no spans.
   otlp:
@@ -233,9 +248,24 @@ torg:
       - /webjars/**
       - /actuator/**
       - /discord/**
+      # The MCP server answers in English and sets no cookie (ADR-070).
+      - /mcp
+      - /mcp/**
       # The sitemap and the robots rules are the same in every language (ADR-069).
       - /sitemap.xml
       - /robots.txt
+  mcp:
+    # The MCP server of the DCIS (ADR-070): /mcp for anonymous callers and the API keys of the profiles in the header
+    # X-API-Key, /mcp/sso for bearer tokens (401 with the protected resource metadata). The tools copy the rules of the
+    # REST API and of the web UI. writes.enabled=false switches every writing tool off; tools.<group>.enabled=false a
+    # group (factions, operatives, news-consent, campaign, missions, decision-points, arbitrations, profiles,
+    # briefings, reports, debriefs, notes, system-information, articles).
+    enabled: ${DCIS_MCP_ENABLED:true}
+    writes:
+      enabled: ${DCIS_MCP_WRITES_ENABLED:true}
+    # The values of the header Origin that a request may carry; empty: only requests without the header (non-browser
+    # clients).
+    allowed-origins: ${DCIS_MCP_ALLOWED_ORIGINS:}
   sitemap:
     # /sitemap.xml and /robots.txt of torg-content (ADR-069): the public pages of an anonymous visitor and the articles.
     enabled: true

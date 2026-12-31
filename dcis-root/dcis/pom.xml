@@ -71,6 +71,12 @@
       <artifactId>torg-security</artifactId>
     </dependency>
 
+    <!-- The MCP server of the DCIS at /mcp and /mcp/sso for AI assistants (ADR-070). -->
+    <dependency>
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-mcp</artifactId>
+    </dependency>
+
     <!-- Declared directly (also transitively via dcis-data) so the class diagram generator can resolve the
          repository types referenced by the wiring configuration. -->
     <dependency>

@@ -1,0 +1,4616 @@
+[ {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Assigns the judge of an arbitration.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "expectedJudge" : {
+        "description" : "The id of the judge the caller saw.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the arbitration.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "judge" : {
+        "description" : "The id of the user profile of the new judge.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "arbitration_assign_judge"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Adds a pair of user profiles to the arbitration-blocklist of an arbitration.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "first" : {
+        "description" : "The first user profile.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the arbitration.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "second" : {
+        "description" : "The second user profile.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "first", "second" ],
+    "type" : "object"
+  },
+  "name" : "arbitration_block_add"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Removes a pair of user profiles from the arbitration-blocklist of an arbitration.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "first" : {
+        "description" : "The first user profile.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the arbitration.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "second" : {
+        "description" : "The second user profile.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "first", "second" ],
+    "type" : "object"
+  },
+  "name" : "arbitration_block_remove"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : false,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Concludes an arbitration with the judgment.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "conclusion" : {
+        "description" : "The judgment and the state the caller saw.",
+        "properties" : {
+          "expected" : {
+            "properties" : {
+              "claim" : {
+                "type" : "string"
+              },
+              "judgment" : {
+                "type" : "string"
+              },
+              "parties" : {
+                "items" : {
+                  "format" : "uuid",
+                  "type" : "string"
+                },
+                "type" : "array"
+              }
+            },
+            "type" : "object"
+          },
+          "historyEntry" : {
+            "type" : "string"
+          },
+          "judgment" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "id" : {
+        "description" : "The id of the arbitration.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "conclusion" ],
+    "type" : "object"
+  },
+  "name" : "arbitration_conclude"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : false,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Starts an arbitration.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "arbitration" : {
+        "description" : "The fields of the new arbitration.",
+        "properties" : {
+          "claim" : {
+            "type" : "string"
+          },
+          "historyEntry" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "parties" : {
+            "items" : {
+              "properties" : {
+                "name" : {
+                  "type" : "string"
+                },
+                "profile" : {
+                  "format" : "uuid",
+                  "type" : "string"
+                },
+                "role" : {
+                  "enum" : [ "CLAIMANT", "RESPONDENT", "WITNESS", "EXPERT", "OTHER" ],
+                  "type" : "string"
+                }
+              },
+              "type" : "object"
+            },
+            "type" : "array"
+          },
+          "subject" : {
+            "properties" : {
+              "first" : {
+                "format" : "uuid",
+                "type" : "string"
+              },
+              "id" : {
+                "format" : "uuid",
+                "type" : "string"
+              },
+              "second" : {
+                "format" : "uuid",
+                "type" : "string"
+              },
+              "type" : {
+                "enum" : [ "DEBRIEF", "REPORT", "JUDGE", "BLOCKLIST_ENTRY" ],
+                "type" : "string"
+              }
+            },
+            "type" : "object"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "required" : [ "arbitration" ],
+    "type" : "object"
+  },
+  "name" : "arbitration_create"
+}, {
+  "annotations" : {
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Deletes an arbitration; arbitration_restore brings it back. Needs confirm with the exact id.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "confirm" : {
+        "description" : "The exact id, to confirm the deletion.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the arbitration.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "arbitration_delete"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows an arbitration.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the arbitration.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "includeDeleted" : {
+        "description" : "Whether a deleted arbitration is shown.",
+        "type" : "boolean"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "arbitration_get"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Tells whether the caller may start an arbitration about a debrief, a report, a judge, or a blocklist entry.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "first" : {
+        "description" : "The first profile of a blocklist entry.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the subject.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "second" : {
+        "description" : "The second profile of a blocklist entry.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "type" : {
+        "description" : "The type: debrief, report, judge, or blocklist_entry.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "type", "id" ],
+    "type" : "object"
+  },
+  "name" : "arbitration_may_start"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Restores a deleted arbitration.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the arbitration.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "arbitration_restore"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Changes an arbitration.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "arbitration" : {
+        "description" : "The new fields.",
+        "properties" : {
+          "claim" : {
+            "type" : "string"
+          },
+          "historyEntry" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "parties" : {
+            "items" : {
+              "properties" : {
+                "name" : {
+                  "type" : "string"
+                },
+                "profile" : {
+                  "format" : "uuid",
+                  "type" : "string"
+                },
+                "role" : {
+                  "enum" : [ "CLAIMANT", "RESPONDENT", "WITNESS", "EXPERT", "OTHER" ],
+                  "type" : "string"
+                }
+              },
+              "type" : "object"
+            },
+            "type" : "array"
+          },
+          "subject" : {
+            "properties" : {
+              "first" : {
+                "format" : "uuid",
+                "type" : "string"
+              },
+              "id" : {
+                "format" : "uuid",
+                "type" : "string"
+              },
+              "second" : {
+                "format" : "uuid",
+                "type" : "string"
+              },
+              "type" : {
+                "enum" : [ "DEBRIEF", "REPORT", "JUDGE", "BLOCKLIST_ENTRY" ],
+                "type" : "string"
+              }
+            },
+            "type" : "object"
+          }
+        },
+        "type" : "object"
+      },
+      "id" : {
+        "description" : "The id of the arbitration.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "arbitration" ],
+    "type" : "object"
+  },
+  "name" : "arbitration_update"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the arbitrations that the caller may see.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "includeConcluded" : {
+        "description" : "Whether concluded arbitrations are listed.",
+        "type" : "boolean"
+      },
+      "includeDeleted" : {
+        "description" : "Whether deleted arbitrations are listed.",
+        "type" : "boolean"
+      },
+      "page" : {
+        "description" : "The zero-based page.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "arbitrations_search"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows an article of the DCIS with its Markdown text.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "language" : {
+        "description" : "The language: en, de, fr, or es.",
+        "type" : "string"
+      },
+      "slug" : {
+        "description" : "The slug of the article.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "slug" ],
+    "type" : "object"
+  },
+  "name" : "article_get"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the articles of the DCIS, for example the home article, the changelog, and the legal texts.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "language" : {
+        "description" : "The language: en, de, fr, or es.",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "articles_list"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Adds an operative to a briefing as its commander.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "factionMismatchAcknowledged" : {
+        "description" : "True if the commander approves an operative of another faction.",
+        "type" : "boolean"
+      },
+      "id" : {
+        "description" : "The id of the briefing.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "operative" : {
+        "description" : "The id of the operative.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "operative" ],
+    "type" : "object"
+  },
+  "name" : "briefing_add_operative"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the operatives that the caller may add to a briefing.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the briefing.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "otherFactions" : {
+        "description" : "True for the operatives of the other factions.",
+        "type" : "boolean"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "briefing_addable_operatives"
+}, {
+  "annotations" : {
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Blocks a handler from a briefing; the registrations of the operatives of the handler are removed. Needs confirm with the exact id of the handler.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "confirm" : {
+        "description" : "The exact id of the handler, to confirm the block.",
+        "type" : "string"
+      },
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "handler" : {
+        "description" : "The id of the user profile of the handler.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the briefing.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "handler" ],
+    "type" : "object"
+  },
+  "name" : "briefing_block_handler"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the handlers blocked from a briefing and the handlers that may be blocked.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the briefing.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "briefing_blocked_handlers"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Confirms the registration of an operative for a briefing.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "factionMismatchAcknowledged" : {
+        "description" : "True if the commander approves an operative of another faction.",
+        "type" : "boolean"
+      },
+      "id" : {
+        "description" : "The id of the briefing.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "liftDecline" : {
+        "description" : "True if the registration was declined and the decline is lifted.",
+        "type" : "boolean"
+      },
+      "operative" : {
+        "description" : "The id of the operative.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "operative" ],
+    "type" : "object"
+  },
+  "name" : "briefing_confirm"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : false,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Creates a briefing for a mission; the caller is its commander.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "briefing" : {
+        "description" : "The fields of the new briefing.",
+        "properties" : {
+          "ced" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "date" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "faction" : {
+            "type" : "string"
+          },
+          "historyEntry" : {
+            "type" : "string"
+          },
+          "location" : {
+            "type" : "string"
+          },
+          "maxOperatives" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "mission" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "reservedPlaces" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timeZone" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "required" : [ "briefing" ],
+    "type" : "object"
+  },
+  "name" : "briefing_create"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Declines the registration of an operative for a briefing.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the briefing.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "operative" : {
+        "description" : "The id of the operative.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "operative" ],
+    "type" : "object"
+  },
+  "name" : "briefing_decline"
+}, {
+  "annotations" : {
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Deletes a briefing; briefing_restore brings it back. Needs confirm with the exact id.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "confirm" : {
+        "description" : "The exact id, to confirm the deletion.",
+        "type" : "string"
+      },
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the briefing.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "briefing_delete"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows a briefing with its registered operatives.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the briefing.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "includeDeleted" : {
+        "description" : "Whether a deleted briefing is shown.",
+        "type" : "boolean"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "briefing_get"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Registers an own operative for a briefing.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the briefing.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "operative" : {
+        "description" : "The id of the operative.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "operative" ],
+    "type" : "object"
+  },
+  "name" : "briefing_register"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Restores a deleted briefing.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the briefing.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "briefing_restore"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Lifts the block of a handler from a briefing.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "handler" : {
+        "description" : "The id of the user profile of the handler.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the briefing.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "handler" ],
+    "type" : "object"
+  },
+  "name" : "briefing_unblock_handler"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Removes the registration of an operative from a briefing.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the briefing.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "operative" : {
+        "description" : "The id of the operative.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "operative" ],
+    "type" : "object"
+  },
+  "name" : "briefing_unregister"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Changes a briefing; its mission stays.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "briefing" : {
+        "description" : "The new fields.",
+        "properties" : {
+          "ced" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "date" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "faction" : {
+            "type" : "string"
+          },
+          "historyEntry" : {
+            "type" : "string"
+          },
+          "location" : {
+            "type" : "string"
+          },
+          "maxOperatives" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "mission" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "reservedPlaces" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timeZone" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "id" : {
+        "description" : "The id of the briefing.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "briefing" ],
+    "type" : "object"
+  },
+  "name" : "briefing_update"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Searches the briefings of a faction that the caller may see.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "commander" : {
+        "description" : "The id of the user profile of a commander.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "faction" : {
+        "description" : "The faction slug; the default faction if empty.",
+        "type" : "string"
+      },
+      "from" : {
+        "description" : "The earliest start.",
+        "format" : "date-time",
+        "type" : "string"
+      },
+      "includeDeleted" : {
+        "description" : "Whether deleted briefings are listed.",
+        "type" : "boolean"
+      },
+      "mission" : {
+        "description" : "The id of a mission.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "openPlacesOnly" : {
+        "description" : "Whether only briefings with open places are listed.",
+        "type" : "boolean"
+      },
+      "page" : {
+        "description" : "The zero-based page.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "to" : {
+        "description" : "The latest start.",
+        "format" : "date-time",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "briefings_search"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows the bulletin board of a faction: the active notes to operatives and the open briefings.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug; the default faction if empty.",
+        "type" : "string"
+      },
+      "page" : {
+        "description" : "The zero-based page of the briefings.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "bulletin_board"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows the campaign with its current Core Earth Date (CED) and its hero and villain factions.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : { },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "campaign_current"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Sends the events of all campaign objects again, for systems that missed them.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : { },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "campaign_repeat_events"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Changes the campaign, for example its current Core Earth Date.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "campaign" : {
+        "description" : "The new fields of the campaign.",
+        "properties" : {
+          "ced" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "heroFactions" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "historyEntry" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "shortDescription" : {
+            "type" : "string"
+          },
+          "villainFactions" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "required" : [ "campaign" ],
+    "type" : "object"
+  },
+  "name" : "campaign_update"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the cosms known to the DCIS.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : { },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "cosms_list"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : false,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Writes the debrief of a briefing with the personal ratings of the confirmed operatives.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "briefing" : {
+        "description" : "The id of the briefing.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "debrief" : {
+        "description" : "The fields of the debrief.",
+        "properties" : {
+          "ced" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "historyEntry" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "string"
+          },
+          "team" : {
+            "items" : {
+              "properties" : {
+                "description" : {
+                  "type" : "string"
+                },
+                "operative" : {
+                  "format" : "uuid",
+                  "type" : "string"
+                },
+                "success" : {
+                  "type" : "string"
+                }
+              },
+              "type" : "object"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "briefing", "debrief" ],
+    "type" : "object"
+  },
+  "name" : "debrief_create"
+}, {
+  "annotations" : {
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Deletes a debrief; debrief_restore brings it back. Needs confirm with the exact id.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "confirm" : {
+        "description" : "The exact id, to confirm the deletion.",
+        "type" : "string"
+      },
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the debrief.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "debrief_delete"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows a debrief with the personal ratings the caller may read.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the debrief.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "includeDeleted" : {
+        "description" : "Whether a deleted debrief is shown.",
+        "type" : "boolean"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "debrief_get"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows the debrief of a briefing.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "briefing" : {
+        "description" : "The id of the briefing.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "briefing" ],
+    "type" : "object"
+  },
+  "name" : "debrief_of_briefing"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Restores a deleted debrief.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the debrief.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "debrief_restore"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Changes a debrief.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "debrief" : {
+        "description" : "The new fields.",
+        "properties" : {
+          "ced" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "historyEntry" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "string"
+          },
+          "team" : {
+            "items" : {
+              "properties" : {
+                "description" : {
+                  "type" : "string"
+                },
+                "operative" : {
+                  "format" : "uuid",
+                  "type" : "string"
+                },
+                "success" : {
+                  "type" : "string"
+                }
+              },
+              "type" : "object"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the debrief.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "debrief" ],
+    "type" : "object"
+  },
+  "name" : "debrief_update"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Searches the debriefs of a faction that the caller may see.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug; the default faction if empty.",
+        "type" : "string"
+      },
+      "includeDeleted" : {
+        "description" : "Whether deleted debriefs are listed.",
+        "type" : "boolean"
+      },
+      "mission" : {
+        "description" : "The id of a mission.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "page" : {
+        "description" : "The zero-based page.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "debriefs_search"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : false,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Creates a decision point.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "point" : {
+        "description" : "The fields of the new decision point.",
+        "properties" : {
+          "ced" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "earliestStart" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "factions" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "historyEntry" : {
+            "type" : "string"
+          },
+          "image" : {
+            "type" : "string"
+          },
+          "longText" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "shortDescription" : {
+            "type" : "string"
+          },
+          "target" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "required" : [ "point" ],
+    "type" : "object"
+  },
+  "name" : "decision_point_create"
+}, {
+  "annotations" : {
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Deletes a decision point; decision_point_restore brings it back. Needs confirm with the exact id.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "confirm" : {
+        "description" : "The exact id, to confirm the deletion.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the decision point.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "decision_point_delete"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows the evaluation numbers of a decision point.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the decision point.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "decision_point_evaluation"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows a decision point.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the decision point.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "includeDeleted" : {
+        "description" : "Whether a deleted decision point is shown.",
+        "type" : "boolean"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "decision_point_get"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the missions of a decision point.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the decision point.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "page" : {
+        "description" : "The zero-based page.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "decision_point_missions"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the operatives of the outcomes of a decision point.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the decision point.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "outcome" : {
+        "description" : "The outcome level slug.",
+        "type" : "string"
+      },
+      "page" : {
+        "description" : "The zero-based page.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "source" : {
+        "description" : "The source slug.",
+        "type" : "string"
+      },
+      "target" : {
+        "description" : "The id of a target.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "decision_point_operatives"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the outcome rows of a decision point.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the decision point.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "outcome" : {
+        "description" : "The outcome level slug.",
+        "type" : "string"
+      },
+      "page" : {
+        "description" : "The zero-based page.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "source" : {
+        "description" : "The source slug.",
+        "type" : "string"
+      },
+      "target" : {
+        "description" : "The id of a target.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "decision_point_outcomes"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Rates a closed decision point with the XP per faction.",
+  "inputSchema" : {
+    "$defs" : {
+      "Map_String.Integer_" : {
+        "type" : "object"
+      }
+    },
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the decision point.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "rating" : {
+        "description" : "The rating.",
+        "properties" : {
+          "expectedLongText" : {
+            "type" : "string"
+          },
+          "expectedXp" : {
+            "$ref" : "#/$defs/Map_String.Integer_"
+          },
+          "historyEntry" : {
+            "type" : "string"
+          },
+          "xp" : {
+            "$ref" : "#/$defs/Map_String.Integer_"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "required" : [ "id", "rating" ],
+    "type" : "object"
+  },
+  "name" : "decision_point_rate"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Restores a deleted decision point.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the decision point.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "decision_point_restore"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Changes a decision point.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the decision point.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "point" : {
+        "description" : "The new fields.",
+        "properties" : {
+          "ced" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "earliestStart" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "factions" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "historyEntry" : {
+            "type" : "string"
+          },
+          "image" : {
+            "type" : "string"
+          },
+          "longText" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "shortDescription" : {
+            "type" : "string"
+          },
+          "target" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "required" : [ "id", "point" ],
+    "type" : "object"
+  },
+  "name" : "decision_point_update"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Searches the decision points of the campaign that the caller may see; anonymous callers see the rated ones.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug.",
+        "type" : "string"
+      },
+      "includeDeleted" : {
+        "description" : "Whether deleted decision points are listed.",
+        "type" : "boolean"
+      },
+      "page" : {
+        "description" : "The zero-based page.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "state" : {
+        "description" : "The state slug.",
+        "type" : "string"
+      },
+      "text" : {
+        "description" : "Text searched in the name.",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "decision_points_search"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : false,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Creates a faction. Needs the role orga or admin.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The fields of the new faction.",
+        "properties" : {
+          "cosm" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "historyEntry" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "systemName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "required" : [ "faction" ],
+    "type" : "object"
+  },
+  "name" : "faction_create"
+}, {
+  "annotations" : {
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Deletes a faction that nothing uses. Needs confirm with the exact value of faction.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "confirm" : {
+        "description" : "The exact value of faction, to confirm the deletion.",
+        "type" : "string"
+      },
+      "faction" : {
+        "description" : "The slug or the id of the faction.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "faction" ],
+    "type" : "object"
+  },
+  "name" : "faction_delete"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows a faction with its images and XP balance.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The slug or the id of the faction.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "faction" ],
+    "type" : "object"
+  },
+  "name" : "faction_get"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Removes an image of a faction.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The slug of the faction.",
+        "type" : "string"
+      },
+      "historyEntry" : {
+        "description" : "The text of the history entry.",
+        "type" : "string"
+      },
+      "kind" : {
+        "description" : "The image: logo, favicon, or symbol.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "faction", "kind" ],
+    "type" : "object"
+  },
+  "name" : "faction_image_remove"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : true,
+    "readOnlyHint" : false
+  },
+  "description" : "Sets an image of a faction from an uploaded image or by a one-time import from a public https address, or changes its alternative text.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "alt" : {
+        "description" : "The alternative text.",
+        "type" : "string"
+      },
+      "faction" : {
+        "description" : "The slug of the faction.",
+        "type" : "string"
+      },
+      "historyEntry" : {
+        "description" : "The text of the history entry.",
+        "type" : "string"
+      },
+      "imageId" : {
+        "description" : "The id of an uploaded image.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "kind" : {
+        "description" : "The image: logo, favicon, or symbol.",
+        "type" : "string"
+      },
+      "sourceUrl" : {
+        "description" : "A public https address to import the image from.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "faction", "kind" ],
+    "type" : "object"
+  },
+  "name" : "faction_image_set"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Changes the name, description, and system name of a faction.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "changes" : {
+        "description" : "The new fields; slug and cosm stay unchanged.",
+        "properties" : {
+          "cosm" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "historyEntry" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "systemName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "faction" : {
+        "description" : "The slug or the id of the faction.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "faction", "changes" ],
+    "type" : "object"
+  },
+  "name" : "faction_update"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Sets the XP balance of a faction (ADR-062).",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "changes" : {
+        "description" : "The new balance, the balance shown before, and the history entry.",
+        "properties" : {
+          "balance" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "expectedBalance" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "historyEntry" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "faction" : {
+        "description" : "The slug of the faction.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "faction", "changes" ],
+    "type" : "object"
+  },
+  "name" : "faction_xp_change"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows the XP balance of a faction (ADR-062).",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The slug of the faction.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "faction" ],
+    "type" : "object"
+  },
+  "name" : "faction_xp_get"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the factions of the DCIS with their cosm and XP balance.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "page" : {
+        "description" : "The zero-based page.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "factions_list"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Sets the factions of a mission.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "factions" : {
+        "description" : "The slugs of the factions.",
+        "items" : {
+          "type" : "string"
+        },
+        "type" : "array"
+      },
+      "id" : {
+        "description" : "The id of the mission.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "factions" ],
+    "type" : "object"
+  },
+  "name" : "mission_assign_factions"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the commanders of the briefings of a mission, as far as the caller may see them.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug; the default faction if empty.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the mission.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "mission_commanders"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : false,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Creates a mission.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug; the default faction if empty.",
+        "type" : "string"
+      },
+      "mission" : {
+        "description" : "The fields of the new mission.",
+        "properties" : {
+          "ced" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "driveThruUrl" : {
+            "type" : "string"
+          },
+          "factions" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "goodSuccessCriteria" : {
+            "type" : "string"
+          },
+          "historyEntry" : {
+            "type" : "string"
+          },
+          "imageUrl" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "outstandingSuccessCriteria" : {
+            "type" : "string"
+          },
+          "period" : {
+            "type" : "string"
+          },
+          "published" : {
+            "type" : "boolean"
+          },
+          "start" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "successCriteria" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "required" : [ "mission" ],
+    "type" : "object"
+  },
+  "name" : "mission_create"
+}, {
+  "annotations" : {
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Deletes a mission; mission_restore brings it back. Needs confirm with the exact id.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "confirm" : {
+        "description" : "The exact id of the mission, to confirm the deletion.",
+        "type" : "string"
+      },
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the mission.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "mission_delete"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows a mission.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the mission.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "includeDeleted" : {
+        "description" : "Whether a deleted mission is shown.",
+        "type" : "boolean"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "mission_get"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the operatives that took part in briefings of a mission, as far as the caller may see them.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug; the default faction if empty.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the mission.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "mission_operatives"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Restores a deleted mission.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the mission.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "mission_restore"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Changes a mission.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the mission.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "mission" : {
+        "description" : "The new fields.",
+        "properties" : {
+          "ced" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "driveThruUrl" : {
+            "type" : "string"
+          },
+          "factions" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "goodSuccessCriteria" : {
+            "type" : "string"
+          },
+          "historyEntry" : {
+            "type" : "string"
+          },
+          "imageUrl" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "outstandingSuccessCriteria" : {
+            "type" : "string"
+          },
+          "period" : {
+            "type" : "string"
+          },
+          "published" : {
+            "type" : "boolean"
+          },
+          "start" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "successCriteria" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "required" : [ "id", "mission" ],
+    "type" : "object"
+  },
+  "name" : "mission_update"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Searches the missions of a faction that the caller may see.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug; the default faction if empty.",
+        "type" : "string"
+      },
+      "includeDeleted" : {
+        "description" : "Whether deleted missions are listed.",
+        "type" : "boolean"
+      },
+      "page" : {
+        "description" : "The zero-based page.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "text" : {
+        "description" : "Text searched in the name.",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "missions_search"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows the present consent declaration for the naming of operatives in Core Earth News; a grant names its version and language.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "language" : {
+        "description" : "The language: en, de, fr, or es.",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "news_consent_declaration"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Holds an evidence beyond its retention, or releases the hold.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "held" : {
+        "description" : "True to hold, false to release.",
+        "type" : "boolean"
+      },
+      "id" : {
+        "description" : "The id of the evidence.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "held" ],
+    "type" : "object"
+  },
+  "name" : "news_consent_evidence_hold"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the evidences of the consents, by operative or user profile.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "operative" : {
+        "description" : "The id of an operative.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "page" : {
+        "description" : "The zero-based page.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "profile" : {
+        "description" : "The id of a user profile.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "news_consent_evidences"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows the consent of an operative to its naming in Core Earth News.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "operative" : {
+        "description" : "The id of the operative.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "operative" ],
+    "type" : "object"
+  },
+  "name" : "news_consent_get"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Grants the consent of the handler to the naming of an operative in Core Earth News, with the version and language of the declaration the handler read.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "confirmed" : {
+        "description" : "True if the handler confirms the declaration.",
+        "type" : "boolean"
+      },
+      "declaration" : {
+        "description" : "The version of the declaration.",
+        "type" : "string"
+      },
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "language" : {
+        "description" : "The language of the declaration.",
+        "type" : "string"
+      },
+      "operative" : {
+        "description" : "The id of the operative.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "operative", "declaration", "language", "confirmed" ],
+    "type" : "object"
+  },
+  "name" : "news_consent_grant"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Sends the events of all consents again.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : { },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "news_consent_repeat_all"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Withdraws the consent to the naming of an operative in Core Earth News.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "operative" : {
+        "description" : "The id of the operative.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "requestedByHandler" : {
+        "description" : "True if the handler asked a manager for the withdrawal.",
+        "type" : "boolean"
+      }
+    },
+    "required" : [ "operative" ],
+    "type" : "object"
+  },
+  "name" : "news_consent_withdraw"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Sets the factions of a note to operatives.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "factions" : {
+        "description" : "The slugs of the factions.",
+        "items" : {
+          "type" : "string"
+        },
+        "type" : "array"
+      },
+      "id" : {
+        "description" : "The id of the note.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "factions" ],
+    "type" : "object"
+  },
+  "name" : "note_assign_factions"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : false,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Creates a note to operatives.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug; the default faction if empty.",
+        "type" : "string"
+      },
+      "note" : {
+        "description" : "The fields of the new note.",
+        "properties" : {
+          "ced" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "factions" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "historyEntry" : {
+            "type" : "string"
+          },
+          "imageUrl" : {
+            "type" : "string"
+          },
+          "internalNote" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "period" : {
+            "type" : "string"
+          },
+          "publishDate" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "start" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "required" : [ "note" ],
+    "type" : "object"
+  },
+  "name" : "note_create"
+}, {
+  "annotations" : {
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Deletes a note to operatives; note_restore brings it back. Needs confirm with the exact id.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "confirm" : {
+        "description" : "The exact id, to confirm the deletion.",
+        "type" : "string"
+      },
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the note.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "note_delete"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows a note to operatives.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the note.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "includeDeleted" : {
+        "description" : "Whether a deleted note is shown.",
+        "type" : "boolean"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "note_get"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Restores a deleted note to operatives.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the note.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "note_restore"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Changes a note to operatives.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the note.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "note" : {
+        "description" : "The new fields.",
+        "properties" : {
+          "ced" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "factions" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "historyEntry" : {
+            "type" : "string"
+          },
+          "imageUrl" : {
+            "type" : "string"
+          },
+          "internalNote" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "period" : {
+            "type" : "string"
+          },
+          "publishDate" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "start" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "required" : [ "id", "note" ],
+    "type" : "object"
+  },
+  "name" : "note_update"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Searches the notes to operatives of a faction that the caller may see.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug; the default faction if empty.",
+        "type" : "string"
+      },
+      "includeDeleted" : {
+        "description" : "Whether deleted notes are listed.",
+        "type" : "boolean"
+      },
+      "page" : {
+        "description" : "The zero-based page.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "text" : {
+        "description" : "Text searched in the name.",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "notes_search"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Assigns an operative to another user profile.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "historyEntry" : {
+        "description" : "The text of the history entry.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the operative.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "owner" : {
+        "description" : "The id of the user profile of the new owner.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "owner" ],
+    "type" : "object"
+  },
+  "name" : "operative_assign_owner"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the briefings of an operative with its status and the personal rating the caller may see.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the operative.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "includeDeleted" : {
+        "description" : "Whether deleted briefings are listed.",
+        "type" : "boolean"
+      },
+      "page" : {
+        "description" : "The zero-based page.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "operative_briefings"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : false,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Registers a new operative of the caller in a faction.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug; the default faction if empty.",
+        "type" : "string"
+      },
+      "operative" : {
+        "description" : "The fields of the new operative.",
+        "properties" : {
+          "cosm" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "historyEntry" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "occupation" : {
+            "type" : "string"
+          },
+          "portraitUrl" : {
+            "type" : "string"
+          },
+          "xp" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "required" : [ "operative" ],
+    "type" : "object"
+  },
+  "name" : "operative_create"
+}, {
+  "annotations" : {
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Deletes an operative: its name and data are pseudonymized for good (ADR-041). Needs confirm with the exact id.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "confirm" : {
+        "description" : "The exact id of the operative, to confirm the deletion.",
+        "type" : "string"
+      },
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the operative.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "operative_delete"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows an operative.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the operative.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "operative_get"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the history entries of an operative that the caller may see.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the operative.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "includeDeleted" : {
+        "description" : "Whether deleted entries are listed.",
+        "type" : "boolean"
+      },
+      "page" : {
+        "description" : "The zero-based page.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "type" : {
+        "description" : "The type: public, private, or secret.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "operative_history"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : false,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Adds a manual history entry to an operative.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "data" : {
+        "description" : "The text of the entry.",
+        "type" : "string"
+      },
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the operative.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "type" : {
+        "description" : "The type: public, private, or secret.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "data" ],
+    "type" : "object"
+  },
+  "name" : "operative_history_add"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows the changed values of a history entry of an operative.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "entry" : {
+        "description" : "The id of the history entry.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the operative.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "entry" ],
+    "type" : "object"
+  },
+  "name" : "operative_history_changes"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Removes the retirement of an operative.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the operative.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "operative_reactivate"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the reports of an operative with its status and the personal rating the caller may see.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the operative.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "includeDeleted" : {
+        "description" : "Whether deleted reports are listed.",
+        "type" : "boolean"
+      },
+      "page" : {
+        "description" : "The zero-based page.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "operative_reports"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Retires an operative; it can be reactivated.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the operative.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "operative_retire"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Changes an operative.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the operative.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "operative" : {
+        "description" : "The new fields.",
+        "properties" : {
+          "cosm" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "historyEntry" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "occupation" : {
+            "type" : "string"
+          },
+          "portraitUrl" : {
+            "type" : "string"
+          },
+          "xp" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "required" : [ "id", "operative" ],
+    "type" : "object"
+  },
+  "name" : "operative_update"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Searches the operatives of a faction by name, cosm, and clearance level.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "clearance" : {
+        "description" : "The clearance level: alpha ... omega.",
+        "type" : "string"
+      },
+      "cosm" : {
+        "description" : "The cosm slug.",
+        "type" : "string"
+      },
+      "faction" : {
+        "description" : "The faction slug; the default faction if empty.",
+        "type" : "string"
+      },
+      "includeDeleted" : {
+        "description" : "Whether retired operatives are listed.",
+        "type" : "boolean"
+      },
+      "page" : {
+        "description" : "The zero-based page.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "text" : {
+        "description" : "Text searched in the name.",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "operatives_search"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows the blacklist of a user profile: the people the owner does not play with.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "profile_blacklist"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Sets the blacklist of a user profile.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "blacklist" : {
+        "description" : "The ids of the profiles on the blacklist.",
+        "items" : {
+          "format" : "uuid",
+          "type" : "string"
+        },
+        "type" : "array"
+      },
+      "historyEntry" : {
+        "description" : "The text of the history entry.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "blacklist" ],
+    "type" : "object"
+  },
+  "name" : "profile_blacklist_update"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the briefings that a user profile commands.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug; the default faction if empty.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "includeDeleted" : {
+        "description" : "Whether deleted briefings are listed.",
+        "type" : "boolean"
+      },
+      "page" : {
+        "description" : "The zero-based page.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "profile_briefings"
+}, {
+  "annotations" : {
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Closes the user profile of another person; it is deleted after its retention. The own profile is closed only in the web UI. Needs confirm with the exact id.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "confirm" : {
+        "description" : "The exact id of the profile, to confirm.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "profile_close"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the factions in which a user profile commands.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "profile_commander_factions"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Sets the factions in which a user profile commands.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "factions" : {
+        "description" : "The slugs of the factions.",
+        "items" : {
+          "type" : "string"
+        },
+        "type" : "array"
+      },
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "factions" ],
+    "type" : "object"
+  },
+  "name" : "profile_commander_factions_update"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows a user profile with the fields the caller may see.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "profile_get"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the history entries of a user profile that the caller may see.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "page" : {
+        "description" : "The zero-based page.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "visibility" : {
+        "description" : "The visibility: public, private, or secret.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "profile_history"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : false,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Adds a manual history entry to a user profile.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "data" : {
+        "description" : "The text of the entry.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "visibility" : {
+        "description" : "The visibility: public, private, or secret.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "data" ],
+    "type" : "object"
+  },
+  "name" : "profile_history_add"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows the changed values of a history entry of a user profile.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "entry" : {
+        "description" : "The id of the history entry.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "entry" ],
+    "type" : "object"
+  },
+  "name" : "profile_history_changes"
+}, {
+  "annotations" : {
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Locks a user profile: it signs in no more and writes nothing. Needs confirm with the exact id.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "confirm" : {
+        "description" : "The exact id of the profile, to confirm.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "profile_lock"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows the own user profile of the caller.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : { },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "profile_me"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the operatives of a user profile in a faction.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug; the default faction if empty.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "page" : {
+        "description" : "The zero-based page.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "profile_operatives"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the reports that a user profile commands.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug; the default faction if empty.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "includeDeleted" : {
+        "description" : "Whether deleted reports are listed.",
+        "type" : "boolean"
+      },
+      "page" : {
+        "description" : "The zero-based page.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "profile_reports"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Restores a closed user profile.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "profile_restore"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Keeps a closed user profile beyond its retention, or releases the hold.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "hold" : {
+        "description" : "True to hold, false to release.",
+        "type" : "boolean"
+      },
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "hold" ],
+    "type" : "object"
+  },
+  "name" : "profile_retention_hold"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Grants a role to a user profile, as the role policy allows.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "role" : {
+        "description" : "The role.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "role" ],
+    "type" : "object"
+  },
+  "name" : "profile_role_grant"
+}, {
+  "annotations" : {
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Gives up an own role that only its holder resigns. Needs confirm with the exact id of the profile.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "confirm" : {
+        "description" : "The exact id of the profile, to confirm.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the own profile.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "role" : {
+        "description" : "The role.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "role" ],
+    "type" : "object"
+  },
+  "name" : "profile_role_resign"
+}, {
+  "annotations" : {
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Revokes a role of a user profile, as the role policy allows. Needs confirm with the exact id of the profile.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "confirm" : {
+        "description" : "The exact id of the profile, to confirm.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "role" : {
+        "description" : "The role.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "role" ],
+    "type" : "object"
+  },
+  "name" : "profile_role_revoke"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Reads the roles of a user profile again from the identity provider.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "profile_roles_reload"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Unlocks a locked user profile.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "profile_unlock"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Changes the name, visibility, time zone, attributes, and notification channel of a user profile.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the profile.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "profile" : {
+        "description" : "The new fields.",
+        "properties" : {
+          "attributes" : {
+            "type" : "object"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "preferredNotificationChannel" : {
+            "type" : "string"
+          },
+          "publiclyVisible" : {
+            "type" : "boolean"
+          },
+          "timeZone" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "required" : [ "id", "profile" ],
+    "type" : "object"
+  },
+  "name" : "profile_update"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the user profiles that the caller may see.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "includeClosed" : {
+        "description" : "Whether closed profiles are listed.",
+        "type" : "boolean"
+      },
+      "includeLocked" : {
+        "description" : "Whether locked profiles are listed.",
+        "type" : "boolean"
+      },
+      "page" : {
+        "description" : "The zero-based page.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "role" : {
+        "description" : "A role, for example commander.",
+        "type" : "string"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "text" : {
+        "description" : "Text searched in the names.",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "profiles_list"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Confirms the registration of an operative for a report.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "factionMismatchAcknowledged" : {
+        "description" : "True if the commander approves an operative of another faction.",
+        "type" : "boolean"
+      },
+      "id" : {
+        "description" : "The id of the report.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "liftDecline" : {
+        "description" : "True if the registration was declined and the decline is lifted.",
+        "type" : "boolean"
+      },
+      "operative" : {
+        "description" : "The id of the operative.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "operative" ],
+    "type" : "object"
+  },
+  "name" : "report_confirm"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : false,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Creates a report of a game without a briefing; the caller is its commander.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "report" : {
+        "description" : "The fields of the new report.",
+        "properties" : {
+          "ced" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "date" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "faction" : {
+            "type" : "string"
+          },
+          "historyEntry" : {
+            "type" : "string"
+          },
+          "imageUrl" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "note" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "required" : [ "report" ],
+    "type" : "object"
+  },
+  "name" : "report_create"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Declines the registration of an operative for a report.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the report.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "operative" : {
+        "description" : "The id of the operative.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "operative" ],
+    "type" : "object"
+  },
+  "name" : "report_decline"
+}, {
+  "annotations" : {
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Deletes a report; report_restore brings it back. Needs confirm with the exact id.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "confirm" : {
+        "description" : "The exact id, to confirm the deletion.",
+        "type" : "string"
+      },
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the report.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "report_delete"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows a report with its registered operatives.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the report.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "includeDeleted" : {
+        "description" : "Whether a deleted report is shown.",
+        "type" : "boolean"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "report_get"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Rates the performance of a confirmed operative in a report.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "description" : {
+        "description" : "The description of the performance.",
+        "type" : "string"
+      },
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the report.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "operative" : {
+        "description" : "The id of the operative.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "success" : {
+        "description" : "The success level slug.",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "operative", "description", "success" ],
+    "type" : "object"
+  },
+  "name" : "report_rate_operative"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Registers an operative for a report.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the report.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "operative" : {
+        "description" : "The id of the operative.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "operative" ],
+    "type" : "object"
+  },
+  "name" : "report_register"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Restores a deleted report.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the report.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "report_restore"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Removes the registration of an operative from a report.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the report.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "operative" : {
+        "description" : "The id of the operative.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id", "operative" ],
+    "type" : "object"
+  },
+  "name" : "report_unregister"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Changes a report; its faction stays.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "faction" : {
+        "description" : "The faction slug, if known.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the report.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "report" : {
+        "description" : "The new fields.",
+        "properties" : {
+          "ced" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "date" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "faction" : {
+            "type" : "string"
+          },
+          "historyEntry" : {
+            "type" : "string"
+          },
+          "imageUrl" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "note" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "required" : [ "id", "report" ],
+    "type" : "object"
+  },
+  "name" : "report_update"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Searches the reports of a faction that the caller may see.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "commander" : {
+        "description" : "The id of the user profile of a commander.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "faction" : {
+        "description" : "The faction slug; the default faction if empty.",
+        "type" : "string"
+      },
+      "from" : {
+        "description" : "The earliest date.",
+        "format" : "date-time",
+        "type" : "string"
+      },
+      "includeDeleted" : {
+        "description" : "Whether deleted reports are listed.",
+        "type" : "boolean"
+      },
+      "page" : {
+        "description" : "The zero-based page.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "to" : {
+        "description" : "The latest date.",
+        "format" : "date-time",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "reports_search"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows the current system information with its version, which an edit names.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : { },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "system_information_current"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Edits a system information message; it names the version read with system_information_get.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the message.",
+        "format" : "uuid",
+        "type" : "string"
+      },
+      "message" : {
+        "description" : "The texts, the start, the end, and the version.",
+        "properties" : {
+          "end" : {
+            "type" : "string"
+          },
+          "start" : {
+            "type" : "string"
+          },
+          "texts" : {
+            "type" : "object"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "required" : [ "id", "message" ],
+    "type" : "object"
+  },
+  "name" : "system_information_edit"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows a system information message.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "id" : {
+        "description" : "The id of the message.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "system_information_get"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Lists the system information messages, the newest first.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "page" : {
+        "description" : "The zero-based page.",
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "size" : {
+        "description" : "The page size, at most 100.",
+        "format" : "int32",
+        "type" : "integer"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "system_information_history"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : false,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Publishes a new system information message; it replaces the current one.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "message" : {
+        "description" : "The texts by language tag, the start, and the end (ISO 8601).",
+        "properties" : {
+          "end" : {
+            "type" : "string"
+          },
+          "start" : {
+            "type" : "string"
+          },
+          "texts" : {
+            "type" : "object"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "required" : [ "message" ],
+    "type" : "object"
+  },
+  "name" : "system_information_publish"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true
+  },
+  "description" : "Shows the system information that the DCIS shows to every visitor now.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : { },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "name" : "system_information_shown"
+}, {
+  "annotations" : {
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false
+  },
+  "description" : "Withdraws the current system information message. Needs its id and confirm with the exact id.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "confirm" : {
+        "description" : "The exact id of the message, to confirm.",
+        "type" : "string"
+      },
+      "id" : {
+        "description" : "The id of the current message.",
+        "format" : "uuid",
+        "type" : "string"
+      }
+    },
+    "required" : [ "id" ],
+    "type" : "object"
+  },
+  "name" : "system_information_withdraw"
+} ]

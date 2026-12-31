@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.api.dto;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * The writable fields of a faction (ADR-043). Creation uses slug, name, description, cosm, and system name; a change
  * uses name, description, and system name only, because slug and cosm never change.
@@ -17,11 +19,11 @@ package de.paladinsinn.torg.dcis.api.dto;
  * @param historyEntry the text of the history entry of the change; absent or blank for the default text (ADR-053).
  */
 public record FactionWriteDto(
-        String slug,
-        String name,
-        String description,
-        String cosm,
-        String systemName,
-        String historyEntry
+        @Nullable String slug,
+        @Nullable String name,
+        @Nullable String description,
+        @Nullable String cosm,
+        @Nullable String systemName,
+        @Nullable String historyEntry
 ) {
 }

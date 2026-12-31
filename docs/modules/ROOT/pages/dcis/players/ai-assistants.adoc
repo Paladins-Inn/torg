@@ -1,0 +1,108 @@
+= AI Assistants in the DCIS
+include::partial$config.adoc[]
+:description: How to connect an AI assistant such as Claude Code, Claude Desktop, or a claude.ai connector to the MCP server of the Delphi Council Information System (DCIS), which tools it offers to which role, and how its safeguards work.
+
+The Delphi Council Information System (DCIS) offers its functions to AI assistants through the Model Context Protocol
+(MCP). An assistant reads and changes exactly what your role allows in the web UI, and nothing more. This page explains
+how to connect an assistant, which tools it gets, and how the DCIS protects your data. Technical background: {adr-070}.
+
+== Connecting an Assistant
+
+The DCIS has two MCP addresses with the same tools:
+
+[cols="1,3"]
+|===
+| Address | Use
+
+| `https://<dcis-host>/mcp`
+| Without a credential, the assistant sees the public data only, like a visitor of the web UI. With an API key of your
+  user profile in the header `X-API-Key`, it acts as you.
+
+| `https://<dcis-host>/mcp/sso`
+| The assistant signs you in at the single sign-on of the Torganized Play. Use it with assistants that support OAuth,
+  for example the connectors of claude.ai.
+|===
+
+To connect Claude Code with an API key:
+
+. Create an API key on your user profile, as described in xref:dcis/players/user-profiles.adoc[]. Give the key only
+  the roles that the assistant needs.
+. Run `claude mcp add --transport http dcis https://<dcis-host>/mcp --header "X-API-Key: <your key>"`.
+. Ask the assistant, for example: "Which briefings of the Delphi Council have open places?"
+
+To connect an assistant with the single sign-on, add the address `https://<dcis-host>/mcp/sso`. The assistant opens the
+login page of the single sign-on and keeps the token that it gets.
+
+Never paste an API key into a chat. Enter it only in the configuration of the assistant.
+
+== Tools by Role
+
+The assistant lists only the tools that your role allows. A tool that it calls without permission answers `denied`.
+
+[cols="1,3"]
+|===
+| Role | Tools
+
+| Everyone, also without a login
+| Factions, their XP balances, and the cosms; operatives and their history; the campaign with the current Core Earth
+  Date; published missions; rated decision points with their missions and evaluation; public user profiles with their
+  operatives, history, and commander factions; the bulletin board; the articles; the system information that the DCIS
+  shows now; the consent declaration for Core Earth News.
+
+| Every signed-in user (handler)
+| Your own profile, its blacklist, and its settings; your operatives (create, change, retire, delete), their history,
+  briefings, and reports; registrations for briefings and reports; the consent to the naming of your operatives in Core
+  Earth News; briefings, reports, debriefs, and notes to operatives as far as you may see them; arbitrations that
+  concern you, and starting an arbitration.
+
+| `COMMANDER`
+| Creating and changing briefings, reports, and debriefs; confirming and declining registrations; adding operatives;
+  blocking handlers from your briefings; your commander factions.
+
+| `ORGA`
+| Factions with their images and XP balances; the campaign; missions; notes to operatives; decision points with their
+  rating and outcomes; assigning operatives to other owners; granting the role `judge`.
+
+| `JUDGE`
+| Concluding arbitrations and keeping their arbitration-blocklist; managing user profiles (closing, restoring, reloading
+  roles); deleting operatives; blocking handlers.
+
+| `ADMIN`
+| Everything above; assigning judges and deleting arbitrations; all roles; locking and unlocking profiles; the
+  retention hold; the evidences of the consents; repeating the events; the system information.
+|===
+
+The use cases of the DCIS make the final decision in every case, as in the web UI. For example, a commander changes
+only the own briefings, and a hidden profile answers like a missing one.
+
+== Safeguards
+
+* **Changes need an active profile.** A tool that changes data needs a signed-in user with an active profile. A locked
+  or closed profile changes nothing.
+* **Destructive tools need a confirmation.** A tool that deletes or removes something, for example `briefing_delete`
+  or `profile_lock`, needs the argument `confirm` with the exact ID of its target. Where the web UI can restore an
+  object, the tool can as well, for example with `briefing_restore`.
+* **Limits.** The DCIS limits the requests per minute: 60 for anonymous callers, 120 for signed-in users, and 20 calls
+  of changing tools. Above the limit, the request answers `429`, and a changing tool answers `rate_limited`.
+* **No secrets through the chat.** No tool creates or shows API keys or Discord link codes, closes your own account,
+  or uploads images. Use the web UI for these.
+
+== Answers and Errors
+
+A tool answers with the same data as the REST API of the DCIS. Briefings, reports, debriefs, and notes to operatives,
+which have no REST API, come as JSON objects of their own.
+
+A failed call answers with one of these codes:
+
+[cols="1,3"]
+|===
+| Code | Meaning
+
+| `not_found` | The object does not exist, or you may not see it.
+| `denied` | Your role does not allow the tool or the change.
+| `invalid` | An argument is missing or wrong; the answer names the fields, for example `name:violation.required`, or
+`confirm` for a missing or wrong confirmation.
+| `conflict` | Somebody changed the object at the same moment, or its state prevents the change.
+| `unavailable` | The tool is switched off, or a system that it needs is not available.
+| `rate_limited` | You called too many changing tools in the last minute.
+|===

@@ -1,0 +1,47 @@
+= MCP Server of the DCIS
+include::partial$config.adoc[]
+:description: The configuration of the MCP server of the DCIS: switches, allowed origins, rate limits, the single sign-on, the ingress, and the metrics.
+
+The DCIS offers its functions to AI assistants through the Model Context Protocol (MCP) at `/mcp` and `/mcp/sso`
+({adr-070}). This page describes the options of the server and what the cluster needs. xref:dcis/players/ai-assistants.adoc[]
+describes the use.
+
+== Options
+
+[cols="2,1,3"]
+|===
+| Option (environment variable) | Default | Meaning
+
+| `torg.mcp.enabled` (`DCIS_MCP_ENABLED`) | `true` | Switches the MCP server and its filter chain on.
+| `torg.mcp.writes.enabled` (`DCIS_MCP_WRITES_ENABLED`) | `true` | Switches every changing tool off; such a tool then
+answers `unavailable`.
+| `torg.mcp.tools.<group>.enabled` | `true` | Switches a group of tools off: `factions`, `operatives`,
+`news-consent`, `campaign`, `missions`, `decision-points`, `arbitrations`, `profiles`, `briefings`, `reports`,
+`debriefs`, `notes`, `system-information`, or `articles`.
+| `torg.mcp.allowed-origins` (`DCIS_MCP_ALLOWED_ORIGINS`) | empty | The values of the header `Origin` that a request
+may carry. Empty: only requests without the header, which is what non-browser clients send.
+| `torg.mcp.rate-limit.anonymous-per-minute` | `60` | Requests of an anonymous caller per client address and replica.
+| `torg.mcp.rate-limit.profile-per-minute` | `120` | Requests of a signed-in caller per profile and replica.
+| `torg.mcp.rate-limit.writes-per-minute` | `20` | Calls of changing tools per caller and replica.
+| `torg.mcp.authorization-servers` | the issuer | The authorisation servers in the protected resource metadata of
+`/mcp/sso`.
+|===
+
+== Single Sign-On and Ingress
+
+* `/mcp/sso` accepts the bearer tokens of the REST API: the audience of `spring.security.oauth2.resourceserver.jwt.audiences`
+  and the claim `typ` `Bearer`. The OAuth client of the MCP clients (public client with PKCE) and its audience mapper
+  live in the realm configuration of Keycloak, outside this repository.
+* The protected resource metadata is served at `/.well-known/oauth-protected-resource/mcp/sso`. The ingress MUST route
+  `/mcp`, `/mcp/sso`, and `/.well-known/oauth-protected-resource/mcp/sso` to the DCIS.
+* The rate limit of anonymous callers counts by the client address, which Spring takes from `X-Forwarded-For`
+  (`server.request.header.forwarded.strategy: framework`). The ingress MUST overwrite this header and never pass on
+  the value of the client; otherwise a caller can choose its own address.
+
+== Metrics and Logs
+
+* The timer `torg.mcp.tool.calls` with the tags `tool`, `outcome`, and `caller` has the buckets `2s` and `3s`, like
+  `http.server.requests`. The counters `torg.mcp.writes` and `torg.mcp.rate.limited` count the changing calls and the
+  refused requests. The HTTP meters carry the URI `/mcp` or `/mcp/sso`.
+* Every call of a changing tool is logged at `INFO` with `event.action` `mcp-tool`, the tool, the kind of the caller,
+  the profile, and the outcome, never with the arguments.

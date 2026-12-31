@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.api.dto;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.Map;
 
 /**
@@ -16,6 +18,10 @@ import java.util.Map;
  * @param expectedLongText the long text that the caller read; the rating publishes it. Another stored text is refused.
  * @param historyEntry the text of the history entry of the decision point; {@code null} or blank for the default.
  */
-public record DecisionPointRatingDto(Map<String, Integer> xp, Map<String, Integer> expectedXp, String expectedLongText,
-                                     String historyEntry) {
+public record DecisionPointRatingDto(
+        @Nullable Map<String, Integer> xp,
+        @Nullable Map<String, Integer> expectedXp,
+        @Nullable String expectedLongText,
+        @Nullable String historyEntry
+) {
 }
