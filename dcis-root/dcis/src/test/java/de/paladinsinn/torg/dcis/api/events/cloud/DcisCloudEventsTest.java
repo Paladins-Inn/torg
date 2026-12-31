@@ -354,10 +354,11 @@ class DcisCloudEventsTest {
     }
 
     @Test
-    void theNoteCarriesItsInternalNote() {
+    void theNoteCarriesNoInternalNote() {
         JsonNode note = json(new NoteToOperativesEvent(DcisChange.CREATED, note(), HISTORY));
 
-        assertThat(note.get("internalNote").asString()).isEqualTo("Synthetic internal note");
+        assertThat(note.get("internalNote").isNull()).isTrue();
+        assertThat(note.toString()).doesNotContain("Synthetic internal note");
         assertThat(note.get("factions")).extracting(JsonNode::asString).containsExactly("syn-alpha");
     }
 
