@@ -327,10 +327,10 @@ jobs:
         # 2026-12-28-201 to -203 (the consent to the naming of an operative, its evidences, and the repetitions),
         # 2026-12-28-301 to -303 (the change log),
         # 2026-12-29-101 (cosms and withdrawn factions, 2), -201 (the campaign, 2), -301 to -304 (the Core Earth Date, 4), and
-        # -401 (the hidden texts of bound factions, 1), version tag of dcis-data-schema (65);
+        # -401 (the hidden texts of bound factions, 1), 2026-12-30-101 and -102 (the blocked handlers, 2), version tag of dcis-data-schema (67);
         # open data: 2026-12-21-001-migrate, 2026-12-21-002-migrate, 2026-12-27-001-migrate, 2026-12-27-002-migrate,
         # 2026-12-29-001, -101, and -201 (the faction Aysle, the cosms, and the campaign), version tag of dcis-data-open (8) (ADR-047, ADR-059, ADR-064)
-        test "${FIRST}" = "73"
+        test "${FIRST}" = "75"
         test "$(psql -At -c "SELECT to_regclass('dcis.dcis_operative') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('dcis.torg_system_information') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('dcis.dcis_mission') IS NOT NULL")" = "t"
