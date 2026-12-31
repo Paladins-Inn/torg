@@ -28,7 +28,9 @@ public interface ProfileReferencePort {
      *     <li>every briefing and report of the profile loses its commander;</li>
      *     <li>every arbitration loses the profile as judge, starter, or user of the challenged blocklist entry;</li>
      *     <li>the profile is removed as party of arbitrations, every arbitration-blocklist entry of the profile is
-     *     removed, and the entries that the profile added lose it.</li>
+     *     removed, and the entries that the profile added lose it;</li>
+     *     <li>every handler block of a briefing of the profile is removed, and the blocks that the profile made lose it
+     *     (ADR-056).</li>
      * </ul>
      *
      * @param profileId the id of the profile.

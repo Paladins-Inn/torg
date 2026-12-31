@@ -74,13 +74,13 @@ class DcisMigrationIT {
                             "2026-12-28-101-expand", "2026-12-28-201-expand", "2026-12-28-202-expand",
                             "2026-12-28-203-expand", "2026-12-28-303-expand", "2026-12-29-101-expand",
                             "2026-12-29-201-expand", "2026-12-29-301-expand",
-                            "2026-12-29-303-migrate", "2026-12-29-401-expand",
+                            "2026-12-29-303-migrate", "2026-12-29-401-expand", "2026-12-30-101-expand",
                             "dcis-data-version");
             assertThat(strings(connection, "SELECT table_name FROM information_schema.tables"
                     + " WHERE table_schema = 'dcis' AND table_name LIKE 'dcis_%' ORDER BY table_name"))
                     .containsExactly("dcis_api_key", "dcis_api_key_role", "dcis_arbitration",
                             "dcis_arbitration_block", "dcis_arbitration_party", "dcis_briefing",
-                            "dcis_briefing_participant", "dcis_campaign", "dcis_campaign_faction", "dcis_cosm", "dcis_debrief", "dcis_decision_point",
+                            "dcis_briefing_blocked_handler", "dcis_briefing_participant", "dcis_campaign", "dcis_campaign_faction", "dcis_cosm", "dcis_debrief", "dcis_decision_point",
                             "dcis_decision_point_faction", "dcis_faction", "dcis_faction_xp", "dcis_mission", "dcis_mission_faction",
                             "dcis_news_consent_evidence", "dcis_news_consent_repeat", "dcis_note_to_operatives",
                             "dcis_note_to_operatives_faction", "dcis_operative", "dcis_operative_debrief",

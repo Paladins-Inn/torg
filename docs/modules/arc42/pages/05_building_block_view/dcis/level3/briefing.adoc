@@ -17,13 +17,8 @@ The briefing pages need a login and lead anonymous visitors to the home page wit
 
 [NOTE]
 ====
-Some scenarios of the feature file `briefing-edit.feature` are planned and not implemented yet. They carry the tag
-`@planned`:
-
-* the blocking and unblocking of handlers
-* the restrictions by user profile blacklists and by the arbitration-blocklist
-* the scheduling of the gaming session
-* the notification of the commander and the handler
+The notification of the commander and the handler about changes of registrations is planned and not implemented yet.
+Its scenario in the feature file `briefing-edit.feature` carries the tag `@planned`.
 ====
 
 [[mutual-approval-of-registrations, Mutual Approval of Registrations]]
@@ -58,6 +53,56 @@ Every registration, consent, confirmation, decline, removal, and addition writes
 one or two `private` entries: one in the history of the operative and, if the acting user has a user profile, one in
 the history of that profile ({adr-053}).
 
+[[participation-restrictions, Participation Restrictions]]
+== Participation Restrictions
+
+The participants of the gaming session of a briefing are its commander and the handlers of the operatives with a
+confirmed registration. A participation restriction keeps a handler out of the session ({adr-056}, {adr-060}):
+
+* the user profile of the handler is missing, closed, or locked;
+* the blacklist of the handler names a participant, or the blacklist of a participant names the handler;
+* the handler and a participant form a pair of the arbitration-blocklist of an active arbitration;
+* the handler is blocked from the briefing.
+
+The checks run when an operative is registered, added, or confirmed, also after a tentative registration, so a
+restriction added later keeps the operative out as well. The registration form and the picker of the operatives to
+add offer no operative of a restricted handler. A new date, time zone, or location of a briefing needs participants
+that may share the session: every participant has an active profile, and no restriction applies among them. An
+operative without owner is never restricted. Reports apply the same rules without the handler blocks.
+
+Every cause answers with the one violation `violation.participation-blocked`, at the field `operative` or, for a new
+date, at the field `date`. Neither the answer nor the log tells the cause or another user, so nobody learns who
+blocked whom. The domain class `ParticipationRestrictionPolicy` decides the rules, and `ParticipationRestrictionService`
+reads the profiles, the arbitration-blocklist entries, and the handler blocks once for each session.
+
+[[handler-blocks, Handler Blocks]]
+== Handler Blocks
+
+The commander of a briefing, a judge, or an admin blocks a handler from the briefing ({adr-056}). An orga does not. A
+blocked handler registers no operative for the briefing, and nobody registers, adds, or confirms an operative of the
+handler. The block removes the registrations of the operatives of the handler; a declined registration stays, with the
+decline of the commander. Lifting the block lets the handler register again, as far as the other restrictions allow
+it. A block changes neither the blacklists of the user profiles nor the arbitration-blocklist. The commander is never
+blocked from the own briefing (`violation.handler-is-commander`).
+
+* The page `/briefings/<id>/blocked-handlers` lists the blocked handlers and the handlers of the registered operatives.
+  It names a handler only if the reader may see the user profile, and the ID otherwise; the names of the operatives of
+  the handler stand beside it. The detail page links it for the commander, judges, and admins.
+* The REST API offers `GET` and `POST /api/briefing/<id>/blocked-handlers` and
+  `DELETE /api/briefing/<id>/blocked-handlers/<handler>`. The contract
+  `dcis-root/dcis/src/test/resources/contracts/briefings-api.openapi.yaml` has the version `1.0.0`, and the bodies use
+  the media type `application/vnd.1.3.6.1.4.1.33132.1.v1+json` ({adr-006}, {adr-008}). A handler to block is a profile
+  that the caller may see, the owner of a registered operative, or a blocked handler; any other ID answers `422` with
+  `violation.unknown-handler`, like an unknown one.
+* Each block and each lift writes a `private` entry of the briefing: `Blocked handler <id> from the briefing` and
+  `Unblocked handler <id> from the briefing`. The commander, judges, orgas, admins, and the user who made the change
+  read it; the blocked handler does not ({adr-053}). The removed registrations write their usual entries.
+* The block lives outside the aggregate of the briefing: it changes neither the briefing nor its version, and it sends
+  no event of the event catalogue. The table `dcis_briefing_blocked_handler` holds it (schema changeset
+  `2026-12-30-101-expand`, {adr-047}); its rows go with their briefing, and the purge of a user profile removes the
+  blocks of the profile first ({adr-064}). The table is not in the change log, because the history entries record each
+  change ({adr-066}).
+
 == Building Blocks
 
 The following blocks implement the briefing ({adr-043}, {adr-053}).
@@ -72,16 +117,16 @@ The commander is stored as the ID of a user profile ({adr-056}).
 | `Briefing` (with `maxOperatives`, `reservedPlaces`, and the derived open places), `OperativeParticipant`, `ParticipationStatus` (`TENTATIVE`, `CONFIRMED`, `DECLINED`), and `BriefingPolicy`.
 
 | Ports
-| Driving ports `BriefingQuery` and `BriefingCommand`, the rule class `BriefingVisibility`, the common list entry `Activity` with `ActivityQuery` (also with ranged methods for the calendar), the public read port `BulletinBoardQuery`, and the driven port `BriefingPersistencePort`.
+| Driving ports `BriefingQuery` and `BriefingCommand`, `BriefingHandlerBlockQuery` and `BriefingHandlerBlockCommand` with the read model `HandlerEntry`, the rule class `BriefingVisibility`, the common list entry `Activity` with `ActivityQuery` (also with ranged methods for the calendar), the public read port `BulletinBoardQuery`, and the driven ports `BriefingPersistencePort` and `BriefingHandlerBlockPersistencePort`.
 
 | Service
-| `BriefingService` checks the faction of the briefing against its mission, applies the registration rules and the rules of the places, writes the history entries of the team changes, and resets confirmed registrations of other factions when the faction changes. `BriefingCommand.add` lets the commander add an operative with the consent of the commander, and a judge or an admin add a confirmed participant. `ActivityService` builds the common list of briefings and reports. `BulletinBoardService` builds the teasers of the active notes to operatives and of the briefings with open places for the home page.
+| `BriefingService` checks the faction of the briefing against its mission, applies the registration rules and the rules of the places, writes the history entries of the team changes, and resets confirmed registrations of other factions when the faction changes. `BriefingCommand.add` lets the commander add an operative with the consent of the commander, and a judge or an admin add a confirmed participant. `ActivityService` builds the common list of briefings and reports. `BulletinBoardService` builds the teasers of the active notes to operatives and of the briefings with open places for the home page. `ParticipationRestrictionService` reads the participation restrictions of a session, and `BriefingHandlerBlockService` blocks and unblocks handlers.
 
 | Adapter
-| `JpaBriefingPersistenceAdapter` with the MapStruct mapper `BriefingEntityMapper`.
+| `JpaBriefingPersistenceAdapter` with the MapStruct mapper `BriefingEntityMapper`, and `JpaBriefingHandlerBlockAdapter` with `BriefingHandlerBlockEntityMapper`. The web adapter `BriefingHandlerBlockPagesController` and the REST adapter `BriefingHandlerBlockApiController` serve the handler blocks.
 
 | Tables
-| `dcis_briefing` and `dcis_briefing_participant`.
+| `dcis_briefing`, `dcis_briefing_participant`, and `dcis_briefing_blocked_handler`.
 |===
 
 == Places and Direct Addition
@@ -605,126 +650,126 @@ include::attachment$bdd/dcis/briefing-edit.feature[lines=158..163,indent=0]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=167..170,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=166..169,indent=0]
 ----
 
 ==== Unblock handlers from a briefing as commander
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=174..178,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=172..176,indent=0]
 ----
 
 ==== Registration fails when either user profile blacklists the other user
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=182..187,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=179..184,indent=0]
 ----
 
 ==== Registration fails when another handler blacklists the new participant
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=191..197,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=187..193,indent=0]
 ----
 
 ==== Registration fails when a user pair is on the arbitration-blocklist
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=201..206,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=196..201,indent=0]
 ----
 
 ==== Approval fails when a restriction was added after tentative registration
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=210..216,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=204..210,indent=0]
 ----
 
 ==== Scheduling a gaming session with compatible participants
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=220..228,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=213..221,indent=0]
 ----
 
 ==== Scheduling fails when participants are restricted from sharing a session
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=232..237,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=224..229,indent=0]
 ----
 
 ==== Registration fails when the handler is blocked from the briefing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=241..246,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=232..237,indent=0]
 ----
 
 ==== Reviewing a registration from another faction
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=249..263,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=240..254,indent=0]
 ----
 
 ==== Editing a briefing with an invalid faction selection
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=266..279,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=257..270,indent=0]
 ----
 
 ==== Confirming a registration with an unapproved faction mismatch
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=282..286,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=273..277,indent=0]
 ----
 
 ==== Moving a briefing after the end of its mission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=289..292,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=280..283,indent=0]
 ----
 
 ==== Changing the places of a briefing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=295..299,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=286..290,indent=0]
 ----
 
 ==== Changing the places of a briefing to invalid values
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=302..305,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=293..296,indent=0]
 ----
 
 ==== Changing the faction of a briefing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=308..314,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=299..305,indent=0]
 ----
 
 ==== Notifying the commander and the handler of registration changes
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=318..321,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=309..312,indent=0]
 ----
 
 ==== Editing the date of a briefing in the time zone of the commander
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=324..330,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=315..321,indent=0]
 ----
 
 === Listing briefings

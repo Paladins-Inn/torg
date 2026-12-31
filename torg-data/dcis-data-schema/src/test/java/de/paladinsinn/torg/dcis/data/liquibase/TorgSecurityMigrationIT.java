@@ -242,6 +242,7 @@ class TorgSecurityMigrationIT {
                 "dcis_arbitration_block_second_tprofile_fk|a", "dcis_arbitration_judge_tprofile_fk|a",
                 "dcis_arbitration_party_tprofile_fk|a", "dcis_arbitration_started_by_tprofile_fk|a",
                 "dcis_arbitration_subject_first_tprofile_fk|a", "dcis_arbitration_subject_second_tprofile_fk|a",
+                "dcis_briefing_blocked_handler_blocked_by_fk|a", "dcis_briefing_blocked_handler_handler_fk|a",
                 "dcis_briefing_commander_tprofile_fk|a", "dcis_operative_owner_tprofile_fk|a",
                 "dcis_report_commander_tprofile_fk|a", "dcis_user_profile_blacklist_blocked_tprofile_fk|c",
                 "dcis_user_profile_blacklist_tprofile_fk|c", "dcis_user_profile_commander_faction_tprofile_fk|c",

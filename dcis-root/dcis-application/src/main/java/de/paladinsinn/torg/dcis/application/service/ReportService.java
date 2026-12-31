@@ -95,10 +95,37 @@ public class ReportService implements ReportQuery, ReportCommand {
     @NonNull
     private final TitleImages titleImages;
 
-    // ---- reading ----
     /** The current CED of the campaign, the preset of a new object (ADR-062). */
     @NonNull
     private final Supplier<LocalDate> campaignCed;
+    /** The participation restrictions of the gaming sessions (ADR-056, ADR-060). */
+    @NonNull
+    private final ParticipationRestrictions restrictions;
+
+    /**
+     * The use cases without participation restrictions.
+     *
+     * @param persistence the persistence of the reports.
+     * @param notes       the persistence of the notes to operatives.
+     * @param operatives  the persistence of the operatives.
+     * @param catalog     the known factions.
+     * @param policy      the rules of a report.
+     * @param events      the publisher of the domain events.
+     * @param clock       the clock.
+     * @param titleImages the rules of the title image.
+     * @param campaignCed the current CED of the campaign.
+     */
+    // Explicit constructor: the restrictions are optional.
+    @SuppressWarnings("java:S107") // the collaborators of the use cases; a parameter object would only repeat them
+    public ReportService(final ReportPersistencePort persistence, final NoteToOperativesPersistencePort notes,
+                         final OperativePersistencePort operatives, final CatalogReferencePort catalog,
+                         final ReportPolicy policy, final DcisEventPort events, final Clock clock,
+                         final TitleImages titleImages, final Supplier<LocalDate> campaignCed) {
+        this(persistence, notes, operatives, catalog, policy, events, clock, titleImages, campaignCed,
+                ParticipationRestrictions.NONE);
+    }
+
+    // ---- reading ----
 
     @Override
     public Optional<Report> findByIdForRequest(
@@ -235,7 +262,8 @@ public class ReportService implements ReportQuery, ReportCommand {
         Optional<OperativeReportDebrief> existing = found.get().member(operative);
         return ReportVisibility.canRegister(found.get(), registrant.get(), caller)
                 && (existing.isEmpty() || (ReportVisibility.canLiftDecline(found.get(), caller)
-                        && existing.get().getStatus() == ParticipationStatus.DECLINED));
+                        && existing.get().getStatus() == ParticipationStatus.DECLINED))
+                && !restricted(found.get(), registrant.get());
     }
 
     @Override
@@ -369,6 +397,7 @@ public class ReportService implements ReportQuery, ReportCommand {
             // Only the commander, JUDGE, or ADMIN lift a decline; an orga does not.
             throw invalid(stored, Violation.of("operative", Violation.REGISTRATION_BLOCKED));
         }
+        requireUnrestricted(stored, registrant, caller);
 
         // Whoever registers gives the consent of the own side. Across factions the commander consents only with the
         // acknowledgement of the mismatch, which only the confirmation asks for.
@@ -417,6 +446,8 @@ public class ReportService implements ReportQuery, ReportCommand {
             throw invalid(stored, Violation.of("operative", Violation.FACTION_MISMATCH,
                     registrant.getFaction(), stored.getFaction()));
         }
+        // A restriction added after the registration keeps the operative out as well.
+        requireUnrestricted(stored, registrant, caller);
 
         // A lifted decline starts without consents: a consent of an old row never completes the confirmation.
         OperativeReportDebrief base = declined ? member.declined() : member;
@@ -511,6 +542,38 @@ public class ReportService implements ReportQuery, ReportCommand {
     }
 
     // ---- helpers ----
+
+    /**
+     * Refuses the operative if a participation restriction keeps its handler out of the session (ADR-056, ADR-060).
+     * The answer and the log name no cause and no other user.
+     */
+    private void requireUnrestricted(final Report report, final Operative operative, final OperativeCaller caller) {
+        if (restricted(report, operative)) {
+            log.info("Registration refused: a participation restriction applies. report={}, operative={}, caller={}",
+                    report.getId(), operative.getId(), caller.logId());
+            throw invalid(report, Violation.of("operative", Violation.PARTICIPATION_BLOCKED));
+        }
+    }
+
+    /**
+     * Whether a restriction keeps the handler of the operative out of the session of the report: its participants are
+     * the commander and the handlers of the operatives with a confirmed registration. A report has no handler blocks.
+     */
+    private boolean restricted(final Report report, final Operative operative) {
+        if (restrictions == ParticipationRestrictions.NONE) {
+            return false;
+        }
+        Map<UUID, Operative> team = operativesOf(List.of(report));
+        List<UUID> participants = new ArrayList<>();
+        participants.add(report.getCommander());
+        report.getTeam().stream()
+                .filter(member -> member.getStatus() == ParticipationStatus.CONFIRMED)
+                .map(member -> team.get(member.getOperative()))
+                .filter(Objects::nonNull)
+                .map(Operative::getOwner)
+                .forEach(participants::add);
+        return restrictions.session(null, participants).blocks(operative.getOwner());
+    }
 
     /**
      * The report as the caller may see it after a change of a registration: a caller who may not read the report gets

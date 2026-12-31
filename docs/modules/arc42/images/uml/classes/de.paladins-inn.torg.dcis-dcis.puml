@@ -3,6 +3,7 @@
 class ActionToastListener {
 	{field} {static} -ACTIONS : Map
 	{field} {static} -ARBITRATION : Map
+	{field} {static} -BRIEFING : Map
 	{field} {static} -COMMON : Map
 	{field} {static} ~HISTORY_ENTRY_ADDED : String
 	{field} {static} -NEWS_CONSENT : Map
@@ -125,6 +126,7 @@ class ApiExceptionHandler {
 	{method} +arbitrationNotFound ( exception : ArbitrationNotFoundException ) : ResponseEntity
 	{method} +arbitrationSubjectNotFound ( exception : ArbitrationSubjectNotFoundException ) : ResponseEntity
 	{method} +badRequest ( exception : Exception ) : ResponseEntity
+	{method} +briefingNotFound ( exception : BriefingNotFoundException ) : ResponseEntity
 	{method} +campaignNotFound ( exception : CampaignNotFoundException ) : ResponseEntity
 	{method} +concurrentChange ( exception : ConcurrentChangeException ) : ResponseEntity
 	{method} +decisionPointNotFound ( exception : DecisionPointNotFoundException ) : ResponseEntity
@@ -135,6 +137,7 @@ class ApiExceptionHandler {
 	{method} +historyEntryNotFound ( exception : HistoryEntryNotFoundException ) : ResponseEntity
 	{method} +invalid ( exception : InvalidOperativeException ) : ResponseEntity
 	{method} +invalidArbitration ( exception : InvalidArbitrationException ) : ResponseEntity
+	{method} +invalidBriefing ( exception : InvalidBriefingException ) : ResponseEntity
 	{method} +invalidCampaign ( exception : InvalidCampaignException ) : ResponseEntity
 	{method} +invalidDecisionPoint ( exception : InvalidDecisionPointException ) : ResponseEntity
 	{method} +invalidFaction ( exception : InvalidFactionException ) : ResponseEntity
@@ -1025,6 +1028,28 @@ class BlockData {
 }
 
 
+class BlockedHandlerDto {
+	{field} -id : UUID
+	{field} -name : String
+	{field} -operatives : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +operatives () : List
+	{method} +toString () : String
+}
+
+
+class BlockedHandlerWriteDto {
+	{field} -handler : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +handler () : UUID
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class Brand {
 	{field} {static} -COSM_ICON_TYPE : String
 	{field} {static} -FAVICON_TYPE : String
@@ -1106,6 +1131,7 @@ class BriefingDeletedV1 {
 
 
 class BriefingDetailView {
+	{field} -canBlockHandlers : boolean
 	{field} -canDebrief : boolean
 	{field} -canEdit : boolean
 	{field} -ced : String
@@ -1126,6 +1152,7 @@ class BriefingDetailView {
 	{field} -reservedPlaces : Integer
 	{method} +addable () : List
 	{method} +addableOtherFactions () : List
+	{method} +canBlockHandlers () : boolean
 	{method} +canDebrief () : boolean
 	{method} +canEdit () : boolean
 	{method} +ced () : String
@@ -1220,6 +1247,70 @@ class BriefingFormView {
 	{method} +reservedPlaces () : String
 	{method} +toString () : String
 	{method} +zones () : List
+}
+
+
+class BriefingHandlerBlockApiController {
+	{field} {static} +BASE : String
+	{field} -callers : OperativeCallerFactory
+	{field} -command : BriefingHandlerBlockCommand
+	{field} -query : BriefingHandlerBlockQuery
+	{method} +block ( id : UUID , faction : String , body : BlockedHandlerWriteDto , authentication : Authentication ) : BriefingHandlerBlocksDto
+	{method} -blocks ( id : UUID , faction : String , caller : OperativeCaller ) : BriefingHandlerBlocksDto
+	{method} +list ( id : UUID , faction : String , authentication : Authentication ) : BriefingHandlerBlocksDto
+	{method} +unblock ( id : UUID , handler : UUID , faction : String , authentication : Authentication ) : BriefingHandlerBlocksDto
+}
+
+
+interface BriefingHandlerBlockApiMapper {
+	{method} +toBlocks ( blocked : List , blockable : List ) : BriefingHandlerBlocksDto
+	{method}  {abstract} +toDto ( entry : HandlerEntry ) : BlockedHandlerDto
+}
+
+
+class BriefingHandlerBlockApiMapperImpl {
+	{method} +toDto ( entry : HandlerEntry ) : BlockedHandlerDto
+}
+
+
+class BriefingHandlerBlockPagesController {
+	{field} {static} -PAGE : String
+	{field} {static} -VIEW : String
+	{field} -briefings : BriefingQuery
+	{field} -callers : OperativeCallerFactory
+	{field} -command : BriefingHandlerBlockCommand
+	{field} -query : BriefingHandlerBlockQuery
+	{field} -t : MessageLocalizer
+	{method} +block ( id : UUID , faction : String , handler : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} -change ( id : UUID , faction : String , handler : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model , change : Change ) : String
+	{method} +page ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} -render ( request : HttpServletRequest , model : Model , id : UUID , faction : String , caller : OperativeCaller , errors : List ) : String
+	{method} +unblock ( id : UUID , faction : String , handler : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method}  {static} -uuid ( value : String ) : Optional
+}
+
+
+class BriefingHandlerBlocksDto {
+	{method} +blockable () : List
+	{method} +blocked () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class BriefingHandlerBlocksView {
+	{field} -briefingUrl : String
+	{field} -errors : List
+	{method} +blockable () : List
+	{method} +blocked () : List
+	{method} +briefingUrl () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +errors () : List
+	{method} +frame () : Frame
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +url () : String
 }
 
 
@@ -1440,6 +1531,8 @@ class BriefingViewMapper {
 	{method} -factionLabel ( slug : String ) : String
 	{method} -factionNames ( slugs : Set ) : String
 	{method} -factionOptions ( selected : Set ) : List
+	{method} +handlerBlocks ( frame : Frame , briefing : UUID , blocked : List , blockable : List , errors : List ) : BriefingHandlerBlocksView
+	{method} -handlerRow ( entry : HandlerEntry ) : HandlerRow
 	{method}  {static} -isoPeriod ( text : String ) : Period
 	{method} +missionBriefings ( frame : Frame , mission : UUID , tiles : List ) : MissionBriefingsView
 	{method}  {static} +missionBriefingsUrl ( frame : Frame , mission : UUID ) : String
@@ -1534,8 +1627,10 @@ class CampaignApiMapperImpl {
 
 class CampaignConfiguration {
 	{method} +activityService ( briefings : BriefingQuery , reports : ReportQuery , missions : MissionPersistencePort , profiles : UserProfilePersistencePort ) : ActivityService
+	{method} +briefingHandlerBlockAdapter ( repository : BriefingHandlerBlockRepository , mapper : BriefingHandlerBlockEntityMapper ) : JpaBriefingHandlerBlockAdapter
+	{method} +briefingHandlerBlockService ( briefings : BriefingQuery , persistence : BriefingPersistencePort , blocks : BriefingHandlerBlockPersistencePort , operatives : OperativePersistencePort , profiles : UserProfilePersistencePort , events : DcisEventPort , dcisClock : Clock ) : BriefingHandlerBlockService
 	{method} +briefingPersistenceAdapter ( repository : BriefingRepository , mapper : BriefingEntityMapper ) : JpaBriefingPersistenceAdapter
-	{method} +briefingService ( persistence : BriefingPersistencePort , missions : MissionPersistencePort , operatives : OperativePersistencePort , debriefs : DebriefPersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock , campaigns : CampaignQuery ) : BriefingService
+	{method} +briefingService ( persistence : BriefingPersistencePort , missions : MissionPersistencePort , operatives : OperativePersistencePort , debriefs : DebriefPersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock , campaigns : CampaignQuery , restrictions : ParticipationRestrictions ) : BriefingService
 	{method} +bulletinBoardService ( notes : NoteToOperativesPersistencePort , briefings : BriefingPersistencePort , missions : MissionPersistencePort , catalog : CatalogReferencePort , dcisClock : Clock ) : BulletinBoardService
 	{method} +debriefPersistenceAdapter ( repository : DebriefRepository , mapper : DebriefEntityMapper ) : JpaDebriefPersistenceAdapter
 	{method} +debriefService ( persistence : DebriefPersistencePort , briefings : BriefingPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock , campaigns : CampaignQuery ) : DebriefService
@@ -1544,8 +1639,9 @@ class CampaignConfiguration {
 	{method} +missionService ( persistence : MissionPersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock , titleImages : TitleImages , campaigns : CampaignQuery ) : MissionService
 	{method} +noteToOperativesPersistenceAdapter ( repository : NoteToOperativesRepository , mapper : NoteToOperativesEntityMapper ) : JpaNoteToOperativesPersistenceAdapter
 	{method} +noteToOperativesService ( persistence : NoteToOperativesPersistencePort , reports : ReportPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock , titleImages : TitleImages , campaigns : CampaignQuery ) : NoteToOperativesService
+	{method} +participationRestrictions ( profiles : UserProfilePersistencePort , arbitrations : ArbitrationPersistencePort , handlerBlocks : BriefingHandlerBlockPersistencePort ) : ParticipationRestrictionService
 	{method} +reportPersistenceAdapter ( repository : ReportRepository , mapper : ReportEntityMapper ) : JpaReportPersistenceAdapter
-	{method} +reportService ( persistence : ReportPersistencePort , notes : NoteToOperativesPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock , titleImages : TitleImages , campaigns : CampaignQuery ) : ReportService
+	{method} +reportService ( persistence : ReportPersistencePort , notes : NoteToOperativesPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock , titleImages : TitleImages , campaigns : CampaignQuery , restrictions : ParticipationRestrictions ) : ReportService
 }
 
 
@@ -3954,6 +4050,19 @@ class HandlerPagesController {
 	{field} -operatives : OperativeQuery
 	{field} -profiles : UserProfileQuery
 	{method} +ofHandler ( id : UUID , page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+}
+
+
+class HandlerRow {
+	{field} -id : String
+	{field} -name : String
+	{field} -operatives : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : String
+	{method} +name () : String
+	{method} +operatives () : String
+	{method} +toString () : String
 }
 
 
@@ -7729,6 +7838,15 @@ BriefingFormView "1" o-- "0..*"  Option : minutes
 BriefingFormView "1" o-- "0..*"  Option : missions
 BriefingFormView "1" o-- "0..*"  Option : zones
 BriefingFormView *--  Frame : frame
+BriefingHandlerBlockApiController *--  BriefingHandlerBlockApiMapper : mapper
+BriefingHandlerBlockApiMapperImpl ..|>  BriefingHandlerBlockApiMapper
+BriefingHandlerBlockPagesController *--  BriefingViewMapper : mapper
+BriefingHandlerBlockPagesController *--  DcisViewMapper : views
+BriefingHandlerBlocksDto "1" o-- "0..*"  BlockedHandlerDto : blockable
+BriefingHandlerBlocksDto "1" o-- "0..*"  BlockedHandlerDto : blocked
+BriefingHandlerBlocksView "1" o-- "0..*"  HandlerRow : blockable
+BriefingHandlerBlocksView "1" o-- "0..*"  HandlerRow : blocked
+BriefingHandlerBlocksView *--  Frame : frame
 BriefingListView "1" o-- "0..*"  BriefingTileView : tiles
 BriefingListView *--  Frame : frame
 BriefingListView *--  Paging : paging

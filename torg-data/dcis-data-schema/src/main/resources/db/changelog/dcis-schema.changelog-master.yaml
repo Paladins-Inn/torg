@@ -207,6 +207,10 @@ databaseChangeLog:
       file: 2026-12-29-401-expand.yaml
       relativeToChangelogFile: true
   - include:
+      # The handlers blocked from a briefing (ADR-056).
+      file: 2026-12-30-101-expand.yaml
+      relativeToChangelogFile: true
+  - include:
       # Version tag of dcis-data-schema (ADR-047): always the last changeset of the schema master.
       file: dcis-data-version.yaml
       relativeToChangelogFile: true

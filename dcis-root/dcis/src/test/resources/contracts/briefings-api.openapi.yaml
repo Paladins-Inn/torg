@@ -1,0 +1,191 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Authoritative OpenAPI contract of the DCIS briefing resource (ADR-006, ADR-007, ADR-008, ADR-043, ADR-056).
+openapi: 3.0.3
+info:
+  title: DCIS Briefings API
+  version: 1.0.0
+  description: >-
+    The briefings of the Delphi Council Information System. So far, the resource offers the handlers blocked from a
+    briefing: a blocked handler registers no operative for the briefing, and nobody registers, adds, or confirms an
+    operative of the handler. Every request needs a bearer token of the realm (JWT, stateless) or an API key; there are
+    no anonymous reads. The use cases decide what a caller does: the commander of the briefing, JUDGE, and ADMIN read and
+    change the handler blocks; a caller who sees the briefing without managing it gets 403, and a briefing that the
+    caller may not see answers 404. A briefing belongs to one faction (tenant, ADR-043); the optional parameter faction
+    names it, and a briefing of another faction answers 404. Bodies use the versioned media type
+    application/vnd.1.3.6.1.4.1.33132.1.v1+json (IANA PEN 33132), and errors are RFC 9457 problem details
+    (application/problem+json). Error texts are translated according to the Accept-Language header; violation codes are
+    language neutral.
+servers:
+  - url: /
+paths:
+  /api/briefing/{id}/blocked-handlers:
+    get:
+      operationId: listBlockedHandlers
+      tags: [briefings]
+      summary: >-
+        Lists the handlers blocked from the briefing and the handlers of its registered operatives whom the caller may
+        block. Needs the commander of the briefing, JUDGE, or ADMIN. A profile that the caller may not see has no name.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Faction'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: The handler blocks of the briefing.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/BriefingHandlerBlocks'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: blockHandler
+      tags: [briefings]
+      summary: >-
+        Blocks a handler from the briefing and removes the registrations of the operatives of the handler; a declined
+        registration stays. A handler who is blocked already stays blocked. Needs the commander of the briefing, JUDGE,
+        or ADMIN. The handler is a profile that the caller may see, the owner of a registered operative, or a blocked
+        handler; the commander of the briefing is never blocked from it.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Faction'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+            schema: {$ref: '#/components/schemas/BlockedHandlerWrite'}
+      responses:
+        '200':
+          description: The handler blocks of the briefing after the change.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/BriefingHandlerBlocks'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+  /api/briefing/{id}/blocked-handlers/{handler}:
+    delete:
+      operationId: unblockHandler
+      tags: [briefings]
+      summary: >-
+        Lifts the block of a handler; a handler who is not blocked changes nothing. Needs the commander of the briefing,
+        JUDGE, or ADMIN. The blacklists of the user profiles and the arbitration-blocklist stay unchanged.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - {name: handler, in: path, required: true, description: The user profile of the handler., schema: {type: string, format: uuid}}
+        - $ref: '#/components/parameters/Faction'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: The handler blocks of the briefing after the change.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/BriefingHandlerBlocks'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+components:
+  parameters:
+    AcceptLanguage:
+      name: Accept-Language
+      in: header
+      required: false
+      description: Language of the error texts (en-GB, de, fr, es-ES).
+      schema: {type: string}
+    Id:
+      name: id
+      in: path
+      required: true
+      description: The briefing.
+      schema: {type: string, format: uuid}
+    Faction:
+      name: faction
+      in: query
+      required: false
+      description: The slug of the faction (tenant) of the briefing; another faction answers 404 (ADR-043).
+      schema: {type: string}
+  responses:
+    BadRequest:
+      description: Malformed input, for example an id that is no UUID or an unreadable body.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Unauthorized:
+      description: No valid bearer token or API key. No body.
+    Forbidden:
+      description: The caller sees the briefing but is neither its commander, nor JUDGE, nor ADMIN.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    NotFound:
+      description: >-
+        Unknown briefing. A briefing that the caller may not see, a deleted briefing, and a briefing of another faction
+        look the same.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Unprocessable:
+      description: >-
+        The handler is no profile that the caller knows (violation.unknown-handler), or the handler commands the
+        briefing (violation.handler-is-commander).
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+  schemas:
+    BlockedHandler:
+      type: object
+      additionalProperties: false
+      required: [id, operatives]
+      properties:
+        id: {type: string, format: uuid, description: The user profile of the handler.}
+        name: {type: string, description: The name of the profile; absent if the caller may not see it.}
+        operatives:
+          type: array
+          description: The names of the operatives of the handler with a registration for the briefing, sorted.
+          items: {type: string}
+    BriefingHandlerBlocks:
+      type: object
+      additionalProperties: false
+      required: [blocked, blockable]
+      properties:
+        blocked:
+          type: array
+          description: The blocked handlers, ordered by their names; profiles without a name last.
+          items: {$ref: '#/components/schemas/BlockedHandler'}
+        blockable:
+          type: array
+          description: The handlers of the registered operatives that are neither blocked nor the commander.
+          items: {$ref: '#/components/schemas/BlockedHandler'}
+    BlockedHandlerWrite:
+      type: object
+      additionalProperties: false
+      required: [handler]
+      properties:
+        handler: {type: string, format: uuid, description: The user profile of the handler to block.}
+    Problem:
+      type: object
+      required: [status, title]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}
+        instance: {type: string}
+        violations:
+          type: array
+          items: {$ref: '#/components/schemas/Violation'}
+    Violation:
+      type: object
+      additionalProperties: false
+      required: [field, code, message]
+      properties:
+        field: {type: string}
+        code: {type: string}
+        message: {type: string}

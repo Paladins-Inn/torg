@@ -83,6 +83,9 @@
                     <i class="bi bi-trash me-1" aria-hidden="true"></i>${t.text("action.delete")}
                 </button>
             @endif
+            @if(view.canBlockHandlers() && !view.deleted())
+                <a class="btn btn-outline-secondary" href="${view.url()}/blocked-handlers"><i class="bi bi-person-x me-1" aria-hidden="true"></i>${t.text("briefing.action.blocked-handlers")}</a>
+            @endif
             @if(view.canEdit() && view.deleted())
                 <form method="post" action="${view.url()}/restore">
                     @if(csrf != null)<input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">@endif

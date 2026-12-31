@@ -37,6 +37,8 @@ import java.util.List;
  * @param canDebrief   whether the reader may create the debrief.
  * @param errors       the localised errors of the last action.
  * @param ced          the Core Earth Date (CED) in the language of the reader, or {@code null} (ADR-062).
+ * @param canBlockHandlers whether the reader may block handlers from the briefing: the commander, a judge, or an admin
+ *                     (ADR-056).
  */
 public record BriefingDetailView(
         Frame frame,
@@ -62,7 +64,8 @@ public record BriefingDetailView(
         DebriefSummary debrief,
         boolean canDebrief,
         List<String> errors,
-        String ced
+        String ced,
+        boolean canBlockHandlers
 ) {
     /**
      * @return the base URL of the briefing, the target of its actions.

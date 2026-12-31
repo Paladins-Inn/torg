@@ -1,0 +1,43 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The handlers blocked from a briefing (ADR-056): the commander of the briefing, a judge, or an admin keeps a handler from
+# registering operatives for it. One row per briefing and handler. The row goes with its briefing; the purge of a user
+# profile removes the blocks of the profile first and clears it as the user who blocked (ADR-064). The table is not in the
+# change log: the history entries of the briefing record each block (ADR-053, ADR-066). Expand step only: a new table,
+# nothing else changes (ADR-004, ADR-011). The second changeset adds the foreign keys to the shared user profiles; like
+# 2026-12-26-004-migrate, it waits while the tables of torg-security are absent (onFail CONTINUE).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-30-101-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-4.2.1
+      comment: Creates the table of the handlers blocked from the briefings.
+      changes:
+        - createTable:
+            tableName: dcis_briefing_blocked_handler
+            remarks: "The handlers blocked from a briefing (ADR-056)."
+            columns:
+              - column: {name: briefing_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: handler_profile_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: blocked_by_profile_id, type: uuid, remarks: "The commander, judge, or admin who blocked the handler."}
+              - column: {name: created, type: timestamp with time zone, constraints: {nullable: false}}
+        - addPrimaryKey: {tableName: dcis_briefing_blocked_handler, columnNames: "briefing_id, handler_profile_id", constraintName: dcis_briefing_blocked_handler_pk}
+        - addForeignKeyConstraint: {baseTableName: dcis_briefing_blocked_handler, baseColumnNames: briefing_id, constraintName: dcis_briefing_blocked_handler_briefing_fk, referencedTableName: dcis_briefing, referencedColumnNames: id, onDelete: CASCADE}
+        - createIndex: {tableName: dcis_briefing_blocked_handler, indexName: dcis_briefing_blocked_handler_handler_idx, columns: [{column: {name: handler_profile_id}}]}
+        - createIndex: {tableName: dcis_briefing_blocked_handler, indexName: dcis_briefing_blocked_handler_blocked_by_idx, columns: [{column: {name: blocked_by_profile_id}}]}
+  - changeSet:
+      id: 2026-12-30-102-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-4.2.1
+      comment: Adds the foreign keys of the handler blocks to the shared user profiles (ADR-064).
+      preConditions:
+        - onFail: CONTINUE
+        - onFailMessage: torg_user_profile is missing (torg-security not on the classpath); the changeset runs later.
+        - tableExists:
+            tableName: torg_user_profile
+      changes:
+        - addForeignKeyConstraint: {baseTableName: dcis_briefing_blocked_handler, baseColumnNames: handler_profile_id, constraintName: dcis_briefing_blocked_handler_handler_fk, referencedTableName: torg_user_profile, referencedColumnNames: id}
+        - addForeignKeyConstraint: {baseTableName: dcis_briefing_blocked_handler, baseColumnNames: blocked_by_profile_id, constraintName: dcis_briefing_blocked_handler_blocked_by_fk, referencedTableName: torg_user_profile, referencedColumnNames: id}

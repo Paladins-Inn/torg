@@ -88,7 +88,9 @@ The specification leaves these questions open:
   * Lists show active arbitrations by default; concluded and deleted ones only on request.
 . **The arbitration-blocklist.** Each entry is a pair of two different parties of the arbitration, stored with the
   ID of the user profile that added it. The pair applies in either order. An entry keeps the two users out of the same
-  gaming session; the checks of briefings and reports use it. Removing an entry changes neither the blacklists of the
+  gaming session; the checks of briefings and reports use it ({adr-056}). They read the entries of the active
+  arbitrations only, and a refused registration answers with `violation.participation-blocked`, which names neither
+  the arbitration nor the other user. Removing an entry changes neither the blacklists of the
   user profiles nor the entries of other arbitrations. Every entry belongs to an arbitration: a change without an
   arbitration is rejected.
 . **Conflicts of a judge** (`JudgeAssignmentPolicy`). A judge is barred from an arbitration if the judge is a party, if
@@ -226,6 +228,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-30
+| The checks of briefings and reports use the arbitration-blocklist of the active arbitrations and answer with one
+  violation that names neither the arbitration nor the other user ({adr-056}).
 | 2026-12-29
 | No JPA version reaches a user. The last save wins, and a judgment, an assignment by hand, and an edit after a judgment name the state that the caller saw.
 | 2026-12-28

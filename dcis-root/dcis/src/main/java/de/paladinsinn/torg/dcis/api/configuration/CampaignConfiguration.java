@@ -8,6 +8,8 @@ package de.paladinsinn.torg.dcis.api.configuration;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingQuery;
 import de.paladinsinn.torg.dcis.application.port.in.CampaignQuery;
 import de.paladinsinn.torg.dcis.application.port.in.ReportQuery;
+import de.paladinsinn.torg.dcis.application.port.out.ArbitrationPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.BriefingHandlerBlockPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.BriefingPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
@@ -19,13 +21,17 @@ import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.ReportPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.application.service.ActivityService;
+import de.paladinsinn.torg.dcis.application.service.BriefingHandlerBlockService;
 import de.paladinsinn.torg.dcis.application.service.BriefingService;
 import de.paladinsinn.torg.dcis.application.service.BulletinBoardService;
 import de.paladinsinn.torg.dcis.application.service.DebriefService;
 import de.paladinsinn.torg.dcis.application.service.TitleImages;
 import de.paladinsinn.torg.dcis.application.service.MissionService;
 import de.paladinsinn.torg.dcis.application.service.NoteToOperativesService;
+import de.paladinsinn.torg.dcis.application.service.ParticipationRestrictionService;
+import de.paladinsinn.torg.dcis.application.service.ParticipationRestrictions;
 import de.paladinsinn.torg.dcis.application.service.ReportService;
+import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaBriefingHandlerBlockAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaBriefingPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaDebriefPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaImageReferenceAdapter;
@@ -33,10 +39,12 @@ import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaMissionPersisten
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaNoteToOperativesPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaReportPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.mapper.BriefingEntityMapper;
+import de.paladinsinn.torg.dcis.data.mapper.BriefingHandlerBlockEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.DebriefEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.MissionEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.NoteToOperativesEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.ReportEntityMapper;
+import de.paladinsinn.torg.dcis.data.repository.BriefingHandlerBlockRepository;
 import de.paladinsinn.torg.dcis.data.repository.BriefingRepository;
 import de.paladinsinn.torg.dcis.data.repository.DebriefRepository;
 import de.paladinsinn.torg.dcis.data.repository.DecisionPointRepository;
@@ -49,6 +57,7 @@ import de.paladinsinn.torg.dcis.domain.model.BriefingPolicy;
 import de.paladinsinn.torg.dcis.domain.model.DebriefPolicy;
 import de.paladinsinn.torg.dcis.domain.model.MissionPolicy;
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperativesPolicy;
+import de.paladinsinn.torg.dcis.domain.model.ParticipationRestrictionPolicy;
 import de.paladinsinn.torg.dcis.domain.model.ReportPolicy;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -87,6 +96,34 @@ public class CampaignConfiguration {
     public JpaBriefingPersistenceAdapter briefingPersistenceAdapter(
             final BriefingRepository repository, final BriefingEntityMapper mapper) {
         return new JpaBriefingPersistenceAdapter(repository, mapper);
+    }
+
+    /**
+     * Registered as bean so its {@code @Transactional} methods are proxied.
+     *
+     * @param repository the Spring Data repository.
+     * @param mapper     the entity mapper.
+     * @return the persistence adapter of the handlers blocked from the briefings (ADR-056).
+     */
+    @Bean
+    public JpaBriefingHandlerBlockAdapter briefingHandlerBlockAdapter(
+            final BriefingHandlerBlockRepository repository, final BriefingHandlerBlockEntityMapper mapper) {
+        return new JpaBriefingHandlerBlockAdapter(repository, mapper);
+    }
+
+    /**
+     * @param profiles      the user profiles with their blacklists.
+     * @param arbitrations  the arbitrations with their arbitration-blocklists.
+     * @param handlerBlocks the handlers blocked from the briefings.
+     * @return the participation restrictions of the gaming sessions of briefings and reports (ADR-056, ADR-060).
+     */
+    @Bean
+    public ParticipationRestrictionService participationRestrictions(
+            final UserProfilePersistencePort profiles,
+            final ArbitrationPersistencePort arbitrations,
+            final BriefingHandlerBlockPersistencePort handlerBlocks) {
+        return new ParticipationRestrictionService(profiles, arbitrations, handlerBlocks,
+                new ParticipationRestrictionPolicy());
     }
 
     /**
@@ -177,9 +214,11 @@ public class CampaignConfiguration {
      * @param events     the publisher of the domain events; its listeners write the history.
      * @param dcisClock   the clock.
      * @param campaigns   the campaign; its current CED is the preset of a new object (ADR-062).
+     * @param restrictions the participation restrictions of the gaming sessions (ADR-056, ADR-060).
      * @return the briefing use cases ({@code BriefingQuery}, {@code BriefingCommand}).
      */
     @Bean
+    @SuppressWarnings("java:S107") // the collaborators of the use cases
     public BriefingService briefingService(
             final BriefingPersistencePort persistence,
             final MissionPersistencePort missions,
@@ -188,9 +227,34 @@ public class CampaignConfiguration {
             final CatalogReferencePort catalog,
             final DcisEventPort events,
             final Clock dcisClock,
-            final CampaignQuery campaigns) {
+            final CampaignQuery campaigns,
+            final ParticipationRestrictions restrictions) {
         return new BriefingService(persistence, missions, operatives, debriefs, catalog, new BriefingPolicy(), events,
-                dcisClock, campaigns::currentCed);
+                dcisClock, campaigns::currentCed, restrictions);
+    }
+
+    /**
+     * @param briefings   the briefing use cases, which decide whether the caller sees a briefing.
+     * @param persistence the persistence of the briefings.
+     * @param blocks      the persistence of the handler blocks.
+     * @param operatives  the persistence of the operatives.
+     * @param profiles    the user profiles, for the names of the handlers.
+     * @param events      the publisher of the domain events; its listeners write the history.
+     * @param dcisClock   the clock.
+     * @return the use cases of the handlers blocked from a briefing ({@code BriefingHandlerBlockQuery},
+     *         {@code BriefingHandlerBlockCommand}, ADR-056).
+     */
+    @Bean
+    public BriefingHandlerBlockService briefingHandlerBlockService(
+            final BriefingQuery briefings,
+            final BriefingPersistencePort persistence,
+            final BriefingHandlerBlockPersistencePort blocks,
+            final OperativePersistencePort operatives,
+            final UserProfilePersistencePort profiles,
+            final DcisEventPort events,
+            final Clock dcisClock) {
+        return new BriefingHandlerBlockService(briefings, persistence, blocks, operatives, profiles, events,
+                dcisClock);
     }
 
     /**
@@ -225,9 +289,11 @@ public class CampaignConfiguration {
      * @param dcisClock   the clock.
      * @param titleImages the rules of the title images (ADR-042).
      * @param campaigns   the campaign; its current CED is the preset of a new object (ADR-062).
+     * @param restrictions the participation restrictions of the gaming sessions (ADR-056, ADR-060).
      * @return the report use cases ({@code ReportQuery}, {@code ReportCommand}).
      */
     @Bean
+    @SuppressWarnings("java:S107") // the collaborators of the use cases
     public ReportService reportService(
             final ReportPersistencePort persistence,
             final NoteToOperativesPersistencePort notes,
@@ -236,9 +302,10 @@ public class CampaignConfiguration {
             final DcisEventPort events,
             final Clock dcisClock,
             final TitleImages titleImages,
-            final CampaignQuery campaigns) {
+            final CampaignQuery campaigns,
+            final ParticipationRestrictions restrictions) {
         return new ReportService(persistence, notes, operatives, catalog, new ReportPolicy(), events, dcisClock,
-                titleImages, campaigns::currentCed);
+                titleImages, campaigns::currentCed, restrictions);
     }
 
     /**

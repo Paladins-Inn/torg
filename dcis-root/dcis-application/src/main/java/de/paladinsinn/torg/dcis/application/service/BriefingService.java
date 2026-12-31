@@ -92,10 +92,37 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
     @NonNull
     private final Clock clock;
 
-    // ---- reading ----
     /** The current CED of the campaign, the preset of a new object (ADR-062). */
     @NonNull
     private final Supplier<LocalDate> campaignCed;
+    /** The participation restrictions of the gaming sessions (ADR-056, ADR-060). */
+    @NonNull
+    private final ParticipationRestrictions restrictions;
+
+    /**
+     * The use cases without participation restrictions.
+     *
+     * @param persistence the persistence of the briefings.
+     * @param missions    the persistence of the missions.
+     * @param operatives  the persistence of the operatives.
+     * @param debriefs    the persistence of the debriefs.
+     * @param catalog     the known factions.
+     * @param policy      the rules of a briefing.
+     * @param events      the publisher of the domain events.
+     * @param clock       the clock.
+     * @param campaignCed the current CED of the campaign.
+     */
+    // Explicit constructor: the restrictions are optional.
+    @SuppressWarnings("java:S107") // the collaborators of the use cases; a parameter object would only repeat them
+    public BriefingService(final BriefingPersistencePort persistence, final MissionPersistencePort missions,
+                           final OperativePersistencePort operatives, final DebriefPersistencePort debriefs,
+                           final CatalogReferencePort catalog, final BriefingPolicy policy, final DcisEventPort events,
+                           final Clock clock, final Supplier<LocalDate> campaignCed) {
+        this(persistence, missions, operatives, debriefs, catalog, policy, events, clock, campaignCed,
+                ParticipationRestrictions.NONE);
+    }
+
+    // ---- reading ----
 
     @Override
     public Optional<Briefing> findByIdForRequest(
@@ -282,7 +309,8 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
         return BriefingVisibility.canRegister(found.get(), registrant.get(), caller)
                 && (existing.isEmpty() || (BriefingVisibility.canLiftDecline(found.get(), caller)
                         && existing.get().getStatus() == ParticipationStatus.DECLINED))
-                && !found.get().isFull();
+                && !found.get().isFull()
+                && !restricted(found.get(), registrant.get());
     }
 
     @Override
@@ -292,7 +320,7 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
         if (found.isEmpty()) {
             return List.of();
         }
-        List<Operative> result = addableOf(found.get(), found.get().getFaction());
+        List<Operative> result = addableOf(found.get(), found.get().getFaction(), sessionOf(found.get()));
         log.debug("Listed operatives to add. briefing={}, found={}", briefing, result.size());
         return result;
     }
@@ -304,9 +332,10 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
         if (found.isEmpty()) {
             return List.of();
         }
+        ParticipationRestrictions.Session session = sessionOf(found.get());
         List<Operative> result = catalog.factions().stream()
                 .filter(faction -> !faction.equals(found.get().getFaction()))
-                .flatMap(faction -> addableOf(found.get(), faction).stream())
+                .flatMap(faction -> addableOf(found.get(), faction, session).stream())
                 .toList();
         log.debug("Listed operatives of other factions to add. briefing={}, found={}", briefing, result.size());
         return result;
@@ -324,13 +353,18 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
         return found;
     }
 
-    /** The active operatives of the faction without a confirmed registration for the briefing. */
-    private List<Operative> addableOf(final Briefing target, final String faction) {
+    /**
+     * The active operatives of the faction without a confirmed registration for the briefing whose handlers no
+     * participation restriction keeps out of the session.
+     */
+    private List<Operative> addableOf(final Briefing target, final String faction,
+                                      final ParticipationRestrictions.Session session) {
         return SelectableEntries.of(
                 request -> operatives.search(faction, OperativeFilter.all(), request),
                 operative -> target.participant(operative.getId())
                         .filter(participant -> participant.getStatus() == ParticipationStatus.CONFIRMED)
-                        .isEmpty());
+                        .isEmpty()
+                        && !session.blocks(operative.getOwner()));
     }
 
     // ---- changing ----
@@ -385,6 +419,12 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
             violations.addAll(dateViolations(toSave, mission));
         });
         validate(toSave, violations, historyEntry);
+        if (rescheduled(stored, toSave) && sessionOf(toSave).isRestricted()) {
+            // A new date does not bypass the restrictions: the participants must be able to share the session.
+            log.info("Briefing not rescheduled: a participation restriction applies. briefing={}, caller={}",
+                    id, caller.logId());
+            throw invalid(toSave, Violation.of("date", Violation.PARTICIPATION_BLOCKED));
+        }
 
         Briefing result = persistence.save(toSave);
         publish(rescheduled(stored, result) ? DcisChange.RESCHEDULED : DcisChange.UPDATED, result,
@@ -455,6 +495,7 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
             // Only the commander, JUDGE, or ADMIN lift a decline; an orga does not.
             throw invalid(stored, Violation.of("operative", Violation.REGISTRATION_BLOCKED));
         }
+        requireUnrestricted(stored, registrant, caller);
         requireOpenPlace(stored);
 
         // Whoever registers gives the consent of the own side. Across factions the commander consents only with the
@@ -502,6 +543,8 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
             throw invalid(stored, Violation.of("operative", Violation.FACTION_MISMATCH,
                     registrant.getFaction(), stored.getFaction()));
         }
+        // A restriction added after the registration keeps the operative out as well.
+        requireUnrestricted(stored, registrant, caller);
 
         // A lifted decline starts without consents: a consent of an old row never completes the confirmation.
         OperativeParticipant base = declined ? participant.declined() : participant;
@@ -548,6 +591,7 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
             throw invalid(stored, Violation.of("operative", Violation.FACTION_MISMATCH,
                     added.getFaction(), stored.getFaction()));
         }
+        requireUnrestricted(stored, added, caller);
         if (stored.getReservedPlaces() == 0) {
             requireOpenPlace(stored);
         }
@@ -610,6 +654,43 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
     }
 
     // ---- helpers ----
+
+    /**
+     * Refuses the operative if a participation restriction keeps its handler out of the session (ADR-056, ADR-060).
+     * The answer and the log name no cause and no other user.
+     */
+    private void requireUnrestricted(final Briefing briefing, final Operative operative,
+                                     final OperativeCaller caller) {
+        if (restricted(briefing, operative)) {
+            log.info("Registration refused: a participation restriction applies. briefing={}, operative={}, caller={}",
+                    briefing.getId(), operative.getId(), caller.logId());
+            throw invalid(briefing, Violation.of("operative", Violation.PARTICIPATION_BLOCKED));
+        }
+    }
+
+    private boolean restricted(final Briefing briefing, final Operative operative) {
+        return sessionOf(briefing).blocks(operative.getOwner());
+    }
+
+    /**
+     * The restrictions of the session of the briefing: its participants are the commander and the handlers of the
+     * operatives with a confirmed registration.
+     */
+    private ParticipationRestrictions.Session sessionOf(final Briefing briefing) {
+        if (restrictions == ParticipationRestrictions.NONE) {
+            return ParticipationRestrictions.Session.OPEN;
+        }
+        Map<UUID, Operative> team = operativesOf(List.of(briefing));
+        List<UUID> participants = new ArrayList<>();
+        participants.add(briefing.getCommander());
+        briefing.getTeam().stream()
+                .filter(participant -> participant.getStatus() == ParticipationStatus.CONFIRMED)
+                .map(participant -> team.get(participant.getOperative()))
+                .filter(Objects::nonNull)
+                .map(Operative::getOwner)
+                .forEach(participants::add);
+        return restrictions.session(briefing.getId(), participants);
+    }
 
     private Briefing change(final Briefing stored, final OperativeParticipant participant,
                             final HistoryAction action, final OperativeCaller caller) {

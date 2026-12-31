@@ -172,6 +172,12 @@ are a judge or an admin. After a decline, only the commander, a judge, or an adm
 An operative of another faction than the briefing is marked with a note. Whoever confirms such a registration has to
 tick the acknowledgement of the faction mismatch first.
 
+A participation restriction refuses a registration, an addition, and a confirmation: your user profile is locked or
+closed, your blacklist names the commander or a confirmed participant or their blacklist names you, a judge put you and
+a participant on the arbitration-blocklist of an active arbitration, or the commander blocked you from the briefing.
+The message says only that a participation restriction applies; it names no reason and no other user. Your operatives
+do not appear in the registration form then. The same rules apply to reports, without the blocks from a briefing.
+
 Every registration, confirmation, decline, and removal also shows in the history of the operative and of your user
 profile. The history of the operative names who acted, and only its handler, the user who acted, ORGA, JUDGE, and
 ADMIN see these entries.

@@ -314,6 +314,21 @@ class BriefingEvent {
 }
 
 
+class BriefingHandlerBlock {
+	{field} -blockedBy : UUID
+	{field} -briefing : UUID
+	{field} -created : OffsetDateTime
+	{field} -handler : UUID
+	{method} +blockedBy () : UUID
+	{method} +briefing () : UUID
+	{method} +created () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +handler () : UUID
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class BriefingPolicy {
 	{field} {static} +LOCATION_MAX_LENGTH : int
 	{field} {static} +MAX_OPERATIVES_MAX : int
@@ -1618,6 +1633,15 @@ class OwnerChange {
 }
 
 
+class ParticipationRestrictionPolicy {
+	{method}  {static} -blacklists ( profile : UserProfile , other : UUID ) : boolean
+	{method}  {static} -isActive ( profile : UserProfile ) : boolean
+	{method} +mayJoin ( handler : UUID , profiles : Map , participants : Collection , blocks : Set , handlerBlocked : boolean ) : boolean
+	{method} +mayShare ( participants : Collection , profiles : Map , blocks : Set , blockedHandlers : Set ) : boolean
+	{method}  {static} -restricted ( one : UUID , other : UUID , profiles : Map , blocks : Set ) : boolean
+}
+
+
 enum ParticipationStatus {
 	{field} +CONFIRMED
 	{field} +DECLINED
@@ -1830,6 +1854,7 @@ class Violation {
 	{field} {static} +FACTION_NOT_IN_NOTE : String
 	{field} {static} +FACTION_ON_BOTH_SIDES : String
 	{field} {static} +FAVICON : String
+	{field} {static} +HANDLER_IS_COMMANDER : String
 	{field} {static} +IMAGE_FOREIGN : String
 	{field} {static} +IMAGE_IMPORT_FAILED : String
 	{field} {static} +IMAGE_IMPORT_FORBIDDEN : String
@@ -1845,6 +1870,7 @@ class Violation {
 	{field} {static} +NOT_A_HANDLER : String
 	{field} {static} +NOT_A_PARTICIPANT : String
 	{field} {static} +NOT_IN_FUTURE : String
+	{field} {static} +PARTICIPATION_BLOCKED : String
 	{field} {static} +PATTERN : String
 	{field} {static} +PERIOD : String
 	{field} {static} +PORTRAIT_URL : String
@@ -1859,6 +1885,7 @@ class Violation {
 	{field} {static} +UNCONFIRMED : String
 	{field} {static} +UNKNOWN_COSM : String
 	{field} {static} +UNKNOWN_FACTION : String
+	{field} {static} +UNKNOWN_HANDLER : String
 	{field} {static} +UNKNOWN_MISSION : String
 	{field} {static} +UNKNOWN_NOTE : String
 	{field} {static} +URL : String

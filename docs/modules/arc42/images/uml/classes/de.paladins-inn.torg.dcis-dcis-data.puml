@@ -120,6 +120,35 @@ class BriefingEntityMapperImpl {
 }
 
 
+class BriefingHandlerBlock {
+	{field} +blockedBy : UUID
+	{field} +briefing : UUID
+	{field} +created : OffsetDateTime
+	{field} +handler : UUID
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+interface BriefingHandlerBlockEntityMapper {
+	{method}  {abstract} +toDomain ( entity : BriefingHandlerBlock ) : BriefingHandlerBlock
+	{method}  {abstract} +toEntity ( model : BriefingHandlerBlock ) : BriefingHandlerBlock
+}
+
+
+class BriefingHandlerBlockEntityMapperImpl {
+	{method} +toDomain ( entity : BriefingHandlerBlock ) : BriefingHandlerBlock
+	{method} +toEntity ( model : BriefingHandlerBlock ) : BriefingHandlerBlock
+}
+
+
+interface BriefingHandlerBlockRepository {
+	{method}  {abstract} +findByBriefingOrderByCreatedAscHandlerAsc ( briefing : UUID ) : List
+}
+
+
 class BriefingParticipant {
 	{field} +commanderConsent : boolean
 	{field} +operative : UUID
@@ -513,6 +542,14 @@ class JpaArbitrationPersistenceAdapter {
 }
 
 
+class JpaBriefingHandlerBlockAdapter {
+	{field} {static} -log : Logger
+	{method} +delete ( briefing : UUID , handler : UUID ) : boolean
+	{method} +findByBriefing ( briefing : UUID ) : List
+	{method} +save ( block : BriefingHandlerBlock ) : boolean
+}
+
+
 class JpaBriefingPersistenceAdapter {
 	{field} {static} -EARLIEST_FIRST : Sort
 	{field} {static} -LATEST_FIRST : Sort
@@ -763,6 +800,17 @@ class JpaUserProfileExtensionAdapter {
 	{method} +replaceCommanderFactions ( profile : UUID , slugs : Set ) : void
 	{method} +usedCommanderFactions ( everyProfile : boolean ) : Set
 	{method}  {static} -without ( stored : Map , kept : Set ) : List
+}
+
+
+class Key {
+	{field} -briefing : UUID
+	{field} -handler : UUID
+	{method} +briefing () : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +handler () : UUID
+	{method} +hashCode () : int
+	{method} +toString () : String
 }
 
 
@@ -1105,6 +1153,7 @@ Briefing "1" o-- "0..*"  BriefingParticipant : team
 Briefing "1" o-- "0..*"  HistoryEntry : historyEntries
 Briefing --|>  DcisEntity
 BriefingEntityMapperImpl ..|>  BriefingEntityMapper
+BriefingHandlerBlockEntityMapperImpl ..|>  BriefingHandlerBlockEntityMapper
 Campaign "1" o-- "0..*"  CampaignFaction : factions
 Campaign --|>  DcisEntity
 CampaignEntityMapperImpl ..|>  CampaignEntityMapper
@@ -1128,6 +1177,8 @@ FactionXpEntityMapperImpl ..|>  FactionXpEntityMapper
 HistoryEntryEntityMapperImpl ..|>  HistoryEntryEntityMapper
 JpaArbitrationPersistenceAdapter *--  ArbitrationEntityMapper : mapper
 JpaArbitrationPersistenceAdapter *--  ArbitrationRepository : repository
+JpaBriefingHandlerBlockAdapter *--  BriefingHandlerBlockEntityMapper : mapper
+JpaBriefingHandlerBlockAdapter *--  BriefingHandlerBlockRepository : repository
 JpaBriefingPersistenceAdapter *--  BriefingEntityMapper : mapper
 JpaBriefingPersistenceAdapter *--  BriefingRepository : repository
 JpaCampaignObjectsAdapter *--  BriefingEntityMapper : briefingsMapper

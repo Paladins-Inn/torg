@@ -64,7 +64,14 @@ public enum HistoryAction {
      * An operative without owner got a new owner (ADR-041): {@code Assigned operative to a new owner}. The entry does
      * not name the owner.
      */
-    OWNER_ASSIGNED;
+    OWNER_ASSIGNED,
+    /**
+     * The commander, a judge, or an admin blocked a handler from the briefing (ADR-056): {@code Blocked handler <id>
+     * from the briefing}. The entry is {@code private}.
+     */
+    HANDLER_BLOCKED,
+    /** The block of a handler from the briefing was lifted (ADR-056): {@code Unblocked handler <id> from the briefing}. */
+    HANDLER_UNBLOCKED;
 
     /**
      * @return the message key of the default text; its argument {@code {0}} is the display name of the object type, and

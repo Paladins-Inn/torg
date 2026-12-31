@@ -7,6 +7,7 @@ package de.paladinsinn.torg.dcis.data;
 
 import de.paladinsinn.torg.dcis.application.port.out.FieldCipherPort;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaArbitrationPersistenceAdapter;
+import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaBriefingHandlerBlockAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaBriefingPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaDebriefPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaFactionPersistenceAdapter;
@@ -22,6 +23,7 @@ import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaReportPersistenc
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaUserProfileExtensionAdapter;
 import de.paladinsinn.torg.dcis.data.mapper.ArbitrationEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.BriefingEntityMapper;
+import de.paladinsinn.torg.dcis.data.mapper.BriefingHandlerBlockEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.DebriefEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.FactionEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.HistoryEntryEntityMapper;
@@ -31,6 +33,7 @@ import de.paladinsinn.torg.dcis.data.mapper.NoteToOperativesEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.OperativeEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.ReportEntityMapper;
 import de.paladinsinn.torg.dcis.data.repository.ArbitrationRepository;
+import de.paladinsinn.torg.dcis.data.repository.BriefingHandlerBlockRepository;
 import de.paladinsinn.torg.dcis.data.repository.BriefingRepository;
 import de.paladinsinn.torg.dcis.data.repository.DebriefRepository;
 import de.paladinsinn.torg.dcis.data.repository.FactionRepository;
@@ -150,6 +153,12 @@ public class DcisDataTestApplication {
     JpaUserProfileExtensionAdapter userProfileExtensionAdapter(
             final UserProfileBlacklistRepository blacklists, final UserProfileCommanderFactionRepository factions) {
         return new JpaUserProfileExtensionAdapter(blacklists, factions);
+    }
+
+    @Bean
+    JpaBriefingHandlerBlockAdapter briefingHandlerBlockAdapter(
+            final BriefingHandlerBlockRepository repository, final BriefingHandlerBlockEntityMapper mapper) {
+        return new JpaBriefingHandlerBlockAdapter(repository, mapper);
     }
 
     @Bean

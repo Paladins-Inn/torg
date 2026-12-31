@@ -290,6 +290,25 @@ how a change reaches the other one.
   .. `2026-12-21-013-contract` drops the user name columns: `namespace` of the operatives, `commander` of the briefings
      and reports, and `creator` of the history entries. It adds the unique constraint on the owner and the name of an
      operative.
+. **Participation restrictions.** The blacklist of a profile keeps its users out of the same gaming session. The
+  participants of the session of a briefing or a report are its commander and the handlers of the operatives with a
+  confirmed registration.
+  * A handler is kept out if the profile of the handler is missing, closed, or locked, if the blacklist of the handler
+    names a participant or the blacklist of a participant names the handler, if the handler and a participant form a
+    pair of the arbitration-blocklist of an active arbitration ({adr-060}), or if the handler is blocked from the
+    briefing.
+  * The use cases check the restrictions when an operative is registered, added, or confirmed. A new date, time zone,
+    or location of a briefing needs participants that may share the session. An operative without owner is never
+    restricted.
+  * Every cause answers with the one violation `violation.participation-blocked`. Neither the answer nor the log names
+    the cause or another user, so nobody learns who blocked whom.
+  * The commander of a briefing, `JUDGE`, and `ADMIN` block a handler from the briefing and lift the block, in the web
+    UI and in the REST API; `ORGA` does not. The block removes the registrations of the operatives of the handler,
+    except the declined ones. It changes neither the blacklists nor the arbitration-blocklist. The commander is never
+    blocked from the own briefing.
+  * A block lives outside the aggregate of the briefing in the table `dcis_briefing_blocked_handler`, which references
+    the briefing and the profiles. Each block and each lift writes a `private` history entry of the briefing
+    ({adr-053}). The purge of a profile removes its blocks first (decision 11).
 
 == Consequences
 
@@ -369,6 +388,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-30
+| The participation restrictions keep a handler out of a gaming session: an inactive profile, a blacklist in either
+  direction, the arbitration-blocklist, and the handler blocks of a briefing, which the commander, a judge, or an admin
+  set. Every cause answers with one violation that names no cause.
 | 2026-12-29
 | No JPA version reaches a user. The forms of the blacklist and the commander factions change only what the user changed, and nobody lifts a decline unseen.
 | 2026-12-29

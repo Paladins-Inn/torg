@@ -16,6 +16,7 @@ import de.paladinsinn.torg.core.i18n.time.TimeZones;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.in.Activity;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingVisibility;
+import de.paladinsinn.torg.dcis.application.port.in.HandlerEntry;
 import de.paladinsinn.torg.dcis.application.port.in.CampaignQuery;
 import de.paladinsinn.torg.dcis.application.port.in.DeletedEntries;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
@@ -36,6 +37,7 @@ import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.support.Factions;
 import de.paladinsinn.torg.dcis.web.model.ActivityListView;
 import de.paladinsinn.torg.dcis.web.model.BriefingDetailView;
+import de.paladinsinn.torg.dcis.web.model.BriefingHandlerBlocksView;
 import de.paladinsinn.torg.dcis.web.model.BriefingFormInput;
 import de.paladinsinn.torg.dcis.web.model.BriefingFormView;
 import de.paladinsinn.torg.dcis.web.model.BriefingListView;
@@ -500,7 +502,33 @@ public class BriefingViewMapper {
                 !active ? List.<OptionGroup>of() : otherFactionGroups(briefing, addable),
                 debrief.map(found -> new BriefingDetailView.DebriefSummary(frame.debriefUrl(found.getId()),
                         successLabel(found.getSuccess()), found.isDeleted())).orElse(null),
-                active && editor && debrief.isEmpty(), errors, Ceds.label(dates.time(), briefing.getCed()));
+                active && editor && debrief.isEmpty(), errors, Ceds.label(dates.time(), briefing.getCed()),
+                BriefingVisibility.canBlockHandlers(briefing, caller));
+    }
+
+    /**
+     * The page of the handlers blocked from a briefing (ADR-056).
+     *
+     * @param frame     the layout data.
+     * @param briefing  the id of the briefing.
+     * @param blocked   the blocked handlers.
+     * @param blockable the handlers that the reader may block.
+     * @param errors    the localised errors of the last action.
+     * @return the page.
+     */
+    public BriefingHandlerBlocksView handlerBlocks(final Frame frame, final UUID briefing,
+                                                   final List<HandlerEntry> blocked,
+                                                   final List<HandlerEntry> blockable, final List<String> errors) {
+        return new BriefingHandlerBlocksView(frame, frame.briefingUrl(briefing),
+                blocked.stream().map(this::handlerRow).toList(), blockable.stream().map(this::handlerRow).toList(),
+                errors);
+    }
+
+    /** The label of a handler: the name, or the id of a profile that the reader may not see, and the operatives. */
+    private BriefingHandlerBlocksView.HandlerRow handlerRow(final HandlerEntry entry) {
+        String name = entry.name() != null ? entry.name() : t.text("briefing.blocked-handlers.hidden", entry.id());
+        return new BriefingHandlerBlocksView.HandlerRow(entry.id().toString(), name,
+                String.join(", ", entry.operatives()));
     }
 
     /** {@code true} if the operative belongs to the faction of the briefing. */

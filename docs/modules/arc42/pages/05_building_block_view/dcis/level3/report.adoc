@@ -47,6 +47,14 @@ note, from its start to its start plus its period (exclusive), touches that cale
 when the date changes (HTMX, `GET /reports/note-options?date=<date>&note=<id>&faction=<slug>`); a chosen note stays
 chosen while it is offered.
 
+== Participation Restrictions
+
+A report applies the participation restrictions of the briefings to the registration and the confirmation of an
+operative: an inactive user profile of the handler, a blacklist in either direction, and the arbitration-blocklist keep
+the handler out of the report of the commander and the handlers of the confirmed operatives. A report has no handler
+blocks. Every cause answers with `violation.participation-blocked`; see
+xref:05_building_block_view/dcis/level3/briefing.adoc#participation-restrictions[Participation Restrictions].
+
 == Title Image
 
 A report has an optional title image `imageUrl`, like the portrait of an operative ({adr-042}): an uploaded image

@@ -70,6 +70,19 @@ public record Violation(String field, String code, List<Object> args) {
     public static final String FACTION_MISMATCH = "violation.faction-mismatch";
     /** The commander declined the registration of the operative; only the commander registers it again. */
     public static final String REGISTRATION_BLOCKED = "violation.registration-blocked";
+    /**
+     * A participation restriction keeps the handler of the operative out of the gaming session: an inactive user
+     * profile, a blacklist of a user profile, the arbitration-blocklist, or the handler block of the briefing
+     * (ADR-056, ADR-060). One code for every cause, so the answer never tells who blocked whom.
+     */
+    public static final String PARTICIPATION_BLOCKED = "violation.participation-blocked";
+    /**
+     * The handler to block from a briefing is no user profile that the caller knows: neither visible to the caller,
+     * nor the owner of a registered operative, nor blocked already (ADR-056; args the id).
+     */
+    public static final String UNKNOWN_HANDLER = "violation.unknown-handler";
+    /** The commander of a briefing cannot be blocked from it as a handler (ADR-056). */
+    public static final String HANDLER_IS_COMMANDER = "violation.handler-is-commander";
     /** The operative has been retired. */
     public static final String RETIRED = "violation.retired";
     /** The operative has no confirmed registration for the briefing. */

@@ -46,7 +46,7 @@ public interface ProfilePurgeCommand {
      *                       users of a challenged blocklist entry.
      * @param parties        the removed parties of arbitrations.
      * @param blocks         the removed entries of arbitration-blocklists and the entries that lost the profile as the
-     *                       user who added them.
+     *                       user who added them, and the same for the handler blocks of the briefings (ADR-056).
      */
     record ReleasedReferences(int historyEntries, int commanders, int arbitrations, int parties, int blocks) {
     }

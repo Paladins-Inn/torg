@@ -5,7 +5,7 @@ id: e2f4b6a0-6c1d-4f0e-9a51-7d3c2b8a1f10
 
 **Hinweis:** Nur diese deutsche Fassung ist rechtlich verbindlich. Die [englische Übersetzung](/articles/data-protection?lang=en) wird nur als Annehmlichkeit angeboten.
 
-Stand: 29. Dezember 2026
+Stand: 31. Dezember 2026
 
 Diese Datenschutzerklärung informiert dich darüber, welche personenbezogenen Daten verarbeitet werden, wenn du die
 Dienste der Torg-Plattform nutzt, zu welchen Zwecken das geschieht und welche Rechte du nach der
@@ -425,6 +425,29 @@ Wer was sehen kann:
 Geschichte der Kampagne.\
 **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO; für die Historie zusätzlich Art. 6 Abs. 1 lit. f DSGVO (unser
 Interesse und das Interesse der anderen Teilnehmenden an einer nachvollziehbaren und widerspruchsfreien Kampagne).
+
+### Teilnahmebeschränkungen
+
+Das DCIS hält Nutzer auseinander, die keine Spielrunde teilen dürfen.
+Die Teilnehmenden eines Briefings oder eines Berichts sind sein Commander und die Führungsoffiziere der Agenten mit
+bestätigter Anmeldung.
+Eine Anmeldung, ein Hinzufügen, eine Bestätigung und ein neuer Termin eines Briefings werden abgelehnt, wenn das Profil
+eines Führungsoffiziers gesperrt oder geschlossen ist, wenn die Sperrliste einer teilnehmenden Person eine andere nennt,
+wenn ein Judge zwei Teilnehmende auf die Arbitration-Sperrliste eines laufenden Schiedsverfahrens gesetzt hat oder wenn
+der Commander, ein Judge oder ein Admin den Führungsoffizier vom Briefing ausgeschlossen hat.
+
+* Das DCIS speichert einen Ausschluss von einem Briefing mit den Kennungen des Briefings, des ausgeschlossenen
+  Führungsoffiziers und des Profils, das ihn ausgeschlossen hat, sowie dem Zeitpunkt; es löscht den Ausschluss mit dem
+  Briefing oder dem Profil.
+* Die Ablehnung nennt keinen Grund und keinen anderen Nutzer, damit niemand erfährt, wer wen ausgeschlossen hat.
+  Die Protokolle enthalten nur die Kennungen des Briefings oder Berichts, des Agenten und des handelnden Profils.
+* Wer von einem Briefing ausgeschlossen ist, sehen nur der Commander des Briefings, Judges und Admins; den Namen eines
+  ausgeschlossenen Führungsoffiziers sehen sie nur, wenn sie das Profil sehen dürfen.
+  Die Historie des Briefings hält jeden Ausschluss in einem privaten Eintrag fest.
+
+**Zweck:** Eine faire Spielrunde ohne Nutzer, die nicht zusammen spielen wollen oder dürfen.\
+**Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO; Art. 6 Abs. 1 lit. f DSGVO (das Interesse der Teilnehmenden an
+einer Spielrunde ohne Konflikte).
 
 ### Löschmarkierung
 

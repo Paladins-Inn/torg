@@ -69,6 +69,17 @@ Its entries read `Registered operative <id>`, `Added operative <id>`, `Approved 
 Each of these changes also writes a `private` entry in the history of the operative and, if the acting user has a
 user profile, one in the history of that profile.
 
+| Blocked handlers |
+| Set<UserProfile>
+| The handlers whom the commander, a judge, or an admin blocked from the briefing ({adr-056}).
+A blocked handler registers no operative for the briefing, and nobody registers, adds, or confirms an operative of the
+handler.
+The set lives outside the aggregate of the briefing, so a change changes neither the briefing nor its version.
+
+Only the commander, `JUDGE`, and `ADMIN` see and change it.
+Each block and each lift writes the `private` entry `Blocked handler <id> from the briefing` or
+`Unblocked handler <id> from the briefing`.
+
 | CED |
 | Date
 | Core Earth Date, the day of the game world ({adr-062}). It has neither a time nor a time zone. A new object gets the

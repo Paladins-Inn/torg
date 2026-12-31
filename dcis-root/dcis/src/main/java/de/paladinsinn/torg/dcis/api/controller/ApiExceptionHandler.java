@@ -10,7 +10,9 @@ import de.paladinsinn.torg.dcis.application.port.in.ArbitrationJudgeConflictExce
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationSubjectNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.CampaignNotFoundException;
+import de.paladinsinn.torg.dcis.application.port.in.BriefingNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
+import de.paladinsinn.torg.dcis.application.port.in.InvalidBriefingException;
 import de.paladinsinn.torg.dcis.application.port.in.FactionInUseException;
 import de.paladinsinn.torg.dcis.application.port.in.DecisionPointNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.FactionNotFoundException;
@@ -67,6 +69,8 @@ import java.util.Map;
         MissionApiController.class,
         // The arbitration resource (ADR-060).
         ArbitrationApiController.class,
+        // The handler blocks of the briefings (ADR-056).
+        BriefingHandlerBlockApiController.class,
         // The decision points of the campaign and the XP accounts of the factions (ADR-062).
         CampaignApiController.class, DecisionPointApiController.class, FactionXpApiController.class,
         // The consent to the naming of an operative in Core Earth News and its evidences (ADR-041).
@@ -277,6 +281,31 @@ public class ApiExceptionHandler {
     }
 
     // --- End of the missions -----------------------------------------------------------------------------------------
+
+    // --- Briefings (ADR-056) -------------------------------------------------------------------------------------------
+
+    /**
+     * @param exception the violated rules of a change of a briefing, for example an unknown handler to block.
+     * @return 422 with the localized violations.
+     */
+    @ExceptionHandler(InvalidBriefingException.class)
+    public ResponseEntity<ProblemDetail> invalidBriefing(final InvalidBriefingException exception) {
+        log.debug("API briefing invalid. reason={}", exception.getMessage());
+        return respond(withViolations(problem(HttpStatus.UNPROCESSABLE_CONTENT, "invalid-briefing"),
+                exception.violationCodes()));
+    }
+
+    /**
+     * @param exception the unknown briefing, a briefing of another faction, or a briefing the caller may not see.
+     * @return 404.
+     */
+    @ExceptionHandler(BriefingNotFoundException.class)
+    public ResponseEntity<ProblemDetail> briefingNotFound(final BriefingNotFoundException exception) {
+        log.debug("API briefing not found. reason={}", exception.getMessage());
+        return respond(problem(HttpStatus.NOT_FOUND, "briefing-not-found"));
+    }
+
+    // --- End of the briefings ----------------------------------------------------------------------------------------
 
     // --- Arbitrations (ADR-060) ----------------------------------------------------------------------------------------
 

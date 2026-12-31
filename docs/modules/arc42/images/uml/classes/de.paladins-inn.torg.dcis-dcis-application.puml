@@ -295,6 +295,43 @@ class BriefingFilter {
 }
 
 
+interface BriefingHandlerBlockCommand {
+	{method}  {abstract} +block ( requestedFaction : String , briefing : UUID , handler : UUID , caller : OperativeCaller ) : List
+	{method}  {abstract} +unblock ( requestedFaction : String , briefing : UUID , handler : UUID , caller : OperativeCaller ) : List
+}
+
+
+interface BriefingHandlerBlockPersistencePort {
+	{method}  {abstract} +delete ( briefing : UUID , handler : UUID ) : boolean
+	{method}  {abstract} +findByBriefing ( briefing : UUID ) : List
+	{method}  {abstract} +save ( block : BriefingHandlerBlock ) : boolean
+}
+
+
+interface BriefingHandlerBlockQuery {
+	{method}  {abstract} +blockableHandlers ( requestedFaction : String , briefing : UUID , caller : OperativeCaller ) : List
+	{method}  {abstract} +blockedHandlers ( requestedFaction : String , briefing : UUID , caller : OperativeCaller ) : List
+}
+
+
+class BriefingHandlerBlockService {
+	{field} {static} -ORDER : Comparator
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{method} +block ( requestedFaction : String , briefing : UUID , handler : UUID , caller : OperativeCaller ) : List
+	{method} +blockableHandlers ( requestedFaction : String , briefing : UUID , caller : OperativeCaller ) : List
+	{method} +blockedHandlers ( requestedFaction : String , briefing : UUID , caller : OperativeCaller ) : List
+	{method} -blockedOf ( briefing : UUID ) : Set
+	{method} -entries ( handlers : Collection , team : Map , caller : OperativeCaller ) : List
+	{method}  {static} -nameOf ( profile : UserProfile , caller : OperativeCaller ) : String
+	{method} -removeRegistrations ( briefing : Briefing , handler : UUID , team : Map , caller : OperativeCaller ) : void
+	{method} -requireBlockable ( briefing : Briefing , handler : UUID , team : Map , blocked : Set , caller : OperativeCaller ) : void
+	{method} -requireManaged ( requestedFaction : String , briefing : UUID , caller : OperativeCaller ) : Briefing
+	{method} -teamOf ( briefing : Briefing ) : Map
+	{method} +unblock ( requestedFaction : String , briefing : UUID , handler : UUID , caller : OperativeCaller ) : List
+}
+
+
 class BriefingNotFoundException {
 	{field} {static} -serialVersionUID : long
 }
@@ -330,7 +367,7 @@ class BriefingService {
 	{field} {static} -log : Logger
 	{field} -policy : BriefingPolicy
 	{method} +add ( requestedFaction : String , briefing : UUID , operative : UUID , factionMismatchAcknowledged : boolean , caller : OperativeCaller ) : Briefing
-	{method} -addableOf ( target : Briefing , faction : String ) : List
+	{method} -addableOf ( target : Briefing , faction : String , session : Session ) : List
 	{method} +addableOperatives ( briefing : UUID , requestedFaction : String , caller : OperativeCaller ) : List
 	{method} +addableOperativesOfOtherFactions ( briefing : UUID , requestedFaction : String , caller : OperativeCaller ) : List
 	{method} -addableTarget ( briefing : UUID , requestedFaction : String , caller : OperativeCaller ) : Optional
@@ -367,9 +404,12 @@ class BriefingService {
 	{method}  {static} ~requireOwnCommander ( commander : UUID , caller : OperativeCaller ) : void
 	{method}  {static} -requireParticipant ( briefing : Briefing , operative : UUID ) : OperativeParticipant
 	{method}  {static} -requireSignedIn ( caller : OperativeCaller ) : void
+	{method} -requireUnrestricted ( briefing : Briefing , operative : Operative , caller : OperativeCaller ) : void
 	{method}  {static} -rescheduled ( before : Briefing , after : Briefing ) : boolean
 	{method} +restore ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : Briefing
+	{method} -restricted ( briefing : Briefing , operative : Operative ) : boolean
 	{method} +search ( faction : String , filter : BriefingFilter , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} -sessionOf ( briefing : Briefing ) : Session
 	{method} -stored ( requestedFaction : String , id : UUID ) : Optional
 	{method}  {static} ~tile ( operative : Operative , status : ParticipationStatus , faction : String ) : ParticipantTile
 	{method} +unregister ( requestedFaction : String , briefing : UUID , operative : UUID , caller : OperativeCaller ) : Briefing
@@ -404,6 +444,7 @@ class BriefingTeaser {
 class BriefingVisibility {
 	{field} {static} +COMMANDER_ROLE : String
 	{field} {static} +CONFIRMING_ROLES : Set
+	{method}  {static} +canBlockHandlers ( briefing : Briefing , caller : OperativeCaller ) : boolean
 	{method}  {static} +canConfirm ( briefing : Briefing , participant : OperativeParticipant , ownsOperative : boolean , caller : OperativeCaller ) : boolean
 	{method}  {static} +canCreate ( caller : OperativeCaller ) : boolean
 	{method}  {static} +canDecline ( briefing : Briefing , participant : OperativeParticipant , ownsOperative : boolean , caller : OperativeCaller ) : boolean
@@ -991,6 +1032,19 @@ interface FormerProfilePort {
 }
 
 
+class HandlerEntry {
+	{field} -id : UUID
+	{field} -name : String
+	{field} -operatives : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +operatives () : List
+	{method} +toString () : String
+}
+
+
 enum HistoryAction {
 	{field} +ADDED
 	{field} +APPROVED
@@ -1003,6 +1057,8 @@ enum HistoryAction {
 	{field} +DEBRIEFED
 	{field} +DECLINED
 	{field} +DELETED
+	{field} +HANDLER_BLOCKED
+	{field} +HANDLER_UNBLOCKED
 	{field} +JUDGE_ASSIGNED
 	{field} +JUDGE_BARRED
 	{field} +JUDGE_MISSING
@@ -1986,6 +2042,17 @@ class ParticipantTile {
 }
 
 
+class ParticipationRestrictionService {
+	{field} -policy : ParticipationRestrictionPolicy
+	{method} +session ( briefing : UUID , participants : Collection ) : Session
+}
+
+
+interface ParticipationRestrictions {
+	{method}  {abstract} +session ( briefing : UUID , participants : Collection ) : Session
+}
+
+
 class PendingHistory {
 	{field} -defaultTexts : boolean
 	{field} -entries : List
@@ -2217,7 +2284,9 @@ class ReportService {
 	{method}  {static} -requireMember ( report : Report , operative : UUID ) : OperativeReportDebrief
 	{method} -requireOperative ( operative : UUID ) : Operative
 	{method} -requirePartyOrReader ( requestedFaction : String , report : UUID , operative : UUID , caller : OperativeCaller ) : Report
+	{method} -requireUnrestricted ( report : Report , operative : Operative , caller : OperativeCaller ) : void
 	{method} +restore ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : Report
+	{method} -restricted ( report : Report , operative : Operative ) : boolean
 	{method} +search ( faction : String , filter : ReportFilter , request : PageRequest , caller : OperativeCaller ) : Page
 	{method} -stored ( requestedFaction : String , id : UUID ) : Optional
 	{method} +unregister ( requestedFaction : String , report : UUID , operative : UUID , caller : OperativeCaller ) : Report
@@ -2235,6 +2304,12 @@ class ReportVisibility {
 	{method}  {static} +canRead ( report : Report , handlesOperator : boolean , caller : OperativeCaller ) : boolean
 	{method}  {static} +canReadRating ( report : Report , ownsOperative : boolean , caller : OperativeCaller ) : boolean
 	{method}  {static} +canRegister ( report : Report , operative : Operative , caller : OperativeCaller ) : boolean
+}
+
+
+interface Session {
+	{method}  {abstract} +blocks ( handler : UUID ) : boolean
+	{method}  {abstract} +isRestricted () : boolean
 }
 
 
@@ -2443,12 +2518,21 @@ ArbitrationSubjects *--  BriefingPersistencePort : briefings
 ArbitrationSubjects *--  DebriefPersistencePort : debriefs
 ArbitrationSubjects *--  OperativePersistencePort : operatives
 ArbitrationSubjects *--  ReportPersistencePort : reports
+BriefingHandlerBlockService *--  BriefingHandlerBlockPersistencePort : blocks
+BriefingHandlerBlockService *--  BriefingPersistencePort : persistence
+BriefingHandlerBlockService *--  BriefingQuery : briefings
+BriefingHandlerBlockService *--  DcisEventPort : events
+BriefingHandlerBlockService *--  OperativePersistencePort : operatives
+BriefingHandlerBlockService *--  UserProfilePersistencePort : profiles
+BriefingHandlerBlockService ..|>  BriefingHandlerBlockCommand
+BriefingHandlerBlockService ..|>  BriefingHandlerBlockQuery
 BriefingService *--  BriefingPersistencePort : persistence
 BriefingService *--  CatalogReferencePort : catalog
 BriefingService *--  DcisEventPort : events
 BriefingService *--  DebriefPersistencePort : debriefs
 BriefingService *--  MissionPersistencePort : missions
 BriefingService *--  OperativePersistencePort : operatives
+BriefingService *--  ParticipationRestrictions : restrictions
 BriefingService ..|>  BriefingCommand
 BriefingService ..|>  BriefingQuery
 BulletinBoardService *--  BriefingPersistencePort : briefings
@@ -2581,6 +2665,11 @@ OperativeService ..|>  OperativeQuery
 OutcomeFilter *--  OutcomeSource : source
 OutcomeOperative *--  OutcomeRow : row
 OutcomeRow *--  OutcomeSource : source
+ParticipationRestrictionService *--  ArbitrationPersistencePort : arbitrations
+ParticipationRestrictionService *--  BriefingHandlerBlockPersistencePort : handlerBlocks
+ParticipationRestrictionService *--  UserProfilePersistencePort : profiles
+ParticipationRestrictionService ..|>  ParticipationRestrictions
+ParticipationRestrictions *--  ParticipationRestrictions : NONE
 PendingHistory *--  HistoryRecorder : recorder
 ProfilePurgeService *--  DcisEventPort : events
 ProfilePurgeService *--  OperativePersistencePort : operatives
@@ -2596,10 +2685,12 @@ ReportService *--  CatalogReferencePort : catalog
 ReportService *--  DcisEventPort : events
 ReportService *--  NoteToOperativesPersistencePort : notes
 ReportService *--  OperativePersistencePort : operatives
+ReportService *--  ParticipationRestrictions : restrictions
 ReportService *--  ReportPersistencePort : persistence
 ReportService *--  TitleImages : titleImages
 ReportService ..|>  ReportCommand
 ReportService ..|>  ReportQuery
+Session *--  Session : OPEN
 SitemapService *--  DecisionPointPersistencePort : decisionPoints
 SitemapService *--  FactionPersistencePort : factions
 SitemapService *--  MissionPersistencePort : missions

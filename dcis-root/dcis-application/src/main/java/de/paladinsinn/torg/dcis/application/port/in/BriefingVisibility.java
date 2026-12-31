@@ -171,6 +171,18 @@ public final class BriefingVisibility {
     }
 
     /**
+     * The commander, {@code JUDGE}, and {@code ADMIN} block handlers from the briefing and lift the blocks (ADR-056);
+     * they also read the blocked handlers. {@code ORGA} does not.
+     *
+     * @param briefing the briefing.
+     * @param caller   the caller.
+     * @return {@code true} if the caller may manage the handler blocks of the briefing.
+     */
+    public static boolean canBlockHandlers(final Briefing briefing, final OperativeCaller caller) {
+        return canLiftDecline(briefing, caller);
+    }
+
+    /**
      * The rule of {@link #canConfirm}, shared with the reports. Only the commander, {@code JUDGE}, and {@code ADMIN}
      * lift a decline; the owner of a declined registration gives no consent.
      */

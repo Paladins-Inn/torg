@@ -5,7 +5,7 @@ id: e2f4b6a0-6c1d-4f0e-9a51-7d3c2b8a1f10
 
 **Note:** This English translation is provided for convenience only. Only the German version, the [Datenschutzerklärung](/articles/data-protection?lang=de), is legally binding.
 
-As of: 29 December 2026
+As of: 31 December 2026
 
 This privacy policy informs you which personal data is processed when you use the services of the Torg Platform,
 for which purposes this happens, and which rights you have under the General Data Protection Regulation (GDPR).
@@ -407,6 +407,28 @@ Who can see what:
 campaign.\
 **Legal basis:** Art. 6(1)(b) GDPR; for the history also Art. 6(1)(f) GDPR (our interest and the interest of the other
 participants in a traceable and consistent campaign).
+
+### Participation restrictions
+
+The DCIS keeps users apart who may not share a gaming session.
+The participants of a briefing or a report are its commander and the handlers of the operatives with a confirmed
+registration.
+A registration, an addition, a confirmation, and a new date of a briefing are refused if the profile of a handler is
+locked or closed, if the block list of one participant names another one, if a judge put two participants on the
+arbitration-blocklist of an active arbitration, or if the commander, a judge, or an admin blocked the handler from the
+briefing.
+
+* The DCIS stores a block from a briefing with the IDs of the briefing, of the blocked handler, and of the profile that
+  blocked, and the time of the block; it deletes the block together with the briefing or the profile.
+* The refusal names no reason and no other user, so nobody learns who blocked whom.
+  Logs contain only the IDs of the briefing or report, of the operative, and of the acting profile.
+* Only the commander of the briefing, judges, and admins see who is blocked from the briefing; they see the name of a
+  blocked handler only if they may see the profile.
+  The history of the briefing records each block in a private entry.
+
+**Purpose:** A fair gaming session without users who do not want to play together or must not.\
+**Legal basis:** Art. 6(1)(b) GDPR; Art. 6(1)(f) GDPR (the interest of the participants in a gaming session without
+conflicts).
 
 ### Deletion mark
 

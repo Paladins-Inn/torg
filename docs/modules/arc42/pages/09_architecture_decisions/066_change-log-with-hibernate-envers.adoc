@@ -91,7 +91,9 @@ A trial with Hibernate `7.4.18.Final` and the entities of the DCIS showed that E
 . **Exclusions.** The change log MUST NOT hold encrypted contact data, credentials, API keys, link codes, the evidence of a
   consent, history entries, and extension attributes of the user profiles, because an attribute may be encrypted. Fields with
   `@NotAudited` stay out: the identity of a user, the times and versions of a row, the time of the last role check, and the
-  commander of a briefing or a report, who never changes. The copies of the DCIS objects in CEN are not audited either.
+  commander of a briefing or a report, who never changes. The copies of the DCIS objects in CEN are not audited either,
+  and neither are the handler blocks of a briefing, whose `private` history entries record each block and each lift
+  ({adr-056}).
 . **Schema.** Liquibase creates the tables ({adr-047}). The changelog of `torg-persistence` creates `torg_revision`. The
   changelog of `torg-security` includes it, so the schema masters of all systems contain it, and creates the audit tables of
   the user profiles. `<system>-data-schema` creates the audit tables of its system. These changesets wait while
@@ -201,6 +203,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-30
+| The handler blocks of a briefing are not in the change log; their history entries record each change ({adr-056}).
 | 2026-12-29
 | The change log covers the articles of CEN, visible to the editors of the faction. An erasure can run after the audit rows of
   its transaction.

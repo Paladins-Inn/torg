@@ -32,6 +32,7 @@ import org.springframework.ui.Model;
  */
 @Slf4j
 @ControllerAdvice(assignableTypes = {MissionPagesController.class, BriefingPagesController.class,
+        BriefingHandlerBlockPagesController.class,
         DebriefPagesController.class, ActivityPagesController.class, DataObjectHistoryPagesController.class})
 @RequiredArgsConstructor
 public class BriefingPagesExceptionHandler {

@@ -55,6 +55,25 @@ used up, also when the handler declines or removes the registration. The history
 The commander confirms or declines the registrations of the handlers on the same tab; see
 xref:dcis/players/missions-briefings.adoc#registering-operatives[Registering Operatives].
 
+=== Blocking Handlers
+
+The commander, JUDGE, and ADMIN keep a handler out of a briefing; ORGA does not:
+
+1. Click *Blocked handlers* on the detail page of the briefing.
+2. The page lists the blocked handlers and the handlers of the registered operatives. It shows the name of a handler
+   only if you may see the user profile, and the ID otherwise; the operatives of the handler stand beside it.
+3. Click *Block* beside a handler. The registrations of the operatives of the handler go; a declined registration
+   stays. The handler cannot register operatives for the briefing any more, and nobody can add or confirm them.
+4. Click *Unblock* to lift the block. The handler may register again, as far as the other restrictions allow it.
+
+You cannot block yourself as the commander. A block changes neither the blacklists of the user profiles nor the
+arbitration-blocklist. The history of the briefing records each block in a private entry, which the blocked handler
+does not see. The REST API offers the same at `/api/briefing/<id>/blocked-handlers`.
+
+A new date, time zone, or location of a briefing is refused if its participants may not share the session, for
+example after a new blacklist entry or arbitration-blocklist entry; the message names no reason. See
+xref:dcis/players/missions-briefings.adoc#registering-operatives[Registering Operatives] for the restrictions.
+
 === Deleted Briefings and Debriefs
 
 The filter *Include deleted* of the lists is open to every signed-in user. Commanders see their own deleted briefings

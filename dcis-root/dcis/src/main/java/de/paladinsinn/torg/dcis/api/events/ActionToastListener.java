@@ -57,6 +57,14 @@ public class ActionToastListener {
             HistoryAction.APPROVED, "registration-approved", HistoryAction.CONFIRMED, "operative-confirmed",
             HistoryAction.DECLINED, "registration-declined", HistoryAction.UNREGISTERED, "operative-unregistered",
             HistoryAction.DEBRIEFED, "operative-debrief-saved");
+    /** The handler blocks of a briefing (ADR-056) besides the changes of its registrations. */
+    private static final Map<HistoryAction, String> BRIEFING = Map.of(
+            HistoryAction.REGISTERED, "operative-registered", HistoryAction.ADDED, "operative-added",
+            HistoryAction.APPROVED, "registration-approved", HistoryAction.CONFIRMED, "operative-confirmed",
+            HistoryAction.DECLINED, "registration-declined", HistoryAction.UNREGISTERED, "operative-unregistered",
+            HistoryAction.DEBRIEFED, "operative-debrief-saved",
+            HistoryAction.HANDLER_BLOCKED, "briefing-handler-blocks-saved",
+            HistoryAction.HANDLER_UNBLOCKED, "briefing-handler-blocks-saved");
     private static final Map<HistoryAction, String> OPERATIVE = Map.of(HistoryAction.RETIRED, "operative-retired",
             HistoryAction.RESTORED, "operative-reactivated", HistoryAction.DELETED, "operative-pseudonymized",
             HistoryAction.OWNER_ASSIGNED, "operative-owner-assigned");
@@ -136,7 +144,7 @@ public class ActionToastListener {
         String code = switch (event) {
             case OperativeEvent operative -> operativeCode(operative, action);
             case MissionEvent ignored -> action(action, Map.of(), "mission");
-            case BriefingEvent ignored -> action(action, REGISTRATION, "briefing");
+            case BriefingEvent ignored -> action(action, BRIEFING, "briefing");
             case DebriefEvent ignored -> action(action, Map.of(), "debrief");
             case ReportEvent ignored -> action(action, REGISTRATION, "report");
             case NoteToOperativesEvent ignored -> action(action, Map.of(), "note");

@@ -77,7 +77,11 @@ public class JpaProfileReferenceAdapter implements ProfileReferencePort {
         int blocks = update("DELETE FROM dcis_arbitration_block"
                 + " WHERE first_profile_id = :profile OR second_profile_id = :profile", profileId)
                 + update("UPDATE dcis_arbitration_block SET added_by_profile_id = NULL"
-                + " WHERE added_by_profile_id = :profile", profileId);
+                + " WHERE added_by_profile_id = :profile", profileId)
+                // The handler blocks of the briefings (ADR-056): a purged handler is blocked from nothing any more.
+                + update("DELETE FROM dcis_briefing_blocked_handler WHERE handler_profile_id = :profile", profileId)
+                + update("UPDATE dcis_briefing_blocked_handler SET blocked_by_profile_id = NULL"
+                + " WHERE blocked_by_profile_id = :profile", profileId);
         int former = forget(profileId);
         entityManager.clear();
         log.debug("Released the references to a user profile. profile={}, history={}, commanders={},"

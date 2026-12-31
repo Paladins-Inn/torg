@@ -162,14 +162,12 @@ Feature: Editing a briefing
     Then the operative is no longer registered for the briefing
     And the handler may register the operative again
 
-  @planned
   Scenario: Block handlers from a briefing as commander
     Given a user is logged in
     And the user is the commander of the mission
     When the user blocks handlers from a briefing
     Then those handlers are blocked from registering any operatives for that briefing
 
-  @planned
   Scenario: Unblock handlers from a briefing as commander
     Given a user is logged in
     And the user is the commander of the mission
@@ -177,7 +175,6 @@ Feature: Editing a briefing
     Then those handlers are no longer blocked by that briefing from registering their operatives
     And user profile blacklists and the arbitration-blocklist remain unchanged
 
-  @planned
   Scenario: Registration fails when either user profile blacklists the other user
     Given a user is logged in
     And the user is the handler of the operative or the commander of the mission
@@ -186,7 +183,6 @@ Feature: Editing a briefing
     Then the user receives an error message explaining that registration is blocked
     And no tentative registration is created
 
-  @planned
   Scenario: Registration fails when another handler blacklists the new participant
     Given a user is logged in
     And the user is the handler of the operative or the commander of the mission
@@ -196,7 +192,6 @@ Feature: Editing a briefing
     Then the user receives an error message explaining that registration is blocked
     And no tentative registration is created
 
-  @planned
   Scenario: Registration fails when a user pair is on the arbitration-blocklist
     Given a user is logged in
     And the user is the handler of the operative or the commander of the mission
@@ -205,7 +200,6 @@ Feature: Editing a briefing
     Then the user receives an error message explaining that registration is blocked
     And no tentative registration is created
 
-  @planned
   Scenario: Approval fails when a restriction was added after tentative registration
     Given a user is logged in
     And the user is the handler of the operative or the commander of the mission
@@ -215,7 +209,6 @@ Feature: Editing a briefing
     Then the user receives an error message explaining that registration is blocked
     And the operative's registration is not confirmed
 
-  @planned
   Scenario: Scheduling a gaming session with compatible participants
     Given a user is logged in
     And the user is the commander of the mission or is an orga, judge, or admin
@@ -227,7 +220,6 @@ Feature: Editing a briefing
     When the user saves the gaming session's schedule for the briefing
     Then the schedule is saved
 
-  @planned
   Scenario: Scheduling fails when participants are restricted from sharing a session
     Given a user is logged in
     And the user is the commander of the mission or is an orga, judge, or admin
@@ -236,7 +228,6 @@ Feature: Editing a briefing
     Then the user receives an error message explaining that the participants cannot share the session
     And the saved schedule remains unchanged
 
-  @planned
   Scenario: Registration fails when the handler is blocked from the briefing
     Given a user is logged in
     And the user is the handler of the operative or the commander of the mission
