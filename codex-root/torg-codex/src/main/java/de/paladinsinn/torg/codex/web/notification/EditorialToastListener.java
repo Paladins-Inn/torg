@@ -35,11 +35,11 @@ public class EditorialToastListener implements ToastTexts {
     static final String SAVED = "editorial-entry-saved";
     /** The code of a deleted entry. */
     static final String DELETED = "editorial-entry-deleted";
-    /** The code of the repeated events of all factions and cosms. */
+    /** The code of the repeated events of all catalog entries. */
     static final String REPEATED = "catalog-events-repeated";
     private static final Map<String, String> TEXTS = Map.of(CREATED, "The entry is created.",
             SAVED, "The entry is saved.", DELETED, "The entry is deleted.",
-            REPEATED, "All factions and cosms are sent again.");
+            REPEATED, "All catalog entries are sent again.");
 
     private final ApplicationEventPublisher publisher;
 

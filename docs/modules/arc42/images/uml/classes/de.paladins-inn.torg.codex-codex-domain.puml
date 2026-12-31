@@ -903,6 +903,19 @@ class PriceFormat {
 }
 
 
+class Product {
+	{field} -codexId : String
+	{field} -name : String
+	{field} -productUrl : String
+	{method} +codexId () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +productUrl () : String
+	{method} +toString () : String
+}
+
+
 interface ProductBoundEntry {
 	{method} +catalogArea () : CatalogArea
 	{method} +clearance () : Optional
@@ -951,6 +964,13 @@ class PublicCosm {
 }
 
 
+interface PublicEntry {
+	{method}  {abstract} +id () : UUID
+	{method}  {abstract} +name () : String
+	{method}  {abstract} +slug () : String
+}
+
+
 class PublicFaction {
 	{field} -cosm : String
 	{field} -description : String
@@ -978,6 +998,558 @@ class PublicFaction {
 	{method} +slug () : String
 	{method} +systemName () : String
 	{method} +toString () : String
+}
+
+
+class PublicItem {
+	{field} -additionalFeatures : String
+	{field} -ammo : String
+	{field} -axiomMagic : String
+	{field} -axiomTech : String
+	{field} -bonus : String
+	{field} -clearance : String
+	{field} -cosms : List
+	{field} -features : String
+	{field} -id : UUID
+	{field} -name : String
+	{field} -priceInfluence : Integer
+	{field} -priceMoney : Long
+	{field} -publications : List
+	{field} -range : String
+	{field} -restricted : boolean
+	{field} -slug : String
+	{field} -text : String
+	{field} -type : String
+	{method} +additionalFeatures () : String
+	{method} +ammo () : String
+	{method} +axiomMagic () : String
+	{method} +axiomTech () : String
+	{method} +bonus () : String
+	{method} +clearance () : String
+	{method} +cosms () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +features () : String
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method}  {static} +of ( item : Item , policy : CatalogAccessPolicy ) : Optional
+	{method} +priceInfluence () : Integer
+	{method} +priceMoney () : Long
+	{method} +publications () : List
+	{method} +range () : String
+	{method} +restricted () : boolean
+	{method} +slug () : String
+	{method} +text () : String
+	{method} +toString () : String
+	{method} +type () : String
+}
+
+
+class PublicMiracle {
+	{field} -axiom : String
+	{field} -castingTime : String
+	{field} -clearance : String
+	{field} -difficultyLevel : String
+	{field} -difficultyText : String
+	{field} -duration : String
+	{field} -id : UUID
+	{field} -name : String
+	{field} -publications : List
+	{field} -range : String
+	{field} -requiredSkills : SortedMap
+	{field} -restricted : boolean
+	{field} -slug : String
+	{field} -text : String
+	{method} +axiom () : String
+	{method} +castingTime () : String
+	{method} +clearance () : String
+	{method} +difficultyLevel () : String
+	{method} +difficultyText () : String
+	{method} +duration () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method}  {static} +of ( miracle : Miracle , policy : CatalogAccessPolicy ) : Optional
+	{method} +publications () : List
+	{method} +range () : String
+	{method} +requiredSkills () : SortedMap
+	{method} +restricted () : boolean
+	{method} +slug () : String
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class PublicMiracleList {
+	{field} -clearance : String
+	{field} -cosms : List
+	{field} -disableIf : String
+	{field} -id : UUID
+	{field} -miracles : List
+	{field} -name : String
+	{field} -notes : String
+	{field} -publications : List
+	{field} -restricted : boolean
+	{field} -slug : String
+	{field} -text : String
+	{field} -unlockingPerks : List
+	{method} +clearance () : String
+	{method} +cosms () : List
+	{method} +disableIf () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +miracles () : List
+	{method} +name () : String
+	{method} +notes () : String
+	{method}  {static} +of ( list : MiracleList , policy : CatalogAccessPolicy , granted : Predicate ) : Optional
+	{method} +publications () : List
+	{method} +restricted () : boolean
+	{method} +slug () : String
+	{method} +text () : String
+	{method} +toString () : String
+	{method} +unlockingPerks () : List
+}
+
+
+class PublicPerk {
+	{field} -clearance : String
+	{field} -contradiction : Boolean
+	{field} -cosms : List
+	{field} -group : String
+	{field} -id : UUID
+	{field} -name : String
+	{field} -prerequisites : String
+	{field} -publications : List
+	{field} -restricted : boolean
+	{field} -slug : String
+	{field} -text : String
+	{method} +clearance () : String
+	{method} +contradiction () : Boolean
+	{method} +cosms () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +group () : String
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method}  {static} +of ( perk : Perk , policy : CatalogAccessPolicy ) : Optional
+	{method} +prerequisites () : String
+	{method} +publications () : List
+	{method} +restricted () : boolean
+	{method} +slug () : String
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class PublicPerkGroup {
+	{field} -clearance : String
+	{field} -id : UUID
+	{field} -infos : String
+	{field} -name : String
+	{field} -publications : List
+	{field} -restricted : boolean
+	{field} -slug : String
+	{field} -text : String
+	{method} +clearance () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +infos () : String
+	{method} +name () : String
+	{method}  {static} +of ( group : PerkGroup , policy : CatalogAccessPolicy ) : Optional
+	{method} +publications () : List
+	{method} +restricted () : boolean
+	{method} +slug () : String
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class PublicPower {
+	{field} -axiom : String
+	{field} -castingTime : String
+	{field} -clearance : String
+	{field} -difficultyLevel : String
+	{field} -difficultyText : String
+	{field} -duration : String
+	{field} -enhancements : String
+	{field} -id : UUID
+	{field} -limitations : String
+	{field} -name : String
+	{field} -publications : List
+	{field} -range : String
+	{field} -requiredSkills : SortedMap
+	{field} -restricted : boolean
+	{field} -slug : String
+	{field} -text : String
+	{method} +axiom () : String
+	{method} +castingTime () : String
+	{method} +clearance () : String
+	{method} +difficultyLevel () : String
+	{method} +difficultyText () : String
+	{method} +duration () : String
+	{method} +enhancements () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +limitations () : String
+	{method} +name () : String
+	{method}  {static} +of ( power : Power , policy : CatalogAccessPolicy ) : Optional
+	{method} +publications () : List
+	{method} +range () : String
+	{method} +requiredSkills () : SortedMap
+	{method} +restricted () : boolean
+	{method} +slug () : String
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class PublicPowerList {
+	{field} -clearance : String
+	{field} -cosms : List
+	{field} -disableIf : String
+	{field} -id : UUID
+	{field} -name : String
+	{field} -notes : String
+	{field} -powers : List
+	{field} -publications : List
+	{field} -restricted : boolean
+	{field} -slug : String
+	{field} -text : String
+	{field} -unlockingPerks : List
+	{method} +clearance () : String
+	{method} +cosms () : List
+	{method} +disableIf () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +notes () : String
+	{method}  {static} +of ( list : PowerList , policy : CatalogAccessPolicy , granted : Predicate ) : Optional
+	{method} +powers () : List
+	{method} +publications () : List
+	{method} +restricted () : boolean
+	{method} +slug () : String
+	{method} +text () : String
+	{method} +toString () : String
+	{method} +unlockingPerks () : List
+}
+
+
+class PublicPublication {
+	{field} -codexId : String
+	{field} -id : UUID
+	{field} -name : String
+	{field} -primaryProductId : int
+	{field} -productIds : List
+	{field} -productUrl : String
+	{field} -slug : String
+	{field} -thirdParty : String
+	{method} +codexId () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method}  {static} +of ( publication : Publication ) : PublicPublication
+	{method} +primaryProductId () : int
+	{method} +productIds () : List
+	{method} +productUrl () : String
+	{method} +slug () : String
+	{method} +thirdParty () : String
+	{method} +toString () : String
+}
+
+
+class PublicRace {
+	{field} -abilities : String
+	{field} -attributeLimits : SortedMap
+	{field} -clearance : String
+	{field} -id : UUID
+	{field} -major : Boolean
+	{field} -name : String
+	{field} -perkText : String
+	{field} -publications : List
+	{field} -restricted : boolean
+	{field} -slug : String
+	{field} -text : String
+	{method} +abilities () : String
+	{method} +attributeLimits () : SortedMap
+	{method} +clearance () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +major () : Boolean
+	{method} +name () : String
+	{method}  {static} +of ( race : Race , policy : CatalogAccessPolicy ) : Optional
+	{method} +perkText () : String
+	{method} +publications () : List
+	{method} +restricted () : boolean
+	{method} +slug () : String
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class PublicShard {
+	{field} -clearance : String
+	{field} -cosms : List
+	{field} -id : UUID
+	{field} -name : String
+	{field} -possibilities : String
+	{field} -powers : String
+	{field} -publications : List
+	{field} -purpose : String
+	{field} -restricted : boolean
+	{field} -restrictions : String
+	{field} -slug : String
+	{field} -tappingDifficulty : String
+	{field} -text : String
+	{method} +clearance () : String
+	{method} +cosms () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method}  {static} +of ( shard : Shard , policy : CatalogAccessPolicy ) : Optional
+	{method} +possibilities () : String
+	{method} +powers () : String
+	{method} +publications () : List
+	{method} +purpose () : String
+	{method} +restricted () : boolean
+	{method} +restrictions () : String
+	{method} +slug () : String
+	{method} +tappingDifficulty () : String
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class PublicSpell {
+	{field} -axiom : String
+	{field} -castingTime : String
+	{field} -clearance : String
+	{field} -difficultyLevel : String
+	{field} -difficultyText : String
+	{field} -duration : String
+	{field} -id : UUID
+	{field} -name : String
+	{field} -publications : List
+	{field} -range : String
+	{field} -requiredSkills : SortedMap
+	{field} -restricted : boolean
+	{field} -slug : String
+	{field} -text : String
+	{method} +axiom () : String
+	{method} +castingTime () : String
+	{method} +clearance () : String
+	{method} +difficultyLevel () : String
+	{method} +difficultyText () : String
+	{method} +duration () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method}  {static} +of ( spell : Spell , policy : CatalogAccessPolicy ) : Optional
+	{method} +publications () : List
+	{method} +range () : String
+	{method} +requiredSkills () : SortedMap
+	{method} +restricted () : boolean
+	{method} +slug () : String
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class PublicSpellList {
+	{field} -clearance : String
+	{field} -cosms : List
+	{field} -disableIf : String
+	{field} -id : UUID
+	{field} -name : String
+	{field} -notes : String
+	{field} -publications : List
+	{field} -restricted : boolean
+	{field} -slug : String
+	{field} -spells : List
+	{field} -text : String
+	{field} -unlockingPerks : List
+	{method} +clearance () : String
+	{method} +cosms () : List
+	{method} +disableIf () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +notes () : String
+	{method}  {static} +of ( list : SpellList , policy : CatalogAccessPolicy , granted : Predicate ) : Optional
+	{method} +publications () : List
+	{method} +restricted () : boolean
+	{method} +slug () : String
+	{method} +spells () : List
+	{method} +text () : String
+	{method} +toString () : String
+	{method} +unlockingPerks () : List
+}
+
+
+class PublicTag {
+	{field} -id : UUID
+	{field} -name : String
+	{field} -parent : UUID
+	{field} -slug : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method}  {static} +of ( tag : Tag ) : PublicTag
+	{method} +parent () : UUID
+	{method} +slug () : String
+	{method} +toString () : String
+}
+
+
+class PublicTeaser {
+	{field} -category : String
+	{field} -entry : UUID
+	{field} -name : String
+	{method} +category () : String
+	{method} +entry () : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method}  {static} +of ( entry : ProductBoundEntry , category : String , policy : CatalogAccessPolicy , publications : Function ) : Optional
+	{method} +publications () : List
+	{method} +toString () : String
+}
+
+
+class PublicThreat {
+	{field} -charisma : String
+	{field} -clearance : String
+	{field} -cosms : List
+	{field} -dexterity : String
+	{field} -equipment : List
+	{field} -id : UUID
+	{field} -mind : String
+	{field} -moveFly : String
+	{field} -moveSwim : String
+	{field} -moveWalk : String
+	{field} -name : String
+	{field} -perks : List
+	{field} -possibilities : String
+	{field} -publications : List
+	{field} -quote : String
+	{field} -restricted : boolean
+	{field} -shock : String
+	{field} -skills : SortedMap
+	{field} -slug : String
+	{field} -specialAbilities : SortedMap
+	{field} -spirit : String
+	{field} -strength : String
+	{field} -subName : String
+	{field} -text : String
+	{field} -tough : String
+	{field} -unique : Boolean
+	{field} -wounds : String
+	{method} +charisma () : String
+	{method} +clearance () : String
+	{method} +cosms () : List
+	{method} +dexterity () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +equipment () : List
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +mind () : String
+	{method} +moveFly () : String
+	{method} +moveSwim () : String
+	{method} +moveWalk () : String
+	{method} +name () : String
+	{method}  {static} +of ( threat : Threat , policy : CatalogAccessPolicy ) : Optional
+	{method} +perks () : List
+	{method} +possibilities () : String
+	{method} +publications () : List
+	{method} +quote () : String
+	{method} +restricted () : boolean
+	{method} +shock () : String
+	{method} +skills () : SortedMap
+	{method} +slug () : String
+	{method} +specialAbilities () : SortedMap
+	{method} +spirit () : String
+	{method} +strength () : String
+	{method} +subName () : String
+	{method} +text () : String
+	{method} +toString () : String
+	{method} +tough () : String
+	{method} +unique () : Boolean
+	{method} +wounds () : String
+}
+
+
+class PublicVehicle {
+	{field} -axiomTech : String
+	{field} -clearance : String
+	{field} -cosms : List
+	{field} -id : UUID
+	{field} -maneuverRating : String
+	{field} -name : String
+	{field} -passengers : String
+	{field} -priceInfluence : Integer
+	{field} -priceMoney : Long
+	{field} -publications : List
+	{field} -restricted : boolean
+	{field} -size : String
+	{field} -slug : String
+	{field} -speed : String
+	{field} -speedMod : String
+	{field} -speedValue : String
+	{field} -text : String
+	{field} -tough : String
+	{field} -type : String
+	{field} -unique : Boolean
+	{field} -wounds : String
+	{method} +axiomTech () : String
+	{method} +clearance () : String
+	{method} +cosms () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +maneuverRating () : String
+	{method} +name () : String
+	{method}  {static} +of ( vehicle : Vehicle , policy : CatalogAccessPolicy , granted : Predicate ) : Optional
+	{method} +passengers () : String
+	{method} +priceInfluence () : Integer
+	{method} +priceMoney () : Long
+	{method} +publications () : List
+	{method} +restricted () : boolean
+	{method} +size () : String
+	{method} +slug () : String
+	{method} +speed () : String
+	{method} +speedMod () : String
+	{method} +speedValue () : String
+	{method} +text () : String
+	{method} +toString () : String
+	{method} +tough () : String
+	{method} +type () : String
+	{method} +unique () : Boolean
+	{method} +weaponry () : List
+	{method}  {static} -weapons ( restricted : boolean , weapons : List , granted : Predicate ) : List
+	{method} +wounds () : String
+}
+
+
+class PublicVehicleWeapon {
+	{field} -ammo : String
+	{field} -amount : String
+	{field} -weaponId : UUID
+	{method} +ammo () : String
+	{method} +amount () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +weaponId () : UUID
 }
 
 
@@ -1399,6 +1971,23 @@ PowerList ..|>  EntryList
 ProductBoundEntry ..|>  CatalogEntry
 Prose ..|>  DetailSectionDescriptor
 ProseMap ..|>  DetailSectionDescriptor
+PublicItem ..|>  PublicEntry
+PublicMiracle ..|>  PublicEntry
+PublicMiracleList ..|>  PublicEntry
+PublicPerk ..|>  PublicEntry
+PublicPerkGroup ..|>  PublicEntry
+PublicPower ..|>  PublicEntry
+PublicPowerList ..|>  PublicEntry
+PublicPublication ..|>  PublicEntry
+PublicRace ..|>  PublicEntry
+PublicShard ..|>  PublicEntry
+PublicSpell ..|>  PublicEntry
+PublicSpellList ..|>  PublicEntry
+PublicTag ..|>  PublicEntry
+PublicTeaser "1" o-- "0..*"  Product : publications
+PublicThreat ..|>  PublicEntry
+PublicVehicle "1" o-- "0..*"  PublicVehicleWeapon : weaponry
+PublicVehicle ..|>  PublicEntry
 Publication ..|>  CatalogEntry
 Race ..|>  ProductBoundEntry
 Reference *--  EntityType : type

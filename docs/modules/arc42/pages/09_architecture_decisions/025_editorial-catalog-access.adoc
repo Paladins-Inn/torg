@@ -105,7 +105,7 @@ maintain the catalog. Reader enforcement from ADR-019 must remain unchanged.
   with `409` ({adr-006}). If the eligibility check fails
   with an unexpected error, the admin API answers `503` with the code
   `unavailable`.
-* Chief editors and administrators send all factions and cosms to the other systems again ({adr-003}). The page
+* Chief editors and administrators send all catalog entries to the other systems again ({adr-003}). The page
   `/admin/catalog-events` needs an OIDC sign-in, and its form needs a CSRF token. The action shows and changes no
   record, so the role `admin` is enough.
 * Editors delete factions ({adr-043}), and nothing else. The same scope as for an update applies: `chief-editor` deletes
@@ -157,6 +157,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-31
+| Chief editors and administrators send the entries of all catalog areas to the other systems again, not only the
+  factions and cosms.
 | 2026-12-31
 | The editorial tools of the MCP server follow the rules of `/api/admin`; MCP renders no editorial preview
   ({adr-070}).

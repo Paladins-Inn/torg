@@ -19,6 +19,7 @@ interface ArticleDeletionCommand {
 
 
 interface ArticleDeletionEventPort {
+	{method} +deleted ( article : ArticleKey ) : void
 	{method}  {abstract} +publish ( event : ArticlesDeleted ) : void
 }
 
@@ -104,6 +105,7 @@ class ArticleEditorService {
 	{field} {static} -log : Logger
 	{field} -reader : OperativeLinkReader
 	{method} +acknowledgeNotice ( caller : EditorCaller , article : UUID , seen : SeenArticle ) : Article
+	{method} -announce ( change : Change , before : Article , after : Article ) : void
 	{method} +article ( caller : EditorCaller , article : UUID ) : Optional
 	{method} +articles ( caller : EditorCaller , filter : ArticleFilter , page : int , size : int ) : WorkList
 	{method} +attachImage ( caller : EditorCaller , article : UUID , seen : SeenArticle , image : UUID ) : Article
@@ -134,6 +136,9 @@ class ArticleEditorService {
 
 interface ArticleEventPort {
 	{method}  {abstract} +publish ( event : ArticleChanged ) : void
+	{method} +released ( article : PublishedArticle ) : void
+	{method} +updated ( article : PublishedArticle ) : void
+	{method} +withdrawn ( article : ArticleKey ) : void
 }
 
 
@@ -158,6 +163,22 @@ class ArticleHistoryService {
 	{method}  {static} -value ( variant : ArticleVariant , value : Function ) : String
 	{method}  {static} -variants ( article : Article ) : Map
 	{method} -visible ( caller : EditorCaller , article : UUID ) : Optional
+}
+
+
+class ArticleKey {
+	{field} -faction : String
+	{field} -id : UUID
+	{field} -source : SourceRef
+	{field} -version : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method}  {static} +of ( article : Article ) : ArticleKey
+	{method} +source () : SourceRef
+	{method} +toString () : String
+	{method} +version () : int
 }
 
 
@@ -491,6 +512,35 @@ enum Part {
 }
 
 
+class PublishedArticle {
+	{field} -ced : LocalDate
+	{field} -faction : String
+	{field} -happened : Instant
+	{field} -id : UUID
+	{field} -images : List
+	{field} -released : Instant
+	{field} -source : SourceRef
+	{field} -titleImage : UUID
+	{field} -variants : List
+	{field} -version : int
+	{method} +ced () : LocalDate
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +happened () : Instant
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +images () : List
+	{method}  {static} +of ( article : Article , source : SourceObject ) : PublishedArticle
+	{method} +released () : Instant
+	{method} +sameContent ( other : PublishedArticle ) : boolean
+	{method} +source () : SourceRef
+	{method} +titleImage () : UUID
+	{method} +toString () : String
+	{method} +variants () : List
+	{method} +version () : int
+}
+
+
 class RecordedChange {
 	{field} -after : Article
 	{field} -before : Article
@@ -576,6 +626,7 @@ class SourceIngestionService {
 	{field} {static} -log : Logger
 	{field} -reader : OperativeLinkReader
 	{method} -allConsent ( article : Article ) : boolean
+	{method} -announce ( previous : SourceObject , source : SourceObject ) : void
 	{method} -changed ( former : SourceRecord , source : SourceObject , now : Instant ) : void
 	{method} -children ( parent : SourceObject ) : Stream
 	{method} -consentBegan ( source : SourceObject , about : List , now : Instant ) : void
@@ -690,6 +741,7 @@ ReleasedArticleService *--  ArticlePersistencePort : articles
 ReleasedArticleService ..|>  ReleasedArticleQuery
 Revision *--  Kind : kind
 Revisions "1" o-- "0..*"  Revision : content
+SourceIngestionService *--  ArticleEventPort : events
 SourceIngestionService *--  ArticlePersistencePort : articles
 SourceIngestionService *--  CampaignPersistencePort : campaigns
 SourceIngestionService *--  DraftTemplates : templates

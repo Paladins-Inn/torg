@@ -16,7 +16,7 @@ import de.paladinsinn.torg.core.events.api.CloudEventType;
  * @param data the public state of the cosm; written as the fields of the JSON data.
  */
 @CloudEventType(value = "de.paladinsinn.torg.codex.cosm.deleted.v1", routingKey = "torg-codex.cosm.deleted")
-public record CosmDeletedV1(@JsonUnwrapped CosmData data) implements CloudEventSubject {
+public record CosmDeletedV1(@JsonUnwrapped CosmData data) implements CloudEventSubject, CatalogAreaHeader {
     @Override
     public String cloudEventSubject() {
         return data.id().toString();

@@ -32,6 +32,7 @@ import de.paladinsinn.torg.dcis.domain.event.DcisChange;
 import de.paladinsinn.torg.dcis.domain.event.DecisionPointEvent;
 import de.paladinsinn.torg.dcis.domain.event.EventHistory;
 import de.paladinsinn.torg.dcis.domain.event.EventHistoryEntry;
+import de.paladinsinn.torg.dcis.domain.event.FactionXpEvent;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPoint;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPointPolicy;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPointState;
@@ -60,7 +61,7 @@ import java.util.stream.Collectors;
 /**
  * Use cases for reading, changing, and rating the decision points of the campaign (ADR-062,
  * {@link DecisionPointVisibility}). A decision point spans one or more factions; a rating books the XP of the factions
- * in their XP accounts. Every change writes its history entry after the commit of the change (ADR-053).
+ * in their XP accounts and publishes each changed account (ADR-003). Every change writes its history entry after the commit of the change (ADR-053).
  *
  * @author klenkes74
  * @since 2.1.1
@@ -263,11 +264,15 @@ public class DecisionPointService implements DecisionPointQuery, DecisionPointCo
 
         List<FactionAward> awards = new ArrayList<>();
         List<EventHistoryEntry> entries = new ArrayList<>();
+        List<FactionXp> changedAccounts = new ArrayList<>();
         for (Map.Entry<String, FactionXp> entry : booked.entrySet()) {
             String slug = entry.getKey();
             FactionXp account = entry.getValue();
             int booking = bookings.get(slug);
             FactionXp saved = accounts.save(account);
+            if (booking != 0) {
+                changedAccounts.add(saved.toBuilder().slug(slug).build());
+            }
             entries.add(HistoryEntries.text(HistoryOwnerType.FACTION, account.getFaction(), BOOKED_KEY, false,
                     String.valueOf(booking), id, String.valueOf(account.getBalance())));
             awards.add(new FactionAward(slug, values.get(slug), saved.getBalance()));
@@ -280,6 +285,9 @@ public class DecisionPointService implements DecisionPointQuery, DecisionPointCo
         DecisionPoint result = persistence.save(stored.withRating(awards, clock));
         events.publish(new DecisionPointEvent(DcisChange.RATED, result,
                 new EventHistory(caller.profileId(), historyEntry, entries)));
+        // The history entries of the bookings belong to the rating above, so the events of the accounts carry none.
+        changedAccounts.forEach(account -> events.publish(new FactionXpEvent(DcisChange.BOOKED, account,
+                EventHistory.of(caller.profileId(), null))));
         log.info("Decision point rated. decisionPoint={}, again={}, factions={}, caller={}",
                 id, stored.isRated(), awards.size(), caller.logId());
         return result;

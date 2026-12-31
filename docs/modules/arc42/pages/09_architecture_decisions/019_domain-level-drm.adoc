@@ -63,14 +63,24 @@ public ({adr-042}), and the purchase teaser does not name them.
 
 === Events for Other Systems
 
-An event about a faction or a cosm ({adr-003}) leaves the Torg Codex, so no policy protects it afterwards. It MUST
+An event about a catalog entry ({adr-003}) leaves the Torg Codex, so no policy protects it afterwards. It MUST
 contain only what an anonymous reader sees, the identifiers and publications of the entry, and the addresses of its
 public images:
 
-* A bound faction sends no cosm, no system name, and no description, and marks this with the field `restricted`.
-* A description or a system name with a condition on a product other than `core-rulebook` is left out completely. A text
-  with a malformed condition is left out, too.
+* The data of each area is an explicit allow-list record in `domain.access` (`PublicFaction`, `PublicCosm`,
+  `PublicSpell`, and so on). A field of the entry that the record does not name never leaves the Torg Codex.
+* The query behind the events decides for an anonymous reader (`OwnedProducts.anonymous()`), never with the products
+  of the current caller, also when an editor saves the entry.
+* An entry without publications sends nothing.
+* A bound entry sends only its identifiers, its name, and its publications, and marks this with the field
+  `restricted`. A bound faction also sends its public images.
+* A text with a condition on a product other than `core-rulebook` is left out completely; so is a text with a malformed
+  condition. This applies to every text field, also to the values of lists and maps.
+* A list names only the members that an anonymous reader may read; a vehicle names only the weapons whose item that
+  reader may read.
 * A cosm sends only its ID, slug, name, and revision, also if it belongs to the free tier.
+* A new entry that an anonymous reader cannot read at all also sends its purchase teaser: the name and the category of
+  the entry and the publications that grant it, with their product pages. That is what the teaser page shows.
 * The event of a deletion follows the same rules.
 
 === Sitemap
@@ -161,6 +171,7 @@ The following table lists the changes of this ADR ({adr-001}).
 | Date | Change
 | 2026-12-31
 | The sitemap lists only what an anonymous reader sees ({adr-069}).
+  Events for other systems cover all catalog areas through allow-list records, and a new locked entry sends its teaser.
 | 2026-12-29
 | The factions are the 15th product-bound area. A deleted faction is absent for every reader.
 | 2026-12-29

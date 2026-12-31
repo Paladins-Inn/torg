@@ -14,7 +14,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Lets the chief editors and the administrators send the factions and cosms again (ADR-025). The action shows and
+ * Lets the chief editors and the administrators send the catalog entries again (ADR-025). The action shows and
  * changes no record, so an administrator needs no editorial role for it.
  */
 @Component

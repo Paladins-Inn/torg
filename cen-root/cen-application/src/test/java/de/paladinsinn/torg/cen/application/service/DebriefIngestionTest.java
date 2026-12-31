@@ -60,7 +60,7 @@ class DebriefIngestionTest {
     private SourceIngestionService service(final SourcePersistencePort store) {
         return new SourceIngestionService(store, articles, new InMemoryStores.Campaigns(),
                 new InMemoryStores.Templates(), new FactionCatalogue(List.of("delphi-council", "synthetic-faction")),
-                Clock.fixed(NOW, ZoneOffset.UTC), UUID::randomUUID, InMemoryStores.LINKS);
+                Clock.fixed(NOW, ZoneOffset.UTC), UUID::randomUUID, InMemoryStores.LINKS, event -> { });
     }
 
     private static SourceObject mission(final int version, final String name) {

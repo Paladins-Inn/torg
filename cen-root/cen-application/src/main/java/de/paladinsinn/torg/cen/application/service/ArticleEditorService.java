@@ -18,8 +18,10 @@ import de.paladinsinn.torg.cen.application.port.in.EditorArticleView;
 import de.paladinsinn.torg.cen.application.port.in.SeenArticle;
 import de.paladinsinn.torg.cen.application.port.in.WorkList;
 import de.paladinsinn.torg.cen.application.port.out.ArticleEventPort;
+import de.paladinsinn.torg.cen.application.port.out.ArticleKey;
 import de.paladinsinn.torg.cen.application.port.out.ArticleLinks;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
+import de.paladinsinn.torg.cen.application.port.out.PublishedArticle;
 import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
 import de.paladinsinn.torg.cen.domain.Article;
 import de.paladinsinn.torg.cen.domain.ArticleFilter;
@@ -56,7 +58,8 @@ import java.util.stream.Collectors;
 /**
  * The use cases of the editors (ADR-065). Every command and query checks the scope of the editor: an article of a
  * faction that the editor does not edit answers like a missing one. Every command that stored its change publishes one
- * {@link ArticleChanged}; a refused command publishes none.
+ * {@link ArticleChanged}; a refused command publishes none. A release, a withdrawal, and a change of a released article
+ * that a reader sees are also announced to other systems ({@link ArticleEventPort}).
  */
 @Slf4j
 public class ArticleEditorService implements ArticleEditorCommand, ArticleEditorQuery {
@@ -297,7 +300,26 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
         Article saved = articles.save(command.apply(current, clock.instant()));
         log.info("Article changed. article={} state={} profile={}", id, saved.state(), caller.profileId());
         events.publish(new ArticleChanged(id, change));
+        announce(change, current, saved);
         return saved;
+    }
+
+    /** Announces what readers see: drafts and edited articles announce nothing. */
+    private void announce(final Change change, final Article before, final Article after) {
+        if (change == Change.WITHDRAWN) {
+            events.withdrawn(ArticleKey.of(after));
+            return;
+        }
+        if (after.state() != ArticleState.RELEASED) {
+            return;
+        }
+        SourceObject source = sources.findAll(List.of(after.source())).stream().findFirst().orElse(null);
+        PublishedArticle published = PublishedArticle.of(after, source);
+        if (change == Change.RELEASED) {
+            events.released(published);
+        } else if (!published.sameContent(PublishedArticle.of(before, source))) {
+            events.updated(published);
+        }
     }
 
     private EditorArticleSummary summary(final Article article, final SourceObject source) {

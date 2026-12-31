@@ -25,7 +25,7 @@ The DCIS has no pages to create, change, or delete a faction.
 * The history of the faction shows each change without an author.
 
 If a change is missing, ask an editor-in-chief of the Torg Codex to
-xref:codex/editors/maintaining-factions.adoc[send all factions and cosms again].
+xref:codex/editors/maintaining-factions.adoc[send all catalog entries again].
 
 == Images of a Faction
 

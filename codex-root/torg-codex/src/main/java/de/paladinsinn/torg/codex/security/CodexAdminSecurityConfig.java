@@ -273,7 +273,7 @@ public class CodexAdminSecurityConfig {
                     .authorizeHttpRequests(a -> a
                             .requestMatchers(SYSTEM_INFORMATION, SYSTEM_INFORMATION + "/**")
                             .access(allow(auth -> CodexSignIns.browserSso(auth) && CodexSignIns.admin(auth)))
-                            // Sends the factions and cosms again: chief editors and administrators (ADR-025).
+                            // Sends the catalog entries again: chief editors and administrators (ADR-025).
                             .requestMatchers(CATALOG_EVENTS)
                             .access(allow(auth -> CodexSignIns.browserSso(auth)
                                     && ProfileCatalogRepeatPermission.permitted(auth)))

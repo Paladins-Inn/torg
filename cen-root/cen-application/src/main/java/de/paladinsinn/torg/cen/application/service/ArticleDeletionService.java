@@ -9,6 +9,7 @@ import de.paladinsinn.torg.cen.application.port.in.ArticleDeletion;
 import de.paladinsinn.torg.cen.application.port.in.ArticleDeletionCommand;
 import de.paladinsinn.torg.cen.application.port.in.SeenArticle;
 import de.paladinsinn.torg.cen.application.port.out.ArticleDeletionEventPort;
+import de.paladinsinn.torg.cen.application.port.out.ArticleKey;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
 import de.paladinsinn.torg.cen.domain.Article;
 import de.paladinsinn.torg.cen.domain.EditorCaller;
@@ -26,7 +27,8 @@ import java.util.stream.Collectors;
 
 /**
  * Deletes whole articles (ADR-065). One deletion publishes one {@link ArticlesDeleted}, whatever the number of its articles;
- * a deletion that skips every article publishes none.
+ * a deletion that skips every article publishes none. Each deleted article that was released at least once is also
+ * announced to other systems ({@link ArticleDeletionEventPort#deleted(ArticleKey)}); a deleted draft is not.
  */
 @Slf4j
 public class ArticleDeletionService implements ArticleDeletionCommand {
@@ -50,6 +52,7 @@ public class ArticleDeletionService implements ArticleDeletionCommand {
         List<UUID> deleted = new ArrayList<>();
         List<UUID> skipped = new ArrayList<>();
         List<UUID> images = new ArrayList<>();
+        List<ArticleKey> announced = new ArrayList<>();
         // Always the same order, so two deletions of the same articles wait for each other and never block each other.
         for (UUID id : new TreeSet<>(seen.keySet())) {
             Article article = editable.get(id);
@@ -57,6 +60,9 @@ public class ArticleDeletionService implements ArticleDeletionCommand {
                     && articles.delete(id, article.version())) {
                 deleted.add(id);
                 images.addAll(article.images());
+                if (article.released() != null) {
+                    announced.add(ArticleKey.of(article));
+                }
             } else {
                 skipped.add(id);
             }
@@ -65,6 +71,7 @@ public class ArticleDeletionService implements ArticleDeletionCommand {
         if (!deleted.isEmpty()) {
             events.publish(new ArticlesDeleted(deleted.size()));
         }
+        announced.forEach(events::deleted);
         return new ArticleDeletion(deleted, skipped, images);
     }
 }

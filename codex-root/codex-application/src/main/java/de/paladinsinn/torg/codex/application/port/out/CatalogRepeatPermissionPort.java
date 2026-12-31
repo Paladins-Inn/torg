@@ -8,7 +8,7 @@ package de.paladinsinn.torg.codex.application.port.out;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Driven port: may the caller send the factions and cosms again (ADR-025)? */
+/** Driven port: may the caller send the catalog entries again (ADR-025)? */
 @FunctionalInterface
 public interface CatalogRepeatPermissionPort {
     /**

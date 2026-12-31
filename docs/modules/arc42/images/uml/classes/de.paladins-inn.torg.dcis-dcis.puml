@@ -1907,8 +1907,10 @@ class ClearanceDto {
 class CloudEventPublisher {
 	{field} {static} -log : Logger
 	{field} -publisher : ApplicationEventPublisher
+	{field} -sender : EventSender
 	{method} +on ( event : HistoryEvent ) : void
 	{method} +onUserProfile ( event : UserProfileEvent ) : void
+	{method} -publish ( published : Object ) : void
 }
 
 
@@ -2149,6 +2151,8 @@ class DcisCloudEvents {
 	{method}  {static} -campaign ( change : DcisChange , data : CampaignData ) : Object
 	{method}  {static} -debrief ( change : DcisChange , data : DebriefData ) : Object
 	{method}  {static} -decisionPoint ( change : DcisChange , data : DecisionPointData ) : Object
+	{method}  {static} -faction ( change : DcisChange , data : FactionData ) : Object
+	{method}  {static} -factionXp ( change : DcisChange , data : FactionXpData ) : Object
 	{method}  {static} -mission ( change : DcisChange , data : MissionData ) : Object
 	{method}  {static} -note ( change : DcisChange , data : NoteToOperativesData ) : Object
 	{method}  {static} +of ( event : HistoryEvent ) : Optional
@@ -3279,7 +3283,7 @@ class DiscordReplies {
 
 class DomainEventConfiguration {
 	{method} +actionToastListener ( publisher : ApplicationEventPublisher ) : ActionToastListener
-	{method} +cloudEventPublisher ( publisher : ApplicationEventPublisher ) : CloudEventPublisher
+	{method} +cloudEventPublisher ( publisher : ApplicationEventPublisher , senders : ObjectProvider ) : CloudEventPublisher
 	{method} +historyEventListener ( recorder : HistoryRecorder , writer : HistoryWriter , revisions : ObjectProvider ) : HistoryEventListener
 	{method} +historyRecorder ( history : HistoryPersistencePort , profiles : ProfileHistoryPort , dcisClock : Clock ) : HistoryRecorder
 	{method} +profileHistoryPort ( history : ProfileHistoryPersistencePort ) : ProfileHistoryPort
@@ -3456,6 +3460,48 @@ class FactionCreatedV1 {
 }
 
 
+class FactionCreatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : FactionData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class FactionData {
+	{field} -cosm : String
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -description : String
+	{field} -id : UUID
+	{field} -modified : OffsetDateTime
+	{field} -name : String
+	{field} -slug : String
+	{field} -systemName : String
+	{field} -version : Integer
+	{field} -withdrawn : OffsetDateTime
+	{method} +cosm () : String
+	{method} +created () : OffsetDateTime
+	{method} +deleted () : OffsetDateTime
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +favicon () : FactionImageData
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +logo () : FactionImageData
+	{method} +modified () : OffsetDateTime
+	{method} +name () : String
+	{method}  {static} +of ( faction : Faction ) : FactionData
+	{method} +slug () : String
+	{method} +symbol () : FactionImageData
+	{method} +systemName () : String
+	{method} +toString () : String
+	{method} +version () : Integer
+	{method} +withdrawn () : OffsetDateTime
+}
+
+
 class FactionData {
 	{field} -cosm : String
 	{field} -description : String
@@ -3481,6 +3527,15 @@ class FactionData {
 	{method} +revision () : long
 	{method} +slug () : String
 	{method} +systemName () : String
+	{method} +toString () : String
+}
+
+
+class FactionDeletedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : FactionData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
 	{method} +toString () : String
 }
 
@@ -3606,6 +3661,18 @@ class FactionImageConfiguration {
 	{method} +imageCallerResolver ( callers : OperativeCallerFactory ) : ImageCallerResolver
 	{method}  {static} +legacyImageImportProperties ( environment : Environment ) : LegacyImageImportProperties
 	{method} +remoteImagePort ( remote : ObjectProvider ) : SharedRemoteImagePort
+}
+
+
+class FactionImageData {
+	{field} -alt : String
+	{field} -image : UUID
+	{method} +alt () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +image () : UUID
+	{method}  {static} ~of ( image : FactionImage ) : FactionImageData
+	{method} +toString () : String
 }
 
 
@@ -3762,6 +3829,15 @@ class FactionUpdatedV1 {
 }
 
 
+class FactionUpdatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : FactionData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class FactionViewMapper {
 	{field} -t : MessageLocalizer
 	{method} +commanderFactions ( all : List , chosen : Set , editable : boolean , url : String , shown : Set ) : CommanderFactionsView
@@ -3806,6 +3882,51 @@ class FactionXpApiController {
 }
 
 
+class FactionXpBookedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : FactionXpData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class FactionXpCreatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : FactionXpData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class FactionXpData {
+	{field} -balance : int
+	{field} -faction : UUID
+	{field} -modified : OffsetDateTime
+	{field} -slug : String
+	{field} -version : Integer
+	{method} +balance () : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : UUID
+	{method} +hashCode () : int
+	{method} +modified () : OffsetDateTime
+	{method}  {static} +of ( account : FactionXp ) : FactionXpData
+	{method} +slug () : String
+	{method} +toString () : String
+	{method} +version () : Integer
+}
+
+
+class FactionXpDeletedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : FactionXpData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class FactionXpDto {
 	{field} -balance : int
 	{field} -faction : String
@@ -3815,6 +3936,15 @@ class FactionXpDto {
 	{method} +faction () : String
 	{method} +hashCode () : int
 	{method} +modified () : Instant
+	{method} +toString () : String
+}
+
+
+class FactionXpUpdatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : FactionXpData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
 	{method} +toString () : String
 }
 
@@ -7980,7 +8110,12 @@ FactionApiController *--  FactionApiMapper : mapper
 FactionApiMapperImpl ..|>  FactionApiMapper
 FactionChoice *--  CosmBadge : cosm
 FactionCreatedV1 *--  FactionData : data
+FactionCreatedV1 *--  FactionData : data
 FactionCreatedV1 ..|>  CodexFactionEvent
+FactionData *--  FactionImageData : favicon
+FactionData *--  FactionImageData : logo
+FactionData *--  FactionImageData : symbol
+FactionDeletedV1 *--  FactionData : data
 FactionDeletedV1 *--  FactionData : data
 FactionDeletedV1 ..|>  CodexFactionEvent
 FactionDetailDto *--  FactionImageDto : favicon
@@ -8006,9 +8141,14 @@ FactionPagesExceptionHandler *--  FactionViewMapper : factions
 FactionRow *--  CosmBadge : cosm
 FactionSelection *--  Factions : factions
 FactionUpdatedV1 *--  FactionData : data
+FactionUpdatedV1 *--  FactionData : data
 FactionUpdatedV1 ..|>  CodexFactionEvent
 FactionViewMapper *--  Factions : factions
 FactionXpApiController *--  DecisionPointApiMapper : mapper
+FactionXpBookedV1 *--  FactionXpData : data
+FactionXpCreatedV1 *--  FactionXpData : data
+FactionXpDeletedV1 *--  FactionXpData : data
+FactionXpUpdatedV1 *--  FactionXpData : data
 FormView "1" o-- "0..*"  Option : cosms
 FormView *--  Frame : frame
 Frame "1" o-- "0..*"  Option : factions

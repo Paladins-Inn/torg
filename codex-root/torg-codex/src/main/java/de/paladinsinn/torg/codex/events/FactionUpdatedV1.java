@@ -16,7 +16,7 @@ import de.paladinsinn.torg.core.events.api.CloudEventType;
  * @param data the public state of the faction; written as the fields of the JSON data.
  */
 @CloudEventType(value = "de.paladinsinn.torg.codex.faction.updated.v1", routingKey = "torg-codex.faction.updated")
-public record FactionUpdatedV1(@JsonUnwrapped FactionData data) implements CloudEventSubject {
+public record FactionUpdatedV1(@JsonUnwrapped FactionData data) implements CloudEventSubject, CatalogAreaHeader {
     @Override
     public String cloudEventSubject() {
         return data.id().toString();

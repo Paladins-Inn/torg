@@ -200,16 +200,30 @@ Without the broker, events stay local: `torg.events.enabled=false`, or no `torg.
 need no broker.
 
 [[catalog-events]]
-== Events of the Factions and Cosms ({adr-003}, {adr-019})
+== Events of the Catalog ({adr-003}, {adr-019})
 
-The Torg Codex tells other systems about its factions and cosms:
+The Torg Codex tells other systems about its catalog entries:
 
-* `CatalogCloudEventPublisher` in `de.paladinsinn.torg.codex.events` listens to the domain events of the editorial
-  catalog and publishes the event class of the change as a Spring event. `torg-events` sends it after the commit.
-* The data comes from the port `CatalogSnapshotQuery`. It answers without regard to the caller and returns only what an
-  anonymous reader sees (`PublicFaction`, `PublicCosm`), so an event cannot carry bound text.
-* The port `CatalogRepeatCommand` sends every faction and every cosm again as `updated`. Chief editors and
-  administrators start it on the page `/admin/catalog-events` ({adr-025}).
+* `CatalogCloudEventPublisher` in `de.paladinsinn.torg.codex.events` publishes the events of the factions and cosms.
+  `CatalogEntryCloudEventPublisher` in the same package publishes the events of the other areas: races, perks, perk
+  groups, spells, spell lists, miracles, miracle lists, powers, power lists, items, vehicles, shards, threats,
+  publications, and tags. Both listen to the domain events of the editorial catalog and publish the event class of
+  the change as a Spring event. `torg-events` sends it after the commit.
+* The data comes from the ports `CatalogSnapshotQuery` (factions and cosms) and `CatalogEntrySnapshotQuery` (all other
+  areas). They answer without regard to the caller: they decide for an anonymous reader (`OwnedProducts.anonymous()`),
+  never with the products of the current caller. Every answer passes an allow-list record of `domain.access`
+  (`PublicFaction`, `PublicCosm`, `PublicSpell`, and so on), so an event cannot carry bound text.
+* A save that changes related entries too, such as a perk that moves to another perk group, publishes the domain event
+  `EditorialEntriesRelated` with these entries. The publisher sends an `updated` event for each of them.
+* A new entry that an anonymous reader cannot read at all also sends its purchase teaser as
+  `torg-codex.teaser.created`.
+* The events of the other areas and the teasers expire after `torg.codex.events.ttl` (environment variable
+  `TORG_CODEX_EVENTS_TTL`, default `24h`, `CloudEventTimeToLive`). The events of the factions and cosms do not expire,
+  because the DCIS keeps its state from them. All catalog events carry the header `ce-catalogarea`
+  (`CloudEventMessageHeaders`).
+* The port `CatalogRepeatCommand` sends every entry of every area again as `updated`: the publications and tags first,
+  then the cosms and factions, then the other areas. Chief editors and administrators start it on the page
+  `/admin/catalog-events` ({adr-025}).
 * The property `torg.codex.events.public-base-url` (environment variable `TORG_CODEX_PUBLIC_BASE_URL`) is the address
   below which the events name the images.
 
@@ -241,7 +255,7 @@ cancel requests, notifications — is published through the port `ClusterEventPo
   `<prefix>.cluster-events`. The routing keys stay `torg-codex.cluster.<event>`, so every queue binds
   `torg-codex.cluster.#`.
 * `ClusterEventPort` sends the cluster events itself. `torg.events.publisher.auto-forward` stays `true` for the events
-  of the factions and cosms. It does not send a cluster event twice: with the broker, the record is a local Spring event
+  of the catalog. It does not send a cluster event twice: with the broker, the record is a local Spring event
   only when it arrives, and `torg-events` never forwards a received event.
 * Consumers only update in-memory state; HTTP requests read that state. Events carry no credentials and no session
   ids.

@@ -158,7 +158,7 @@ class CatalogEventsIT extends EditorialTestSupport {
             assertThat(sent(FactionUpdatedV1.class)).extracting(event -> event.data().id()).contains(bound);
             assertThat(sent(CosmUpdatedV1.class)).extracting(event -> event.data().id()).contains(cosm);
             assertThat(perform(get(REPEAT).session(session)).getContentAsString())
-                    .contains("All factions and cosms are sent again.");
+                    .contains("All catalog entries are sent again.");
         }
         assertThat(jdbc.queryForObject("SELECT editorial_revision FROM torg_faction WHERE id = ?", Long.class, bound))
                 .as("the entry did not change").isZero();

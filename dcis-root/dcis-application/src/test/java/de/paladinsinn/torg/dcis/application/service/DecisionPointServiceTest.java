@@ -36,6 +36,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.FactionXpEvent;
 import de.paladinsinn.torg.dcis.domain.event.DecisionPointEvent;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
@@ -63,6 +64,7 @@ import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.tooLo
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -637,6 +639,31 @@ class DecisionPointServiceTest {
         assertThat(accounts.entries).extracting(HistoryEntry::getData).containsExactly(
                 "Booked 3 XP for world history " + due.getId() + ", balance 3",
                 "Booked 5 XP for world history " + due.getId() + ", balance 15");
+    }
+
+    @Test
+    void theRatingPublishesEachChangedXpAccountAsBookedWithoutHistoryEntries() {
+        DecisionPoint due = due();
+        accounts.put(BETA_ID, BETA, 10);
+
+        service.rate(due.getId(), xp(3, 5), null, TEXT, " SYN text ", ORGA);
+
+        assertThat(events.history(FactionXpEvent.class)).hasSize(2).allSatisfy(event -> {
+            assertThat(event.change()).isEqualTo(DcisChange.BOOKED);
+            assertThat(event.history().actor()).isEqualTo(ORGA_ID);
+            assertThat(event.history().text()).isNull();
+            assertThat(event.history().entries()).isEmpty();
+        }).extracting(event -> event.account().getSlug(), event -> event.account().getFaction(),
+                event -> event.account().getBalance())
+                .containsExactly(tuple(ALPHA, ALPHA_ID, 3), tuple(BETA, BETA_ID, 15));
+
+        service.rate(due.getId(), xp(3, 6), xp(3, 5), TEXT, null, ORGA);
+
+        assertThat(events.history(FactionXpEvent.class)).as("an unchanged award books nothing").hasSize(3).last()
+                .satisfies(event -> {
+                    assertThat(event.account().getSlug()).isEqualTo(BETA);
+                    assertThat(event.account().getBalance()).isEqualTo(16);
+                });
     }
 
     @Test

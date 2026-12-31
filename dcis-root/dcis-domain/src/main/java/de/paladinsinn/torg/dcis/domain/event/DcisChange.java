@@ -25,6 +25,8 @@ public enum DcisChange {
     PUBLISHED,
     /** A decision point was rated, and its awards were booked. */
     RATED,
+    /** The rating of a decision point booked XP on the XP account of a faction. */
+    BOOKED,
     /** The date, the time zone, or the location of a briefing changed. */
     RESCHEDULED,
     /** An operative was registered, approved, confirmed, declined, added, removed, or debriefed. */

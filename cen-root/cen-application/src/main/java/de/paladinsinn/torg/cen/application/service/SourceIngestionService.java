@@ -7,12 +7,15 @@ package de.paladinsinn.torg.cen.application.service;
 
 import de.paladinsinn.torg.cen.application.port.in.ConcurrentArticleChangeException;
 import de.paladinsinn.torg.cen.application.port.in.SourceEventCommand;
+import de.paladinsinn.torg.cen.application.port.out.ArticleEventPort;
 import de.paladinsinn.torg.cen.application.port.out.ArticleLinks;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.CampaignPersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.DraftTemplates;
+import de.paladinsinn.torg.cen.application.port.out.PublishedArticle;
 import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
 import de.paladinsinn.torg.cen.domain.Article;
+import de.paladinsinn.torg.cen.domain.ArticleState;
 import de.paladinsinn.torg.cen.domain.FactionCatalogue;
 import de.paladinsinn.torg.cen.domain.SourceKind;
 import de.paladinsinn.torg.cen.domain.SourceNotice;
@@ -65,6 +68,9 @@ import java.util.stream.Stream;
  *     </li>
  *     <li>The team of a debrief or report keeps only the operatives whose handlers consent; the others are never
  *     stored. When a consent ends, the operative leaves every stored team.</li>
+ *     <li>A released article whose public view changes with the copy, for example its CED, is announced to other systems
+ *     as changed ({@link ArticleEventPort#updated}). A notice changes nothing that a reader sees, so it announces
+ *     nothing; the text of a released article only changes through an editor.</li>
  * </ol>
  *
  * <p>An event locks the parents of its object and the operatives of its team for reading before it locks its own copy.
@@ -83,6 +89,7 @@ public class SourceIngestionService implements SourceEventCommand {
     private final Clock clock;
     private final Supplier<UUID> ids;
     private final OperativeLinkReader reader;
+    private final ArticleEventPort events;
 
     /**
      * @param sources   the source copies.
@@ -93,11 +100,12 @@ public class SourceIngestionService implements SourceEventCommand {
      * @param clock     the clock.
      * @param ids       the generator of article ids.
      * @param links     the links of the rendered variants.
+     * @param events    the announcements of the released articles to other systems.
      */
     public SourceIngestionService(final SourcePersistencePort sources, final ArticlePersistencePort articles,
                                   final CampaignPersistencePort campaigns,
                                   final DraftTemplates templates, final FactionCatalogue factions, final Clock clock,
-                                  final Supplier<UUID> ids, final ArticleLinks links) {
+                                  final Supplier<UUID> ids, final ArticleLinks links, final ArticleEventPort events) {
         this.sources = Objects.requireNonNull(sources, "sources");
         this.articles = Objects.requireNonNull(articles, "articles");
         this.campaigns = Objects.requireNonNull(campaigns, "campaigns");
@@ -106,6 +114,7 @@ public class SourceIngestionService implements SourceEventCommand {
         this.clock = Objects.requireNonNull(clock, "clock");
         this.ids = Objects.requireNonNull(ids, "ids");
         this.reader = new OperativeLinkReader(links);
+        this.events = Objects.requireNonNull(events, "events");
     }
 
     @Override
@@ -125,6 +134,7 @@ public class SourceIngestionService implements SourceEventCommand {
             }
             forgetPerson(source, false);
             forgetMembership(source);
+            announce(null, source);
             rejoinChildren(source, now);
             log.info("Source received. kind={} id={} version={}", source.ref().kind(), source.ref().id(),
                     source.version());
@@ -169,6 +179,7 @@ public class SourceIngestionService implements SourceEventCommand {
         }
         forgetPerson(source, previous.isPersonRemoved());
         forgetMembership(source);
+        announce(previous, source);
     }
 
     /** A debrief that learns the faction of its briefing for the first time gets its drafts now. */
@@ -244,6 +255,21 @@ public class SourceIngestionService implements SourceEventCommand {
         if (source.isPersonRemoved() && !before) {
             articles.forgetNaming(source.ref());
             log.info("Former texts about a pseudonymised operative erased. id={}", source.ref().id());
+        }
+    }
+
+    /**
+     * Announces the released articles about the object whose public view changed with the copy. The articles are read
+     * after the changes of this event, so the announcements carry the stored versions.
+     */
+    private void announce(final SourceObject previous, final SourceObject source) {
+        for (Article article : articles.findBySource(source.ref())) {
+            if (article.state() == ArticleState.RELEASED) {
+                PublishedArticle current = PublishedArticle.of(article, source);
+                if (!current.sameContent(PublishedArticle.of(article, previous))) {
+                    events.updated(current);
+                }
+            }
         }
     }
 

@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.View;
 
 /**
- * Sends all factions and cosms to the other systems again (ADR-003, ADR-025): a page that explains the action, and a
+ * Sends all catalog entries to the other systems again (ADR-003, ADR-025): a page that explains the action, and a
  * CSRF-protected form post. Chief editors and administrators may use it; the use case checks this again.
  */
 @Controller
@@ -35,7 +35,7 @@ public class CatalogEventsController {
     /** Explains the action. */
     @GetMapping
     String show(final Model model, final HttpServletRequest request) {
-        model.addAttribute(EditorialActionPages.MODEL, chromes.of("Factions and cosms for other systems", request));
+        model.addAttribute(EditorialActionPages.MODEL, chromes.of("Catalog entries for other systems", request));
         return "admin/pages/catalogEvents";
     }
 

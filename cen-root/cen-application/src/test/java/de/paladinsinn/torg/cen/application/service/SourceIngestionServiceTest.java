@@ -54,7 +54,7 @@ class SourceIngestionServiceTest {
         articles = new InMemoryStores.Articles();
         campaigns = new InMemoryStores.Campaigns();
         service = new SourceIngestionService(sources, articles, campaigns, new InMemoryStores.Templates(), FACTIONS,
-                Clock.fixed(NOW, ZoneOffset.UTC), UUID::randomUUID, InMemoryStores.LINKS);
+                Clock.fixed(NOW, ZoneOffset.UTC), UUID::randomUUID, InMemoryStores.LINKS, event -> { });
     }
 
     private static SourceObject mission(final int version) {
@@ -378,7 +378,7 @@ class SourceIngestionServiceTest {
             }
         };
         service = new SourceIngestionService(sources, racing, campaigns, new InMemoryStores.Templates(), FACTIONS,
-                Clock.fixed(NOW, ZoneOffset.UTC), UUID::randomUUID, InMemoryStores.LINKS);
+                Clock.fixed(NOW, ZoneOffset.UTC), UUID::randomUUID, InMemoryStores.LINKS, event -> { });
         service.ingest(operative(1));
         SourceObject ended = operative(2).toBuilder().newsConsent(false).build();
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.ingest(ended)).isInstanceOf(

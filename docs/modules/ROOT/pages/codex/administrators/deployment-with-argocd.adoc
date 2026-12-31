@@ -525,18 +525,22 @@ and sets `TORG_CODEX_MESSAGING_PREFIX=torg-codex-dev` in `env`. The routing keys
 the binding `torg-codex-dev.cluster.#` until no replica of a release before the move to `torg-events` runs any more.
 
 [[catalog-events]]
-==== Events of the factions and cosms for other systems
+==== Events of the catalog entries for other systems
 
-{codex} sends the changes of its factions and cosms to the same exchange. {codex} needs no further queue and no further
-binding. Prepare these parts:
+{codex} sends the changes of its catalog entries to the same exchange: the factions and cosms, the other catalog areas,
+and the teasers of new locked entries. {codex} needs no further queue and no further binding. Prepare these parts:
 
 . Set `TORG_CODEX_PUBLIC_BASE_URL` in `env` to the public address of {codex}, for example `https://codex.example.org`.
   Without it, {codex} sends no events of factions with images and logs a warning.
 . In the values of the receiving system, for example the DCIS, create a quorum queue such as `dcis.torg-codex-events`.
   Bind it to the exchange `torg-codex.events` with the routing keys `torg-codex.faction.*` and `torg-codex.cosm.*`.
+  A system that takes over other areas binds their routing keys, for example `torg-codex.spell.*` or
+  `torg-codex.teaser.created`.
+. Optionally set `TORG_CODEX_EVENTS_TTL` (default `24h`): the messages of the other areas and of the teasers expire
+  after it in a quorum or classic queue. The events of the factions and cosms do not expire.
 . Allow the outbound HTTPS requests with which the receiving system loads the images from the public address.
-. After the first rollout and after each data load, open **Administration** → **Factions and cosms for other systems**,
-  and click **Send all factions and cosms again**. A data load sends no events.
+. After the first rollout and after each data load, open **Administration** → **Catalog entries for other systems**,
+  and click **Send all catalog entries again**. A data load sends no events.
 
 The dev instance sends to its own exchange `torg-codex-dev.events`. The queue of the receiving dev instance MUST bind
 that exchange with the same routing keys. The xref:arc42:08_concepts/events-catalogue.adoc#torg-codex-catalog[event

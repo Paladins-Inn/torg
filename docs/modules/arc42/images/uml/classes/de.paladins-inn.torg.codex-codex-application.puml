@@ -260,6 +260,34 @@ class CatalogEntryRepeated {
 }
 
 
+interface CatalogEntrySnapshotQuery {
+	{method}  {abstract} +areas () : List
+	{method}  {abstract} +find ( area : CatalogArea , id : UUID ) : Optional
+	{method}  {abstract} +ids ( area : CatalogArea ) : List
+	{method}  {abstract} +lastStateOf ( entry : CatalogEntry ) : Optional
+	{method}  {abstract} +teaserOf ( area : CatalogArea , id : UUID ) : Optional
+}
+
+
+class CatalogEntrySnapshotService {
+	{field} {static} -AREAS : List
+	{field} {static} -PAGE : int
+	{field} -policy : CatalogAccessPolicy
+	{field} -referenced : Map
+	{method} +areas () : List
+	{method} -entry ( area : CatalogArea , id : UUID ) : Optional
+	{method} +find ( area : CatalogArea , id : UUID ) : Optional
+	{method} -granted ( area : CatalogArea , ids : Collection ) : Predicate
+	{method} +ids ( area : CatalogArea ) : List
+	{method} +lastStateOf ( entry : CatalogEntry ) : Optional
+	{method} -publication ( codexId : String ) : Optional
+	{method} -query ( area : CatalogArea ) : RestrictedCatalogQuery
+	{method}  {static} -sorted ( found : List , name : Function , id : Function ) : List
+	{method} +teaserOf ( area : CatalogArea , id : UUID ) : Optional
+	{method}  {static} -weapons ( vehicle : Vehicle ) : List
+}
+
+
 class CatalogFilterCriteria {
 	{field} -cosms : Set
 	{field} -groupings : Map
@@ -374,7 +402,7 @@ interface CatalogRepeatPermissionPort {
 class CatalogRepeatService {
 	{field} -events : DomainEventPublisher
 	{field} {static} -log : Logger
-	{method} -repeat ( area : CatalogArea , entries : List ) : int
+	{method} -repeat ( area : CatalogArea , ids : List ) : int
 	{method} +repeatAll () : int
 }
 
@@ -1018,6 +1046,7 @@ class EditorialCatalogService {
 	{method} -record ( entry : CatalogEntry , members : CatalogEntry ) : Record
 	{method} -references ( area : CatalogArea , added : Map , issues : List ) : void
 	{method}  {static} -rejected () : EditorialCatalogException
+	{method} -related ( draft : Draft , actor : UUID ) : void
 	{method}  {static} -relatedConflict () : EditorialCatalogException
 	{method} -relationship ( area : CatalogArea , query : ChoiceQuery ) : Page
 	{method} -requireCreation ( area : CatalogArea , grants : Grants ) : void
@@ -1058,6 +1087,17 @@ class EditorialDraftPreview {
 	{field} -policy : CatalogAccessPolicy
 	{method} +preview ( area : String , record : UUID , change : Change , owned : Set ) : Rendering
 	{method} -sections ( draft : CatalogEntry , owned : Set ) : List
+}
+
+
+class EditorialEntriesRelated {
+	{field} {static} +TYPE : String
+	{field} -editor : UUID
+	{method} +editor () : UUID
+	{method} +entries () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
 }
 
 
@@ -1312,6 +1352,17 @@ class EditorialTags {
 annotation EnableDrivethruRPG
 
 annotation EnableDrivethruRPGSecurity
+
+class Entry {
+	{field} -area : String
+	{field} -entry : UUID
+	{method} +area () : String
+	{method} +entry () : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
 
 interface EntryTagPort {
 	{method}  {abstract} +tagsOf ( area : CatalogArea , entries : Collection ) : Map
@@ -2339,6 +2390,17 @@ class SitemapCatalogService {
 
 class Snapshot {
 	{field} -revision : long
+	{field} -state : PublicEntry
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +state () : PublicEntry
+	{method} +toString () : String
+}
+
+
+class Snapshot {
+	{field} -revision : long
 	{field} -state : Object
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -2569,6 +2631,11 @@ CatalogBrowseService *--  DeckCatalogQuery : NO_DECKS
 CatalogBrowseService *--  DeckCatalogQuery : deckCatalogQuery
 CatalogBrowseService *--  EntryTagPort : entryTags
 CatalogBrowseService ..|>  CatalogBrowseQuery
+CatalogEntrySnapshotService "1" o-- "0..*"  RestrictedCatalogQuery : entries
+CatalogEntrySnapshotService *--  CatalogQuery : publications
+CatalogEntrySnapshotService *--  CatalogQuery : tags
+CatalogEntrySnapshotService *--  EditorialCatalogWritePort : revisions
+CatalogEntrySnapshotService ..|>  CatalogEntrySnapshotQuery
 CatalogFilterCriteria *--  PublicationFilter : publication
 CatalogFilterCriteria *--  SortDirection : direction
 CatalogQueryService *--  CatalogPersistencePort : persistence
@@ -2577,6 +2644,7 @@ CatalogQueryService ..|>  CatalogQuery
 CatalogReferenceQueryService *--  CatalogAccessObserver : observer
 CatalogReferenceQueryService *--  CatalogReferencePersistencePort : persistence
 CatalogReferenceQueryService ..|>  CatalogReferenceQuery
+CatalogRepeatService *--  CatalogEntrySnapshotQuery : entries
 CatalogRepeatService *--  CatalogRepeatPermissionPort : permission
 CatalogRepeatService *--  CatalogSnapshotQuery : snapshots
 CatalogRepeatService ..|>  CatalogRepeatCommand
@@ -2637,6 +2705,7 @@ EditorialCatalogService ..|>  EditorialCatalog
 EditorialDraftPreview "1" o-- "0..*"  Visibility : VISIBILITY
 EditorialDraftPreview *--  EditorialCatalogService : catalog
 EditorialDraftPreview ..|>  EditorialPreview
+EditorialEntriesRelated "1" o-- "0..*"  Entry : entries
 EditorialHistoryService *--  EditorialHistoryPort : history
 EditorialHistoryService *--  EditorialPermissionsPort : permissions
 EditorialHistoryService *--  EditorialRelationships : relationships

@@ -479,6 +479,7 @@ class Cosm {
 
 
 enum DcisChange {
+	{field} +BOOKED
 	{field} +CONCLUDED
 	{field} +CREATED
 	{field} +DELETED

@@ -157,6 +157,12 @@ class CatalogAccessResponses {
 }
 
 
+interface CatalogAreaHeader {
+	{field} {static} +HEADER : String
+	{method} +messageHeaders () : Map
+}
+
+
 class CatalogBrowseConfiguration {
 	{method} ~catalogBrowseQuery ( sources : List , usageObserver : CatalogUsageObserver , deckCatalogQuery : DeckCatalogQuery , entryTags : EntryTagPort ) : CatalogBrowseQuery
 	{method} ~codexOverviewQuery ( sources : List , callerProducts : CallerProductsPort ) : CodexOverviewQuery
@@ -195,18 +201,42 @@ class CatalogCloudEventPublisher {
 }
 
 
+class CatalogEntryCloudEventPublisher {
+	{field} -clock : Clock
+	{field} -publisher : ApplicationEventPublisher
+	{field} -snapshots : CatalogEntrySnapshotQuery
+	{method} -area ( slug : String ) : Optional
+	{method} -changed ( slug : String , entry : UUID , kind : Function ) : void
+	{method} -deleted ( deleted : EditorialEntryDeleted ) : void
+	{method} +on ( event : DomainEvent ) : void
+	{method} -saved ( saved : EditorialEntrySaved ) : void
+}
+
+
+interface CatalogEntryEvent {
+	{method} +cloudEventSubject () : String
+	{method}  {abstract} +data () : PublicEntry
+	{method}  {abstract} +deleted () : OffsetDateTime
+	{method}  {abstract} +revision () : long
+}
+
+
 class CatalogEventConfiguration {
 	{method} ~catalogCloudEventPublisher ( snapshots : CatalogSnapshotQuery , properties : CatalogEventProperties , publisher : ApplicationEventPublisher ) : CatalogCloudEventPublisher
-	{method} ~catalogRepeatCommand ( snapshots : CatalogSnapshotQuery , permission : CatalogRepeatPermissionPort , publisher : ApplicationEventPublisher ) : CatalogRepeatCommand
+	{method} ~catalogEntryCloudEventPublisher ( snapshots : CatalogEntrySnapshotQuery , properties : CatalogEventProperties , publisher : ApplicationEventPublisher ) : CatalogEntryCloudEventPublisher
+	{method} ~catalogRepeatCommand ( snapshots : CatalogSnapshotQuery , entries : CatalogEntrySnapshotQuery , permission : CatalogRepeatPermissionPort , publisher : ApplicationEventPublisher ) : CatalogRepeatCommand
 }
 
 
 class CatalogEventProperties {
+	{field} {static} +DEFAULT_TTL : Duration
 	{field} -publicBaseUrl : String
+	{field} -ttl : Duration
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +publicBaseUrl () : String
 	{method} +toString () : String
+	{method} +ttl () : Duration
 }
 
 
@@ -247,6 +277,7 @@ class CatalogQueryConfiguration {
 	{field} -usageObserver : CatalogUsageObserver
 	{method} -accessPorts () : AccessPorts
 	{method} -anonymous ( area : EntityType , persistence : CatalogPersistencePort ) : RestrictedCatalogQuery
+	{method} ~catalogEntrySnapshotQuery ( races : JpaRacePersistenceAdapter , perks : JpaPerkPersistenceAdapter , groups : JpaPerkGroupPersistenceAdapter , spells : JpaSpellPersistenceAdapter , spellLists : JpaSpellListPersistenceAdapter , miracles : JpaMiraclePersistenceAdapter , miracleLists : JpaMiracleListPersistenceAdapter , powers : JpaPowerPersistenceAdapter , powerLists : JpaPowerListPersistenceAdapter , items : JpaItemPersistenceAdapter , vehicles : JpaVehiclePersistenceAdapter , shards : JpaShardPersistenceAdapter , threats : JpaThreatPersistenceAdapter , publications : JpaPublicationPersistenceAdapter , tags : JpaTagPersistenceAdapter , writer : EditorialCatalogWritePort ) : CatalogEntrySnapshotQuery
 	{method} ~catalogReferenceQuery ( persistence : JpaCatalogReferenceAdapter ) : CatalogReferenceQuery
 	{method} ~catalogSnapshotQuery ( factions : JpaFactionPersistenceAdapter , cosms : CatalogPersistencePort , writer : EditorialCatalogWritePort ) : CatalogSnapshotQuery
 	{method} ~cosmCatalogQuery ( persistence : CatalogPersistencePort ) : RestrictedCatalogQuery
@@ -1878,6 +1909,36 @@ class ItemController {
 }
 
 
+class ItemCreatedV1 {
+	{field} -data : PublicItem
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicItem
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
+class ItemDeletedV1 {
+	{field} -data : PublicItem
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicItem
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
 class ItemDetailDto {
 	{field} -additionalFeatures : String
 	{field} -ammo : String
@@ -1940,6 +2001,21 @@ class ItemSummaryDto {
 	{method} +id () : UUID
 	{method} +name () : String
 	{method} +publications () : List
+	{method} +toString () : String
+}
+
+
+class ItemUpdatedV1 {
+	{field} -data : PublicItem
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicItem
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
 	{method} +toString () : String
 }
 
@@ -2129,6 +2205,36 @@ class MiracleController {
 }
 
 
+class MiracleCreatedV1 {
+	{field} -data : PublicMiracle
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicMiracle
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
+class MiracleDeletedV1 {
+	{field} -data : PublicMiracle
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicMiracle
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
 class MiracleDetailDto {
 	{field} -axiom : String
 	{field} -castingTime : String
@@ -2160,6 +2266,36 @@ class MiracleListController {
 	{field} -catalogQuery : RestrictedCatalogQuery
 	{method} +getById ( id : UUID ) : ResponseEntity
 	{method} +list ( cosm : String ) : List
+}
+
+
+class MiracleListCreatedV1 {
+	{field} -data : PublicMiracleList
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicMiracleList
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
+class MiracleListDeletedV1 {
+	{field} -data : PublicMiracleList
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicMiracleList
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
 }
 
 
@@ -2217,6 +2353,21 @@ class MiracleListSummaryDto {
 }
 
 
+class MiracleListUpdatedV1 {
+	{field} -data : PublicMiracleList
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicMiracleList
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
 interface MiracleMapper {
 	{method}  {abstract} +toDetail ( miracle : Miracle , censor : Censor ) : MiracleDetailDto
 	{method}  {abstract} +toSummary ( miracle : Miracle ) : MiracleSummaryDto
@@ -2241,6 +2392,21 @@ class MiracleSummaryDto {
 	{method} +id () : UUID
 	{method} +name () : String
 	{method} +publications () : List
+	{method} +toString () : String
+}
+
+
+class MiracleUpdatedV1 {
+	{field} -data : PublicMiracle
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicMiracle
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
 	{method} +toString () : String
 }
 
@@ -2551,6 +2717,36 @@ class PerkController {
 }
 
 
+class PerkCreatedV1 {
+	{field} -data : PublicPerk
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicPerk
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
+class PerkDeletedV1 {
+	{field} -data : PublicPerk
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicPerk
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
 class PerkDetailDto {
 	{field} -clearanceLevel : ClearanceLevel
 	{field} -contradiction : boolean
@@ -2578,6 +2774,36 @@ class PerkGroupController {
 	{field} -catalogQuery : RestrictedCatalogQuery
 	{method} +getById ( id : UUID ) : ResponseEntity
 	{method} +list () : List
+}
+
+
+class PerkGroupCreatedV1 {
+	{field} -data : PublicPerkGroup
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicPerkGroup
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
+class PerkGroupDeletedV1 {
+	{field} -data : PublicPerkGroup
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicPerkGroup
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
 }
 
 
@@ -2627,6 +2853,21 @@ class PerkGroupSummaryDto {
 }
 
 
+class PerkGroupUpdatedV1 {
+	{field} -data : PublicPerkGroup
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicPerkGroup
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
 interface PerkMapper {
 	{method}  {abstract} +toDetail ( perk : Perk , censor : Censor ) : PerkDetailDto
 	{method}  {abstract} +toSummary ( perk : Perk ) : PerkSummaryDto
@@ -2656,10 +2897,55 @@ class PerkSummaryDto {
 }
 
 
+class PerkUpdatedV1 {
+	{field} -data : PublicPerk
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicPerk
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
 class PowerController {
 	{field} -catalogQuery : RestrictedCatalogQuery
 	{method} +getById ( id : UUID ) : ResponseEntity
 	{method} +list () : List
+}
+
+
+class PowerCreatedV1 {
+	{field} -data : PublicPower
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicPower
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
+class PowerDeletedV1 {
+	{field} -data : PublicPower
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicPower
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
 }
 
 
@@ -2698,6 +2984,36 @@ class PowerListController {
 	{field} -catalogQuery : RestrictedCatalogQuery
 	{method} +getById ( id : UUID ) : ResponseEntity
 	{method} +list ( cosm : String ) : List
+}
+
+
+class PowerListCreatedV1 {
+	{field} -data : PublicPowerList
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicPowerList
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
+class PowerListDeletedV1 {
+	{field} -data : PublicPowerList
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicPowerList
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
 }
 
 
@@ -2755,6 +3071,21 @@ class PowerListSummaryDto {
 }
 
 
+class PowerListUpdatedV1 {
+	{field} -data : PublicPowerList
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicPowerList
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
 interface PowerMapper {
 	{method}  {abstract} +toDetail ( power : Power , censor : Censor ) : PowerDetailDto
 	{method}  {abstract} +toSummary ( power : Power ) : PowerSummaryDto
@@ -2779,6 +3110,21 @@ class PowerSummaryDto {
 	{method} +id () : UUID
 	{method} +name () : String
 	{method} +publications () : List
+	{method} +toString () : String
+}
+
+
+class PowerUpdatedV1 {
+	{field} -data : PublicPower
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicPower
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
 	{method} +toString () : String
 }
 
@@ -2890,6 +3236,21 @@ class PublicationController {
 }
 
 
+class PublicationCreatedV1 {
+	{field} -data : PublicPublication
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicPublication
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
 class PublicationDeckGroupViewModel {
 	{field} -typeLabel : String
 	{method} +decks () : List
@@ -2911,6 +3272,21 @@ class PublicationDeckLinkViewModel {
 	{method} +detailPath () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class PublicationDeletedV1 {
+	{field} -data : PublicPublication
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicPublication
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
 	{method} +toString () : String
 }
 
@@ -3009,6 +3385,21 @@ class PublicationThumbnailViewModel {
 }
 
 
+class PublicationUpdatedV1 {
+	{field} -data : PublicPublication
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicPublication
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
 class QueryParam {
 	{field} -name : String
 	{field} -value : String
@@ -3024,6 +3415,36 @@ class RaceController {
 	{field} -catalogQuery : RestrictedCatalogQuery
 	{method} +getById ( id : UUID ) : ResponseEntity
 	{method} +list () : List
+}
+
+
+class RaceCreatedV1 {
+	{field} -data : PublicRace
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicRace
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
+class RaceDeletedV1 {
+	{field} -data : PublicRace
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicRace
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
 }
 
 
@@ -3075,6 +3496,21 @@ class RaceSummaryDto {
 	{method} +id () : UUID
 	{method} +name () : String
 	{method} +publications () : List
+	{method} +toString () : String
+}
+
+
+class RaceUpdatedV1 {
+	{field} -data : PublicRace
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicRace
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
 	{method} +toString () : String
 }
 
@@ -3288,6 +3724,36 @@ class ShardController {
 }
 
 
+class ShardCreatedV1 {
+	{field} -data : PublicShard
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicShard
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
+class ShardDeletedV1 {
+	{field} -data : PublicShard
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicShard
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
 class ShardDetailDto {
 	{field} -clearanceLevel : ClearanceLevel
 	{field} -id : UUID
@@ -3344,6 +3810,21 @@ class ShardSummaryDto {
 }
 
 
+class ShardUpdatedV1 {
+	{field} -data : PublicShard
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicShard
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
 class SizeOption {
 	{field} -label : String
 	{field} -selected : boolean
@@ -3371,6 +3852,36 @@ class SpellController {
 	{field} -catalogQuery : RestrictedCatalogQuery
 	{method} +getById ( id : UUID ) : ResponseEntity
 	{method} +list () : List
+}
+
+
+class SpellCreatedV1 {
+	{field} -data : PublicSpell
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicSpell
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
+class SpellDeletedV1 {
+	{field} -data : PublicSpell
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicSpell
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
 }
 
 
@@ -3405,6 +3916,36 @@ class SpellListController {
 	{field} -catalogQuery : RestrictedCatalogQuery
 	{method} +getById ( id : UUID ) : ResponseEntity
 	{method} +list ( cosm : String ) : List
+}
+
+
+class SpellListCreatedV1 {
+	{field} -data : PublicSpellList
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicSpellList
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
+class SpellListDeletedV1 {
+	{field} -data : PublicSpellList
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicSpellList
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
 }
 
 
@@ -3462,6 +4003,21 @@ class SpellListSummaryDto {
 }
 
 
+class SpellListUpdatedV1 {
+	{field} -data : PublicSpellList
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicSpellList
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
 interface SpellMapper {
 	{method}  {abstract} +toDetail ( spell : Spell , censor : Censor ) : SpellDetailDto
 	{method}  {abstract} +toSummary ( spell : Spell ) : SpellSummaryDto
@@ -3486,6 +4042,21 @@ class SpellSummaryDto {
 	{method} +id () : UUID
 	{method} +name () : String
 	{method} +publications () : List
+	{method} +toString () : String
+}
+
+
+class SpellUpdatedV1 {
+	{field} -data : PublicSpell
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicSpell
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
 	{method} +toString () : String
 }
 
@@ -3594,6 +4165,36 @@ class TagController {
 }
 
 
+class TagCreatedV1 {
+	{field} -data : PublicTag
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicTag
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
+class TagDeletedV1 {
+	{field} -data : PublicTag
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicTag
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
 class TagDetailDto {
 	{field} -clearanceLevel : ClearanceLevel
 	{field} -id : UUID
@@ -3637,6 +4238,34 @@ class TagSummaryDto {
 }
 
 
+class TagUpdatedV1 {
+	{field} -data : PublicTag
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicTag
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
+class TeaserCreatedV1 {
+	{field} -data : PublicTeaser
+	{field} -timeToLive : Duration
+	{method} +cloudEventSubject () : String
+	{method} +data () : PublicTeaser
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +messageHeaders () : Map
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
 class TeaserViewModel {
 	{field} -area : CatalogArea
 	{field} -editUrl : String
@@ -3656,6 +4285,36 @@ class ThreatController {
 	{field} -catalogQuery : RestrictedCatalogQuery
 	{method} +getById ( id : UUID ) : ResponseEntity
 	{method} +list ( cosm : String ) : List
+}
+
+
+class ThreatCreatedV1 {
+	{field} -data : PublicThreat
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicThreat
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
+class ThreatDeletedV1 {
+	{field} -data : PublicThreat
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicThreat
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
 }
 
 
@@ -3739,6 +4398,21 @@ class ThreatSummaryDto {
 	{method} +id () : UUID
 	{method} +name () : String
 	{method} +publications () : List
+	{method} +toString () : String
+}
+
+
+class ThreatUpdatedV1 {
+	{field} -data : PublicThreat
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicThreat
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
 	{method} +toString () : String
 }
 
@@ -3917,6 +4591,36 @@ class VehicleController {
 }
 
 
+class VehicleCreatedV1 {
+	{field} -data : PublicVehicle
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicVehicle
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
+class VehicleDeletedV1 {
+	{field} -data : PublicVehicle
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicVehicle
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
 class VehicleDetailDto {
 	{field} -axiomTech : String
 	{field} -clearanceLevel : ClearanceLevel
@@ -3993,6 +4697,21 @@ class VehicleSummaryDto {
 }
 
 
+class VehicleUpdatedV1 {
+	{field} -data : PublicVehicle
+	{field} -deleted : OffsetDateTime
+	{field} -revision : long
+	{field} -timeToLive : Duration
+	{method} +data () : PublicVehicle
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +timeToLive () : Duration
+	{method} +toString () : String
+}
+
+
 class VehicleWeaponDto {
 	{field} -ammo : String
 	{field} -amount : String
@@ -4061,6 +4780,8 @@ Authoring "1" o-- "0..*"  Option : markers
 Authoring *--  Authoring : NONE
 CatalogAccessResponses *--  EntryTeaserMapper : teaserMapper
 CatalogCloudEventPublisher *--  CatalogEventProperties : properties
+CatalogEntryCloudEventPublisher *--  CatalogEventProperties : properties
+CatalogEntryEvent ..|>  CatalogAreaHeader
 CatalogPageRequest *--  CatalogPageRequest : DEFAULT
 CatalogRouteRegistrar *--  CodexCategoryController : categoryController
 CatalogRouteRegistrar *--  CodexEntryDetailController : detailController
@@ -4090,7 +4811,9 @@ CosmController *--  CosmMapper : mapper
 CosmController *--  CurrentUserCensorFactory : censorFactory
 CosmController --  OptionalDriveThruApiKey
 CosmCreatedV1 *--  CosmData : data
+CosmCreatedV1 ..|>  CatalogAreaHeader
 CosmDeletedV1 *--  CosmData : data
+CosmDeletedV1 ..|>  CatalogAreaHeader
 CosmDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 CosmDetailDto *--  CosmRefDto : cosm
 CosmMapperImpl -->  TorgMappingSupport : torgMappingSupport
@@ -4098,6 +4821,7 @@ CosmMapperImpl ..|>  CosmMapper
 CosmSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
 CosmSummaryDto *--  CosmRefDto : cosm
 CosmUpdatedV1 *--  CosmData : data
+CosmUpdatedV1 ..|>  CatalogAreaHeader
 CurrentUserCensorFactory *--  ProductOwnershipResolver : ownershipResolver
 DeletePage *--  Chrome : chrome
 Detail *--  Chrome : chrome
@@ -4144,7 +4868,9 @@ FactionController *--  CurrentUserCensorFactory : censorFactory
 FactionController *--  FactionMapper : mapper
 FactionController --  OptionalDriveThruApiKey
 FactionCreatedV1 *--  FactionData : data
+FactionCreatedV1 ..|>  CatalogAreaHeader
 FactionDeletedV1 *--  FactionData : data
+FactionDeletedV1 ..|>  CatalogAreaHeader
 FactionDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 FactionDetailDto *--  CosmRefDto : cosm
 FactionMapperImpl -->  TorgMappingSupport : torgMappingSupport
@@ -4152,6 +4878,7 @@ FactionMapperImpl ..|>  FactionMapper
 FactionSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
 FactionSummaryDto *--  CosmRefDto : cosm
 FactionUpdatedV1 *--  FactionData : data
+FactionUpdatedV1 ..|>  CatalogAreaHeader
 FilterPanelViewModel "1" o-- "0..*"  GroupingFacetGroup : groupingFacets
 Form *--  Chrome : chrome
 GallerySectionViewModel "1" o-- "0..*"  GalleryImageViewModel : images
@@ -4178,12 +4905,15 @@ ItemController *--  CatalogAccessResponses : responses
 ItemController *--  CurrentUserCensorFactory : censorFactory
 ItemController *--  ItemMapper : mapper
 ItemController --  OptionalDriveThruApiKey
+ItemCreatedV1 ..|>  CatalogEntryEvent
+ItemDeletedV1 ..|>  CatalogEntryEvent
 ItemDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 ItemDetailDto *--  CosmRefDto : cosm
 ItemMapperImpl -->  TorgMappingSupport : torgMappingSupport
 ItemMapperImpl ..|>  ItemMapper
 ItemSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
 ItemSummaryDto *--  CosmRefDto : cosm
+ItemUpdatedV1 ..|>  CatalogEntryEvent
 LibrarySyncCancelRequestedV1 ..|>  ClusterEventEnvelope
 LibrarySyncInterruptedV1 ..|>  ClusterEventEnvelope
 LibrarySyncStateV1 ..|>  ClusterEventEnvelope
@@ -4197,21 +4927,27 @@ MiracleController *--  CatalogAccessResponses : responses
 MiracleController *--  CurrentUserCensorFactory : censorFactory
 MiracleController *--  MiracleMapper : mapper
 MiracleController --  OptionalDriveThruApiKey
+MiracleCreatedV1 ..|>  CatalogEntryEvent
+MiracleDeletedV1 ..|>  CatalogEntryEvent
 MiracleDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 MiracleDetailDto *--  DifficultyNumberDto : dn
 MiracleListController *--  CatalogAccessResponses : responses
 MiracleListController *--  CurrentUserCensorFactory : censorFactory
 MiracleListController *--  MiracleListMapper : mapper
 MiracleListController --  OptionalDriveThruApiKey
+MiracleListCreatedV1 ..|>  CatalogEntryEvent
+MiracleListDeletedV1 ..|>  CatalogEntryEvent
 MiracleListDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 MiracleListDetailDto *--  CosmRefDto : cosm
 MiracleListMapperImpl -->  TorgMappingSupport : torgMappingSupport
 MiracleListMapperImpl ..|>  MiracleListMapper
 MiracleListSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
 MiracleListSummaryDto *--  CosmRefDto : cosm
+MiracleListUpdatedV1 ..|>  CatalogEntryEvent
 MiracleMapperImpl -->  TorgMappingSupport : torgMappingSupport
 MiracleMapperImpl ..|>  MiracleMapper
 MiracleSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
+MiracleUpdatedV1 ..|>  CatalogEntryEvent
 NavContextViewModel "1" o-- "0..*"  NavSectionGroup : sections
 NavContextViewModel *--  CsrfViewModel : csrf
 NavContextViewModel *--  ToastRegionViewModel : toastRegion
@@ -4234,39 +4970,51 @@ PerkController *--  CatalogAccessResponses : responses
 PerkController *--  CurrentUserCensorFactory : censorFactory
 PerkController *--  PerkMapper : mapper
 PerkController --  OptionalDriveThruApiKey
+PerkCreatedV1 ..|>  CatalogEntryEvent
+PerkDeletedV1 ..|>  CatalogEntryEvent
 PerkDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 PerkDetailDto *--  CosmRefDto : cosm
 PerkGroupController *--  CatalogAccessResponses : responses
 PerkGroupController *--  CurrentUserCensorFactory : censorFactory
 PerkGroupController *--  PerkGroupMapper : mapper
 PerkGroupController --  OptionalDriveThruApiKey
+PerkGroupCreatedV1 ..|>  CatalogEntryEvent
+PerkGroupDeletedV1 ..|>  CatalogEntryEvent
 PerkGroupDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 PerkGroupMapperImpl -->  TorgMappingSupport : torgMappingSupport
 PerkGroupMapperImpl ..|>  PerkGroupMapper
 PerkGroupSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
+PerkGroupUpdatedV1 ..|>  CatalogEntryEvent
 PerkMapperImpl -->  TorgMappingSupport : torgMappingSupport
 PerkMapperImpl ..|>  PerkMapper
 PerkSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
 PerkSummaryDto *--  CosmRefDto : cosm
+PerkUpdatedV1 ..|>  CatalogEntryEvent
 PowerController *--  CatalogAccessResponses : responses
 PowerController *--  CurrentUserCensorFactory : censorFactory
 PowerController *--  PowerMapper : mapper
 PowerController --  OptionalDriveThruApiKey
+PowerCreatedV1 ..|>  CatalogEntryEvent
+PowerDeletedV1 ..|>  CatalogEntryEvent
 PowerDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 PowerDetailDto *--  DifficultyNumberDto : dn
 PowerListController *--  CatalogAccessResponses : responses
 PowerListController *--  CurrentUserCensorFactory : censorFactory
 PowerListController *--  PowerListMapper : mapper
 PowerListController --  OptionalDriveThruApiKey
+PowerListCreatedV1 ..|>  CatalogEntryEvent
+PowerListDeletedV1 ..|>  CatalogEntryEvent
 PowerListDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 PowerListDetailDto *--  CosmRefDto : cosm
 PowerListMapperImpl -->  TorgMappingSupport : torgMappingSupport
 PowerListMapperImpl ..|>  PowerListMapper
 PowerListSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
 PowerListSummaryDto *--  CosmRefDto : cosm
+PowerListUpdatedV1 ..|>  CatalogEntryEvent
 PowerMapperImpl -->  TorgMappingSupport : torgMappingSupport
 PowerMapperImpl ..|>  PowerMapper
 PowerSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
+PowerUpdatedV1 ..|>  CatalogEntryEvent
 Preview "1" o-- "0..*"  FieldProblem : fields
 Preview "1" o-- "0..*"  Option : ownerships
 Preview "1" o-- "0..*"  Section : sections
@@ -4275,16 +5023,22 @@ PreviewWindow *--  Preview : preview
 PublicationCard *--  PublicationThumbnailViewModel : thumbnail
 PublicationController *--  PublicationMapper : mapper
 PublicationController --  OptionalDriveThruApiKey
+PublicationCreatedV1 ..|>  CatalogEntryEvent
 PublicationDeckGroupViewModel "1" o-- "0..*"  PublicationDeckLinkViewModel : decks
+PublicationDeletedV1 ..|>  CatalogEntryEvent
 PublicationMapperImpl ..|>  PublicationMapper
+PublicationUpdatedV1 ..|>  CatalogEntryEvent
 RaceController *--  CatalogAccessResponses : responses
 RaceController *--  CurrentUserCensorFactory : censorFactory
 RaceController *--  RaceMapper : mapper
 RaceController --  OptionalDriveThruApiKey
+RaceCreatedV1 ..|>  CatalogEntryEvent
+RaceDeletedV1 ..|>  CatalogEntryEvent
 RaceDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 RaceMapperImpl -->  TorgMappingSupport : torgMappingSupport
 RaceMapperImpl ..|>  RaceMapper
 RaceSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
+RaceUpdatedV1 ..|>  CatalogEntryEvent
 RedisSessionSource -->  SessionCounts : snapshot
 RedisSessionSource ..|>  ActiveSessionSource
 Registered ..|>  Outcome
@@ -4296,32 +5050,41 @@ ShardController *--  CatalogAccessResponses : responses
 ShardController *--  CurrentUserCensorFactory : censorFactory
 ShardController *--  ShardMapper : mapper
 ShardController --  OptionalDriveThruApiKey
+ShardCreatedV1 ..|>  CatalogEntryEvent
+ShardDeletedV1 ..|>  CatalogEntryEvent
 ShardDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 ShardDetailDto *--  CosmRefDto : cosm
 ShardMapperImpl -->  TorgMappingSupport : torgMappingSupport
 ShardMapperImpl ..|>  ShardMapper
 ShardSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
 ShardSummaryDto *--  CosmRefDto : cosm
+ShardUpdatedV1 ..|>  CatalogEntryEvent
 Source "1" o-- "0..*"  Option : options
 SpellController *--  CatalogAccessResponses : responses
 SpellController *--  CurrentUserCensorFactory : censorFactory
 SpellController *--  SpellMapper : mapper
 SpellController --  OptionalDriveThruApiKey
+SpellCreatedV1 ..|>  CatalogEntryEvent
+SpellDeletedV1 ..|>  CatalogEntryEvent
 SpellDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 SpellDetailDto *--  DifficultyNumberDto : dn
 SpellListController *--  CatalogAccessResponses : responses
 SpellListController *--  CurrentUserCensorFactory : censorFactory
 SpellListController *--  SpellListMapper : mapper
 SpellListController --  OptionalDriveThruApiKey
+SpellListCreatedV1 ..|>  CatalogEntryEvent
+SpellListDeletedV1 ..|>  CatalogEntryEvent
 SpellListDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 SpellListDetailDto *--  CosmRefDto : cosm
 SpellListMapperImpl -->  TorgMappingSupport : torgMappingSupport
 SpellListMapperImpl ..|>  SpellListMapper
 SpellListSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
 SpellListSummaryDto *--  CosmRefDto : cosm
+SpellListUpdatedV1 ..|>  CatalogEntryEvent
 SpellMapperImpl -->  TorgMappingSupport : torgMappingSupport
 SpellMapperImpl ..|>  SpellMapper
 SpellSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
+SpellUpdatedV1 ..|>  CatalogEntryEvent
 SseNotificationBroadcaster *--  ToastViewModelMapper : toastMapper
 TableCellViewModel "1" o-- "0..*"  CosmBadgeViewModel : cosmBadges
 TableCellViewModel *--  SanitizedHtml : markupValue
@@ -4335,21 +5098,28 @@ TableViewModel *--  PaginationViewModel : pagination
 TableViewModel *--  PublicationFilterStatus : publicationFilter
 TagController *--  TagMapper : mapper
 TagController --  OptionalDriveThruApiKey
+TagCreatedV1 ..|>  CatalogEntryEvent
+TagDeletedV1 ..|>  CatalogEntryEvent
 TagDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 TagMapperImpl ..|>  TagMapper
 TagSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
+TagUpdatedV1 ..|>  CatalogEntryEvent
+TeaserCreatedV1 ..|>  CatalogAreaHeader
 TeaserViewModel "1" o-- "0..*"  PublicationCard : requiredProducts
 TeaserViewModel *--  NavContextViewModel : nav
 ThreatController *--  CatalogAccessResponses : responses
 ThreatController *--  CurrentUserCensorFactory : censorFactory
 ThreatController *--  ThreatMapper : mapper
 ThreatController --  OptionalDriveThruApiKey
+ThreatCreatedV1 ..|>  CatalogEntryEvent
+ThreatDeletedV1 ..|>  CatalogEntryEvent
 ThreatDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 ThreatDetailDto *--  CosmRefDto : cosm
 ThreatMapperImpl -->  TorgMappingSupport : torgMappingSupport
 ThreatMapperImpl ..|>  ThreatMapper
 ThreatSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
 ThreatSummaryDto *--  CosmRefDto : cosm
+ThreatUpdatedV1 ..|>  CatalogEntryEvent
 ToastRegionViewModel "1" o-- "0..*"  ToastViewModel : initialToasts
 ToastRegionViewModel *--  SyncIndicator : syncIndicator
 ToastViewModel *--  ToastActionView : action
@@ -4363,6 +5133,8 @@ VehicleController *--  CatalogAccessResponses : responses
 VehicleController *--  CurrentUserCensorFactory : censorFactory
 VehicleController *--  VehicleMapper : mapper
 VehicleController --  OptionalDriveThruApiKey
+VehicleCreatedV1 ..|>  CatalogEntryEvent
+VehicleDeletedV1 ..|>  CatalogEntryEvent
 VehicleDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 VehicleDetailDto "1" o-- "0..*"  VehicleWeaponDto : weaponry
 VehicleDetailDto *--  CosmRefDto : cosm
@@ -4370,6 +5142,7 @@ VehicleMapperImpl -->  TorgMappingSupport : torgMappingSupport
 VehicleMapperImpl ..|>  VehicleMapper
 VehicleSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
 VehicleSummaryDto *--  CosmRefDto : cosm
+VehicleUpdatedV1 ..|>  CatalogEntryEvent
 WebNotificationSupport *--  SseNotificationBroadcaster : sseBroadcaster
 WebNotificationSupport *--  ToastViewModelMapper : toastMapper
 

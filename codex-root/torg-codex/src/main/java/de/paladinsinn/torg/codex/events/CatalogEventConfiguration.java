@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.codex.events;
 
 import de.paladinsinn.drivethru.adapter.out.event.SpringDomainEventPublisherAdapter;
+import de.paladinsinn.torg.codex.application.port.in.CatalogEntrySnapshotQuery;
 import de.paladinsinn.torg.codex.application.port.in.CatalogRepeatCommand;
 import de.paladinsinn.torg.codex.application.port.in.CatalogSnapshotQuery;
 import de.paladinsinn.torg.codex.application.port.out.CatalogRepeatPermissionPort;
@@ -17,7 +18,7 @@ import org.springframework.context.annotation.Configuration;
 
 import java.time.Clock;
 
-/** Wires the published events of the factions and the cosms (ADR-003). */
+/** Wires the published events of the catalog (ADR-003). */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(CatalogEventProperties.class)
 public class CatalogEventConfiguration {
@@ -29,9 +30,18 @@ public class CatalogEventConfiguration {
     }
 
     @Bean
+    CatalogEntryCloudEventPublisher catalogEntryCloudEventPublisher(final CatalogEntrySnapshotQuery snapshots,
+                                                                    final CatalogEventProperties properties,
+                                                                    final ApplicationEventPublisher publisher) {
+        return new CatalogEntryCloudEventPublisher(snapshots, properties, publisher, Clock.systemUTC());
+    }
+
+    @Bean
     CatalogRepeatCommand catalogRepeatCommand(final CatalogSnapshotQuery snapshots,
+                                              final CatalogEntrySnapshotQuery entries,
                                               final CatalogRepeatPermissionPort permission,
                                               final ApplicationEventPublisher publisher) {
-        return new CatalogRepeatService(snapshots, permission, new SpringDomainEventPublisherAdapter(publisher));
+        return new CatalogRepeatService(snapshots, permission, new SpringDomainEventPublisherAdapter(publisher),
+                entries);
     }
 }

@@ -16,4 +16,14 @@ public interface ArticleDeletionEventPort {
      * @param event the event.
      */
     void publish(ArticlesDeleted event);
+
+    /**
+     * An article that was released at least once was deleted; a deleted draft announces nothing. The adapter sends it
+     * to other systems after the commit, like the events of {@link ArticleEventPort}.
+     *
+     * @param article the identifiers of the deleted article.
+     */
+    default void deleted(final ArticleKey article) {
+        // A port that only serves the messages of the editors announces nothing.
+    }
 }

@@ -14,6 +14,8 @@ import de.paladinsinn.torg.dcis.api.events.cloud.EventData.BriefingData;
 import de.paladinsinn.torg.dcis.api.events.cloud.EventData.CampaignData;
 import de.paladinsinn.torg.dcis.api.events.cloud.EventData.DebriefData;
 import de.paladinsinn.torg.dcis.api.events.cloud.EventData.DecisionPointData;
+import de.paladinsinn.torg.dcis.api.events.cloud.EventData.FactionData;
+import de.paladinsinn.torg.dcis.api.events.cloud.EventData.FactionXpData;
 import de.paladinsinn.torg.dcis.api.events.cloud.EventData.MissionData;
 import de.paladinsinn.torg.dcis.api.events.cloud.EventData.NoteToOperativesData;
 import de.paladinsinn.torg.dcis.api.events.cloud.EventData.OperativeData;
@@ -25,6 +27,8 @@ import de.paladinsinn.torg.dcis.domain.event.CampaignEvent;
 import de.paladinsinn.torg.dcis.domain.event.DcisChange;
 import de.paladinsinn.torg.dcis.domain.event.DebriefEvent;
 import de.paladinsinn.torg.dcis.domain.event.DecisionPointEvent;
+import de.paladinsinn.torg.dcis.domain.event.FactionEvent;
+import de.paladinsinn.torg.dcis.domain.event.FactionXpEvent;
 import de.paladinsinn.torg.dcis.domain.event.HistoryEvent;
 import de.paladinsinn.torg.dcis.domain.event.MissionEvent;
 import de.paladinsinn.torg.dcis.domain.event.NoteToOperativesEvent;
@@ -35,8 +39,9 @@ import java.util.Optional;
 
 /**
  * Maps the domain events of the DCIS to the published events of the event catalogue (ADR-003). Only the areas of the
- * catalogue are published: notes to operatives, operatives, missions, the campaign, decision points, briefings, debriefs, reports,
- * arbitrations, and user profiles. The history of a domain event (actor, text of the user, entries) is never published.
+ * catalogue are published: notes to operatives, operatives, missions, the campaign, decision points, briefings, debriefs,
+ * reports, arbitrations, factions, the XP accounts of the factions, and user profiles. The history of a domain event
+ * (actor, text of the user, entries) is never published.
  * A change that the catalogue does not list for an area, such as {@link DcisChange#NOTED}, publishes nothing. The events
  * of the user profiles come from the shared user profiles of {@code torg-security}; a change of the DCIS data of a
  * profile (the blacklist and the commander factions) publishes nothing.
@@ -64,6 +69,8 @@ public final class DcisCloudEvents {
             case ReportEvent report -> report(report.change(), ReportData.of(report.report()));
             case ArbitrationEvent arbitration ->
                     arbitration(arbitration.change(), ArbitrationData.of(arbitration.arbitration()));
+            case FactionEvent faction -> faction(faction.change(), FactionData.of(faction.faction()));
+            case FactionXpEvent xp -> factionXp(xp.change(), FactionXpData.of(xp.account()));
             default -> null;
         };
         return Optional.ofNullable(result);
@@ -174,6 +181,25 @@ public final class DcisCloudEvents {
             case JUDGE_ASSIGNED -> new ArbitrationJudgeAssignedV1(data);
             case WITHOUT_JUDGE -> new ArbitrationWithoutJudgeV1(data);
             case CONCLUDED -> new ArbitrationConcludedV1(data);
+            default -> null;
+        };
+    }
+
+    private static Object faction(final DcisChange change, final FactionData data) {
+        return switch (change) {
+            case CREATED -> new FactionCreatedV1(data);
+            case UPDATED -> new FactionUpdatedV1(data);
+            case DELETED -> new FactionDeletedV1(data);
+            default -> null;
+        };
+    }
+
+    private static Object factionXp(final DcisChange change, final FactionXpData data) {
+        return switch (change) {
+            case CREATED -> new FactionXpCreatedV1(data);
+            case UPDATED -> new FactionXpUpdatedV1(data);
+            case DELETED -> new FactionXpDeletedV1(data);
+            case BOOKED -> new FactionXpBookedV1(data);
             default -> null;
         };
     }

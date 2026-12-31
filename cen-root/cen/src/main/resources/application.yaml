@@ -243,7 +243,11 @@ torg:
         enabled: false
     api:
       enabled: false
-  # The DCIS events (ADR-003, ADR-065): one group subscription of the exchange dcis.events. CEN sends no events.
+  # The DCIS events (ADR-003, ADR-065): one group subscription of the exchange dcis.events. CEN sends the events
+  # cen.article.* to the exchange cen.events with the source /cen. The package below holds the received event classes
+  # and, in its sub-package cloud, the published ones. The adapter of the articles sends its events through EventSender
+  # after the commit, because the auto-forward skips everything that a received DCIS event causes, and a DCIS event can
+  # change what a reader sees of a released article. So the auto-forward stays off.
   events:
     system: cen
     packages:
@@ -284,6 +288,10 @@ cen:
     cron: ${CEN_PROFILE_PURGE_CRON:0 30 3 * * *}
   dcis-base-url: ${CEN_DCIS_BASE_URL:https://dcis.example.org}
   codex-base-url: ${CEN_CODEX_BASE_URL:https://codex.example.org}
+  # The public address of CEN, for example https://news.example.org, for the absolute addresses of the pages and images
+  # in the events cen.article.released and cen.article.updated. Empty: these events are not sent, and a warning is
+  # logged instead (ADR-065).
+  public-base-url: ${CEN_PUBLIC_BASE_URL:}
   # The public page with the state of the system; the footer links it. Empty: no link.
   status-url: ${CEN_STATUS_URL:}
 

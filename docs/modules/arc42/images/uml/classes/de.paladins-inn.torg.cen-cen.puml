@@ -65,6 +65,68 @@ class AdminRole {
 }
 
 
+class ArticleCloudEvents {
+	{field} {static} ~NEWS_PATH : String
+	{field} -baseUrl : String
+	{field} {static} -log : Logger
+	{field} -pageLanguageParameter : String
+	{field} -publisher : ApplicationEventPublisher
+	{field} -sender : EventSender
+	{method} -addressable ( article : PublishedArticle ) : boolean
+	{method} -data ( article : PublishedArticle ) : ArticleData
+	{method} +deleted ( article : ArticleKey ) : void
+	{method} -image ( image : UUID ) : String
+	{method}  {static} -key ( article : ArticleKey ) : ArticleKeyData
+	{method}  {static} -normalise ( url : String ) : String
+	{method} +publish ( event : ArticleChanged ) : void
+	{method} +publish ( event : ArticlesDeleted ) : void
+	{method} +released ( article : PublishedArticle ) : void
+	{method} -send ( event : Object ) : void
+	{method}  {static} -time ( instant : Instant ) : OffsetDateTime
+	{method} +updated ( article : PublishedArticle ) : void
+	{method} -variant ( variant : ArticleVariant , page : String ) : VariantData
+	{method} +withdrawn ( article : ArticleKey ) : void
+}
+
+
+class ArticleData {
+	{field} -ced : LocalDate
+	{field} -faction : String
+	{field} -happened : OffsetDateTime
+	{field} -id : UUID
+	{field} -kind : SourceKind
+	{field} -released : OffsetDateTime
+	{field} -source : UUID
+	{field} -titleImage : UUID
+	{field} -url : String
+	{field} -version : int
+	{method} +ced () : LocalDate
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +happened () : OffsetDateTime
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +images () : List
+	{method} +kind () : SourceKind
+	{method} +released () : OffsetDateTime
+	{method} +source () : UUID
+	{method} +titleImage () : UUID
+	{method} +toString () : String
+	{method} +url () : String
+	{method} +variants () : List
+	{method} +version () : int
+}
+
+
+class ArticleDeletedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : ArticleKeyData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class ArticleForm {
 	{field} {static} ~FRAMING : String
 	{field} -framings : Map
@@ -97,10 +159,36 @@ class ArticleForm {
 }
 
 
+class ArticleKeyData {
+	{field} -faction : String
+	{field} -id : UUID
+	{field} -kind : SourceKind
+	{field} -source : UUID
+	{field} -version : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +kind () : SourceKind
+	{method} +source () : UUID
+	{method} +toString () : String
+	{method} +version () : int
+}
+
+
 class ArticlePage {
 	{method} +article () : NewsArticleView
 	{method} +equals ( o : Object ) : boolean
 	{method} +frame () : CenFrame
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class ArticleReleasedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : ArticleData
+	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +toString () : String
 }
@@ -119,6 +207,24 @@ class ArticleToastListener {
 	{method} +on ( event : ArticleChanged ) : void
 	{method} +on ( event : ArticlesDeleted ) : void
 	{method} +text ( code : String , arguments : List , locale : Locale ) : Optional
+}
+
+
+class ArticleUpdatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : ArticleData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class ArticleWithdrawnV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : ArticleKeyData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
 }
 
 
@@ -342,6 +448,7 @@ class CenProperties {
 	{field} +codexBaseUrl : String
 	{field} +dcisBaseUrl : String
 	{field} +factions : List
+	{field} +publicBaseUrl : String
 	{field} +statusUrl : String
 }
 
@@ -379,9 +486,9 @@ class CenSitemapConfiguration {
 
 class CenUseCaseConfiguration {
 	{field} {static} +DRAFT_BUNDLE : String
-	{method} +cenArticleDeletion ( articles : ArticlePersistencePort , publisher : ApplicationEventPublisher ) : ArticleDeletionService
+	{method} +cenArticleDeletion ( articles : ArticlePersistencePort , events : ArticleDeletionEventPort ) : ArticleDeletionService
 	{method} +cenArticleEditor ( articles : ArticlePersistencePort , sources : SourcePersistencePort , factions : FactionCatalogue , links : LinkPolicy , clock : Clock , properties : CenProperties , articleLinks : ArticleLinks , events : ArticleEventPort ) : ArticleEditorService
-	{method} +cenArticleEvents ( publisher : ApplicationEventPublisher ) : ArticleEventPort
+	{method} +cenArticleEvents ( publisher : ApplicationEventPublisher , sender : EventSender , properties : CenProperties , i18n : TorgI18nProperties ) : ArticleCloudEvents
 	{method} +cenArticleHistory ( articles : ArticlePersistencePort , history : ArticleHistoryPort ) : ArticleHistoryService
 	{method} +cenArticleLinkService ( articles : ArticlePersistencePort , sources : SourcePersistencePort , links : ArticleLinks , clock : Clock ) : ArticleLinkService
 	{method} +cenArticleLinks ( renderer : ArticleRenderer ) : ArticleLinks
@@ -394,7 +501,7 @@ class CenUseCaseConfiguration {
 	{method} +cenFactionCatalogue ( properties : CenProperties ) : FactionCatalogue
 	{method} +cenLinkPolicy ( properties : CenProperties ) : LinkPolicy
 	{method} +cenNewsQuery ( articles : ArticlePersistencePort , sources : SourcePersistencePort , campaigns : CampaignPersistencePort , factions : FactionCatalogue , clock : Clock , properties : CenProperties ) : NewsQueryService
-	{method} +cenSourceIngestion ( sources : SourcePersistencePort , articles : ArticlePersistencePort , campaigns : CampaignPersistencePort , templates : DraftTemplates , factions : FactionCatalogue , clock : Clock , links : ArticleLinks ) : SourceIngestionService
+	{method} +cenSourceIngestion ( sources : SourcePersistencePort , articles : ArticlePersistencePort , campaigns : CampaignPersistencePort , templates : DraftTemplates , factions : FactionCatalogue , clock : Clock , links : ArticleLinks , events : ArticleEventPort ) : SourceIngestionService
 	{method} +cenUnreadArticleLinks ( links : ArticleLinkCommand ) : UnreadArticleLinks
 }
 
@@ -942,6 +1049,17 @@ class HomePage {
 	{method} +ticker () : List
 	{method} +tickerSeconds () : int
 	{method} +toString () : String
+}
+
+
+class ImageData {
+	{field} -id : UUID
+	{field} -url : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +toString () : String
+	{method} +url () : String
 }
 
 
@@ -1538,6 +1656,25 @@ class UnreadArticleLinks {
 }
 
 
+class VariantData {
+	{field} -language : String
+	{field} -teaser : String
+	{field} -text : String
+	{field} -title : String
+	{field} -titleImageAlt : String
+	{field} -url : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +language () : String
+	{method} +teaser () : String
+	{method} +text () : String
+	{method} +title () : String
+	{method} +titleImageAlt () : String
+	{method} +toString () : String
+	{method} +url () : String
+}
+
+
 class ViewLink {
 	{field} -current : boolean
 	{field} -href : String
@@ -1594,8 +1731,14 @@ AccessDeniedPage *--  CenFrame : frame
 AccountMenu "1" o-- "0..*"  Link : links
 AccountMenu *--  Link : profile
 AccountMenus *--  EditorCallerFactory : editors
+ArticleData "1" o-- "0..*"  ImageData : images
+ArticleData "1" o-- "0..*"  VariantData : variants
+ArticleDeletedV1 *--  ArticleKeyData : data
 ArticlePage *--  CenFrame : frame
 ArticlePage *--  NewsArticleView : article
+ArticleReleasedV1 *--  ArticleData : data
+ArticleUpdatedV1 *--  ArticleData : data
+ArticleWithdrawnV1 *--  ArticleKeyData : data
 BriefingCreatedV1 --|>  BriefingEvent
 BriefingDeletedV1 --|>  BriefingEvent
 BriefingEvent --|>  DcisObjectEvent

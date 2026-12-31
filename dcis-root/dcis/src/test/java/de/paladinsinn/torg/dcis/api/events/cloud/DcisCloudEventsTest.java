@@ -22,6 +22,7 @@ import de.paladinsinn.torg.dcis.domain.event.DecisionPointEvent;
 import de.paladinsinn.torg.dcis.domain.event.EventHistory;
 import de.paladinsinn.torg.dcis.domain.event.EventHistoryEntry;
 import de.paladinsinn.torg.dcis.domain.event.FactionEvent;
+import de.paladinsinn.torg.dcis.domain.event.FactionXpEvent;
 import de.paladinsinn.torg.dcis.domain.event.HistoryEvent;
 import de.paladinsinn.torg.dcis.domain.event.MissionEvent;
 import de.paladinsinn.torg.dcis.domain.event.NoteToOperativesEvent;
@@ -40,6 +41,9 @@ import de.paladinsinn.torg.dcis.domain.model.Debrief;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPoint;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.FactionAward;
+import de.paladinsinn.torg.dcis.domain.model.FactionFieldSource;
+import de.paladinsinn.torg.dcis.domain.model.FactionImage;
+import de.paladinsinn.torg.dcis.domain.model.FactionXp;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
@@ -83,6 +87,7 @@ class DcisCloudEventsTest {
     private static final UUID OPERATIVE_B = UUID.fromString("00000000-0000-4000-8000-0000000000c4");
     private static final UUID PROFILE_A = UUID.fromString("90000000-0000-4000-8000-0000000000c5");
     private static final UUID PROFILE_B = UUID.fromString("90000000-0000-4000-8000-0000000000c6");
+    private static final UUID IMAGE = UUID.fromString("00000000-0000-4000-8000-0000000000c7");
     private static final EventHistory HISTORY = EventHistory.of(ACTOR, "Synthetic history text",
             EventHistoryEntry.of(HistoryOwnerType.MISSION, ID, HistoryType.SECRET, "history.default.modified", true,
                     HistoryOwnerType.MISSION));
@@ -102,7 +107,9 @@ class DcisCloudEventsTest {
             "dcis.report.created", "dcis.report.updated", "dcis.report.deleted", "dcis.report.registration-changed",
             "dcis.arbitration.created", "dcis.arbitration.updated", "dcis.arbitration.deleted",
             "dcis.arbitration.judge-assigned", "dcis.arbitration.without-judge", "dcis.arbitration.concluded",
-            "dcis.user-profile.created", "dcis.user-profile.updated", "dcis.user-profile.deleted");
+            "dcis.user-profile.created", "dcis.user-profile.updated", "dcis.user-profile.deleted",
+            "dcis.faction.created", "dcis.faction.updated", "dcis.faction.deleted",
+            "dcis.faction-xp.created", "dcis.faction-xp.updated", "dcis.faction-xp.deleted", "dcis.faction-xp.booked");
 
     @Test
     void everyClassMatchesARoutingKeyOfTheCatalogueAndItsType() {
@@ -147,8 +154,76 @@ class DcisCloudEventsTest {
 
     @Test
     void theAreasWithoutCatalogueEntriesSendNothing() {
-        assertThat(DcisCloudEvents.of(new FactionEvent(DcisChange.CREATED, Faction.builder().id(ID).build(),
-                HISTORY))).isEmpty();
+        assertThat(DcisCloudEvents.of(new UserProfileDataEvent(DcisChange.CREATED,
+                UserProfile.builder().id(ID).build(), HISTORY))).isEmpty();
+    }
+
+    @ParameterizedTest
+    @EnumSource(DcisChange.class)
+    void everyChangeOfAFactionAndItsXpAccountMapsToItsRoutingKeyOrToNothing(final DcisChange change) {
+        Map<String, BiFunction<DcisChange, EventHistory, HistoryEvent>> areas = Map.of(
+                "faction", (c, h) -> new FactionEvent(c, faction(), h),
+                "faction-xp", (c, h) -> new FactionXpEvent(c, account(), h));
+        areas.forEach((area, factory) -> {
+            String key = "dcis." + area + "." + change.name().toLowerCase().replace('_', '-');
+            Optional<Object> published = DcisCloudEvents.of(factory.apply(change, HISTORY));
+            if (CATALOGUE.contains(key)) {
+                assertThat(published).as(key).get().satisfies(event -> {
+                    assertThat(event.getClass().getAnnotation(CloudEventType.class).routingKey()).isEqualTo(key);
+                    assertThat(((CloudEventSubject) event).cloudEventSubject()).isEqualTo(ID.toString());
+                });
+            } else {
+                assertThat(published).as(key).isEmpty();
+            }
+        });
+    }
+
+    @Test
+    void theFactionCarriesItsPublicStateWithTheIdsOfItsImagesOnly() {
+        JsonNode faction = json(new FactionEvent(DcisChange.UPDATED, faction(), HISTORY));
+
+        assertThat(faction.propertyNames()).containsExactlyInAnyOrder("id", "version", "created", "modified",
+                "deleted", "slug", "name", "description", "cosm", "systemName", "logo", "favicon", "symbol",
+                "withdrawn");
+        assertThat(faction.get("slug").asString()).isEqualTo("syn-faction");
+        assertThat(faction.get("cosm").asString()).isEqualTo("syn-cosm");
+        assertThat(faction.get("withdrawn").asString()).isEqualTo("2026-12-27T10:15:30Z");
+        assertThat(faction.get("logo").get("image").asString()).isEqualTo(IMAGE.toString());
+        assertThat(faction.get("logo").get("alt").asString()).isEqualTo("SYN logo");
+        assertThat(faction.get("logo").propertyNames()).containsExactlyInAnyOrder("image", "alt");
+        assertThat(faction.get("favicon").isNull()).isTrue();
+        assertThat(faction.get("symbol").get("alt").isNull()).isTrue();
+        assertThat(faction.toString()).doesNotContain("example.invalid", "codexRevision", "Source", "CODEX",
+                "Synthetic history text", ACTOR.toString());
+    }
+
+    @Test
+    void aFactionHidesWhatTheTorgCodexWithholds() {
+        Faction withheld = faction().toBuilder().description(null).systemName(null).cosm("unknown")
+                .descriptionSource(FactionFieldSource.WITHHELD).systemNameSource(FactionFieldSource.WITHHELD)
+                .cosmSource(FactionFieldSource.WITHHELD).build();
+
+        JsonNode faction = json(new FactionEvent(DcisChange.UPDATED, withheld, HISTORY));
+
+        assertThat(faction.get("description").isNull()).isTrue();
+        assertThat(faction.get("systemName").isNull()).isTrue();
+        assertThat(faction.get("cosm").asString()).isEqualTo("unknown");
+        assertThat(faction.toString()).doesNotContain("Synthetic description", "SYN System", "WITHHELD");
+    }
+
+    @Test
+    void theXpAccountCarriesItsBalanceAndTheIdOfItsFaction() {
+        JsonNode booked = json(new FactionXpEvent(DcisChange.BOOKED, account(), HISTORY));
+
+        assertThat(booked.propertyNames()).containsExactlyInAnyOrder("faction", "slug", "balance", "version",
+                "modified");
+        assertThat(booked.get("faction").asString()).isEqualTo(ID.toString());
+        assertThat(booked.get("slug").asString()).isEqualTo("syn-faction");
+        assertThat(booked.get("balance").asInt()).isEqualTo(42);
+        assertThat(booked.get("version").asInt()).isEqualTo(4);
+        assertThat(booked.get("modified").asString()).isEqualTo("2026-12-27T10:15:30Z");
+        assertThat(DcisCloudEvents.of(new FactionXpEvent(DcisChange.BOOKED, account(), HISTORY)))
+                .get().isInstanceOf(FactionXpBookedV1.class);
     }
 
     @Test
@@ -333,6 +408,18 @@ class DcisCloudEventsTest {
 
     private static JsonNode json(final HistoryEvent event) {
         return JSON.readTree(JSON.writeValueAsString(DcisCloudEvents.of(event).orElseThrow()));
+    }
+
+    private static Faction faction() {
+        return Faction.builder().id(ID).version(3).created(NOW).modified(NOW).slug("syn-faction").name("SYN Faction")
+                .description("Synthetic description").cosm("syn-cosm").cosmId(ACTOR).systemName("SYN System")
+                .logo(new FactionImage(IMAGE, "https://example.invalid/logo.png", "SYN logo"))
+                .symbol(new FactionImage(IMAGE, null, null)).codexRevision(17L).withdrawn(NOW)
+                .descriptionSource(FactionFieldSource.CODEX).build();
+    }
+
+    private static FactionXp account() {
+        return FactionXp.empty(ID, "syn-faction").toBuilder().balance(42).version(4).modified(NOW).build();
     }
 
     private static NoteToOperatives note() {

@@ -64,6 +64,7 @@ import de.paladinsinn.torg.codex.data.repository.ThreatRepository;
 import de.paladinsinn.torg.codex.data.repository.VehicleRepository;
 import de.paladinsinn.torg.codex.application.port.in.CatalogQuery;
 import de.paladinsinn.torg.codex.application.port.in.CatalogReferenceQuery;
+import de.paladinsinn.torg.codex.application.port.in.CatalogEntrySnapshotQuery;
 import de.paladinsinn.torg.codex.application.port.in.CatalogSnapshotQuery;
 import de.paladinsinn.torg.codex.application.port.in.RestrictedCatalogQuery;
 import de.paladinsinn.torg.codex.application.port.in.SitemapCatalogQuery;
@@ -75,6 +76,7 @@ import de.paladinsinn.torg.codex.application.port.out.GatedAssetPort;
 import de.paladinsinn.torg.codex.application.port.out.DeckUsageObserver;
 import de.paladinsinn.torg.codex.application.service.CatalogQueryService;
 import de.paladinsinn.torg.codex.application.service.CatalogReferenceQueryService;
+import de.paladinsinn.torg.codex.application.service.CatalogEntrySnapshotService;
 import de.paladinsinn.torg.codex.application.service.CatalogSnapshotService;
 import de.paladinsinn.torg.codex.application.service.DeckCatalogService;
 import de.paladinsinn.torg.codex.application.service.ReferencedEntryResolver;
@@ -414,6 +416,40 @@ public class CatalogQueryConfiguration {
         // This constructor gives the query no editorial access.
         return new RestrictedCatalogQueryService<>(area, persistence, OwnedProducts::anonymous,
                 (entryArea, id, name) -> { }, policy, CatalogUsageObserver.NO_OP);
+    }
+
+    /**
+     * The public state of the other catalog entries for other systems (ADR-003). Like {@link #catalogSnapshotQuery}, it
+     * works without a caller: its queries find every entry, and {@link CatalogEntrySnapshotService} decides for an
+     * anonymous reader ({@link OwnedProducts#anonymous()}), never with the products of the current caller.
+     */
+    @Bean
+    CatalogEntrySnapshotQuery catalogEntrySnapshotQuery(
+            JpaRacePersistenceAdapter races, JpaPerkPersistenceAdapter perks, JpaPerkGroupPersistenceAdapter groups,
+            JpaSpellPersistenceAdapter spells, JpaSpellListPersistenceAdapter spellLists,
+            JpaMiraclePersistenceAdapter miracles, JpaMiracleListPersistenceAdapter miracleLists,
+            JpaPowerPersistenceAdapter powers, JpaPowerListPersistenceAdapter powerLists, JpaItemPersistenceAdapter items,
+            JpaVehiclePersistenceAdapter vehicles, JpaShardPersistenceAdapter shards, JpaThreatPersistenceAdapter threats,
+            JpaPublicationPersistenceAdapter publications, JpaTagPersistenceAdapter tags,
+            EditorialCatalogWritePort writer) {
+        Map<CatalogArea, RestrictedCatalogQuery<? extends ProductBoundEntry>> entries = new EnumMap<>(CatalogArea.class);
+        entries.put(CatalogArea.RACE, everyEntry(EntityType.RACE, races));
+        entries.put(CatalogArea.PERK, everyEntry(EntityType.PERK, perks));
+        entries.put(CatalogArea.PERK_GROUP, everyEntry(EntityType.GROUP, groups));
+        entries.put(CatalogArea.SPELL, everyEntry(EntityType.SPELL, spells));
+        entries.put(CatalogArea.SPELL_LIST, everyEntry(EntityType.SPELL_LIST, spellLists));
+        entries.put(CatalogArea.MIRACLE, everyEntry(EntityType.MIRACLE, miracles));
+        entries.put(CatalogArea.MIRACLE_LIST, everyEntry(EntityType.MIRACLE_LIST, miracleLists));
+        entries.put(CatalogArea.POWER, everyEntry(EntityType.POWER, powers));
+        entries.put(CatalogArea.POWER_LIST, everyEntry(EntityType.POWER_LIST, powerLists));
+        entries.put(CatalogArea.ITEM, everyEntry(EntityType.ITEM, items));
+        entries.put(CatalogArea.VEHICLE, everyEntry(EntityType.VEHICLE, vehicles));
+        entries.put(CatalogArea.SHARD, everyEntry(EntityType.SHARD, shards));
+        entries.put(CatalogArea.THREAT, everyEntry(EntityType.THREAT, threats));
+        return new CatalogEntrySnapshotService(entries, Map.of(CatalogArea.SPELL, spells::findAllById,
+                CatalogArea.MIRACLE, miracles::findAllById, CatalogArea.POWER, powers::findAllById,
+                CatalogArea.ITEM, items::findAllById), new CatalogQueryService<>(publications),
+                new CatalogQueryService<>(tags), writer, policy);
     }
 
     private <T extends ProductBoundEntry> RestrictedCatalogQuery<T> everyEntry(

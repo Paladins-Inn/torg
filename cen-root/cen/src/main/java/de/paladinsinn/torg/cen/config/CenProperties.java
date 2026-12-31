@@ -47,6 +47,13 @@ public class CenProperties {
     /** The public base URL of the Torg Codex for the check of the Torg Codex links. */
     private String codexBaseUrl = "https://codex.example.org";
 
+    /**
+     * The public base URL of CEN for the absolute addresses of the pages and images in the published events; empty if
+     * not configured. While it is empty, the events {@code cen.article.released} and {@code cen.article.updated} are
+     * not sent.
+     */
+    private String publicBaseUrl = "";
+
     /** The URL of the page with the state of the system for the footer; the footer has no link without one. */
     private String statusUrl = "";
 

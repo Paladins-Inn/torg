@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.api.configuration;
 
+import de.paladinsinn.torg.core.events.api.EventSender;
 import de.paladinsinn.torg.core.security.application.port.out.ProfileHistoryPersistencePort;
 import de.paladinsinn.torg.core.persistence.history.HistoryWriter;
 import de.paladinsinn.torg.core.persistence.history.Revisions;
@@ -64,11 +65,14 @@ public class DomainEventConfiguration {
 
     /**
      * @param publisher the publisher of the Spring events.
+     * @param senders   the sender of {@code torg-events} for the changes that a received event causes (ADR-043).
      * @return the listener that publishes the events of the event catalogue.
      */
     @Bean
-    public CloudEventPublisher cloudEventPublisher(final ApplicationEventPublisher publisher) {
-        return new CloudEventPublisher(publisher);
+    public CloudEventPublisher cloudEventPublisher(final ApplicationEventPublisher publisher,
+                                                   final ObjectProvider<EventSender> senders) {
+        EventSender sender = senders.getIfAvailable();
+        return sender == null ? new CloudEventPublisher(publisher) : new CloudEventPublisher(publisher, sender);
     }
 
     /**

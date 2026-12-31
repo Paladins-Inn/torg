@@ -9,7 +9,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * All factions and cosms are sent again (ADR-003): the payload of the domain event {@value #TYPE}, once for each call.
+ * All catalog entries are sent again (ADR-003): the payload of the domain event {@value #TYPE}, once for each call.
  *
  * @param entries the number of entries.
  * @param caller  the user profile of the caller.

@@ -44,7 +44,7 @@ class ConsentDeclarationIngestionTest {
         articles = new InMemoryStores.Articles();
         service = new SourceIngestionService(sources, articles, new InMemoryStores.Campaigns(),
                 new InMemoryStores.Templates(), new FactionCatalogue(List.of("delphi-council", "synthetic-faction")),
-                Clock.fixed(NOW, ZoneOffset.UTC), UUID::randomUUID, InMemoryStores.LINKS);
+                Clock.fixed(NOW, ZoneOffset.UTC), UUID::randomUUID, InMemoryStores.LINKS, event -> { });
     }
 
     private static SourceObject hero(final int version, final String declaration) {

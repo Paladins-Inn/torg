@@ -49,7 +49,7 @@
                     @endif
                     @if(catalogEvents != null)
                         <li class="nav-item">
-                            <a class="nav-link py-1" id="admin-catalog-events" href="${catalogEvents}">Factions and cosms for other systems</a>
+                            <a class="nav-link py-1" id="admin-catalog-events" href="${catalogEvents}">Catalog entries for other systems</a>
                         </li>
                     @endif
                 </ul>

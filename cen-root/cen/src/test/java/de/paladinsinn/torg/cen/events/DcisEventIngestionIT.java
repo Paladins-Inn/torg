@@ -303,11 +303,16 @@ class DcisEventIngestionIT {
         assertThat(expiry.expire().drafts()).isGreaterThanOrEqualTo(1);
         assertThat(articlesOf(SourceKind.REPORT, id)).isEmpty();
 
-        assertThat(registry.all()).hasSize(29).allSatisfy(descriptor -> {
-            assertThat(descriptor.type()).isEqualTo("de.paladinsinn.torg." + descriptor.routingKey() + ".v1");
-            assertThat(descriptor.routingKey()).startsWith("dcis.");
-        });
-        for (EventTypeDescriptor descriptor : registry.all()) {
+        List<EventTypeDescriptor> received = registry.all().stream()
+                .filter(descriptor -> descriptor.routingKey().startsWith("dcis.")).toList();
+        assertThat(received).hasSize(29);
+        assertThat(registry.all()).allSatisfy(descriptor ->
+                assertThat(descriptor.type()).isEqualTo("de.paladinsinn.torg." + descriptor.routingKey() + ".v1"));
+        // Besides the received DCIS events, the registry knows only the published events of the articles.
+        assertThat(registry.all()).extracting(EventTypeDescriptor::routingKey)
+                .filteredOn(key -> !key.startsWith("dcis.")).containsExactlyInAnyOrder("cen.article.released",
+                        "cen.article.updated", "cen.article.withdrawn", "cen.article.deleted");
+        for (EventTypeDescriptor descriptor : received) {
             assertThat(descriptor.javaType().getDeclaredConstructor().newInstance())
                     .isInstanceOf(DcisObjectEvent.class);
         }

@@ -169,6 +169,17 @@ public enum CatalogArea {
         return singularTag;
     }
 
+    /**
+     * Returns the name of the area in the events for other systems (ADR-003): the second word of the routing key, for
+     * example {@code spell-list} in {@code torg-codex.spell-list.updated}. It is the singular tag, except
+     * {@code perk-group} for the perk groups, whose tag is {@code group}.
+     *
+     * @return the name of the area in the events
+     */
+    public String eventName() {
+        return this == PERK_GROUP ? "perk-group" : singularTag;
+    }
+
     public String displayName() {
         return displayName;
     }

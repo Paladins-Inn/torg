@@ -189,7 +189,7 @@ profile `messaging`. Prepare these parts in the values file of the chart:
 . Give the DCIS the permission to read the queue.
 . Allow outbound HTTPS requests to the public address of the Torg Codex. The DCIS loads the images of the factions from
   there, and only from a public address.
-. Roll out the DCIS, and then xref:codex/editors/maintaining-factions.adoc[send all factions and cosms again] in the
+. Roll out the DCIS, and then xref:codex/editors/maintaining-factions.adoc[send all catalog entries again] in the
   Torg Codex.
 
 [cols="2,1,3",options="header"]

@@ -43,12 +43,28 @@ and write the text, the teaser, and the images. Readers do not sign in.
   presents the happenings of the DCIS as articles. Its modules live in the aggregator `cen-root`; its data modules
   live in `torg-data` ({adr-036}, {adr-047}). Its PostgreSQL schema is `cen`.
 . **Data only through events.** CEN receives its data only from the DCIS events through `torg-events` ({adr-003}). It
-  makes no synchronous call to the DCIS or to the Torg Codex, and the DCIS and the Torg Codex make none to CEN. CEN
-  sends no events.
+  makes no synchronous call to the DCIS or to the Torg Codex, and the DCIS and the Torg Codex make none to CEN.
 . **Subscription.** The subscription `dcis-events` reads the exchange `dcis.events` with the delivery `group` and the
   routing keys `dcis.note-to-operatives.#`, `dcis.mission.#`, `dcis.decision-point.#`, `dcis.report.#`,
   `dcis.briefing.#`, `dcis.debrief.#`, and `dcis.operative.#`. CEN registers one local event class with `@CloudEventType` for each
   CloudEvent type of these areas. Events of other areas and unknown types are skipped by `torg-events`.
+. **Published events.** CEN sends the events `cen.article.released`, `cen.article.updated`, `cen.article.withdrawn`, and
+  `cen.article.deleted` to the exchange `cen.events` with the source `/cen` (xref:08_concepts/events-catalogue.adoc[Event
+  Catalogue]).
+** `released` and `updated` carry the article as a reader sees it: the full texts of all complete language variants, the
+   images, the faction, the source object, the Core Earth Date, and the absolute addresses of the page and the images.
+   Project owner decision: the events carry the full text.
+** `withdrawn` and `deleted` carry only the identifiers. A deleted article sends `deleted` only if it was released at
+   least once. Drafts and articles in edit send nothing.
+** `updated` follows every change that a reader sees, whether an editor or an event of the DCIS makes it. An event of the
+   DCIS changes what a reader sees only through the Core Earth Date and the time of the happening of the source copy. A
+   notice, a pseudonymisation, or the end of a consent changes no published text: an editor changes it, and that change
+   sends `updated`.
+** The use cases announce the changes through the ports `ArticleEventPort` and `ArticleDeletionEventPort`. Their adapter
+   sends the events with `EventSender` after the commit and drops them on a rollback. The auto-forward of `torg-events`
+   stays off, because it skips everything that a received event causes ({adr-003}).
+** The addresses come from `cen.public-base-url`. While it is empty, CEN sends no `released` and no `updated` and logs a
+   warning instead; `withdrawn` and `deleted` are always sent.
 . **Operatives.** CEN reads the area `operative` of the event catalogue: the events `created`, `updated`, and
   `deleted`, the routing keys `dcis.operative.<event>`, and the types `de.paladinsinn.torg.dcis.operative.<event>.v1`.
   Its event classes declare the common fields and the fields `name`, `description`, `portraitUrl`, `xp`,
@@ -75,9 +91,9 @@ and write the text, the teaser, and the images. Readers do not sign in.
   (`@EnableCenData`). It holds no changelog and no data.
 
 | cen
-| The Spring Boot application: the wiring, the event classes and the listener of the subscription, the expiry job, the
-  purge of closed user profiles, the security filter chain, the editor and administrator roles, the draft templates of
-  the resource bundles, and the JTE web UI.
+| The Spring Boot application: the wiring, the event classes and the listener of the subscription, the published event
+  classes with their adapter, the expiry job, the purge of closed user profiles, the security filter chain, the editor
+  and administrator roles, the draft templates of the resource bundles, and the JTE web UI.
 
 | cen-data-schema, cen-data-test, cen-data-open
 | The schema, the synthetic test data, and the open data of CEN ({adr-047}).
@@ -620,6 +636,11 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   {adr-071}).
 . **AI provider.** Data goes to the AI provider only on a request of an editor and only with the consents of
   {adr-071}.
+. **Published events.** The events of the articles carry only what the public pages show (see System and Boundaries): no
+  credentials, no contact data, no session ID, and no user profile of an editor. They carry the names of operatives only
+  as the released text shows them. The consent for operatives covers these copies to other systems from the version
+  `2026-12-31` of the declaration on; project owner decision: a consent to an earlier version stays valid for them
+  ({adr-041}).
 
 == Consequences
 
@@ -631,7 +652,10 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
 * A pseudonymised operative needs the work of an editor: until an editor changes the text, a released article still shows
   the former name.
 * Events are sent without an outbox ({adr-003}). If the event of a withdrawal is lost, CEN keeps the consent until the
-  DCIS sends the event again ({adr-041}).
+  DCIS sends the event again ({adr-041}). If a published event of an article is lost, a receiver keeps the former state
+  until the next change of the article.
+* A receiver of the published events holds the full texts of the articles. When an editor removes a name, for example
+  after a pseudonymisation, the change reaches the receiver only as `updated` or `withdrawn`.
 * CEN learns the consents that are older than its first start only after an admin of the DCIS sends all consents again
   ({adr-041}).
 * The idempotency by state instead of by `ce-id` repeats the processing of a repeated event with changed content only
@@ -645,6 +669,11 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-31
+| CEN sends the events `cen.article.released`, `cen.article.updated`, `cen.article.withdrawn`, and `cen.article.deleted`
+  to the exchange `cen.events`. `released` and `updated` carry the full texts of the complete language variants and the
+  absolute addresses from `cen.public-base-url`; an event of the DCIS that changes what a reader sees also sends
+  `updated`. This replaces the decision that CEN sends no events.
 | 2026-12-31
 | Each debrief is a source object with a draft of its own; CEN reads the confirmed team members of reports and debriefs
   with the consent to the naming; only the version `2026-12-31` allows the AI processing. The editing page formulates and translates with AI on request

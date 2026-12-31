@@ -143,6 +143,19 @@ routing key and `.v1`; for example, `dcis.mission.created` has the type `de.pala
 | dcis.arbitration.without-judge | No judge is free (`ArbitrationWithoutJudge`).
 | dcis.arbitration.concluded | The first judgment is recorded (`ArbitrationEvent` with the change `CONCLUDED`).
 
+.3+| Factions
+| dcis.faction.created | A faction is created.
+| dcis.faction.updated | A faction is changed, restored, or withdrawn, or one of its images changes.
+| dcis.faction.deleted | A faction is deleted.
+
+.4+| XP accounts of the factions
+| dcis.faction-xp.created | Never, because the account exists with its faction and starts at the balance `0`. The name
+  is reserved.
+| dcis.faction-xp.updated | A judge, an orga, or an admin sets the balance directly ({adr-062}).
+| dcis.faction-xp.deleted | Never, because the account stays with a deleted faction. The name is reserved.
+| dcis.faction-xp.booked | The rating of a decision point books XP on the account. A new rating that does not change the
+  award of the faction books nothing and sends nothing.
+
 .3+| User profiles
 | dcis.user-profile.created | A user profile is created at the first login (`UserProfileCreated` of `torg-security`,
   {adr-064}).
@@ -150,14 +163,18 @@ routing key and `.v1`; for example, `dcis.mission.created` has the type `de.pala
 | dcis.user-profile.deleted | The purge deletes a closed user profile after its retention (`UserProfileDeleted`).
 |===
 
+The DCIS takes the factions over from the events of the Torg Codex ({adr-043}). A change that it takes over is a change of
+the DCIS and sends the events of the factions as well. `torg-events` forwards nothing while the DCIS handles a received
+event, so the DCIS sends these events itself with `EventSender` after the commit. Each change is sent once.
+
 The internal domain events `ArbitrationJudgeNeeded` and `JudgeRoleLost` stay inside the DCIS. The roles of a user
 profile, its closing, and its DCIS data (the blacklist and the commander factions) are no part of its events.
 
 [[dcis-data]]
 === Data
 
-The following tables list the fields of the data of each area. Every area except the user profiles starts with the
-common fields.
+The following tables list the fields of the data of each area. Every area except the user profiles and the XP accounts
+of the factions starts with the common fields.
 
 .Common Fields
 [cols="<.<2m,<.<2m,<.<5a", options="header", frame="topbot", grid="rows"]
@@ -341,6 +358,43 @@ repeated version.
 | blocklist | object[] | The arbitration-blocklist: `first` (UUID), `second` (UUID), and `addedBy` (UUID).
 |===
 
+.Factions (`faction`)
+[cols="<.<2m,<.<2m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Type | Meaning
+| slug | string | The slug of the faction; it never changes.
+| name | string | The name of the faction.
+| description | string | The public description, or `null`.
+| cosm | string | The slug of the cosm of the faction, or `unknown` while the Torg Codex hides it.
+| systemName | string | The name of the system that the DCIS shows while the faction is selected, or `null` for the
+  default.
+| logo | object | The logo, or `null`: `image` (UUID) and `alt` (string or `null`).
+| favicon | object | The favicon, or `null`, with the same fields.
+| symbol | object | The symbol image, or `null`, with the same fields.
+| withdrawn | timestamp | The time the faction was withdrawn because the Torg Codex deleted it while it had active
+  operatives, or `null`.
+|===
+
+The ID of a faction is the same in the Torg Codex and in the DCIS ({adr-043}). The DCIS sends what its pages show: a
+field that the Torg Codex hides is `null`, or `unknown` for the cosm. The source of a field, the revision of the Torg
+Codex, and the XP account are no part of the data. An image is the UUID of its copy in the shared image function
+({adr-042}); the address of its source is no part of it, because the DCIS never links it. The DCIS has no configured
+public address, so the data carries no absolute addresses.
+
+.XP Accounts of the Factions (`faction-xp`)
+[cols="<.<2m,<.<2m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Type | Meaning
+| faction | UUID | The ID of the faction; also `ce-subject`.
+| slug | string | The slug of the faction.
+| balance | integer | The XP balance after the change; never negative.
+| version | integer | The version of the account for optimistic locking. The account has a version of its own.
+| modified | timestamp | The time of the last change.
+|===
+
+An event of an XP account carries the balance only. The XP of a booking and the decision point that booked them are in
+the awards of the event `dcis.decision-point.rated`. The history of a change stays inside the DCIS.
+
 .User Profiles (`user-profile`)
 [cols="<.<2m,<.<2m,<.<5a", options="header", frame="topbot", grid="rows"]
 |===
@@ -353,7 +407,11 @@ repeated version.
 == Torg Codex
 
 The Torg Codex sends its events to the exchange `torg-codex.events` with the source `/torg-codex`. Other systems
-subscribe to the events of the factions and the cosms. The cluster events are internal.
+subscribe to the events of the catalog: the factions and the cosms, the other catalog areas, and the teasers. The
+cluster events are internal.
+
+Every event of the catalog carries the extension attribute `ce-catalogarea` with the name of its area, for example
+`spell-list`; a teaser carries the area of its entry. A consumer or a filter selects an area without reading the data.
 
 [[torg-codex-catalog]]
 === Factions and Cosms
@@ -412,11 +470,128 @@ reader sees, the codex IDs of the publications, and the addresses of the images,
 The following rules apply to both areas:
 
 . A receiver ignores an event whose revision is lower than the revision that it knows.
-. A data load sends no events. Afterwards, a chief editor or an administrator sends all factions and cosms again
+. A data load sends no events. Afterwards, a chief editor or an administrator sends all catalog entries again
   ({adr-025}).
 . An entry without publications sends no event, because no reader finds it ({adr-019}).
 . A faction with images sends no event while `torg.codex.events.public-base-url` is empty. The Torg Codex logs a warning
   instead. Without the addresses, a receiver would take the images for removed.
+. The events of the factions and cosms have no time to live, because the DCIS keeps its state from them.
+
+[[torg-codex-entries]]
+=== Other Catalog Areas
+
+A system that takes over other areas of the catalog binds `torg-codex.<area>.*`, for example `torg-codex.spell.*`, or
+`torg-codex.#` for all events of the Torg Codex (the cluster events included). The areas and their names in the routing
+keys are `race`, `perk`, `perk-group`, `spell`, `spell-list`, `miracle`, `miracle-list`, `power`, `power-list`,
+`item`, `vehicle`, `shard`, `threat`, `publication`, and `tag`. The CloudEvent type is
+`de.paladinsinn.torg.codex.<area>.<event>.v1`, for example `de.paladinsinn.torg.codex.spell-list.updated.v1`.
+
+.Events of the Other Catalog Areas
+[cols="<.<3m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Routing key | Sent when
+
+| torg-codex.<area>.created | An editor creates an entry.
+| torg-codex.<area>.updated | An editor changes an entry, a save of another entry changes it (for example a perk that
+  moves to another perk group, and its previous group), or all entries are sent again.
+| torg-codex.<area>.deleted | Never, because the Torg Codex cannot delete entries of these areas. The name is reserved;
+  the data would be the last state with `deleted` set.
+|===
+
+Every message of these areas expires: it carries the AMQP property `expiration` of `torg.codex.events.ttl`
+(default `24h`). A quorum or classic queue drops it after that time; a stream queue ignores it. A receiver that missed
+an event gets the current state with the next change or when a chief editor sends all entries again.
+
+The data follows the rules of the factions: it is not the full state, but an allow-list of what an anonymous reader
+sees ({adr-019}). The following rules apply to all areas:
+
+. An entry without publications sends no event, because no reader finds it.
+. If an anonymous reader sees only the purchase teaser, `restricted` is `true` and every field after `clearance` is
+  `null`: hidden, not empty.
+. A text is `null` if it is empty, hidden, or contains a condition on a product other than `core-rulebook`, or a
+  malformed condition. A condition on `core-rulebook` is resolved. This applies to every text field, also to the values
+  in lists and maps; a censored value of a list or map is left out.
+. A list (spell list, miracle list, power list) names only the members that an anonymous reader may read. A vehicle
+  names only the weapons whose item that reader may read.
+. The slug is the base of the reader slug. The reader address adds a suffix if two entries share the base; it also
+  accepts the ID in place of the slug, for example `/spells/<id>`.
+. The publications and the tags are public reference data: they have no `restricted`, `publications`, and `clearance`.
+
+.Common Fields of the Product-Bound Areas
+[cols="<.<2m,<.<2m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Type | Meaning
+| revision | number | The revision. It grows with every change; a repeated event keeps it.
+| deleted | timestamp | The time of the deletion; `null` in every event that is sent today.
+| id | UUID | The ID of the entry; also `ce-subject`.
+| slug | string | The base of the reader slug.
+| name | string | The name.
+| restricted | boolean | `true` if an anonymous reader sees only the purchase teaser.
+| publications | string[] | The codex IDs of the publications, sorted.
+| clearance | string | The clearance level (`ALPHA` to `OMEGA`), or `null`.
+|===
+
+.Further Fields of Each Area
+[cols="<.<2h,<.<6a", options="header", frame="topbot", grid="rows"]
+|===
+| Area | Fields after the common fields
+
+| race | `major` (boolean), `attributeLimits` (object of numbers), `abilities`, `text`, `perkText`.
+| perk | `contradiction` (boolean), `cosms` (string[]), `group`, `prerequisites`, `text`.
+| perk-group | `text`, `infos`.
+| spell, miracle | `axiom`, `requiredSkills` (object of numbers), `castingTime`, `difficultyLevel`, `difficultyText`,
+  `range`, `duration`, `text`.
+| power | The fields of a spell, then `enhancements` and `limitations`.
+| spell-list, miracle-list, power-list | `cosms` (string[]), `unlockingPerks` (string[], perk slugs), the member IDs
+  (UUID[]: `spells`, `miracles`, or `powers`, in the order of the list), `text`, `notes`, `disableIf` (codex ID).
+| item | `type`, `cosms` (string[]), `axiomTech`, `axiomMagic`, `priceMoney` (number), `priceInfluence` (number), `bonus`,
+  `ammo`, `range`, `features`, `additionalFeatures`, `text`.
+| vehicle | `type`, `cosms` (string[]), `axiomTech`, `unique` (boolean), `speed`, `speedValue`, `speedMod`, `size`,
+  `passengers`, `maneuverRating`, `wounds`, `tough`, `priceMoney` (number), `priceInfluence` (number), `weaponry`
+  (objects with `weaponId` (UUID of an item), `ammo`, and `amount`), `text`.
+| shard | `cosms` (string[]), `possibilities`, `tappingDifficulty`, `purpose`, `text`, `powers`, `restrictions`.
+| threat | `cosms` (string[]), `unique` (boolean), `subName`, `quote`, `text`, `charisma`, `dexterity`, `mind`, `spirit`,
+  `strength`, `skills` (object of strings), `moveWalk`, `moveFly`, `moveSwim`, `tough`, `shock`, `wounds`,
+  `equipment` (string[]), `perks` (string[]), `possibilities`, `specialAbilities` (object of strings).
+|===
+
+Fields without a type are strings. Texts are Markdown source with the markup of the Torg Codex.
+
+.Publications (`publication`) and Tags (`tag`)
+[cols="<.<2m,<.<2m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Type | Meaning
+| revision | number | The revision, as above.
+| deleted | timestamp | Always `null`.
+| id | UUID | The ID; also `ce-subject`.
+| codexId | string | Publication: the codex ID that the entries name.
+| slug | string | The slug of the reader address.
+| name | string | The title of the publication or the name of the tag.
+| thirdParty | string | Publication: the third-party publisher, or `null` for an official publication.
+| primaryProductId | number | Publication: the DriveThruRPG product ID, or `0`.
+| productIds | number[] | Publication: all DriveThruRPG product IDs that grant it, sorted.
+| productUrl | string | Publication: the address of the product page at DriveThruRPG, or `null`.
+| parent | UUID | Tag: the ID of the parent tag, or `null`.
+|===
+
+[[torg-codex-teaser]]
+=== Teasers
+
+A new entry of the other areas that an anonymous reader cannot read at all sends `torg-codex.teaser.created` (type
+`de.paladinsinn.torg.codex.teaser.created.v1`) after its `created` event. It carries what the purchase teaser of the
+reader shows. The message expires after `torg.codex.events.ttl`, like the events of the other areas. A changed entry
+sends no teaser; factions and cosms send none.
+
+.Teasers (`teaser`)
+[cols="<.<2m,<.<2m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Type | Meaning
+| entry | UUID | The ID of the entry; also `ce-subject`.
+| name | string | The name of the entry.
+| category | string | The area of the entry, for example `spell`; also `ce-catalogarea`.
+| publications | object[] | The publications that grant the entry, sorted by codex ID: `codexId`, `name` (the title,
+  or `null` if unknown), and `productUrl` (the product page at DriveThruRPG, or `null`).
+|===
 
 [[torg-codex-cluster]]
 === Cluster Events
@@ -447,6 +622,91 @@ another prefix, such as `torg-codex-dev`, uses its own exchange and stream queue
 The CloudEvent type is `de.paladinsinn.torg.codex.cluster.<event>.v1`, for example
 `de.paladinsinn.torg.codex.cluster.library-sync-state.v1`. The source is `/torg-codex`. The data is the record of
 the class; it carries fingerprints of API keys, never the keys.
+
+[[cen]]
+== Core Earth News
+
+Core Earth News sends its events to the exchange `cen.events` with the source `/cen` ({adr-065}). A system that takes
+over the published articles binds `cen.article.*`. The CloudEvent type is `de.paladinsinn.torg.` followed by the routing
+key and `.v1`; for example, `cen.article.released` has the type `de.paladinsinn.torg.cen.article.released.v1`.
+
+[[cen-events]]
+=== Events
+
+The following table lists the events of the articles. Drafts and articles in edit send nothing, because no reader sees
+them.
+
+.Events of Core Earth News
+[cols="<.<3m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Routing key | Sent when
+
+| cen.article.released | An editor releases an article, for the first time or again after a withdrawal.
+| cen.article.updated | A released article changes in a way that a reader sees. An editor changes a complete language
+  variant, the title image, or the images, or an event of the DCIS changes the Core Earth Date or the time of the
+  happening.
+| cen.article.withdrawn | An editor withdraws a released article.
+| cen.article.deleted | An editor deletes an article that was released at least once.
+|===
+
+The events differ from the common rules in three points:
+
+* There is no event `created`, because an article becomes visible with its release.
+* The data is not the full state. The events `released` and `updated` carry the article as a reader sees it on its
+  detail page. The events `withdrawn` and `deleted` carry only the identifiers.
+* A change that a reader does not see sends nothing, for example a notice for the editors, an incomplete translation,
+  or the links that CEN reads from the text.
+
+[[cen-data]]
+=== Data
+
+.Released Articles (`released`, `updated`)
+[cols="<.<2m,<.<2m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Type | Meaning
+| id | UUID | The ID of the article; also `ce-subject`.
+| version | integer | The version of the article. It grows with every stored change.
+| faction | string | The slug of the faction of the article.
+| kind | string | The kind of the source object, an area of the DCIS that CEN reads, in capitals with underscores, for
+  example `MISSION` or `NOTE_TO_OPERATIVES`.
+| source | UUID | The DCIS ID of the source object.
+| ced | date | The Core Earth Date of the happening as `YYYY-MM-DD`, or `null`. It has no time zone, so receivers MUST NOT
+  convert it.
+| happened | timestamp | The real time of the happening, or `null`.
+| released | timestamp | The time of the release.
+| url | string | The absolute address of the detail page.
+| titleImage | UUID | The ID of the title image, one of `images`, or `null`.
+| images | object[] | The images of the article, in their order: `id` (UUID) and `url` (string, the absolute address).
+| variants | object[] | The complete language variants, sorted by language code: `language` (string), `title` (string),
+  `teaser` and `text` (string, the full Markdown source), `titleImageAlt` (string, empty for a decorative image), and
+  `url` (string, the absolute address of the detail page in this language).
+|===
+
+.Withdrawn and Deleted Articles (`withdrawn`, `deleted`)
+[cols="<.<2m,<.<2m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Type | Meaning
+| id | UUID | The ID of the article; also `ce-subject`.
+| version | integer | The version of the article at the withdrawal or the deletion.
+| faction | string | The slug of the faction of the article.
+| kind | string | The kind of the source object.
+| source | UUID | The DCIS ID of the source object.
+|===
+
+The following rules apply to the events of the articles:
+
+. A receiver ignores an event whose version is lower than the version that it knows.
+. A receiver removes the article at `withdrawn` and at `deleted`. A later `released` brings it back.
+. A text references an image of the article as `image:<uuid>`, with the ID from `images`. Links to the DCIS and the
+  Torg Codex are absolute addresses.
+. The events carry the names of operatives only as the published text shows them ({adr-041}). They carry nothing about
+  the editors, no notice, no draft, and no former text ({adr-066}).
+. CEN sends the events after the commit of the change, also when an event of the DCIS causes the change.
+. While `cen.public-base-url` is empty, CEN sends no `released` and no `updated` and logs a warning instead. Without the
+  addresses, a receiver could not resolve the images of the texts. The events `withdrawn` and `deleted` are always
+  sent.
+. A new optional field, for example the authors of an article, keeps the version `v1` ({adr-003}). Receivers MUST
+  ignore fields that they do not know.
 
 [[dead-letter-contract]]
 == Dead Letter Contract

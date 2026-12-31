@@ -33,7 +33,7 @@ public final class CodexAdministration {
     static final String EDITORIAL_PATH = "/admin";
     /** The path of the admin page of the system information (ADR-059). */
     static final String SYSTEM_INFORMATION_PATH = "/admin/system-information";
-    /** The path of the page that sends the factions and cosms to other systems again (ADR-025). */
+    /** The path of the page that sends the catalog entries to other systems again (ADR-025). */
     static final String CATALOG_EVENTS_PATH = "/admin/catalog-events";
     /** The application of the notification history. */
     private static final String HISTORY = "torg.codex";
@@ -90,7 +90,7 @@ public final class CodexAdministration {
     }
 
     /**
-     * @return the link to the page that sends the factions and cosms again, or {@code null} if hidden (chief editors and
+     * @return the link to the page that sends the catalog entries again, or {@code null} if hidden (chief editors and
      *         administrators with an OIDC sign-in, ADR-025).
      */
     public static String catalogEvents() {

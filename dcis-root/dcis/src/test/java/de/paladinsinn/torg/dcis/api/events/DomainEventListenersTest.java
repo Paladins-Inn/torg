@@ -12,7 +12,12 @@ import de.paladinsinn.torg.core.security.domain.event.UserProfileCreated;
 import de.paladinsinn.torg.core.security.domain.event.UserProfileRenamed;
 import de.paladinsinn.torg.dcis.api.configuration.ArbitrationConfiguration;
 import de.paladinsinn.torg.dcis.api.configuration.DomainEventConfiguration;
+import de.paladinsinn.torg.core.events.api.EventSender;
+import de.paladinsinn.torg.core.events.publisher.RemoteEventScope;
 import de.paladinsinn.torg.dcis.api.events.cloud.EventData;
+import de.paladinsinn.torg.dcis.api.events.cloud.FactionCreatedV1;
+import de.paladinsinn.torg.dcis.api.events.cloud.FactionDeletedV1;
+import de.paladinsinn.torg.dcis.api.events.cloud.FactionUpdatedV1;
 import de.paladinsinn.torg.dcis.api.events.cloud.MissionPublishedV1;
 import de.paladinsinn.torg.dcis.api.events.cloud.UserProfileCreatedV1;
 import de.paladinsinn.torg.dcis.api.events.cloud.UserProfileUpdatedV1;
@@ -26,18 +31,23 @@ import de.paladinsinn.torg.dcis.domain.event.EventHistory;
 import de.paladinsinn.torg.dcis.domain.event.EventHistoryEntry;
 import de.paladinsinn.torg.dcis.domain.event.FactionEvent;
 import de.paladinsinn.torg.dcis.domain.event.MissionEvent;
+import de.paladinsinn.torg.dcis.domain.event.UserProfileDataEvent;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
+import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEvent;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.PayloadApplicationEvent;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.event.EventListener;
 import org.springframework.transaction.support.TransactionOperations;
+import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Clock;
@@ -56,6 +66,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -116,7 +127,7 @@ class DomainEventListenersTest {
         ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
         CloudEventPublisher cloud = new CloudEventPublisher(publisher);
 
-        cloud.on(new FactionEvent(DcisChange.UPDATED, Faction.builder().id(ID).build(), history()));
+        cloud.on(new UserProfileDataEvent(DcisChange.UPDATED, UserProfile.builder().id(ID).build(), history()));
         cloud.on(missionEvent(DcisChange.NOTED));
         verifyNoInteractions(publisher);
 
@@ -125,6 +136,112 @@ class DomainEventListenersTest {
         verify(publisher).publishEvent(published.capture());
         assertThat(published.getValue()).isInstanceOf(MissionPublishedV1.class);
         assertThatNullPointerException().isThrownBy(() -> new CloudEventPublisher(null));
+    }
+
+    @Test
+    void aChangeOutsideTheRemoteScopeIsPublishedAndNeverSentDirectly() {
+        ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
+        EventSender sender = mock(EventSender.class);
+        CloudEventPublisher cloud = new CloudEventPublisher(publisher, sender);
+
+        cloud.on(factionEvent(DcisChange.UPDATED));
+
+        verify(publisher).publishEvent(any(FactionUpdatedV1.class));
+        verifyNoInteractions(sender);
+        assertThatNullPointerException().isThrownBy(() -> new CloudEventPublisher(publisher, null));
+        assertThatNullPointerException().isThrownBy(() -> new CloudEventPublisher(null, sender));
+    }
+
+    @Test
+    void aChangeCausedByAReceivedEventIsSentDirectlyAtOnceWithoutATransaction() {
+        ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
+        EventSender sender = mock(EventSender.class);
+        CloudEventPublisher cloud = new CloudEventPublisher(publisher, sender);
+
+        RemoteEventScope.run(() -> {
+            cloud.on(factionEvent(DcisChange.CREATED));
+            cloud.on(factionEvent(DcisChange.NOTED));
+        });
+
+        verify(sender).send(any(FactionCreatedV1.class));
+        verifyNoMoreInteractions(sender);
+        verifyNoInteractions(publisher);
+    }
+
+    @Test
+    void aChangeCausedByAReceivedEventIsSentOnceAfterTheCommitAndDroppedOnARollback() {
+        ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
+        EventSender sender = mock(EventSender.class);
+        CloudEventPublisher cloud = new CloudEventPublisher(publisher, sender);
+
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            RemoteEventScope.run(() -> cloud.on(factionEvent(DcisChange.DELETED)));
+            verifyNoInteractions(sender);
+            List<TransactionSynchronization> committed = TransactionSynchronizationManager.getSynchronizations();
+            assertThat(committed).hasSize(1);
+            committed.forEach(TransactionSynchronization::afterCommit);
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+        verify(sender).send(any(FactionDeletedV1.class));
+
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            RemoteEventScope.run(() -> cloud.on(factionEvent(DcisChange.UPDATED)));
+            TransactionSynchronizationManager.getSynchronizations()
+                    .forEach(sync -> sync.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK));
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+        verifyNoMoreInteractions(sender);
+        verifyNoInteractions(publisher);
+    }
+
+    @Test
+    void withoutASenderAChangeCausedByAReceivedEventIsPublishedLocally() {
+        ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
+        CloudEventPublisher cloud = new CloudEventPublisher(publisher);
+
+        RemoteEventScope.run(() -> cloud.onUserProfile(new UserProfileCreated(ID, "SYN Player", CLOCK.instant())));
+
+        verify(publisher).publishEvent(new UserProfileCreatedV1(new EventData.UserProfileData(ID, "SYN Player")));
+    }
+
+    @Test
+    void theWiringSendsAChangeCausedByAReceivedEventWithTheSenderOfTorgEvents() {
+        List<Object> sent = new ArrayList<>();
+        List<Object> local = new ArrayList<>();
+        Received received = new Received();
+        try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext()) {
+            context.registerBean(HistoryPersistencePort.class, () -> mock(HistoryPersistencePort.class));
+            context.registerBean(ProfileHistoryPersistencePort.class, () -> mock(ProfileHistoryPersistencePort.class));
+            context.registerBean("dcisClock", Clock.class, () -> CLOCK);
+            context.registerBean(HistoryWriter.class, this::writer);
+            context.registerBean(EventSender.class, () -> sent::add);
+            context.registerBean(Received.class, () -> received);
+            context.register(ArbitrationConfiguration.class, DomainEventConfiguration.class);
+            context.addApplicationListener((ApplicationEvent event) -> {
+                if (event instanceof PayloadApplicationEvent<?> payload
+                        && payload.getPayload() instanceof FactionUpdatedV1 faction) {
+                    local.add(faction);
+                }
+            });
+            context.refresh();
+
+            DcisEventPort events = context.getBean(DcisEventPort.class);
+            RemoteEventScope.run(() -> events.publish(factionEvent(DcisChange.UPDATED)));
+            events.publish(missionEvent(DcisChange.PUBLISHED));
+        }
+
+        assertThat(sent).singleElement().isInstanceOf(FactionUpdatedV1.class);
+        assertThat(local).as("never published a second time").isEmpty();
+        assertThat(received.events).singleElement().isInstanceOf(MissionPublishedV1.class);
+    }
+
+    private static FactionEvent factionEvent(final DcisChange change) {
+        return new FactionEvent(change, Faction.builder().id(ID).slug("syn-faction").name("SYN Faction").build(),
+                EventHistory.of(null, null));
     }
 
     @Test

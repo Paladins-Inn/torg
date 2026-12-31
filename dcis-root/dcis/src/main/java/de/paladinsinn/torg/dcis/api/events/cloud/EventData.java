@@ -15,7 +15,10 @@ import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Campaign;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPoint;
+import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.FactionAward;
+import de.paladinsinn.torg.dcis.domain.model.FactionImage;
+import de.paladinsinn.torg.dcis.domain.model.FactionXp;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
@@ -492,6 +495,77 @@ public final class EventData {
                     arbitration.getJudgeName(), arbitration.getJudgeAssignedAt(), arbitration.getStartedBy(),
                     arbitration.getStartedByName(), PartyData.of(arbitration.getParties()),
                     BlockData.of(arbitration.getBlocklist()));
+        }
+    }
+
+    /**
+     * An image of a faction: the copy in the shared image function (ADR-042). The address of the source on another
+     * website is no part of it, because the DCIS never links it.
+     *
+     * @param image the id of the image in the shared image function.
+     * @param alt   the alternative text, or {@code null}.
+     */
+    public record FactionImageData(UUID image, String alt) {
+        static FactionImageData of(final FactionImage image) {
+            return image == null ? null : new FactionImageData(image.imageId(), image.alt());
+        }
+    }
+
+    /**
+     * The data of a faction ({@code faction}, ADR-043): its public state. A field that the Torg Codex hides is
+     * {@code null}, or the cosm {@code unknown}, as on the pages of the DCIS; the source of a field, the revision of the
+     * Torg Codex, and the XP account are no part of it.
+     *
+     * @param id          the id of the faction, the same as in the Torg Codex; also {@code ce-subject}.
+     * @param version     the version for optimistic locking.
+     * @param created     the time of creation.
+     * @param modified    the time of the last change, or {@code null}.
+     * @param deleted     the time of deletion, or {@code null}.
+     * @param slug        the slug; it never changes.
+     * @param name        the name.
+     * @param description the public description, or {@code null}.
+     * @param cosm        the slug of the cosm.
+     * @param systemName  the name of the system shown while the faction is selected, or {@code null} for the default.
+     * @param logo        the logo, or {@code null}.
+     * @param favicon     the favicon, or {@code null}.
+     * @param symbol      the symbol image, or {@code null}.
+     * @param withdrawn   the time the faction was withdrawn, or {@code null}.
+     */
+    public record FactionData(UUID id, Integer version, OffsetDateTime created, OffsetDateTime modified,
+                              OffsetDateTime deleted, String slug, String name, String description, String cosm,
+                              String systemName, FactionImageData logo, FactionImageData favicon,
+                              FactionImageData symbol, OffsetDateTime withdrawn) {
+        /**
+         * @param faction the faction after the change.
+         * @return the data of the faction.
+         */
+        public static FactionData of(final Faction faction) {
+            return new FactionData(faction.getId(), faction.getVersion(), faction.getCreated(), faction.getModified(),
+                    faction.getDeleted(), faction.getSlug(), faction.getName(), faction.getDescription(),
+                    faction.getCosm(), faction.getSystemName(), FactionImageData.of(faction.getLogo()),
+                    FactionImageData.of(faction.getFavicon()), FactionImageData.of(faction.getSymbol()),
+                    faction.getWithdrawn());
+        }
+    }
+
+    /**
+     * The data of the XP account of a faction ({@code faction-xp}, ADR-062): the balance after the change, without the
+     * common fields.
+     *
+     * @param faction  the id of the faction; also {@code ce-subject}.
+     * @param slug     the slug of the faction.
+     * @param balance  the XP balance.
+     * @param version  the version of the account for optimistic locking.
+     * @param modified the time of the last change.
+     */
+    public record FactionXpData(UUID faction, String slug, int balance, Integer version, OffsetDateTime modified) {
+        /**
+         * @param account the XP account after the change.
+         * @return the data of the account.
+         */
+        public static FactionXpData of(final FactionXp account) {
+            return new FactionXpData(account.getFaction(), account.getSlug(), account.getBalance(),
+                    account.getVersion(), account.getModified());
         }
     }
 

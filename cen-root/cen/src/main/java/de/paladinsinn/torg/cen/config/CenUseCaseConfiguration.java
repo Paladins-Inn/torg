@@ -9,6 +9,7 @@ import de.paladinsinn.torg.cen.application.port.in.ArticleLinkCommand;
 import de.paladinsinn.torg.cen.application.port.in.CampaignEventCommand;
 import de.paladinsinn.torg.cen.application.port.in.ExpiryCommand;
 import de.paladinsinn.torg.cen.application.port.in.SourceEventCommand;
+import de.paladinsinn.torg.cen.application.port.out.ArticleDeletionEventPort;
 import de.paladinsinn.torg.cen.application.port.out.ArticleEventPort;
 import de.paladinsinn.torg.cen.application.port.out.ArticleHistoryPort;
 import de.paladinsinn.torg.cen.application.port.out.ArticleLinks;
@@ -29,10 +30,13 @@ import de.paladinsinn.torg.cen.domain.LinkPolicy;
 import de.paladinsinn.torg.cen.drafts.MessageSourceDraftTemplates;
 import de.paladinsinn.torg.cen.events.DcisEventListener;
 import de.paladinsinn.torg.cen.events.DcisEventMapper;
+import de.paladinsinn.torg.cen.events.cloud.ArticleCloudEvents;
 import de.paladinsinn.torg.cen.jobs.ExpiryJob;
 import de.paladinsinn.torg.cen.links.RenderedArticleLinks;
 import de.paladinsinn.torg.cen.links.UnreadArticleLinks;
 import de.paladinsinn.torg.core.content.article.ArticleRenderer;
+import de.paladinsinn.torg.core.events.api.EventSender;
+import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
@@ -101,6 +105,7 @@ public class CenUseCaseConfiguration {
      * @param factions  the faction catalogue.
      * @param clock     the clock.
      * @param links     the links of the rendered articles.
+     * @param events    the announcements of the released articles to other systems.
      * @return the ingestion of the DCIS events.
      */
     @Bean
@@ -108,9 +113,10 @@ public class CenUseCaseConfiguration {
                                                      final ArticlePersistencePort articles,
                                                      final CampaignPersistencePort campaigns,
                                                      final DraftTemplates templates, final FactionCatalogue factions,
-                                                     final Clock clock, final ArticleLinks links) {
+                                                     final Clock clock, final ArticleLinks links,
+                                                     final ArticleEventPort events) {
         return new SourceIngestionService(sources, articles, campaigns, templates, factions, clock, UUID::randomUUID,
-                links);
+                links, events);
     }
 
     /**
@@ -169,14 +175,19 @@ public class CenUseCaseConfiguration {
     }
 
     /**
-     * The events reach their listeners synchronously, in the thread and the transaction of the use case.
+     * The local events reach their listeners synchronously, in the thread and the transaction of the use case; the
+     * events to other systems go after the commit (ADR-003).
      *
-     * @param publisher the publisher of the local events.
-     * @return the events of the changes of the articles.
+     * @param publisher  the publisher of the local events.
+     * @param sender     the sender of the events to other systems.
+     * @param properties the configuration, for the public base URL.
+     * @param i18n       the configuration of the languages, for the parameter of the page language.
+     * @return the events of the changes and the deletions of the articles.
      */
     @Bean
-    public ArticleEventPort cenArticleEvents(final ApplicationEventPublisher publisher) {
-        return publisher::publishEvent;
+    public ArticleCloudEvents cenArticleEvents(final ApplicationEventPublisher publisher, final EventSender sender,
+                                               final CenProperties properties, final TorgI18nProperties i18n) {
+        return new ArticleCloudEvents(publisher, sender, properties.getPublicBaseUrl(), i18n.getPageParamName());
     }
 
     /**
@@ -202,14 +213,14 @@ public class CenUseCaseConfiguration {
     }
 
     /**
-     * @param articles  the articles.
-     * @param publisher the publisher of the local events.
+     * @param articles the articles.
+     * @param events   the events of the deletions.
      * @return the use case that deletes whole articles.
      */
     @Bean
     public ArticleDeletionService cenArticleDeletion(final ArticlePersistencePort articles,
-                                                     final ApplicationEventPublisher publisher) {
-        return new ArticleDeletionService(articles, publisher::publishEvent);
+                                                     final ArticleDeletionEventPort events) {
+        return new ArticleDeletionService(articles, events);
     }
 
     /**

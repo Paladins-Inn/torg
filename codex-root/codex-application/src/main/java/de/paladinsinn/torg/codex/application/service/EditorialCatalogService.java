@@ -8,6 +8,7 @@ package de.paladinsinn.torg.codex.application.service;
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalog;
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalogException;
 import de.paladinsinn.torg.codex.application.port.in.EditorialEntryDeleted;
+import de.paladinsinn.torg.codex.application.port.in.EditorialEntriesRelated;
 import de.paladinsinn.torg.codex.application.port.in.EditorialEntrySaved;
 import de.paladinsinn.torg.codex.application.port.out.EditorialActorPort;
 import de.paladinsinn.torg.codex.application.port.out.EditorialCatalogWritePort;
@@ -183,6 +184,7 @@ public class EditorialCatalogService implements EditorialCatalog {
         }
         events.publish(new DomainEvent<>(EditorialEntrySaved.TYPE,
                 new EditorialEntrySaved(draft.area().slug(), id, true, actor)));
+        related(draft, actor);
         CatalogEntry created = EditorialFields.withId(draft.proposed(), id);
         return record(created, stored(draft.area(), created));
     }
@@ -211,6 +213,7 @@ public class EditorialCatalogService implements EditorialCatalog {
         }
         events.publish(new DomainEvent<>(EditorialEntrySaved.TYPE,
                 new EditorialEntrySaved(draft.area().slug(), id, false, actor)));
+        related(draft, actor);
         return record(draft.proposed(), stored(draft.area(), draft.proposed()));
     }
 
@@ -461,6 +464,15 @@ public class EditorialCatalogService implements EditorialCatalog {
         List<Summary> items = sorted.stream().skip(query.offset()).limit(query.limit()).map(summary).toList();
         Integer next = sorted.size() > query.offset() + query.limit() ? query.offset() + query.limit() : null;
         return new Page(items, next);
+    }
+
+    /** Publishes the related entries that the save changed too, if there are any. */
+    private void related(Draft draft, UUID actor) {
+        List<EditorialEntriesRelated.Entry> related = draft.relations().guards().stream()
+                .map(guard -> new EditorialEntriesRelated.Entry(guard.area().slug(), guard.id())).distinct().toList();
+        if (!related.isEmpty()) {
+            events.publish(new DomainEvent<>(EditorialEntriesRelated.TYPE, new EditorialEntriesRelated(related, actor)));
+        }
     }
 
     private UUID actor() {

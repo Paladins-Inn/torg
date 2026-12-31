@@ -192,12 +192,15 @@ its own error handling.
     `torg-codex.cluster.#`.
   * The start offset of the subscription is the replay window of the library sync ({adr-023}), as an interval.
   * `ClusterEventPort` sends the cluster events itself. The forwarding of local Spring events
-    (`torg.events.publisher.auto-forward`) serves the events of the factions and cosms. It never sends a cluster event a
+    (`torg.events.publisher.auto-forward`) serves the events of the catalog. It never sends a cluster event a
     second time, because a received event is not forwarded.
-. **Events of the factions and cosms.** The Torg Codex sends `torg-codex.faction.*` and `torg-codex.cosm.*` to other
-  systems. Their data is the state that an anonymous reader sees, not the full state ({adr-019}). A chief editor or an
-  administrator can send all of them again as `updated` ({adr-025}). The DCIS subscribes to them and keeps its factions
-  and cosms from them ({adr-043}).
+. **Events of the catalog.** The Torg Codex sends `torg-codex.<area>.*` for the factions, the cosms, and the other
+  catalog areas, and `torg-codex.teaser.created` for a new entry that an anonymous reader cannot read at all, to other
+  systems. Their data is the state that an anonymous reader sees, not the full state ({adr-019}). Every catalog event
+  carries the header `ce-catalogarea`. The events of the other areas and the teasers expire after
+  `torg.codex.events.ttl` (default 24 hours); the events of the factions and cosms do not expire, because the DCIS keeps
+  its factions and cosms from them ({adr-043}). A chief editor or an administrator can send all entries again as
+  `updated` ({adr-025}).
 . **One format for the cluster events.** The cluster events of the Torg Codex use only the CloudEvent format. The
   release that moved them to `torg-events` also read and wrote the former format, so that its rolling update lost no
   event. Later releases carry neither the header `clusterEventType` nor a consumer of the former format. A rolling
@@ -253,6 +256,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-31
+| The Torg Codex sends the events of all catalog areas and the teasers of locked new entries, with the header
+  `ce-catalogarea`. The events of the other areas and the teasers expire after 24 hours.
 | 2026-12-30
 | Events MAY carry additional headers and a time to live (AMQP property `expiration`). The dead letter component drops
   a message that expired in the queue of the subscription.

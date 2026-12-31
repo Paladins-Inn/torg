@@ -59,6 +59,10 @@ different factions must be separated, but a single user may act in several facti
   * A deleted faction that still has active operatives is only withdrawn: it stays readable, and nobody can choose it
     any more. Without active operatives, it is soft deleted. Its XP account and the references to it stay.
   * The history entries and the revisions of the change log name no user ({adr-053}, {adr-066}).
+  * The DCIS publishes its factions and their XP accounts as events of its own (`dcis.faction.*` and
+    `dcis.faction-xp.*`, {adr-003}). A change taken over from the Torg Codex sends them too. `torg-events` forwards
+    nothing while the DCIS handles a received event, so the DCIS sends these events itself with `EventSender` after
+    the commit. Each change is sent once. The events carry what the pages show, never a withheld value.
   * The cosms live in the table `dcis_cosm`. `dcis-data-open` holds the initial stock with the IDs of the Torg Codex. A
     deleted cosm stays readable, and nobody can choose it. The translated names of the cosms take precedence over the
     names of the Torg Codex ({adr-044}).
@@ -189,6 +193,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-31
+| The DCIS publishes its factions and their XP accounts as events, also the changes that it takes over from the Torg
+  Codex.
 | 2026-12-29
 | The profile list filters and sorts the commanders by their factions. It offers a withdrawn faction only while a commander
   has it.

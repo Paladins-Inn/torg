@@ -153,7 +153,8 @@ public class ActionToastListener {
                     : action(action, Map.of(), "decision-point");
             case CampaignEvent ignored -> action(action, Map.of(), "campaign");
             case FactionEvent ignored -> action(action, Map.of(), "faction");
-            case FactionXpEvent ignored -> "faction-xp-saved";
+            // A booking is a consequence of the rating of a decision point, which has a toast of its own.
+            case FactionXpEvent xp -> xp.change() == DcisChange.BOOKED ? null : "faction-xp-saved";
             case ArbitrationEvent ignored -> action(action, ARBITRATION, "arbitration");
             // The blacklist is a modified profile; the factions of a commander have a history text of their own.
             case UserProfileDataEvent ignored -> action == null ? "commander-factions-saved" : "blacklist-saved";

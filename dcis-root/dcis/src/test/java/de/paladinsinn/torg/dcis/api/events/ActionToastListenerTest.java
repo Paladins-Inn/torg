@@ -149,6 +149,13 @@ class ActionToastListenerTest {
     }
 
     @Test
+    void theBookingOfARatingShowsNoToastOfItsOwn() {
+        listener.on(new FactionXpEvent(DcisChange.BOOKED, mock(FactionXp.class), EventHistory.of(ACTOR, null)));
+
+        assertThat(published).isEmpty();
+    }
+
+    @Test
     void aManualHistoryEntryShowsItsToast() throws IOException {
         listener.on(new HistoryEntryAdded(HistoryOwnerType.MISSION, OBJECT, ACTOR));
 

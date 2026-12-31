@@ -93,9 +93,11 @@ You can delete only factions; the entries of all other categories stay.
 
 == Other Systems
 
-Other systems, such as the DCIS, take over the factions and the cosms.
+Other systems, such as the DCIS, take over the factions, the cosms, and the entries of the other categories.
 Each change that you save reaches them on its own.
 They get only what a reader without any publication sees.
+A new entry that such a reader cannot read at all also reaches them as a purchase teaser: its name, its category, and
+the publications that grant it.
 
 .Values for Other Systems
 [cols="<.<2,<.<5", options="header", frame="topbot", grid="rows"]
@@ -111,10 +113,10 @@ A description with a passage for owners of another publication is left out compl
 
 |===
 
-A chief editor or an administrator can send all factions and cosms again.
+A chief editor or an administrator can send all catalog entries again.
 This is necessary after a data load, after a fault of the message broker, or for a new system.
 
-. Open **Administration**, and select **Factions and cosms for other systems** in the sidebar.
-. Click **Send all factions and cosms again**.
+. Open **Administration**, and select **Catalog entries for other systems** in the sidebar.
+. Click **Send all catalog entries again**.
 
-The factions and cosms themselves do not change.
+The entries themselves do not change.
