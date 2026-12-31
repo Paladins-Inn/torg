@@ -250,11 +250,27 @@ a judge or an admin reloads the roles of the profile.
 [[legal]]
 == Step 5: Require the Terms of Service and the Privacy Policy
 
-Every user confirms two documents of the Torg Platform: the terms of service and the privacy policy.
-The DCIS serves both as shared articles ({adr-054}):
+Every user confirms two kinds of documents of the Torg Platform: the terms of service and the privacy policies.
+Each application serves its own terms of service and its own privacy policy ({adr-054}).
+The realm is shared by the Torg Codex, the DCIS, and Core Earth News, so one confirmation covers the texts of all three
+applications, and the form links all of them:
 
-* `https://dcis.example.org/articles/terms-of-service`
-* `https://dcis.example.org/articles/data-protection`
+[cols="1,2,2"]
+|===
+| Application | Terms of service | Privacy policy
+
+| Torg Codex
+| `https://codex.example.org/articles/terms-of-service`
+| `https://codex.example.org/articles/data-protection`
+
+| DCIS
+| `https://dcis.example.org/articles/terms-of-service`
+| `https://dcis.example.org/articles/data-protection`
+
+| Core Earth News
+| `https://cen.example.org/articles/terms-of-service`
+| `https://cen.example.org/articles/data-protection`
+|===
 
 Keycloak asks for the confirmation with two required attributes of the user profile.
 Each attribute allows one value only: the version of its document, for example `2026-12-17`.
@@ -264,6 +280,9 @@ Each attribute allows one value only: the version of its document, for example `
   At the next login, the required action *Verify Profile* shows the form before the user reaches the DCIS.
 * A new version of a document changes the allowed value.
   Every stored value is then invalid, and every user confirms the document again at the next login.
+* The version names the state of all texts of its kind together.
+  When the terms of service or the privacy policy of any one application change in substance, raise the version of the
+  attribute by hand.
 
 [cols="1,1,2"]
 |===
@@ -362,11 +381,11 @@ The help texts may contain HTML links: the login theme sanitizes them and render
   "legalHeader": "Legal",
   "legalDescription": "Please confirm the following documents.",
   "tosAcceptedLabel": "Terms of service",
-  "tosAcceptedHelp": "Please read the <a href='https://dcis.example.org/articles/terms-of-service?lang=en' target='_blank' rel='noopener'>terms of service</a>.",
+  "tosAcceptedHelp": "Please read the terms of service of the <a href='https://codex.example.org/articles/terms-of-service?lang=en' target='_blank' rel='noopener'>Torg Codex</a>, the <a href='https://dcis.example.org/articles/terms-of-service?lang=en' target='_blank' rel='noopener'>DCIS</a>, and <a href='https://cen.example.org/articles/terms-of-service?lang=en' target='_blank' rel='noopener'>Core Earth News</a>.",
   "tosAcceptedOption": "I accept the terms of service.",
   "privacyAcknowledgedLabel": "Privacy policy",
-  "privacyAcknowledgedHelp": "Please read the <a href='https://dcis.example.org/articles/data-protection?lang=en' target='_blank' rel='noopener'>privacy policy</a>. The German version is legally binding.",
-  "privacyAcknowledgedOption": "I have read the privacy policy."
+  "privacyAcknowledgedHelp": "Please read the privacy policies of the <a href='https://codex.example.org/articles/data-protection?lang=en' target='_blank' rel='noopener'>Torg Codex</a>, the <a href='https://dcis.example.org/articles/data-protection?lang=en' target='_blank' rel='noopener'>DCIS</a>, and <a href='https://cen.example.org/articles/data-protection?lang=en' target='_blank' rel='noopener'>Core Earth News</a>. The German versions are legally binding.",
+  "privacyAcknowledgedOption": "I have read the privacy policies."
 }
 ----
 +
@@ -378,11 +397,11 @@ and `de.json`:
   "legalHeader": "Rechtliches",
   "legalDescription": "Bitte bestätige die folgenden Dokumente.",
   "tosAcceptedLabel": "Nutzungsbedingungen",
-  "tosAcceptedHelp": "Bitte lies die <a href='https://dcis.example.org/articles/terms-of-service?lang=de' target='_blank' rel='noopener'>Nutzungsbedingungen</a>.",
+  "tosAcceptedHelp": "Bitte lies die Nutzungsbedingungen des <a href='https://codex.example.org/articles/terms-of-service?lang=de' target='_blank' rel='noopener'>Torg Codex</a>, des <a href='https://dcis.example.org/articles/terms-of-service?lang=de' target='_blank' rel='noopener'>DCIS</a> und von <a href='https://cen.example.org/articles/terms-of-service?lang=de' target='_blank' rel='noopener'>Core Earth News</a>.",
   "tosAcceptedOption": "Ich akzeptiere die Nutzungsbedingungen.",
   "privacyAcknowledgedLabel": "Datenschutzerklärung",
-  "privacyAcknowledgedHelp": "Bitte lies die <a href='https://dcis.example.org/articles/data-protection?lang=de' target='_blank' rel='noopener'>Datenschutzerklärung</a>.",
-  "privacyAcknowledgedOption": "Ich habe die Datenschutzerklärung gelesen."
+  "privacyAcknowledgedHelp": "Bitte lies die Datenschutzerklärungen des <a href='https://codex.example.org/articles/data-protection?lang=de' target='_blank' rel='noopener'>Torg Codex</a>, des <a href='https://dcis.example.org/articles/data-protection?lang=de' target='_blank' rel='noopener'>DCIS</a> und von <a href='https://cen.example.org/articles/data-protection?lang=de' target='_blank' rel='noopener'>Core Earth News</a>.",
+  "privacyAcknowledgedOption": "Ich habe die Datenschutzerklärungen gelesen."
 }
 ----
 +

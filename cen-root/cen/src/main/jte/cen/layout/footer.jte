@@ -1,6 +1,6 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
-<%-- The footer of Core Earth News (ADR-054, ADR-065): the imprint, the shared legal articles of torg-content,
+<%-- The footer of Core Earth News (ADR-054, ADR-065): the imprint, the legal articles of Core Earth News,
      the cookie settings, the article about, and the changelog, in the order of every application. The links keep the faction, so the articles keep its design. A configured page with the
      state of the system (cen.status-url) opens in a new tab, and the link says so. --%>
 @param de.paladinsinn.torg.cen.web.CenFrame frame

@@ -24,8 +24,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Check of the open article {@code about.md} and its language variants {@code about.<lang>.md} (ADR-047, ADR-054): the
  * front matter is a valid YAML mapping with a UUID {@code id} and a {@code title}, every variant carries the id of the
  * default file, the slug is the file name, and neither slug nor id clashes with the articles of the
- * application {@code torg-codex} ({@code changelog}, {@code imprint}) and with the shared legal articles of
- * {@code torg-content} ({@code data-protection}, {@code terms-of-service}), because the application fails at startup
+ * application {@code torg-codex} ({@code changelog}, {@code imprint},
+ * and its legal articles {@code data-protection} and {@code terms-of-service}), because the application fails at startup
  * on a duplicate. The parser of ADR-054 lives in {@code torg-content}, which this module MUST NOT depend on, so the
  * check reads the front matter itself.
  */
@@ -40,7 +40,7 @@ class AboutArticleTest {
             "about.fr.md", "À propos du Torg Codex",
             "about.es.md", "Acerca del Torg Codex");
 
-    /** Slugs and ids of the articles that the application {@code torg-codex} and {@code torg-content} bring along. */
+    /** Slugs and ids of the articles that the application {@code torg-codex} brings along. */
     private static final Map<String, UUID> OTHER_ARTICLES = Map.of(
             "credits", UUID.fromString("64e12c96-cd8f-41b4-8c90-b047428f0dba"),
             "changelog", UUID.fromString("b3a08d46-d21c-48f4-a733-db747f9051f3"),

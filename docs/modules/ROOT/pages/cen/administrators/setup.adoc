@@ -131,7 +131,8 @@ environment variable of the Helm values in Git.
 |===
 
 The other settings below `torg.ai` are described in {adr-071}. A request can take up to two minutes, so the time limit
-of the ingress MUST be at least 300 seconds. Before the key goes to production, the legal texts MUST name the processing,
+of the ingress MUST be at least 300 seconds. Before the key goes to production, the legal texts of Core Earth News
+(`data-protection` and `terms-of-service` of `cen`) MUST name the processing,
 and the data processing agreement with Anthropic MUST be in place.
 
 [[schema, Database Schema]]

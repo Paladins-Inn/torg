@@ -695,7 +695,7 @@ declaration about the necessary rights. The handler withdraws it, and `ADMIN` wi
 An assignment to another handler, a deletion, the closing of the account, and the purge of the user profile end it. Every beginning and every end
 writes a legal entry into the history ({adr-053}). Core Earth News learns the consent from the events of the operative
 ({adr-065}); xref:05_building_block_view/cen/operative-consent.adoc[] describes its effect there. The privacy policy of
-the platform holds the text of the declaration.
+the DCIS holds the text of the declaration ({adr-054}).
 
 xref:attachment$bdd/dcis/operative-news-consent.feature[Feature File]
 

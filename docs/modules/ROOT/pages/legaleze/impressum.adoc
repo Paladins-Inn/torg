@@ -74,5 +74,6 @@ https://github.com/Paladins-Inn/torg/blob/main/LICENSE-EXCEPTION.md[`LICENSE-EXC
 
 == Privacy
 
-How the Discord bot processes personal data is described in the Datenschutzerklärung (German, legally binding)
-and its English translation. Both are articles of the Torg Codex and the DCIS at `/articles/data-protection`.
+How the Discord bot processes personal data is described in the Datenschutzerklärung of the Torg Codex (German,
+legally binding) and its English translation. Both are articles of the Torg Codex at `/articles/data-protection`.
+The DCIS and Core Earth News each serve their own privacy policy at the same path.

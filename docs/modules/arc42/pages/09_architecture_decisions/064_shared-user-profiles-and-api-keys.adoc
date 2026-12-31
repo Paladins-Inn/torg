@@ -619,7 +619,8 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   after the changeset `2026-12-25-003-migrate` creates new editorial identities without a profile; their audit rows
   violate the new foreign key, and the old instance fails to write them until it is replaced.
 * Clients of `/api/admin/editors` break at once; the editorial team uses the profile pages instead.
-* The privacy policy and the terms of service of the Torg Platform name the stored credentials and personal data.
+* The privacy policy and the terms of service of each application name the stored credentials and personal data of
+  its profiles ({adr-054}).
 
 == Rejected Alternatives
 
@@ -672,6 +673,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-31
+| The privacy policy and the terms of service of each application name the data of its profiles ({adr-054}).
 | 2026-12-31
 | The purge keeps the display names of the authors of the articles of Core Earth News ({adr-071}).
   A profile API key is also valid for the MCP server at `/mcp`; Core Earth News shows the API keys for it

@@ -152,7 +152,8 @@ API ({adr-043}) and needs a richer profile, clear edit rights and a deletion tha
   operative and closes an account, and the consent stays. So the rollout of the first version with the consent MUST use
   the deployment strategy `Recreate`, once. The code holds no workaround for a rolling update.
 . **Version of the declaration.** The text of the declaration has a version, a date. The application holds the texts of
-  every version in every language of the UI, and the privacy policy of the platform the present one. A test compares them.
+  every version in every language of the UI, and the privacy policy of the DCIS the present one ({adr-054}). A test
+  compares them.
   All languages of a version have the same content.
   * The request names the version that the user read. A request with an earlier version is refused with the present text
     (`409`).
@@ -216,6 +217,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-31
+| The privacy policy of the DCIS holds the present declaration, because every application has its own legal texts
+  ({adr-054}).
 | 2026-12-31
 | The declaration of version `2026-12-31` also covers the copies of the articles to the other systems of Torganized Play
   and the processing of the debriefs and reports by the AI service of Anthropic in the USA. Older consents stay valid for

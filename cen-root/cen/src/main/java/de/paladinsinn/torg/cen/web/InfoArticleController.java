@@ -23,7 +23,7 @@ import java.util.Objects;
 
 /**
  * The file-based articles of the footer (ADR-054, ADR-065): {@code GET /articles/<slug>}, for example the imprint, the
- * changelog, the shared legal articles of torg-content, and the article {@code about} of {@code cen-data-open}. The
+ * changelog, the legal articles of Core Earth News, and the article {@code about} of {@code cen-data-open}. The
  * pages are public. An article is shown in the language of the reader if a variant {@code <slug>.<lang>.md} exists,
  * and in English otherwise, with a notice. An unknown slug answers 404.
  */

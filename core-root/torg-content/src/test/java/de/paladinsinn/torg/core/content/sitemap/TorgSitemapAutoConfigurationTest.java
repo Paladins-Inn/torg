@@ -45,7 +45,7 @@ class TorgSitemapAutoConfigurationTest {
                             .hasSingleBean(ArticleSitemapSource.class);
                     assertThat(context.getBean(RobotsRules.class)).isEqualTo(RobotsRules.allowAll());
                     assertThat(context.getBean(SitemapCatalog.class).entries()).extracting(SitemapEntry::path)
-                            .contains("/", "/articles/data-protection?lang=de", "/articles/changelog");
+                            .contains("/", "/articles/drm-article?lang=de", "/articles/changelog");
                 });
     }
 

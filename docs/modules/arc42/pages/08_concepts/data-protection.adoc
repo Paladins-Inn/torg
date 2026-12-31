@@ -4,6 +4,12 @@ include::partial$config.adoc[]
 Most of the data is user generated and heavily linked to the person who created it.
 Therefore there must be provisions to protect the rights of the users.
 
+Each application has its own privacy policy and its own terms of service, the articles `data-protection` and
+`terms-of-service` of the application ({adr-054}). A text covers only its application and links the texts of the
+other applications. When this concept says that "the privacy policy" MUST state something, it means the privacy policy
+of the application that does the processing. The privacy policy of the DCIS holds the wording of the consent
+declaration ({adr-041}).
+
 == Access Control
 
 The user needs to log in to do most actions.
@@ -462,7 +468,8 @@ its handler ({gdpr}, Article 6(1)(a)).
   by the AI service of Anthropic PBC in the USA. An earlier consent stays valid for the naming and the copies, but not for
   the AI processing. The event of the operative carries the version, and Core Earth News stores it with the copy.
 * Discord is a recipient of the articles that Core Earth News publishes there, with the name, the description, the
-  faction, the XP, and the link of the operatives that they name. The privacy policy MUST name Discord as this recipient.
+  faction, the XP, and the link of the operatives that they name. The privacy policy of Core Earth News MUST name Discord
+  as this recipient.
   There is no consent for the website only: a handler who does not want this gives no consent.
 * Without a consent, Core Earth News stores no name, no description, no XP, and no address of a portrait of the operative.
   It also stores no entry of the operative in the team of a debrief or report: no personal debrief and no personal
@@ -471,10 +478,10 @@ its handler ({gdpr}, Article 6(1)(a)).
   article is deleted 90 days after the last event.
 
 **Legal basis of the other contributions (Core Earth News):** nobody consents to the use of missions, reports, notes to
-operatives, decision points, and briefings. Their use rests on the right of use in § 6 of the terms of service
+operatives, decision points, and briefings. Their use rests on the right of use in § 6 of the terms of service of the DCIS
 (Article 6(1)(b)) and on the legitimate interest in reports about the shared campaign (Article 6(1)(f)). Images from
 other websites rest on Article 6(1)(b) towards the editor and on Article 6(1)(f) for the data of other persons. The
-editor is responsible for the rights to them under § 5 of the terms of service.
+editor is responsible for the rights to them under § 5 of the terms of service of Core Earth News.
 
 **Images of the articles (Core Earth News, {adr-065}):** an uploaded image stores the ID of the user profile of the
 editor as its owner ({adr-042}). Before the purge of a closed user profile, Core Earth News replaces this ID with
@@ -484,12 +491,12 @@ editor as its owner ({adr-042}). Before the purge of a closed user profile, Core
 **Authors of the articles (Core Earth News, {adr-071}):** an article stores the ID of the user profile and the display name
 of every editor who saved a change of it. The article page publishes the names (Article 6(1)(f): the interest in naming
 the authors of the reports). The project owner decided on 2026-12-31 to name the authors also retroactively, from the
-change log, without the consent of the editors; the terms of service change and announce it.
+change log, without the consent of the editors; the terms of service of Core Earth News (§ 6(3)) change and announce it.
 
 * The stored name follows the display name of the profile while the profile exists.
 * The purge of a closed user profile removes the ID and keeps the name: an author name is part of the published work and
   stays without a fixed time limit (Article 17(3)(a)). This is the one exception to the deletion three years after the
-  closing ({adr-064}). The privacy policy MUST state it.
+  closing ({adr-064}). The privacy policy of Core Earth News MUST state it.
 * A profile that was purged before the backfill is no longer in the change log and is not named.
 
 [[cen-ai, AI Assistance]]
@@ -503,7 +510,7 @@ the USA, a processor under Article 28.
   the editor sees beforehand which data goes out. This rest risk is accepted.
 * No user profile, no contact data, no credential, and no name of an editor goes to the provider. No log, metric, or trace
   holds a prompt or an answer.
-* The privacy policy MUST name Anthropic as recipient and the ground of the transfer to the USA. Before the API key goes
+* The privacy policy of Core Earth News MUST name Anthropic as recipient and the ground of the transfer to the USA. Before the API key goes
   to production, the data processing agreement, the ground of the transfer, and the retention of the provider MUST be
   checked.
 
