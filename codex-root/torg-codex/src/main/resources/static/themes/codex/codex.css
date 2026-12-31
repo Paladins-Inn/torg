@@ -672,3 +672,10 @@ a.entity-ref {
     width: 100px;
     height: 100px;
 }
+
+/* The sample icon of the icon credits (ADR-054); the SVG file asks for 512 px. */
+.codex-article img[src="/static/icons/move_fly.svg"] {
+    width: 100px;
+    height: 100px;
+    vertical-align: middle;
+}
