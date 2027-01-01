@@ -3,6 +3,37 @@
 All notable changes of the shared Torg core modules. release-please writes the entries of each release
 from the Conventional Commits (ADR-048). The entries up to the first automated release were written by hand.
 
+## [4.1.0](https://github.com/Paladins-Inn/torg/compare/core/v4.0.0...core/v4.1.0) (2027-01-01)
+
+
+### Features
+
+* **cen:** delete an article from its editing page ([3055c04](https://github.com/Paladins-Inn/torg/commit/3055c0471ce4f598a537f13619de2d4afe59c683))
+* **cen:** show the AI label beside the headline and on the teaser tiles ([3055c04](https://github.com/Paladins-Inn/torg/commit/3055c0471ce4f598a537f13619de2d4afe59c683))
+* **cen:** translate articles by language tabs and confirm them by saving ([3055c04](https://github.com/Paladins-Inn/torg/commit/3055c0471ce4f598a537f13619de2d4afe59c683))
+* **cen:** write and translate articles with AI, name their authors, and show the debriefs ([f3a71e7](https://github.com/Paladins-Inn/torg/commit/f3a71e705721776530dbd49fbd5383771ce04ebb))
+* **core:** add the Skynet off switch torg.skynet.kill for all AI functions ([3055c04](https://github.com/Paladins-Inn/torg/commit/3055c0471ce4f598a537f13619de2d4afe59c683))
+* **core:** add time to live and additional headers to torg-events ([bded4dc](https://github.com/Paladins-Inn/torg/commit/bded4dc10cf35565ee9ef5dc07486df38e14ec95))
+* **core:** add torg-ai for text generation with Anthropic through Spring AI ([e69db70](https://github.com/Paladins-Inn/torg/commit/e69db7011dc9176b48cbdd60e65f5791ee89c084))
+* **core:** add torg-mcp, the shared MCP server of the applications ([4dc1ec6](https://github.com/Paladins-Inn/torg/commit/4dc1ec661b17e23b047a7927760c4e23c8fbcb38))
+* **core:** let the article fragment show an addon beside the title ([3055c04](https://github.com/Paladins-Inn/torg/commit/3055c0471ce4f598a537f13619de2d4afe59c683))
+* **core:** publish a sitemap and robots rules in the Torg Codex, the DCIS, and Core Earth News ([3364636](https://github.com/Paladins-Inn/torg/commit/336463643190203cbe671186176a19eb438f7f06))
+* **dcis:** add the declaration version 2026-12-31 with copies to other systems and AI processing ([b0d98b0](https://github.com/Paladins-Inn/torg/commit/b0d98b016bef82f665be751afd9797b1100dda59))
+* **dcis:** enforce participation restrictions and block handlers from briefings ([cc6010e](https://github.com/Paladins-Inn/torg/commit/cc6010ef54279d9372ff309a74b13e7ec144b557))
+* ship the privacy policy and the terms of service of each system with its application ([8ec6896](https://github.com/Paladins-Inn/torg/commit/8ec68967301329dff39bb2affe7a8adc510c3e35))
+
+
+### Bugfixes
+
+* **codex:** end Discord sessions of locked or closed user profiles ([a1f5e95](https://github.com/Paladins-Inn/torg/commit/a1f5e9516d689803218ffb23fb9a91d9e8f946e6))
+* **core,dcis:** limit API keys with campaign roles to the privileged lifetime ([c605158](https://github.com/Paladins-Inn/torg/commit/c605158a0840e2a47934be02f55f268dfa9e22ec))
+
+
+### Dependencies
+
+* bump com.googlecode.owasp-java-html-sanitizer:owasp-java-html-sanitizer ([031bcfc](https://github.com/Paladins-Inn/torg/commit/031bcfcb23954e3e83a167ac963a767e6982bf33))
+* use the new releases of the dependencies ([11688c2](https://github.com/Paladins-Inn/torg/commit/11688c2ea3d6022f7a3b635ba9511fca495898fd))
+
 ## [4.0.0](https://github.com/Paladins-Inn/torg/compare/core/v3.2.0...core/v4.0.0) (2026-12-29)
 
 
