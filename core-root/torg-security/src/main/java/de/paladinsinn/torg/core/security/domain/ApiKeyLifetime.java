@@ -19,7 +19,7 @@ import java.util.Set;
  *
  * @param standard        the maximum lifetime of a key without a privileged role.
  * @param privileged      the maximum lifetime of a key with a privileged role.
- * @param privilegedRoles the roles that make a key privileged.
+ * @param privilegedRoles the roles and families ({@code <family>/*}) that make a key privileged.
  */
 public record ApiKeyLifetime(Period standard, Period privileged, Set<String> privilegedRoles) {
     /**
@@ -38,7 +38,14 @@ public record ApiKeyLifetime(Period standard, Period privileged, Set<String> pri
      * @return {@code true} if the roles contain a privileged role.
      */
     public boolean isPrivileged(final Collection<String> roles) {
-        return roles != null && roles.stream().filter(Objects::nonNull).anyMatch(privilegedRoles::contains);
+        return roles != null && roles.stream().filter(Objects::nonNull).anyMatch(this::isPrivilegedRole);
+    }
+
+    /** A role is privileged by its name or by its family, configured as {@code <family>/*}. */
+    private boolean isPrivilegedRole(final String role) {
+        int scope = role.indexOf(RoleCatalogue.SCOPE_SEPARATOR);
+        return privilegedRoles.contains(role) || scope > 0
+                && privilegedRoles.contains(role.substring(0, scope + 1) + RolePolicy.ANY_SCOPE);
     }
 
     /**

@@ -350,7 +350,7 @@ torg:
       # the digests of the keys that the DCIS issued before the switch valid.
       prefix: dcis_
       digest-context: dcis-api-key-digest-v1
-      privileged-roles: [judge, admin, orga]
+      privileged-roles: [judge, admin, orga, "judge/*", "orga/*"]
       max-lifetime-standard: P2Y
       max-lifetime-privileged: P3M
       role-check-interval: PT15M

@@ -85,8 +85,8 @@ header, and the documentation in Swagger UI.
 . **Maximum lifetime.** The expiry is required, in the future, and at most the maximum lifetime of the roles of the
   key after the creation or the change (`ApiKeyLifetime`): `torg.security.api-keys.max-lifetime-standard` (default
   `P2Y`) for a key with only `HANDLER`, `COMMANDER`, or no role, and `torg.security.api-keys.max-lifetime-privileged`
-  (default `P3M`) for a key with `JUDGE`, `ADMIN`, or `ORGA`, which the DCIS names in
-  `torg.security.api-keys.privileged-roles`.
+  (default `P3M`) for a key with `JUDGE`, `ADMIN`, `ORGA`, or a campaign role `orga/<campaign>` or `judge/<campaign>`.
+  The DCIS names them in `torg.security.api-keys.privileged-roles`; an entry `<family>/*` covers every role of a family.
   * The form takes the last day of the validity: the key works until the end of that day in the time zone of the user
     (`UserTime`). The form offers and proposes the day before the day on which the standard maximum ends, so the end
     of the chosen day never passes the maximum.
@@ -242,6 +242,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2027-01-01
+| The campaign roles `orga/<campaign>` and `judge/<campaign>` make a key privileged too.
 | 2026-12-29
 | A button beside a new key copies it to the clipboard.
 | 2026-12-27

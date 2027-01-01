@@ -504,8 +504,8 @@ page is open.
   checks them at Keycloak again (default `PT15M`)
 | `torg.security.api-keys.max-lifetime-standard` | The maximum lifetime of an API key with only `HANDLER`, `COMMANDER`, or no
   role, counted from its creation or change (default `P2Y`)
-| `torg.security.api-keys.max-lifetime-privileged` | The maximum lifetime of an API key with `JUDGE`, `ADMIN`, or `ORGA`
-  (default `P3M`)
+| `torg.security.api-keys.max-lifetime-privileged` | The maximum lifetime of an API key with `JUDGE`, `ADMIN`, `ORGA`,
+  or a campaign role `orga/<campaign>` or `judge/<campaign>` (default `P3M`)
 | `torg.security.api-keys.prefix` | The prefix of the API keys (`dcis_`)
 | `dcis.catalog.cosms` | List of cosm slugs (the 19 Codex cosms)
 | `torg.images.max-size` | Maximum image size (default 1MB)

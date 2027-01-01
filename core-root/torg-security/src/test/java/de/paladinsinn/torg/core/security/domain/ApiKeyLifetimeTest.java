@@ -41,4 +41,15 @@ class ApiKeyLifetimeTest {
         assertThatNullPointerException().isThrownBy(() -> new ApiKeyLifetime(Period.ofDays(1), null, null));
         assertThat(new ApiKeyLifetime(Period.ofDays(1), Period.ofDays(1), null).privilegedRoles()).isEmpty();
     }
+    @Test
+    void aFamilyMakesEveryScopedRoleOfItPrivileged() {
+        var families = new ApiKeyLifetime(Period.ofYears(2), Period.ofMonths(3), Set.of("orga", "orga/*", "judge/*"));
+
+        assertThat(families.isPrivileged(Set.of("orga/syn-campaign"))).isTrue();
+        assertThat(families.isPrivileged(Set.of("judge/syn-campaign"))).isTrue();
+        assertThat(families.isPrivileged(Set.of("judge"))).isFalse();
+        assertThat(families.isPrivileged(Set.of("organiser/syn-campaign", "editor/orga/x"))).isFalse();
+        assertThat(families.maximum(Set.of("orga/syn-campaign"))).isEqualTo(Period.ofMonths(3));
+    }
+
 }
