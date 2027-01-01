@@ -15,8 +15,8 @@ import java.util.Objects;
  * Renders a pie chart as server-generated SVG (to-do 53, D9): no library and no script. The chart is an image for
  * assistive technology ({@code role="img"} with {@code <title>} and {@code <desc>}); the description names every slice
  * with its count and its percentage. Every slice carries its percentage and its count as visible text outside the pie,
- * and a pattern in addition to its colour, so the slices stay apart without colour vision and in print. The colours are
- * one blue ramp from light to dark, because the success levels are ordered (dataviz method: ordinal ramp, validated);
+ * and a pattern in addition to its colour, so the slices stay apart without colour vision and in print. The colours name
+ * the success levels: red, blue, green, and gold from failed to outstanding success;
  * the pattern of a level is the same in every chart. Slices with the count {@code 0} are left out; a chart without any
  * count shows an empty ring with a text. All texts are escaped, so the result is safe to embed unescaped.
  *
@@ -53,18 +53,18 @@ public final class PieChart {
      * @param pattern the SVG markup of the marks of the pattern on a tile of 8 by 8 units.
      */
     public record Style(String colour, String pattern) {
-        /** Light end of the ramp; dark diagonal lines. */
-        public static final Style LEVEL_1 = new Style("#86b6ef",
-                "<path d=\"M-1,1 l2,-2 M0,8 l8,-8 M7,9 l2,-2\" stroke=\"#0d366b\" stroke-width=\"1.5\"/>");
-        /** Second step; white dots. */
-        public static final Style LEVEL_2 = new Style("#3987e5",
+        /** Red, for a failure; white diagonal lines. */
+        public static final Style LEVEL_1 = new Style("#c62828",
+                "<path d=\"M-1,1 l2,-2 M0,8 l8,-8 M7,9 l2,-2\" stroke=\"#ffffff\" stroke-width=\"1.5\"/>");
+        /** Blue, for a success; white dots. */
+        public static final Style LEVEL_2 = new Style("#1565c0",
                 "<circle cx=\"4\" cy=\"4\" r=\"1.6\" fill=\"#ffffff\"/>");
-        /** Third step; white horizontal lines. */
-        public static final Style LEVEL_3 = new Style("#1c5cab",
+        /** Green, for a good success; white horizontal lines. */
+        public static final Style LEVEL_3 = new Style("#2e7d32",
                 "<path d=\"M0,4 h8\" stroke=\"#ffffff\" stroke-width=\"1.5\"/>");
-        /** Dark end of the ramp; white cross-hatching. */
-        public static final Style LEVEL_4 = new Style("#0d366b",
-                "<path d=\"M0,0 l8,8 M8,0 l-8,8\" stroke=\"#ffffff\" stroke-width=\"1.2\"/>");
+        /** Gold, for an outstanding success; dark cross-hatching. */
+        public static final Style LEVEL_4 = new Style("#d4a017",
+                "<path d=\"M0,0 l8,8 M8,0 l-8,8\" stroke=\"#231c10\" stroke-width=\"1.2\"/>");
     }
 
     /**

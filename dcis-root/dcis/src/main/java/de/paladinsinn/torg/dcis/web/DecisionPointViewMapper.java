@@ -259,7 +259,7 @@ public class DecisionPointViewMapper {
 
     /**
      * @param outcome a success level.
-     * @return its look in the charts: one blue ramp from light ({@code failed}) to dark ({@code outstanding}).
+     * @return its look in the charts: red, blue, green, and gold from {@code failed} to {@code outstanding}.
      */
     static PieChart.Style style(final OutcomeLevel outcome) {
         return switch (outcome) {

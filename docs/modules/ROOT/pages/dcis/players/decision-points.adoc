@@ -55,7 +55,8 @@ The detail page has tabs:
 * **Missions**: the missions of the world history. You see the published missions.
 * **Evaluation**: two pie charts with a table beside each.
   The first chart shows the results of the debriefs of the missions, the second the results of the reports.
-  Each slice shows its share in percent and its count, and it has a pattern in addition to its colour.
+  Each slice shows its share in percent and its count, and it has a pattern in addition to its colour. Failed is red,
+  success blue, good success green, and outstanding success gold.
   The table lists every success level with count and share, and the total.
   Missions without a debrief appear in the table as **Without result**, not in the chart.
   The charts count every mission of the world history, unpublished missions included.

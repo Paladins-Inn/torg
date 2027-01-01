@@ -238,7 +238,7 @@ Without JavaScript, the same addresses (`/history/<id>/<tab>`) answer with the w
 The server renders each pie chart as SVG without a library and without a script.
 The chart has `role="img"`, a title, and a description that names each slice with its count and percentage.
 Each slice shows its percentage and its count as text and has a pattern in addition to its colour.
-The colours are one blue ramp from light (`failed`) to dark (`outstanding`), because the success levels are ordered.
+The colours are red (`failed`), blue (`success`), green (`good`), and gold (`outstanding`).
 The missions without a debrief are a row of the table and no slice of the chart.
 An evaluation without any count shows an empty ring with a text.
 
