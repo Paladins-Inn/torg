@@ -1,0 +1,44 @@
+= Software Development with AI
+include::partial$config.adoc[]
+
+This page explains how {system} uses artificial intelligence (AI) to develop its software and documentation. The
+decision is part of {adr-071}. The risks are {tr014}, {tr015}, and {tr016}. AI functions that the applications offer to
+their users are a different topic, which {adr-071} covers too.
+
+== Why AI
+
+The team is small compared with the size of the project ({tr001}). AI agents take over work that would otherwise wait:
+analysis, design proposals, code, tests, documentation, and operations work. The project owner directs this work and
+decides.
+
+The project uses Claude Code of Anthropic. A commit that an agent helped to write names it in a `Co-Authored-By` line.
+
+== Rules for AI Agents
+
+. **One rule set.** The file `CLAUDE.md` is the constitution of the project. It binds AI agents to the architecture, the
+  ADRs, the concepts, and the tests. Agents that start further agents pass these rules on.
+. **Decisions stay with people.** An agent MUST NOT deviate from an ADR or a concept without the explicit confirmation
+  of a person. A question is no order to change something.
+. **Outward actions need an order.** An agent asks before an action that is hard to reverse or that reaches other
+  systems, such as a deployment.
+. **Isolated work.** A larger change lives on a branch of its own, and an agent works on it in a git worktree.
+. **Responsibility.** The person who commits with a sign-off is responsible for the change (`CONTRIBUTING.md`), whether
+  an agent wrote it or not.
+
+== Quality Gates
+
+Code of an agent passes the same gates as any other code:
+
+* The architecture tests check the module boundaries ({adr-005}).
+* The build demands 100 % line, branch, and method coverage.
+* A person approves every change of an existing test.
+* CodeQL and SonarQube Cloud analyse the code ({adr-057}).
+* The leak check finds protected text before a push.
+
+The gates check what they can measure. They do not replace a review of the design and of the meaning of a test.
+
+== Data in Development
+
+An agent sends what it reads to its provider. Tests therefore use only synthetic data ({adr-047}). The public repository
+holds no protected text and no real personal data. Work in the private repository `torg-data-closed`, on production
+systems, or with real data reaches beyond this protection ({tr015}).

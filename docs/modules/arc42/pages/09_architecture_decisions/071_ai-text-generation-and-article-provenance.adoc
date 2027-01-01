@@ -1,4 +1,4 @@
-:adr-title: Text Generation with AI and Provenance of News Articles
+:adr-title: Use of Artificial Intelligence and Provenance of News Articles
 :adr-state: Accepted
 :adr-date: 2026-12-31
 :adr-expires: ./.
@@ -20,8 +20,10 @@ include::partial$config.adoc[]
 | Expires | {adr-expires}
 |===
 
-This ADR decides how the applications use a large language model (LLM) to write texts, which data goes to the provider,
-how Core Earth News (CEN) labels articles written with AI, and how CEN names the editors as authors of its articles.
+This ADR holds the decisions of {system} about artificial intelligence (AI). It decides where the project uses AI, how
+the applications use a large language model (LLM) to write texts, which data goes to the provider, how Core Earth News
+(CEN) labels articles written with AI, and how CEN names the editors as authors of its articles. The MCP server, through
+which users connect their own AI assistants, is a channel of the applications and stays in {adr-070}.
 
 == Context
 
@@ -44,6 +46,19 @@ attribution.
 Up to now, CEN names no author, and the terms of service promise the editors this (section 6, item 9).
 
 == Decision
+
+=== Uses of AI
+
+. **Texts of CEN.** The editors of CEN formulate and translate articles with `torg-ai`.
+. **Decision points of the DCIS.** The DCIS will use `torg-ai` for its decision points. Only the editorial team of the
+  DCIS, the role `ORGA`, starts a request. Project owner decision: this use needs no review of the consent declaration
+  of {adr-041}.
+. **Software development.** AI agents help to write code, tests, and documentation, and to operate the systems. They
+  follow the constitution of the project (`CLAUDE.md`), a person decides, and the person who signs off a commit is
+  responsible for it. The page
+  xref:04_solution_strategy/software-development-with-ai.adoc[Software Development with AI] describes the rules, and
+  {tr014}, {tr015}, and {tr016} hold the risks.
+. **Nothing else.** A further use of AI needs a change of this ADR.
 
 === Module
 
@@ -137,6 +152,14 @@ The limits count per replica, because the module keeps no shared state.
 . **No transaction.** No database transaction is open during a request: the driving port of the assistant has no
   suffix that starts a transaction ({adr-049}).
 
+=== Editing Page of CEN
+
+. **Offer.** If the application has an `AiTextGenerator`, the English editing page offers a button that formulates the
+  English variant from the source. Every text field of every language has a button that translates its present text
+  into one chosen other language or into all others. Without a key, the buttons are hidden.
+. **Transparency for the editor.** The page shows beforehand which data goes to the provider. The editing page of a
+  debrief or report lists its team with the consent of each member to the AI processing.
+
 === Data for the Provider
 
 . **What CEN sends.** To formulate an article, CEN sends the fields of the source copy that a news text may use
@@ -163,7 +186,8 @@ The limits count per replica, because the module keeps no shared state.
 . **Consent.** CEN sends data of an operative only with a consent to the version `2026-12-31` or a later version of the
   declaration ({adr-041}): the copy of the operative stores the version (`newsConsentDeclaration`, column
   `news_consent_declaration`), and `SourceObject.coversAiProcessing()` compares it. An article about an operative without
-  such a consent is not formulated, and a team member without it is left out of the data. A text of an article is not
+  such a consent is not formulated, and a team member without it is left out of the data. An earlier consent stays valid
+  for the naming and the copies of {adr-065}. A missing version in an event means an earlier version. A text of an article is not
   translated if it links an operative without such a consent, if the article is about such an operative, or if the team
   of its source holds one, because the text can hold their data. A missing copy counts as no consent. CEN checks the
   consents before the request and again before it shows the result.
@@ -242,10 +266,14 @@ The following table lists the changes of this ADR ({adr-001}).
   like a change of the label or of the authors. A translation also needs the consents of the operative of the article and
   of the team of its source. An answer is checked with the links that the renderer of the pages reads, and a name from
   the DCIS is escaped in its link.
+| 2027-01-01
+| The ADR holds all decisions about AI: the uses of AI, including the decision points of the DCIS and software
+  development, and the editing page of CEN and the consent rules, moved from {adr-065} and {adr-041}.
 |===
 
 == Further Reading
 
+* {adr-005}
 * {adr-027}
 * {adr-041}
 * {adr-064}

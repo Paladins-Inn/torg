@@ -199,10 +199,9 @@ and write the text, the teaser, and the images. Readers do not sign in.
    ({adr-041}). Nobody consented to the earlier version with real data, so `newsConsent` permits both.
 ** The event carries the version of the declaration (`newsConsentDeclaration`), and the copy stores it (column
    `news_consent_declaration`). From the version `2026-12-31` on, the consent also covers the copies of the articles to
-   the other systems of Torganized Play and the processing of the debriefs and reports by the AI service of Anthropic.
-   An older consent stays valid for the naming and the copies, but CEN MUST NOT send data of the operative to the AI
-   service. A missing field means an older version. The version decides nothing else, so its first value and a new
-   version change no text and give no notice `SOURCE_CHANGED`.
+   the other systems of Torganized Play. {adr-071} decides which versions allow the processing by AI. A missing field
+   means an older version. In this ADR, the version decides nothing else, so its first value and a new version change no
+   text and give no notice `SOURCE_CHANGED`.
 ** Discord is a recipient of every article that CEN publishes there, with the data of the operatives that it names. There is
    no consent for the website only: a handler who does not want this gives no consent.
 ** Without a consent, the source copy holds only the ID, the version, the factions, the CED, the times, the flag `pseudonymized`,
@@ -369,9 +368,7 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   `torg-content` ({adr-054}).
 . **Authors.** The detail page names every editor who saved a change of the article, in the order of the first change,
   by the stored display name ({adr-071}). This applies to the articles released before this decision too.
-. **AI label.** A variant into which an editor took AI output shows the basic EU icon for AI-generated content at its
-  headline, right below it, with an alternative text in the language of the page, unless an editor hid the label of the
-  article ({adr-071}).
+. **AI label.** {adr-071} decides when the detail page shows the EU icon for AI-generated content.
 . **Markdown.** The teasers and the texts reach the templates only as sanitised HTML: the Markdown renderer and the
   OWASP sanitiser of the file-based articles render them ({adr-054}), not the markup pipeline of the Torg Codex. A
   text MAY show only the images of its article: the image resolver of CEN resolves `image:<uuid>` only for these
@@ -437,13 +434,7 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   purge hook of CEN replaces the owner of the images with `[deleted]`; the images stay, because they belong to their
   articles. The author of a system information stays ({adr-059}). The hook removes the profile from the authors of the
   articles and keeps the stored name, because an author name stays with the article for good ({adr-071}, {adr-064}).
-. **AI assistance.** If the application has an `AiTextGenerator` of `torg-ai`, the English editing page offers a button
-  that formulates the English variant from the source, and every text field of every language has a button that
-  translates its present text, also an unsaved one, into one chosen other language or into all others ({adr-071}). The
-  page shows beforehand which data goes to the provider. A formulation goes into the unsaved form; the translations wait
-  in the form until the editor saves each into its language, existing text only with a confirmation. Only the editor
-  saves and releases. Without a key, the buttons are hidden. The editing page of a debrief or report lists its team with
-  the consent of each member to the AI processing.
+. **AI assistance.** The editing page formulates and translates with AI as {adr-071} decides.
 . **Sessions.** With the profile `redis`, the sessions of the editors live in Redis ({adr-027}), so several replicas
   work and a restart signs nobody out. Without it, they live in the memory of the application. While the editing page
   holds unsaved text, it sends a request every ten minutes, so the session does not end while an editor writes.
@@ -637,8 +628,7 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
 . **Authors.** The display names of the editors are published as the authors of the articles. They stay with the
   articles after the purge of the profiles; this is an exception to the deletion after three years ({adr-064},
   {adr-071}).
-. **AI provider.** Data goes to the AI provider only on a request of an editor and only with the consents of
-  {adr-071}.
+. **AI provider.** {adr-071} decides which data goes to the AI provider.
 . **Published events.** The events of the articles carry only what the public pages show (see System and Boundaries): no
   credentials, no contact data, no session ID, and no user profile of an editor. They carry the names of operatives only
   as the released text shows them. The consent for operatives covers these copies to other systems from the version
@@ -672,6 +662,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2027-01-01
+| The decisions about AI moved to {adr-071}.
 | 2026-12-31
 | The events of the released articles carry the names of the authors, the AI flag of each variant, and the switch of the
   AI label; a rename of an author and a change of the label or of the authors send `cen.article.updated` ({adr-071}).

@@ -11,3 +11,6 @@
 :tr011: xref:arc42:page$11_technical_risks.adoc#TR011[&uparrow;TR-011]
 :tr012: xref:arc42:page$11_technical_risks.adoc#TR012[&uparrow;TR-012]
 :tr013: xref:arc42:page$11_technical_risks.adoc#TR013[&uparrow;TR-013]
+:tr014: xref:arc42:page$11_technical_risks.adoc#TR014[&uparrow;TR-014]
+:tr015: xref:arc42:page$11_technical_risks.adoc#TR015[&uparrow;TR-015]
+:tr016: xref:arc42:page$11_technical_risks.adoc#TR016[&uparrow;TR-016]
