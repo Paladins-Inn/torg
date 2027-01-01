@@ -25,7 +25,7 @@
   <properties>
     <!-- Version of the schema that this test data is written for; release-please updates it with each release of
          cen-data-schema. The test data itself has the version of cen-root (ADR-047, ADR-048). -->
-    <cen-data-schema.version>1.0.1-SNAPSHOT</cen-data-schema.version>
+    <cen-data-schema.version>1.1.0</cen-data-schema.version>
     <!-- Test scope only: never published (ADR-047, ADR-048). -->
     <maven.deploy.skip>true</maven.deploy.skip>
     <maven.compiler.release>25</maven.compiler.release>
