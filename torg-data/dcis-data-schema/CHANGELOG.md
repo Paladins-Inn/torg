@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.3.0](https://github.com/Paladins-Inn/torg/compare/dcis-data-schema/v4.2.0...dcis-data-schema/v4.3.0) (2027-01-01)
+
+
+### Features
+
+* **dcis:** enforce participation restrictions and block handlers from briefings ([cc6010e](https://github.com/Paladins-Inn/torg/commit/cc6010ef54279d9372ff309a74b13e7ec144b557))
+
+
+### Dependencies
+
+* use the new releases of the dependencies ([11688c2](https://github.com/Paladins-Inn/torg/commit/11688c2ea3d6022f7a3b635ba9511fca495898fd))
+
 ## [4.2.0](https://github.com/Paladins-Inn/torg/compare/dcis-data-schema/v4.1.0...dcis-data-schema/v4.2.0) (2026-12-29)
 
 
