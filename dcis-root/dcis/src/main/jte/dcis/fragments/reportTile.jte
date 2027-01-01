@@ -1,7 +1,7 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 <%-- A report as tile: the list of the reports, the Reports tab of a commander and of a note, and the Briefings tab of an
-     operative. The title image is shown only when the report has one; the type is named by a badge with icon and text.
+     operative. The image of the report, or else that of its note, is shown when there is one; the type is named by a badge with icon and text.
      locked: the tile of a deleted entry that the viewer may not open (only managers read deleted entries, ADR-007):
      with JavaScript the link sends an HTMX request instead of loading the page, so the page stays and shows the toast
      not-found with an error mark at the link; without JavaScript the link leads back with the toast (web-home.adoc). --%>

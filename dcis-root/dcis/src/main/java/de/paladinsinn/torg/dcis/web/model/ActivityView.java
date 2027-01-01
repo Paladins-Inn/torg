@@ -73,6 +73,15 @@ public record ActivityView(
                 crossFaction, deleted, image, null, null, null);
     }
 
+    /**
+     * @param shown the image; may be {@code null}.
+     * @return the tile with the image.
+     */
+    public ActivityView withImage(final FramedImage shown) {
+        return new ActivityView(type, typeLabel, url, name, date, location, statusLabel, statusCss, successLabel,
+                factionLabel, crossFaction, deleted, shown, successText, arbitrationUrl, ced);
+    }
+
     /** @return the address of the image as the browser loads it; {@code null} without an image. */
     public String imageSrc() {
         return image == null ? null : image.src();

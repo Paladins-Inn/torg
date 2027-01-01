@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.dcis.application.port.in.TileImageQuery;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.in.ActivityType;
@@ -37,6 +38,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import static org.mockito.Mockito.mock;
 import static de.paladinsinn.torg.dcis.web.ReportsWebFixtures.COMMANDER;
 import static de.paladinsinn.torg.dcis.web.ReportsWebFixtures.COMMANDER_ID;
 import static de.paladinsinn.torg.dcis.web.ReportsWebFixtures.FOREIGN_ID;
@@ -72,7 +74,7 @@ class ReportsTemplatesTest {
         notes = new NoteViewMapper(t, ReportsWebFixtures.factions(), ReportsWebFixtures.properties(),
                 ReportsWebFixtures.history());
         reports = new ReportViewMapper(t, ReportsWebFixtures.factions(), ReportsWebFixtures.properties(),
-                ReportsWebFixtures.history(), notes, new TileViewMapper(t));
+                ReportsWebFixtures.history(), notes, new TileViewMapper(t), mock(TileImageQuery.class));
     }
 
     private String render(final String template, final Object view) {

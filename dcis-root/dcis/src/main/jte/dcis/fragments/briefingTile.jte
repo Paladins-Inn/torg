@@ -1,6 +1,6 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
-<%-- A briefing as tile without an image: the list of the briefings, the Briefings tab of a mission, the Missions tab of a
+<%-- A briefing as tile with the image of its mission: the list of the briefings, the Briefings tab of a mission, the Missions tab of a
      commander, and the Briefings tab of an operative. The commander is linked outside of the tile link, so no link sits
      inside a link. A briefing shown as activity of an operative adds the participation status (activity).
      locked: the tile of a deleted entry that the viewer may not open (only managers read deleted entries, ADR-007):
@@ -12,6 +12,7 @@
 @param boolean locked = false
 
 <div class="dcis-tile dcis-activity-tile dcis-activity-briefing card position-relative">
+    @template.dcis.fragments.tileImage(image = tile.image())
     <div class="card-body">
         <div class="mb-1">
             <span class="badge text-bg-dark"><i class="bi bi-megaphone me-1" aria-hidden="true"></i>${t.text("activity.type.briefing")}</span>

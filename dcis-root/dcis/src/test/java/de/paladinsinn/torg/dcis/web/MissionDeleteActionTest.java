@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.dcis.application.port.in.TileImageQuery;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
@@ -65,7 +66,7 @@ class MissionDeleteActionTest {
     void setUp() {
         LocaleContextHolder.setLocale(Locale.UK);
         mapper = new BriefingViewMapper(t, new Factions(catalog, ReportsWebFixtures.HOME), mock(HistoryQuery.class),
-                new FormDates(new TorgI18nProperties()), new TileViewMapper(t));
+                new FormDates(new TorgI18nProperties()), new TileViewMapper(t), mock(TileImageQuery.class));
     }
 
     @AfterEach

@@ -5,6 +5,9 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import java.util.Map;
+import java.util.UUID;
+import de.paladinsinn.torg.dcis.application.port.in.TileImageQuery;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
 import de.paladinsinn.torg.core.i18n.time.UserTime;
@@ -36,6 +39,7 @@ public class HomeViewMapper {
 
     private final MessageLocalizer t;
     private final BriefingViewMapper briefings;
+    private final TileImageQuery tileImages;
     /** The time functions in the zone of the user; the period of a note shows dates without time and zone. */
     private final UserTime time;
 
@@ -45,15 +49,18 @@ public class HomeViewMapper {
      * @param time      the time functions in the zone of the user.
      */
     @Autowired
-    public HomeViewMapper(final MessageLocalizer t, final BriefingViewMapper briefings, final UserTime time) {
+    public HomeViewMapper(final MessageLocalizer t, final BriefingViewMapper briefings, final UserTime time,
+                          final TileImageQuery tileImages) {
+        this.tileImages = tileImages;
         this.t = t;
         this.briefings = briefings;
         this.time = time;
     }
 
     // Explicit constructor: it keeps the configured default zone torg.i18n.time-zone (tests, older callers).
-    public HomeViewMapper(final MessageLocalizer t, final BriefingViewMapper briefings) {
-        this(t, briefings, FormDates.configured(new TorgI18nProperties()));
+    public HomeViewMapper(final MessageLocalizer t, final BriefingViewMapper briefings,
+                          final TileImageQuery tileImages) {
+        this(t, briefings, FormDates.configured(new TorgI18nProperties()), tileImages);
     }
 
     /**
@@ -77,7 +84,7 @@ public class HomeViewMapper {
     public HomeBriefingsView briefingList(final Frame frame, final Page<BriefingTeaser> page) {
         String url = frame.homeUrl();
         return new HomeBriefingsView(BRIEFINGS_ID, t, url, url + BriefingViewMapper.CALENDAR_VIEW,
-                page.content().stream().map(teaser -> tile(frame, teaser)).toList(),
+                tiles(frame, page.content()),
                 PageSizes.paging(page, number -> url + "?page=" + number));
     }
 
@@ -96,6 +103,13 @@ public class HomeViewMapper {
                         frame.briefingUrl(teaser.id())))
                 .toList(), url + BriefingViewMapper.CALENDAR_VIEW);
         return briefings.calendarSection(BRIEFINGS_ID, url, calendar);
+    }
+
+    private List<BriefingTileView> tiles(final Frame frame, final List<BriefingTeaser> teasers) {
+        Map<UUID, String> images = tileImages.briefingImages(teasers.stream().map(BriefingTeaser::id).toList());
+        return teasers.stream()
+                .map(teaser -> tile(frame, teaser).withImage(frame.image(images.get(teaser.id()))))
+                .toList();
     }
 
     private BriefingTileView tile(final Frame frame, final BriefingTeaser teaser) {

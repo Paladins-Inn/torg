@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.dcis.application.port.in.TileImageQuery;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
 import de.paladinsinn.torg.core.i18n.time.UserTime;
@@ -78,7 +79,7 @@ class DateOnlyDisplayTest {
 
     @Test
     void theTeaserOfANoteShowsTheDatesOnly() {
-        HomeViewMapper mapper = new HomeViewMapper(t, mock(BriefingViewMapper.class), berlin);
+        HomeViewMapper mapper = new HomeViewMapper(t, mock(BriefingViewMapper.class), berlin, mock(TileImageQuery.class));
 
         var tiles = mapper.notes(frame, List.of(new NoteTeaser(ID, "SYN Note", EVENING, EVENING.plusDays(30), null, null)));
 

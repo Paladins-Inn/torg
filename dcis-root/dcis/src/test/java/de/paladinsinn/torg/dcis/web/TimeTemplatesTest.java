@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.dcis.application.port.in.TileImageQuery;
 import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
@@ -76,7 +77,7 @@ class TimeTemplatesTest {
         CatalogReferencePort catalog = mock(CatalogReferencePort.class);
         when(catalog.factions()).thenReturn(List.of("delphi-council"));
         mapper = new BriefingViewMapper(t, new Factions(catalog, "delphi-council"), history, new FormDates(time),
-                new TileViewMapper(t));
+                new TileViewMapper(t), mock(TileImageQuery.class));
         frame = new Frame(t, "/ctx", "delphi-council", new Brand("DCIS", null), List.of(), List.of(), true, false,
                 "syn-user", null, "/ctx/briefings", List.of());
     }

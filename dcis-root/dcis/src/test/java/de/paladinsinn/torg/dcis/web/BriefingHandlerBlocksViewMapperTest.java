@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.dcis.application.port.in.TileImageQuery;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
 import de.paladinsinn.torg.dcis.application.port.in.HandlerEntry;
@@ -68,7 +69,7 @@ class BriefingHandlerBlocksViewMapperTest {
     void setUp() {
         LocaleContextHolder.setLocale(Locale.UK);
         mapper = new BriefingViewMapper(t, new Factions(catalog, "delphi-council"), mock(HistoryQuery.class),
-                new FormDates(new TorgI18nProperties()), new TileViewMapper(t));
+                new FormDates(new TorgI18nProperties()), new TileViewMapper(t), mock(TileImageQuery.class));
         frame = new Frame(t, "/ctx", "delphi-council", new Brand("DCIS", null), List.of(), List.of(), true, false,
                 "user", null, "/ctx/briefings", List.of());
     }

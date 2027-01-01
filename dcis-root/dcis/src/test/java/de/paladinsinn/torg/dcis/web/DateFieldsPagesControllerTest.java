@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.dcis.application.port.in.TileImageQuery;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
 import de.paladinsinn.torg.core.i18n.time.UserTime;
@@ -188,7 +189,7 @@ class DateFieldsPagesControllerTest {
         when(noteSearch.newNote(HOME)).thenReturn(note().toBuilder().id(null).version(null).build());
         var noteMapper = new NoteViewMapper(t, ReportsWebFixtures.factions(), ReportsWebFixtures.history(), time);
         var reportMapper = new ReportViewMapper(t, ReportsWebFixtures.factions(), ReportsWebFixtures.history(),
-                noteMapper, new TileViewMapper(t), time);
+                noteMapper, new TileViewMapper(t), time, mock(TileImageQuery.class));
         return new NotePagesController(noteSearch, noteCommand, callers, selection, views,
                 noteMapper, reportMapper, t, new ImageFields(mock(ImageCommand.class), t));
     }
@@ -239,7 +240,7 @@ class DateFieldsPagesControllerTest {
                 new de.paladinsinn.torg.dcis.application.port.Page<>(List.of(), 0, 12, 0));
         var noteMapper = new NoteViewMapper(t, ReportsWebFixtures.factions(), ReportsWebFixtures.history(), time);
         reportMapper = new ReportViewMapper(t, ReportsWebFixtures.factions(), ReportsWebFixtures.history(),
-                noteMapper, new TileViewMapper(t), time);
+                noteMapper, new TileViewMapper(t), time, mock(TileImageQuery.class));
         return new ReportPagesController(reportQuery, reportCommand, noteQuery, mock(OperativeQuery.class),
                 new CommanderFilter(mock(UserProfileQuery.class)), mock(ActivityQuery.class), callers, selection,
                 views, reportMapper, t, new ImageFields(mock(ImageCommand.class), t),

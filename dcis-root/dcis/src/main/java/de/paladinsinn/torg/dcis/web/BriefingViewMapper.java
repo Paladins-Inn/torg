@@ -5,6 +5,9 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import java.util.HashMap;
+import de.paladinsinn.torg.dcis.application.port.in.ActivityType;
+import de.paladinsinn.torg.dcis.application.port.in.TileImageQuery;
 import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.i18n.time.DateTimeFields;
@@ -120,6 +123,7 @@ public class BriefingViewMapper {
     private final HistoryQuery history;
     private final FormDates dates;
     private final TileViewMapper tiles;
+    private final TileImageQuery tileImages;
 
     // ---- shared ----
 
@@ -430,8 +434,10 @@ public class BriefingViewMapper {
      */
     public List<BriefingTileView> briefingTiles(final Frame frame, final List<Briefing> briefings,
                                                 final Map<UUID, String> missionNames) {
+        Map<UUID, String> images = tileImages.briefingImages(briefings.stream().map(Briefing::getId).toList());
         return briefings.stream()
-                .map(briefing -> tiles.briefing(frame, briefing, missionNames.get(briefing.getMission())))
+                .map(briefing -> tiles.briefing(frame, briefing, missionNames.get(briefing.getMission()))
+                        .withImage(frame.image(images.get(briefing.getId()))))
                 .toList();
     }
 
@@ -905,11 +911,19 @@ public class BriefingViewMapper {
                                         final Page<Activity> page, final boolean deleted,
                                         final boolean mayIncludeDeleted, final boolean calendar,
                                         final Set<ArbitrationSubject> startable) {
+        Map<UUID, String> images = new HashMap<>();
+        images.putAll(tileImages.briefingImages(ids(page.content(), ActivityType.BRIEFING)));
+        images.putAll(tileImages.reportImages(ids(page.content(), ActivityType.REPORT)));
         return new ActivityListView(url, id, t, page.content().stream()
                         .map(entry -> tiles.activity(frame, entry,
-                                entry.subject() != null && startable.contains(entry.subject()))).toList(),
+                                        entry.subject() != null && startable.contains(entry.subject()))
+                                .withImage(frame.image(images.get(entry.id())))).toList(),
                 deleted, mayIncludeDeleted, frame.manager(), frame.csrf(),
                 paging(page, number -> pageUrl(url, deleted, Map.of(), number)), calendar ? url + CALENDAR_VIEW : null);
+    }
+
+    private static List<UUID> ids(final List<Activity> activities, final ActivityType type) {
+        return activities.stream().filter(activity -> activity.type() == type).map(Activity::id).toList();
     }
 
     /**

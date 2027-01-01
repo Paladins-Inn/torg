@@ -200,4 +200,19 @@ class TileViewMapperTest {
         assertThat(TileViewMapper.statusCss(ParticipationStatus.CONFIRMED)).isEqualTo("badge text-bg-success");
         assertThat(TileViewMapper.statusCss(ParticipationStatus.DECLINED)).isEqualTo("badge text-bg-danger");
     }
+    @Test
+    void aBriefingTileCarriesTheImageItGets() {
+        var mapper = new TileViewMapper(TestLocalizer.create());
+        var frame = new de.paladinsinn.torg.dcis.web.model.Frame(TestLocalizer.create(), "/ctx", "delphi-council",
+                new de.paladinsinn.torg.dcis.web.model.Brand("DCIS", null), java.util.List.of(), java.util.List.of(),
+                false, false, null, null, "/ctx/", java.util.List.of());
+        var briefing = org.mockito.Mockito.mock(de.paladinsinn.torg.dcis.domain.model.Briefing.class);
+        org.mockito.Mockito.when(briefing.getFaction()).thenReturn("delphi-council");
+        org.mockito.Mockito.when(briefing.getDate()).thenReturn(DATE);
+
+        assertThat(mapper.briefing(frame, briefing, "SYN", "/images/mission").image().src())
+                .isEqualTo("/ctx/images/mission");
+        assertThat(mapper.briefing(frame, briefing, "SYN", null).image()).isNull();
+    }
+
 }

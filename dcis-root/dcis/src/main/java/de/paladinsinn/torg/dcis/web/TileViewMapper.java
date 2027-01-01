@@ -27,8 +27,7 @@ import java.util.Locale;
 import java.util.UUID;
 
 /**
- * Builds the tiles that several pages share: the participant tile with portrait and the briefing and activity tiles
- * without an image. Briefings and reports of the other pages use the same mapper, so all tiles look alike.
+ * Builds the tiles that several pages share: the participant tile with portrait and the briefing and activity tiles. Briefings and reports of the other pages use the same mapper, so all tiles look alike.
  */
 @Component
 public class TileViewMapper {
@@ -144,6 +143,18 @@ public class TileViewMapper {
                 t.label("faction", briefing.getFaction()),
                 briefing.isDeleted(),
                 briefing.openPlaces(), Ceds.label(time, briefing.getCed()));
+    }
+
+    /**
+     * @param frame       the layout data.
+     * @param briefing    the briefing.
+     * @param missionName the name of the mission; {@code null} if the reader may not see the mission.
+     * @param image       the address of the image of the mission; may be {@code null}.
+     * @return the tile of the briefing with the image.
+     */
+    public BriefingTileView briefing(final Frame frame, final Briefing briefing, final String missionName,
+                                     final String image) {
+        return briefing(frame, briefing, missionName).withImage(frame.image(image));
     }
 
     /**

@@ -135,7 +135,7 @@ public class NotePagesController {
     }
 
     /**
-     * The Reports tab: every report that answers the note and that the reader may see, as tiles without image.
+     * The Reports tab: every report that answers the note and that the reader may see, as tiles.
      *
      * @param id             the id of the note.
      * @param faction        the faction named by the request, if any.

@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import java.util.Map;
+import de.paladinsinn.torg.dcis.application.port.in.TileImageQuery;
 import de.paladinsinn.torg.core.application.paging.PageSize;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
@@ -69,6 +71,7 @@ public class ReportViewMapper {
     private final HistoryQuery history;
     private final NoteViewMapper notes;
     private final TileViewMapper tileMapper;
+    private final TileImageQuery tileImages;
     /** The time functions in the zone of the user (ADR-044). */
     private final UserTime time;
 
@@ -93,7 +96,9 @@ public class ReportViewMapper {
      */
     @Autowired
     public ReportViewMapper(final MessageLocalizer t, final Factions factions, final HistoryQuery history,
-                            final NoteViewMapper notes, final TileViewMapper tileMapper, final UserTime time) {
+                            final NoteViewMapper notes, final TileViewMapper tileMapper, final UserTime time,
+                            final TileImageQuery tileImages) {
+        this.tileImages = tileImages;
         this.t = t;
         this.factions = factions;
         this.history = history;
@@ -104,8 +109,9 @@ public class ReportViewMapper {
 
     // Explicit constructor: it keeps the configured default zone torg.i18n.time-zone (tests, older callers).
     public ReportViewMapper(final MessageLocalizer t, final Factions factions, final TorgI18nProperties properties,
-                            final HistoryQuery history, final NoteViewMapper notes, final TileViewMapper tileMapper) {
-        this(t, factions, history, notes, tileMapper, FormDates.configured(properties));
+                            final HistoryQuery history, final NoteViewMapper notes, final TileViewMapper tileMapper,
+                            final TileImageQuery tileImages) {
+        this(t, factions, history, notes, tileMapper, FormDates.configured(properties), tileImages);
     }
 
     /**
@@ -152,9 +158,21 @@ public class ReportViewMapper {
                 day(filter.from()), day(filter.to()), filter.includeDeleted(),
                 MissionVisibility.canManage(caller), BriefingVisibility.canCreate(caller),
                 BriefingVisibility.canCreate(caller), list + "/new", list,
-                page.content().stream().map(report -> new ReportEntry(tile(frame, report),
-                        report.isDeleted() && ReportVisibility.canEdit(report, caller))).toList(),
+                tiles(frame, page.content()).stream().map(entry -> new ReportEntry(entry.tile(),
+                        entry.report().isDeleted() && ReportVisibility.canEdit(entry.report(), caller))).toList(),
                 PageSizes.paging(page, number -> pageUrl(list, filter, number)));
+    }
+
+    /** The tiles of the reports, each with its own image or that of its note. */
+    private List<Shown> tiles(final Frame frame, final List<Report> reports) {
+        Map<UUID, String> images = tileImages.reportImages(reports.stream().map(Report::getId).toList());
+        return reports.stream()
+                .map(report -> new Shown(report, tile(frame, report)
+                        .withImage(frame.image(images.getOrDefault(report.getId(), report.getImageUrl())))))
+                .toList();
+    }
+
+    private record Shown(Report report, ActivityView tile) {
     }
 
     private String pageUrl(final String list, final ReportFilter filter, final int page) {
@@ -186,8 +204,8 @@ public class ReportViewMapper {
                                        final OperativeCaller caller, final Page<Report> page) {
         String suffix = includeDeleted ? "&includeDeleted=true" : "";
         return new NoteReportsView(t, url, frame.csrf(), includeDeleted, BriefingVisibility.canCreate(caller),
-                page.content().stream().map(report -> new ReportEntry(tile(frame, report),
-                        report.isDeleted() && ReportVisibility.canEdit(report, caller))).toList(),
+                tiles(frame, page.content()).stream().map(entry -> new ReportEntry(entry.tile(),
+                        entry.report().isDeleted() && ReportVisibility.canEdit(entry.report(), caller))).toList(),
                 PageSizes.paging(page, number -> url + "?page=" + number + suffix));
     }
 

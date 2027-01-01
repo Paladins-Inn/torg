@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.dcis.application.port.in.TileImageQuery;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
 import de.paladinsinn.torg.core.i18n.time.UserTime;
@@ -89,7 +90,7 @@ class BriefingTimeViewMapperTest {
         UserTime time = new UserTime(request -> BERLIN, new TorgI18nProperties(),
                 Clock.fixed(Instant.parse("2026-12-24T10:00:00Z"), ZoneOffset.UTC)).withZone(BERLIN, Locale.UK);
         mapper = new BriefingViewMapper(t, new Factions(catalog, "delphi-council"), history, new FormDates(time),
-                new TileViewMapper(t));
+                new TileViewMapper(t), mock(TileImageQuery.class));
         frame = new Frame(t, "/ctx", "delphi-council", new Brand("DCIS", null), List.of(), List.of(), true, false,
                 "user", null, "/ctx/briefings", List.of());
     }

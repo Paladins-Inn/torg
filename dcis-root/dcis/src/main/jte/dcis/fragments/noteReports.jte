@@ -1,6 +1,6 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
-<%-- The Reports tab of a note to operatives: every report that answers the note, as tiles without image. --%>
+<%-- The Reports tab of a note to operatives: every report that answers the note, as tiles. --%>
 @param de.paladinsinn.torg.dcis.web.model.NoteReportsView view
 
 !{var t = view.t();}

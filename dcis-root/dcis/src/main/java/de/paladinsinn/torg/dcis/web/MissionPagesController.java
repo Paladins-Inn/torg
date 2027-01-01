@@ -456,7 +456,7 @@ public class MissionPagesController {
         for (String faction : mission.getFactions()) {
             briefings.search(faction, BriefingFilter.ofMission(mission.getId()),
                             PageSupport.pageRequest(1, RELATED_LIMIT), caller).content()
-                    .forEach(briefing -> result.add(tiles.briefing(frame, briefing, mission.getName())));
+                    .forEach(briefing -> result.add(tiles.briefing(frame, briefing, mission.getName(), mission.getImageUrl())));
         }
         result.sort(Comparator.comparing(BriefingTileView::date).reversed());
         return result;

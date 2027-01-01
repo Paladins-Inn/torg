@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.dcis.application.port.in.TileImageQuery;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.dcis.application.port.Page;
@@ -82,7 +83,7 @@ class NotePagesControllerTest {
         var notes = new NoteViewMapper(t, ReportsWebFixtures.factions(), ReportsWebFixtures.properties(),
                 ReportsWebFixtures.history());
         var reports = new ReportViewMapper(t, ReportsWebFixtures.factions(), ReportsWebFixtures.properties(),
-                ReportsWebFixtures.history(), notes, new TileViewMapper(t));
+                ReportsWebFixtures.history(), notes, new TileViewMapper(t), mock(TileImageQuery.class));
         controller = new NotePagesController(query, command, callers, selection, views, notes, reports,
                 t, new ImageFields(mock(ImageCommand.class), t));
         when(callers.from(authentication)).thenReturn(ORGA);

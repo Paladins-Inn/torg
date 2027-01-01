@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.dcis.application.port.in.TileImageQuery;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.in.ProfileName;
@@ -31,6 +32,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.mockito.Mockito.mock;
 import static de.paladinsinn.torg.dcis.web.ReportsWebFixtures.COMMANDER;
 import static org.assertj.core.groups.Tuple.tuple;
 import static de.paladinsinn.torg.dcis.web.ReportsWebFixtures.COMMANDER_ID;
@@ -56,13 +58,14 @@ class ReportViewMapperTest {
     private final Frame frame = ReportsWebFixtures.frame(t, true);
     private ReportViewMapper mapper;
 
+    private final TileImageQuery images = mock(TileImageQuery.class);
     @BeforeEach
     void setUp() {
         LocaleContextHolder.setLocale(Locale.UK);
         NoteViewMapper notes = new NoteViewMapper(t, ReportsWebFixtures.factions(), ReportsWebFixtures.properties(),
                 ReportsWebFixtures.history());
         mapper = new ReportViewMapper(t, ReportsWebFixtures.factions(), ReportsWebFixtures.properties(),
-                ReportsWebFixtures.history(), notes, new TileViewMapper(t));
+                ReportsWebFixtures.history(), notes, new TileViewMapper(t), images);
     }
 
     @Test
@@ -440,4 +443,16 @@ class ReportViewMapperTest {
         assertThat(form.imageSrc()).isEqualTo("https://example.org/r.png");
         assertThat(mapper.form(frame, null, null, List.of(), COMMANDER, "Cora", List.of()).imageSrc()).isNull();
     }
+    @Test
+    void theReportListAndTheReportsOfANoteShowTheImageOfTheLookup() {
+        Report report = report();
+        when(images.reportImages(List.of(report.getId()))).thenReturn(Map.of(report.getId(), "/images/note"));
+        var page = new Page<>(List.of(report), 0, 12, 1);
+
+        assertThat(mapper.list(frame, ReportFilter.all(), List.of(), HANDLER, page).tiles())
+                .extracting(entry -> entry.tile().imageSrc()).containsExactly("/ctx/images/note");
+        assertThat(mapper.noteReports(frame, "/u", false, HANDLER, page).tiles())
+                .extracting(entry -> entry.tile().imageSrc()).containsExactly("/ctx/images/note");
+    }
+
 }

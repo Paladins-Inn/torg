@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.dcis.application.port.in.TileImageQuery;
 import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
@@ -125,12 +126,13 @@ class BriefingViewMapperTest {
                 .withLocale(Locale.UK).format(value.atZoneSameInstant(ZoneOffset.UTC));
     }
 
+    private final TileImageQuery images = mock(TileImageQuery.class);
     @BeforeEach
     void setUp() {
         LocaleContextHolder.setLocale(Locale.UK);
         when(history.defaultText(any(), any())).thenAnswer(call -> call.getArgument(0) + "/" + call.getArgument(1));
         mapper = new BriefingViewMapper(t, new Factions(catalog, "delphi-council"), history, new FormDates(properties),
-                new TileViewMapper(t));
+                new TileViewMapper(t), images);
         frame = new Frame(t, "/ctx", "delphi-council", new Brand("DCIS", null), List.of(), List.of(), true, false,
                 "user", null, "/ctx/briefings", List.of());
     }
@@ -1204,4 +1206,18 @@ class BriefingViewMapperTest {
                 .isEqualTo("/ctx/images/00000000-0000-4000-8000-0000000000a1");
         assertThat(mapper.missionForm(frame, mission().build(), true, null, ORGA, List.of()).imageSrc()).isNull();
     }
+    @Test
+    void theBriefingListShowsTheImageOfEachMission() {
+        Briefing known = briefing().build();
+        when(images.briefingImages(List.of(BRIEFING_ID))).thenReturn(Map.of(BRIEFING_ID, "/images/mission"));
+
+        BriefingListView view = mapper.briefingList(frame, false, false, PLAYER, page(List.of(known), 0, 1), Map.of());
+
+        // the mission name is not visible to the reader, the image is shown nevertheless
+        assertThat(view.tiles()).singleElement().satisfies(tile -> {
+            assertThat(tile.name()).isEqualTo(t.text("briefing.mission.unknown"));
+            assertThat(tile.image().src()).isEqualTo("/ctx/images/mission");
+        });
+    }
+
 }
