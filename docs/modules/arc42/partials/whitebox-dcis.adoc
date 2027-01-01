@@ -1,9 +1,12 @@
-.Level 1 – Übersicht von {dcis}
+.Level 1 – Overview of {dcis}
 [plantuml,technical-context-dcis]
 ----
 @startuml whitebox-dcis
 
 skinparam actorStyle awesome
+
+interface "External Services" <<Robots>> as services
+interface "AI Support" <<Robots>> as ai
 
 together {
   actor "Player" <<Human>> as user
@@ -17,15 +20,21 @@ together {
   actor "Admin" <<Human>> as admin
 }
 
-actor "External Services" <<Robots>> as services
-
 handler .l.|> user : is a
 commander .l.|> user : is a
 orga .l.|> user : is a
 judge .l.|> user : is a
 admin .l.|> user : is a
 
-rectangle "torg-dcis" <<SCS, Spring Boot>> {
+rectangle "Messaging" <<AMQP>> {
+  interface "DCIS"  as dcis
+  interface "Core Earth\nNews" as cen
+
+  dcis -[hidden]down- cen
+}
+
+
+rectangle "dcis" <<SCS, Spring Boot>> {
 
   component "torg-observability" <<Library>> as observability {
     port "Notification" as notificationQueue
@@ -44,13 +53,14 @@ rectangle "torg-dcis" <<SCS, Spring Boot>> {
     component "dcis" as webapp {
       port "Web UI"   <<JTE, HTML>> as webui
       port "REST API" <<JSON>>      as restapi
+      port "MCP" <<MCP>> as mcp
 
       component "api" as webappApi
       component "model" as webapiWeb
 
       webui -d-> webappApi
       restapi -d-> webappApi
-
+      mcp -d-> webappApi
       webappApi -d-> webapiWeb
     }
 
@@ -76,29 +86,40 @@ rectangle "torg-dcis" <<SCS, Spring Boot>> {
 
     component "dcis-domain" as domain
 
+    component "editorial-ai" as editorialai
+
     webappApi --> appApplication
 
     appApplication --> domain
     appApplication --> persistence
+    appApplication --> editorialai
   }
 }
 
-interface "Torganized Play SSO" as sso
 database  "PostgreSQL"        as db
-interface "Mailserver" as mail
-interface "Discord" as discord
 
+rectangle {
+  interface "Torganized Play SSO" as sso
+  interface "Anthropic API" as anthropic
+  interface "Mailserver" as mail
+  interface "Discord" as discord
+
+  sso -[hidden]down- anthropic
+  anthropic -[hidden]down- mail
+  mail -[hidden]down- discord
+}
 
 
 user       -d-> webui
 services   -d-> restapi
+ai -d-> mcp
 
 
 appApplication -u-> notificationQueue
 
 
 appSecurity   -d-> sso : OIDC\nRole Management
-
+editorialai -d-> anthropic : REST (HTTPS)
 dataRepository    -l-> db        : persists via JPA
 
 pushDiscord -d-> discord

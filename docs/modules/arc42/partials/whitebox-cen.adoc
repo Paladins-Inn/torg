@@ -1,0 +1,70 @@
+.Level 1 – Overview of {cen}
+[plantuml, whitebox-cen]
+----
+@startuml whitebox-cen
+
+skinparam actorStyle awesome
+
+actor "Player" <<Human>> as user
+actor "Editor" <<Human>> as editor
+interface "AI" <<Robots>> as ai
+interface "Services" <<Robots>> as services
+interface "Discord" <<Robots>> as discord
+
+editor .l.|> user : is a
+
+rectangle "Messaging" <<AMQP>> {
+  interface "DCIS"  as dcis
+  interface "Torg Codex" as codex
+
+  dcis -[hidden]down- codex
+}
+
+interface "Anthropic API" as anthropic
+interface "Torganized Play SSO" as sso
+database  "PostgreSQL"        as db
+
+rectangle "cen" <<SCS, Spring Boot>> {
+  component "cen\n(Frontend)" <<Spring Boot, JTE>> as frontend {
+    interface "Web UI"   <<JTE, HTML>> as webui
+    interface "REST API" <<JSON>>      as restapi
+    interface "Discord Bot" <<Discord>> as discordbot
+    interface "MCP" <<MCP>> as mcp
+  }
+
+  component "cen-application" as app {
+    interface "Web UI, REST\nDiscord, MCP, AMQP" as port
+
+    component "Security &\nUserService" as security
+    component "Application"       as application
+    component "Editorial AI Support" as editorialai
+
+    port --> application
+  }
+
+  component "cen-data" as data {
+    component "Data Model\n& Repository" as model
+  }
+
+  webui -d-> port
+  restapi -d-> port
+  discordbot -d-> port
+  mcp -d-> port
+  application --> model
+  application --> security
+  application --> editorialai
+  model    -d-> db        : persists via JPA
+}
+
+user       -d-> webui
+services   -d-> restapi
+discord    -d-> discordbot
+ai         -d-> mcp
+
+security   -d-> sso : OIDC
+editorialai -d-> anthropic : REST (HTTPS)
+port <-r- dcis : AMQP
+port <-r- codex : AMQP
+
+@enduml
+----

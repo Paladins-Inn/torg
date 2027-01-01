@@ -7,26 +7,18 @@ include::partial$whitebox-codex.adoc[]
 == Delphi Council Information System
 include::partial$whitebox-dcis.adoc[]
 
-== DCIS Interfaces
+== Core Earth News
+include::partial$whitebox-cen.adoc[]
 
-The DCIS runs at the context path `/` and is multi-tenant by faction ({adr-043}). The faction does not appear in the path.
 
-[cols="2,3"]
-|===
-| Interface | Path
+== Interfaces
 
-| UI (anonymous read, SSO for editing) | `/operative/...`
-| REST API (bearer JWT for writes) | `/api/operative/...`, `/api/faction/...`, `/api/user-profile/...`,
-  `/api/mission/...`, `/api/factions`, `/api/cosms`
-| Images | `/images/+{id}+` (read, anonymous); upload `/api/images`
-| Swagger UI | `/swagger-ui.html`
-|===
 
-== API Documentation
+=== API Documentation
 Both applications publish Swagger UI and the OpenAPI document generated from their controllers on the application
 port ({adr-006}, {adr-039}). The endpoints are open without authentication and are not moved to the management port.
 
-[cols="1,2,2"]
+[cols="<.<4,<.<6,<.<10a", options="header", frame=topbot, grid=rows]
 |===
 | Application | Swagger UI | OpenAPI document
 
@@ -37,7 +29,62 @@ port ({adr-006}, {adr-039}). The endpoints are open without authentication and a
 | DCIS
 | `/swagger-ui.html`
 | `/operatives/v3/api-docs` (documents `/api/**`)
+
+| Core Earth News
+| `/swagger-ui.html`
+| `/v3/api-docs` (documents `/api/**` and `/discord/**`)
 |===
 
 The hand-written OpenAPI specifications (`codex-root/torg-codex/src/test/resources/contracts/*.openapi.yaml`) stay
 the authoritative API contracts; the generated document shows what the running application actually serves.
+
+
+=== Torg Codex
+The Torg Codex runs at the context path `/` and is multi-tenant by faction ({adr-043}). The faction does not appear in the path.
+
+[cols="<.<5,<.<15a", options="header", frame=topbot, grid=rows]
+|===
+| Interface | Path
+
+| UI (anonymous read, SSO for editing) | `/operative/...`
+| REST API (bearer JWT for writes) | `/api/operative/...`, `/api/faction/...`, `/api/user-profile/...`, `/api/mission/...`, `/api/factions`, `/api/cosms`
+| MCP | `/mcp/operative/...`, `/mcp/faction/...`, `/mcp/user-profile/...`, `/mcp/mission/...`, `/mcp/factions`, `/mcp/cosms`
+| Images | `/images/+{id}+` (read, anonymous); upload `/api/images`
+| Swagger UI | `/swagger-ui.html`
+|===
+
+
+=== DCIS
+
+The DCIS runs at the context path `/` and is multi-tenant by faction ({adr-043}). The faction does not appear in the path.
+
+[cols="<.<5,<.<15a", options="header", frame=topbot, grid=rows]
+|===
+| Interface | Path
+
+| UI (anonymous read, SSO for editing) | `/operative/...`
+| REST API (bearer JWT for writes) | `/api/operative/...`, `/api/faction/...`, `/api/user-profile/...`,
+  `/api/mission/...`, `/api/factions`, `/api/cosms`
+| MCP | `/mcp/operative/...`, `/mcp/faction/...`, `/mcp/user-profile/...`,
+  `/mcp/mission/...`, `/mcp/factions`, `/mcp/cosms`
+| Images | `/images/+{id}+` (read, anonymous); upload `/api/images`
+| Swagger UI | `/swagger-ui.html`
+|===
+
+
+=== Core Earth News
+
+The Core Earth News runs at the context path `/` and is multi-tenant by faction ({adr-043}). The faction does not appear in the path.
+
+[cols="<.<5,<.<15a", options="header", frame=topbot, grid=rows]
+|===
+| Interface | Path
+
+| UI (anonymous read, SSO for editing) | `/operative/...`
+| REST API (bearer JWT for writes) | `/api/operative/...`, `/api/faction/...`, `/api/user-profile/...`, `/api/mission/...`, `/api/factions`, `/api/cosms`
+| MCP | `/mcp/operative/...`, `/mcp/faction/...`, `/mcp/user-profile/...`, `/mcp/mission/...`, `/mcp/factions`, `/mcp/cosms`
+| Images | `/images/+{id}+` (read, anonymous); upload `/api/images`
+| Swagger UI | `/swagger-ui.html`
+|===
+
+

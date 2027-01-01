@@ -13,6 +13,7 @@
     <mapping directory="$PROJECT_DIR$/../../kaiserpfalz-edv/gitops-paladins-inn" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/../../kaiserpfalz-edv/gitops-torg-codex" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/../../kaiserpfalz-edv/helm-microservice" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/../../klenkes74/www-lichti-de" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/../db-updater" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/../docs" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/../foundryvtt-k8s" vcs="Git" />
