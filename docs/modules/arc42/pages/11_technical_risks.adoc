@@ -98,13 +98,6 @@ database content can send protected text or personal data there. An agent with a
 | *Mitigation:* Tests use only synthetic data, and the public repository holds no protected text ({adr-047}). The leak
 check runs before a push. An agent asks before an action that is hard to reverse or that reaches other systems.
 
-.3+m| [[TR016, TR-016 Dependency on one AI provider for development]] TR-016
-h| Dependency on one AI provider for development
-| The pace of the project depends on the AI agents of one provider. A change of price, limits, terms, or quality slows
-the work and makes {tr001} worse.
-| *Mitigation:* The build, the tests, and the releases need no AI. Code, ADRs, and concepts are plain files that a
-person or another tool can continue.
-
 |===
 
 <<<

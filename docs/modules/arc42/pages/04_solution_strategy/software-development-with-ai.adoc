@@ -1,9 +1,10 @@
 = Software Development with AI
 include::partial$config.adoc[]
 
-This page explains how {system} uses artificial intelligence (AI) to develop its software and documentation. The
-decision is part of {adr-071}. The risks are {tr014}, {tr015}, and {tr016}. AI functions that the applications offer to
-their users are a different topic, which {adr-071} covers too.
+This page explains how {system} uses artificial intelligence (AI) to develop its software and documentation.
+The decision is part of {adr-071}.
+The risks are {tr014} and {tr015}.
+AI functions that the applications offer to their users are a different topic, which {adr-071} covers too.
 
 == Why AI
 
@@ -11,7 +12,11 @@ The team is small compared with the size of the project ({tr001}). AI agents tak
 analysis, design proposals, code, tests, documentation, and operations work. The project owner directs this work and
 decides.
 
-The project uses Claude Code of Anthropic. A commit that an agent helped to write names it in a `Co-Authored-By` line.
+This increases because only use of AI enables the rigid testing and quality gates that the project demands.
+Without AI support, especially handling the sonar and CodeQL results, the project would be too slow.
+
+The project uses Claude Code of Anthropic and Github Copilot.
+A commit that an agent helped to write names it in a `Co-Authored-By` line.
 
 == Rules for AI Agents
 
@@ -39,6 +44,5 @@ The gates check what they can measure. They do not replace a review of the desig
 
 == Data in Development
 
-An agent sends what it reads to its provider. Tests therefore use only synthetic data ({adr-047}). The public repository
-holds no protected text and no real personal data. Work in the private repository `torg-data-closed`, on production
-systems, or with real data reaches beyond this protection ({tr015}).
+An agent sends what it reads to its provider. Tests therefore use only synthetic data ({adr-047}).
+The public repository holds no protected text and no real personal data. Work in the private repository `torg-data-closed`, on production systems, or with real data reaches beyond this protection ({tr015}).
