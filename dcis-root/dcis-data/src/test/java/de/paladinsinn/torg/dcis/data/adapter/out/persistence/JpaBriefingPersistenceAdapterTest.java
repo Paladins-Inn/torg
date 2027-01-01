@@ -202,4 +202,13 @@ class JpaBriefingPersistenceAdapterTest {
         entity.setTeam(new LinkedHashSet<>(List.of(participant)));
         return entity;
     }
+    @Test
+    void findsEntriesByIdsForTheImagesOfTheTiles() {
+        de.paladinsinn.torg.dcis.data.model.Briefing stored = entity(UUID.randomUUID(), UUID.randomUUID());
+        when(repository.findAllById(List.of(stored.getId()))).thenReturn(List.of(stored));
+
+        assertThat(adapter.findByIds(List.of(stored.getId())))
+                .extracting(de.paladinsinn.torg.dcis.domain.model.Briefing::getId).containsExactly(stored.getId());
+    }
+
 }

@@ -10,6 +10,8 @@ import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.ReportFilter;
 import de.paladinsinn.torg.dcis.domain.model.Report;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -29,6 +31,12 @@ public interface ReportPersistencePort {
      * @return the report with its team, deleted ones included, if it exists.
      */
     Optional<Report> findById(UUID id);
+
+    /**
+     * @param ids the ids of the wanted entries.
+     * @return the stored entries with these ids, deleted ones included; unknown ids are absent.
+     */
+    List<Report> findByIds(Collection<UUID> ids);
 
     /**
      * @param faction the faction (tenant) slug; always applied.

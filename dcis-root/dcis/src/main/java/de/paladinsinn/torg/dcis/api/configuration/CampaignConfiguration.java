@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.api.configuration;
 
+import de.paladinsinn.torg.dcis.application.service.TileImageService;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingQuery;
 import de.paladinsinn.torg.dcis.application.port.in.CampaignQuery;
 import de.paladinsinn.torg.dcis.application.port.in.ReportQuery;
@@ -332,6 +333,20 @@ public class CampaignConfiguration {
             final CampaignQuery campaigns) {
         return new NoteToOperativesService(persistence, reports, operatives, catalog, new NoteToOperativesPolicy(),
                 events, dcisClock, titleImages, campaigns::currentCed);
+    }
+
+    /**
+     * @param briefings the persistence of the briefings.
+     * @param reports   the persistence of the reports.
+     * @param missions  the persistence of the missions.
+     * @param notes     the persistence of the notes to operatives.
+     * @return the lookup of the images of the tiles.
+     */
+    @Bean
+    public TileImageService tileImageService(
+            final BriefingPersistencePort briefings, final ReportPersistencePort reports,
+            final MissionPersistencePort missions, final NoteToOperativesPersistencePort notes) {
+        return new TileImageService(briefings, reports, missions, notes);
     }
 
     /**

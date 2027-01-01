@@ -11,6 +11,8 @@ import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesFilter;
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
 
 import java.time.OffsetDateTime;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -26,6 +28,12 @@ public interface NoteToOperativesPersistencePort {
      * @return the note, deleted ones included, if it exists.
      */
     Optional<NoteToOperatives> findById(UUID id);
+
+    /**
+     * @param ids the ids of the wanted entries.
+     * @return the stored entries with these ids, deleted ones included; unknown ids are absent.
+     */
+    List<NoteToOperatives> findByIds(Collection<UUID> ids);
 
     /**
      * @param faction         the faction (tenant) slug; always applied: only notes assigned to it.

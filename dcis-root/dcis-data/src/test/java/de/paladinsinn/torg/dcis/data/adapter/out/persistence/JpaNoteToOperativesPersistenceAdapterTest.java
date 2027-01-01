@@ -157,4 +157,13 @@ class JpaNoteToOperativesPersistenceAdapterTest {
         entity.setPeriod("P14D");
         return entity;
     }
+    @Test
+    void findsEntriesByIdsForTheImagesOfTheTiles() {
+        de.paladinsinn.torg.dcis.data.model.NoteToOperatives stored = entity(UUID.randomUUID());
+        when(repository.findAllById(List.of(stored.getId()))).thenReturn(List.of(stored));
+
+        assertThat(adapter.findByIds(List.of(stored.getId())))
+                .extracting(de.paladinsinn.torg.dcis.domain.model.NoteToOperatives::getId).containsExactly(stored.getId());
+    }
+
 }

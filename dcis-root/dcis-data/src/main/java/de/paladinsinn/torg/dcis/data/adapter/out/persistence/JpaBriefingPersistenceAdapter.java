@@ -21,6 +21,7 @@ import de.paladinsinn.torg.dcis.application.port.in.BriefingFilter;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 
 import java.util.List;
+import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -45,6 +46,11 @@ public class JpaBriefingPersistenceAdapter implements BriefingPersistencePort {
     @Override
     public Optional<Briefing> findById(final UUID id) {
         return repository.findById(id).map(mapper::toDomain);
+    }
+
+    @Override
+    public List<Briefing> findByIds(final Collection<UUID> ids) {
+        return repository.findAllById(ids).stream().map(mapper::toDomain).toList();
     }
 
     @Override

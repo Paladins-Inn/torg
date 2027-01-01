@@ -21,6 +21,8 @@ import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesFilter;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 
 import java.time.OffsetDateTime;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -44,6 +46,11 @@ public class JpaNoteToOperativesPersistenceAdapter implements NoteToOperativesPe
     @Override
     public Optional<NoteToOperatives> findById(final UUID id) {
         return repository.findById(id).map(mapper::toDomain);
+    }
+
+    @Override
+    public List<NoteToOperatives> findByIds(final Collection<UUID> ids) {
+        return repository.findAllById(ids).stream().map(mapper::toDomain).toList();
     }
 
     @Override

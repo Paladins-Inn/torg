@@ -20,6 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
 import de.paladinsinn.torg.dcis.application.port.in.ReportFilter;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -42,6 +44,11 @@ public class JpaReportPersistenceAdapter implements ReportPersistencePort {
     @Override
     public Optional<Report> findById(final UUID id) {
         return repository.findById(id).map(mapper::toDomain);
+    }
+
+    @Override
+    public List<Report> findByIds(final Collection<UUID> ids) {
+        return repository.findAllById(ids).stream().map(mapper::toDomain).toList();
     }
 
     @Override
