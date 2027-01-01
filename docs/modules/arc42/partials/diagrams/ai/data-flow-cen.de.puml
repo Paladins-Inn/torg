@@ -1,0 +1,43 @@
+@startuml data-flow-cen
+' Copyright (c) 2027 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+top to bottom direction
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 15
+skinparam roundCorner 10
+skinparam ArrowColor #1f3a5f
+skinparam ArrowFontColor #1f3a5f
+skinparam ArrowFontSize 14
+skinparam nodesep 40
+skinparam ranksep 45
+skinparam actorBorderColor #1f3a5f
+skinparam actorBackgroundColor #ffffff
+skinparam rectangle {
+  BorderColor #1f3a5f
+  BackgroundColor #ffffff
+  FontColor #10243d
+}
+skinparam note {
+  BorderColor #b7791f
+  BackgroundColor #fff8e6
+}
+
+actor "Redakteur" as person
+rectangle "Torganized Play: Server in Deutschland und Finnland" as eu #eef4fb {
+  rectangle "<b>Core Earth News</b>\nprüft die Einwilligungen\nersetzt Agentennamen durch Platzhalter\nprotokolliert keine Inhalte" as app
+}
+rectangle "Europäischer Wirtschaftsraum" as eea #eef7ee {
+  rectangle "<b>Anthropic Ireland, Limited</b>\nexterner Dienstleister\n(Auftragsverarbeiter, Art. 28 DSGVO)" as ireland
+}
+rectangle "Drittländer: USA und weitere" as third #fdf3e7 {
+  rectangle "<b>Anthropic, PBC</b> und\nUnterauftragsverarbeiter" as world
+}
+
+person --> app : 1. Knopfdruck
+app --> ireland : 2. Felder mit Platzhaltern,\nkeine Kontakt- oder Zugangsdaten
+ireland --> world : 3. Standardvertragsklauseln
+ireland ..> app : 4. Vorschlag
+app ..> person : 5. erst das Speichern\nübernimmt den Vorschlag
+@enduml

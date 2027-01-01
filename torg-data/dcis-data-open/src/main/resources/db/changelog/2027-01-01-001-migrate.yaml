@@ -1,0 +1,59 @@
+# Copyright (c) 2027 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Open data of DCIS (ADR-047, ADR-054): the graphics of the legal texts about the processing by AI. They are images
+# of the shared image function (ADR-042), and the articles show them with image:<id>. The sources are the PlantUML
+# files below docs/modules/arc42/partials/diagrams/ai/.
+# A browser keeps an image for a year, and Liquibase checks the file: never change a picture. A changed graphic gets a
+# new id, a new file, and a new changeset.
+# Applied changesets are immutable: never edit this file or its load files, add a new changeset instead (ADR-047).
+#
+# Precondition: torg_image of torg-content exists; onFail CONTINUE skips the changeset without recording it, so it runs
+# at the first update that has the table.
+databaseChangeLog:
+  - changeSet:
+      id: 2027-01-01-001-migrate
+      author: paladins-inn
+      # Version label (ADR-047): the version of dcis-data-open that ships the changeset.
+      labels: dcis-data-open-4.2.1
+      comment: Adds the graphics of the legal texts about the processing by AI.
+      preConditions:
+        - onFail: CONTINUE
+        - onFailMessage: torg_image is missing (torg-content not on the classpath); the changeset runs later.
+        - tableExists:
+            tableName: torg_image
+      changes:
+        - loadData:
+            tableName: torg_image
+            file: ../load/open/torg_image.csv
+            relativeToChangelogFile: true
+            separator: ','
+            quotchar: '"'
+            encoding: UTF-8
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+              - column:
+                  name: owner_name
+                  type: STRING
+              - column:
+                  name: content_type
+                  type: STRING
+              - column:
+                  name: size_bytes
+                  type: NUMERIC
+              - column:
+                  name: sha256
+                  type: STRING
+              - column:
+                  name: created
+                  type: COMPUTED
+              - column:
+                  name: data
+                  type: BLOB
+              - column:
+                  name: width
+                  type: NUMERIC
+              - column:
+                  name: height
+                  type: NUMERIC

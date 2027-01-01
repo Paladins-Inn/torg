@@ -138,7 +138,8 @@ does the same. The MCP server has its own switches.
 The other settings below `torg.ai` are described in {adr-071}. A request can take up to two minutes, so the time limit
 of the ingress MUST be at least 300 seconds. Before the key goes to production, the legal texts of Core Earth News
 (`data-protection` and `terms-of-service` of `cen`) MUST name the processing,
-and the data processing agreement with Anthropic MUST be in place.
+and the data processing agreement with Anthropic MUST be in place. The commercial terms that the account of the API key
+accepts include this agreement. Check that their contracting party is Anthropic Ireland, Limited.
 
 [[schema, Database Schema]]
 == Database Schema

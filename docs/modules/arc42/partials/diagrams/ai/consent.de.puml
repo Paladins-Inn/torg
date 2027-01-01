@@ -1,0 +1,48 @@
+@startuml consent
+' Copyright (c) 2027 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+top to bottom direction
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 15
+skinparam roundCorner 10
+skinparam ArrowColor #1f3a5f
+skinparam ArrowFontColor #1f3a5f
+skinparam ArrowFontSize 14
+skinparam nodesep 40
+skinparam ranksep 45
+skinparam actorBorderColor #1f3a5f
+skinparam actorBackgroundColor #ffffff
+skinparam rectangle {
+  BorderColor #1f3a5f
+  BackgroundColor #ffffff
+  FontColor #10243d
+}
+skinparam note {
+  BorderColor #b7791f
+  BackgroundColor #fff8e6
+}
+
+actor "Führungsoffizier" as handler
+rectangle "<b>DCIS</b>\nspeichert den Nachweis:\nZeit, Version, Sprache, Name, E-Mail" as dcis #eef4fb
+rectangle "<b>Core Earth News</b>\nein Redakteur prüft\nund veröffentlicht" as cen #eef4fb
+rectangle "Webseite, Discord und\nandere Systeme von Torganized Play" as public #f4f6f8
+rectangle "<b>KI-Dienst von Anthropic</b>\nnur ab Fassung 2026-12-31\nAgentennamen als Platzhalter" as ai #fdf3e7
+
+handler --> dcis : 1. Einwilligung je Agent
+dcis --> cen : 2. Ereignis mit Fassung
+cen --> public : 3. Artikel
+cen --> ai : bei Bedarf: Debriefs\nund Berichte
+
+note right of handler
+Das Urheberrecht bleibt bei dir.
+Das Nutzungsrecht regelt § 6 der
+Nutzungsbedingungen des DCIS.
+end note
+note right of dcis
+Widerruf jederzeit:
+nichts geht mehr an die KI,
+veröffentlichte Artikel bleiben.
+end note
+@enduml

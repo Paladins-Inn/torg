@@ -17,18 +17,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The version {@code 2026-12-31} of the declaration (ADR-041): it adds the copies of the articles to the other systems
- * of Torganized Play and the processing of the debriefs and reports by the AI service of Anthropic in the USA. Its text
- * never changes.
+ * of Torganized Play and the processing of the debriefs and reports by the AI service of Anthropic Ireland, Limited,
+ * also in the USA and other countries. Its text never changes after the first release of the DCIS that holds it.
  */
 class NewsConsentDeclarationVersion20261231Test {
     private final ClasspathNewsConsentDeclarations declarations = new ClasspathNewsConsentDeclarations();
 
     /** Never change a line: a new text gets a new version and new lines. */
     @ParameterizedTest
-    @CsvSource({"en, c27216ae2f9ffa51f7de4aa53c5b314795cda0d1f1a383b1665599867cb1faab",
-            "de, 4552049eecce05f56dbe053de23c27a5e6d819e851d1ad164852d07e6064eb29",
-            "fr, 8c3935c2342cf6d1266ace9884e0712187af6ca33bdbb2a619d87a6592e2010d",
-            "es, db567cbf6a0a96ecc45ef2b5d4411cd9fc12439b243721260b93e2b46fca464e"})
+    @CsvSource({"en, 289f3cebc12896fd70671a2a179c6f284703c9e016e47104d34e087e1c00d443",
+            "de, fa575832c4aa230c6f7b15a00df5a1f0bc43ce2f94ec443d2be7878cd99972eb",
+            "fr, f78f680c1cf909c31f2a6c5305c55a8d21339ddb9d6da555f0c7e520e61238c7",
+            "es, d091b1e001c31b99f6b241cd0f619f15745eac02ce9769c396de3023075cf4ca"})
     void theVersionNeverChanges(final String language, final String sha256) throws Exception {
         try (InputStream file = getClass().getResourceAsStream("/dcis/news-consent/2026-12-31." + language + ".txt")) {
             assertThat(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(file.readAllBytes())))
@@ -37,15 +37,42 @@ class NewsConsentDeclarationVersion20261231Test {
     }
 
     @Test
-    void itIsThePresentVersionAndNamesTheAiProcessingInTheUsa() {
+    void itIsThePresentVersionAndNamesTheAiProcessorAndThePlacesOfProcessing() {
         assertThat(declarations.presentVersion()).isEqualTo("2026-12-31");
         assertThat(declarations.find("2026-12-31", "en").orElseThrow().paragraphs().getFirst())
-                .contains("other systems of Torganized Play", "Anthropic PBC in the USA", "debriefs and reports");
+                .contains("other systems of Torganized Play", "Anthropic Ireland, Limited",
+                        "also in the USA and other countries", "debriefs and reports")
+                .doesNotContain("PBC");
         assertThat(declarations.find("2026-12-31", "de").orElseThrow().paragraphs().getFirst())
-                .contains("anderen Systeme von Torganized Play", "Anthropic PBC in den USA");
+                .contains("anderen Systeme von Torganized Play", "Anthropic Ireland, Limited",
+                        "auch in den USA und in anderen Ländern")
+                .doesNotContain("PBC");
         assertThat(declarations.find("2026-12-31", "fr").orElseThrow().paragraphs().getFirst())
-                .contains("autres systèmes de Torganized Play", "Anthropic PBC aux États-Unis");
+                .contains("autres systèmes de Torganized Play", "Anthropic Ireland, Limited",
+                        "aussi aux États-Unis et dans d’autres pays")
+                .doesNotContain("PBC");
         assertThat(declarations.find("2026-12-31", "es").orElseThrow().paragraphs().getFirst())
-                .contains("demás sistemas de Torganized Play", "Anthropic PBC en los Estados Unidos");
+                .contains("demás sistemas de Torganized Play", "Anthropic Ireland, Limited",
+                        "también en los Estados Unidos y en otros países")
+                .doesNotContain("PBC");
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "en|external service provider|placeholders|train its models|subprocessors|standard contractual clauses"
+                    + "|decision points|My copyright remains with me",
+            "de|externer Dienstleister|Platzhalter|trainieren|Unterauftragsverarbeiter|Standardvertragsklauseln"
+                    + "|Wendepunkten|Mein Urheberrecht bleibt bei mir",
+            "fr|prestataire externe|marqueurs|entraîner ses modèles|sous-traitants ultérieurs|clauses contractuelles types"
+                    + "|points de décision|mon droit d’auteur",
+            "es|proveedor externo|marcadores|entrenar sus modelos|subencargados|cláusulas contractuales tipo"
+                    + "|puntos de decisión|Mis derechos de autor"})
+    void itExplainsTheProviderTheMinimisationTheTransfersAndTheRights(final String language, final String provider,
+            final String placeholders, final String training, final String subprocessors, final String clauses,
+            final String scope, final String copyright) {
+        var paragraphs = declarations.find("2026-12-31", language).orElseThrow().paragraphs();
+
+        assertThat(paragraphs.getFirst()).contains(provider, placeholders, training, subprocessors, clauses, scope);
+        assertThat(paragraphs.get(1)).contains(copyright);
     }
 }

@@ -32,5 +32,9 @@ databaseChangeLog:
       file: 2026-12-29-201-migrate.yaml
       relativeToChangelogFile: true
   - include:
+      # The graphics of the legal texts about the processing by AI (ADR-054).
+      file: 2027-01-01-001-migrate.yaml
+      relativeToChangelogFile: true
+  - include:
       file: dcis-data-open-version.yaml
       relativeToChangelogFile: true

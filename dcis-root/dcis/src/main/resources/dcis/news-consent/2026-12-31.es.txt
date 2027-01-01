@@ -11,13 +11,21 @@ los demás sistemas de Torganized Play.
 Torganized Play solo puede modificar o retirar artículos en Discord mientras tenga acceso a los canales.
 Que este acceso exista o no queda fuera de la influencia de Torganized Play.
 Core Earth News también puede enviar los debriefs y los informes en los que participa mi operativo, con sus textos y la
-valoración de mi operativo, a Anthropic PBC en los Estados Unidos, cuya IA ayuda a la redacción a escribir y traducir
+valoración de mi operativo, a Anthropic Ireland, Limited, cuya IA ayuda a la redacción a escribir y traducir
 artículos.
+Anthropic es un proveedor externo; trata los datos por nuestra cuenta y no puede usarlos para entrenar sus modelos.
+Core Earth News sustituye los nombres de los operativos por marcadores antes de enviar los datos; los nombres en textos
+libres se mantienen.
+Anthropic y sus subencargados tratan los datos también en los Estados Unidos y en otros países, sobre la base de las
+cláusulas contractuales tipo de la Comisión Europea.
 Un redactor revisa cada uno de estos textos antes de su publicación.
+La evaluación de puntos de decisión con IA en el DCIS no se basa en este consentimiento; la política de privacidad del
+DCIS la describe.
 
 Garantizo que tengo todos los derechos necesarios sobre los textos y las imágenes del operativo.
 Garantizo también que puedo usar para ello los datos de otras personas que contiene.
 Tengo al menos 16 años.
+Mis derechos de autor siguen siendo míos; el derecho de uso se rige por el § 6 de las condiciones de uso del DCIS.
 
 Puedo retirar este consentimiento en el DCIS en cualquier momento con efecto para el futuro.
 Los artículos publicados o enviados hasta entonces se mantienen.

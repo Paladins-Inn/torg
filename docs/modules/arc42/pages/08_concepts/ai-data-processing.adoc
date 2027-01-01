@@ -1,0 +1,224 @@
+= AI Data Processing
+include::partial$config.adoc[]
+
+This page describes what happens to data when Core Earth News (CEN) or the DCIS use the AI service of Anthropic
+({adr-071}). It holds the data flows, the record of processing activities, and data minimisation and pseudonymisation.
+It also holds the rights and approvals and the review of the subprocessors and transfers.
+The privacy policies of the applications tell the users the same in their own words ({adr-054}).
+
+NOTE: As of 2027-01-01, the module `dcis` does not use `torg-ai` yet. This page and the legal texts of the DCIS describe
+the evaluation of decision points as if the function were in place.
+
+[[ai-data-flow, Data Flow]]
+== Data Flow
+
+Anthropic is an external service provider and a processor under Article 28 GDPR. No data goes to it unless a person
+asks for a text. Each answer is a proposal, and a person takes it over.
+
+[[ai-data-flow-cen, Data Flow of Core Earth News]]
+=== Core Earth News
+
+[plantuml]
+----
+include::partial$diagrams/ai/data-flow-cen.en.puml[]
+----
+
+[[ai-data-flow-dcis, Data Flow of the DCIS]]
+=== DCIS
+
+[plantuml]
+----
+include::partial$diagrams/ai/data-flow-dcis.en.puml[]
+----
+
+[[ai-record, Record of Processing Activities]]
+== Record of Processing Activities
+
+Article 30(1) GDPR asks for this record. The exemption of Article 30(5) does not apply, because the processing is not
+occasional. The controller is the operator that the privacy policies name. No data protection officer is designated.
+
+.Processing activities with the AI service
+[cols="<.<4h,<.<7a,<.<7a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | CEN | DCIS
+| Purpose
+| Help editors to write and translate articles.
+| Help orgas to evaluate decision points and to write their texts.
+| Legal basis
+| Data of operatives: Article 6(1)(a). Other data: Article 6(1)(f).
+| Article 6(1)(f), with the right to object (Article 21).
+| Trigger
+| A button of an editor.
+| A button of an orga.
+| Data subjects
+| Handlers of operatives, editors, and persons named in free text.
+| Handlers of the operatives involved and persons named in entries.
+| Categories of data
+| Fields of the copy of one DCIS object, debriefs, assessments, and English texts to translate.
+| One decision point with its missions, briefings, debriefs, reports, and notes, including internal notes.
+| Special categories (Article 9)
+| Not intended. Free text can hold them.
+| Not intended. Free text can hold them.
+| Recipients
+2+| Anthropic Ireland, Limited as processor, and its subprocessors (<<ai-transfers>>).
+| Third countries
+2+| USA and other countries. Safeguard: standard contractual clauses (<<ai-transfers>>).
+| Erasure
+2+| The applications store no request and no answer. The provider deletes them within 30 days ({anthropic-retention}).
+After a breach of its usage policy, it keeps them for up to two years and the results of its checks for up to seven
+years.
+| Technical and organisational measures
+2+| TLS. No prompt and no answer in logs, metrics, or traces. Limits of input, concurrency, and requests per hour.
+A person checks and saves each result. `TORG_SKYNET_KILL` turns all AI functions off.
+|===
+
+[[ai-minimisation, Data Minimisation and Pseudonymisation]]
+== Data Minimisation and Pseudonymisation
+
+.Measures per application
+[cols="<.<6h,<.<6a,<.<6a", options="header", frame="topbot", grid="rows"]
+|===
+| Measure | CEN | DCIS
+| Scope of a request
+| One object with the fields that an article may use.
+| One decision point with its entries.
+| Names of operatives
+| Replaced with placeholders such as `{{op1}}`.
+| Sent as they stand.
+| Names in free text
+| Not recognised.
+| Not recognised.
+| Contact data, credentials, and user profiles
+| Never sent.
+| Never sent.
+| Names of editors
+| Never sent.
+| ./.
+| Consent of the handler
+| Checked before the request and before the result is shown.
+| Not needed ({adr-071}).
+|===
+
+The placeholders of CEN are pseudonymisation, not anonymisation. CEN can relate a placeholder to a person, so the data
+stays personal data. Replacing the names in requests of the DCIS is a possible further measure. {adr-071} does not
+require it.
+
+[[ai-rights, Rights and Approvals]]
+== Authors' Rights and Approvals
+
+[[ai-approvals, Approvals of a Text]]
+=== Approvals of a Text
+
+[plantuml]
+----
+include::partial$diagrams/ai/approvals.en.puml[]
+----
+
+[[ai-consent, Consent of the Handler]]
+=== Consent of the Handler
+
+[plantuml]
+----
+include::partial$diagrams/ai/consent.en.puml[]
+----
+
+.Who grants or approves what
+[cols="<.<5h,<.<8a,<.<6a", options="header", frame="topbot", grid="rows"]
+|===
+| Person | Grant or approval | Record
+| Handler
+| Consent to the naming in CEN. From version `2026-12-31` on, it covers the processing by AI ({adr-041}).
+| Evidence in the DCIS.
+| User of the DCIS
+| Right of use in contributions (terms of service of the DCIS, § 6(2)).
+| Acceptance of the terms of service.
+| Editor
+| Right of use in texts and images (terms of service of CEN, § 6(3)).
+| Acceptance of the terms of service.
+| Editor
+| Saving takes a proposal of the service over.
+| AI provenance and change log of CEN ({adr-066}).
+| Editor
+| Releasing publishes the article. Turning the AI label off takes editorial responsibility.
+| Publication state and change log.
+| Provider of the AI service
+| Claims no rights in the results and may not train its models with the data ({anthropic-commercial-terms}).
+| The commercial terms.
+|===
+
+A text that the service alone wrote is usually not protected by copyright. The terms of service cover such a text
+(CEN § 6(4), DCIS § 6(5)). The copyright of the users in their own texts and images stays with them. CEN names every
+editor who saved a change of an article as its author ({adr-071}).
+
+[[ai-transfers, Subprocessors and Transfers]]
+== Subprocessors and Transfers
+
+The contracting party is Anthropic Ireland, Limited, 6th Floor, South Bank House, Barrow Street, Dublin 4, D04 TR29,
+Ireland. The commercial terms include the data processing addendum ({anthropic-commercial-terms}, {anthropic-dpa}).
+Transfers to other countries rest on the standard contractual clauses, modules 2 and 3, of that addendum.
+
+[[ai-review, Review of 2027-01-01]]
+=== Review of 2027-01-01
+
+* The Data Privacy Framework list holds no entry for Anthropic, active or inactive ({dpf-list}).
+* The list of the provider names 22 subprocessors ({anthropic-subprocessors}).
+* 18 of them cover the Claude Developer Platform, which is the API that `torg-ai` calls.
+* Four cover other products only: Persona and Yoti (consumer plans), Palantir (government), and ElevenLabs (business
+  seats).
+
+.Subprocessors that cover the API
+[cols="<.<7h,<.<7a,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Subprocessor | Purpose | Location
+| Google Cloud Platform | Cloud infrastructure | Worldwide
+| Amazon Web Services | Cloud infrastructure | Worldwide
+| Microsoft Azure | Cloud infrastructure | Worldwide
+| Cloudflare | Traffic routing | Worldwide, local to the customer
+| Stripe | Billing | United States
+| WorkOS | Single sign-on | United States
+| Intercom | User support | United States
+| Nutun | User support | South Africa
+| Boldr | User support | Canada
+| Twilio | Analytics, email, and SMS | United States
+| Iterable | Email | United States
+| Sentry | Error handling and user support | United States
+| Sift | Fraud and abuse detection | United States
+| Arkose Labs | Fraud and abuse detection | United States
+| Brave Search | Web search | United States
+| TurboPuffer | Web search | United States
+| Intuition Machines (hCaptcha) | Fraud and abuse detection | Worldwide
+| Parallel Web Systems | Web search | United States
+|===
+
+The list does not say which data each subprocessor receives. Several serve the account of the operator, for example
+billing and user support. `torg-ai` offers the model no web search.
+
+[[ai-transfer-assessment, Transfer Assessment]]
+=== Transfer Assessment
+
+* Authorities of the United States can access data at providers there, for example under FISA section 702.
+* The safeguards and the redress of Executive Order 14086 apply to all transfers, whatever the transfer tool
+  ({edpb-dpf-note}).
+* An appeal against the adequacy decision is pending at the Court of Justice (C-703/25 P).
+* The requests hold the fictional content of a role-playing campaign, in small volume. Its authors declared that they hold
+  the rights to it. An interest of authorities is very unlikely.
+* Assessment: with the clauses and the measures of <<ai-minimisation>>, the residual risk is low.
+* Project owner decision of 2027-01-01: the assessment needs no further information from the provider.
+
+The review SHOULD be repeated every year. It SHOULD also be repeated after a change of the subprocessors, a ruling in
+C-703/25 P, a certification of Anthropic, or a change of the model or of the provider.
+
+[[ai-graphics, Graphics]]
+== Graphics
+
+The sources of the diagrams are the PlantUML files below `partials/diagrams/ai`. The legal texts show PNG copies of
+them, in German and English, as images of the shared image function ({adr-054}). The open data of CEN and of the DCIS
+loads these images ({adr-047}).
+
+A released picture MUST NOT change, because browsers keep it for a year and Liquibase checks the file. A changed graphic
+gets a new id, a new file, and a new changeset. Render a source with this command:
+
+[source, bash]
+----
+java -jar plantuml.jar -tpng -Sdpi=144 <file>.puml
+----

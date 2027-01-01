@@ -1559,6 +1559,13 @@ body:has(.cen-system-information) .torg-toast-region {
     }
 }
 
+/* On a phone the buttons of the bar wrap into up to four rows, how many depends on the fonts of the device. */
+@media (min-height: 30.01rem) and (max-width: 35.98rem) {
+    body:has(.cen-action-bar) .torg-toast-region {
+        max-height: calc(100vh - var(--cen-toast-top) - 17rem);
+    }
+}
+
 /* Until messages.js shows them, so also without JavaScript, the toasts are part of the page: nobody could close them there,
    and they would cover the content for good. */
 body .torg-toast-region:has(> [data-toast-init="pending"]) {

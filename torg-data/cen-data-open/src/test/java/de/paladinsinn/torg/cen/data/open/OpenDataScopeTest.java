@@ -16,10 +16,10 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Scope check (ADR-047, ADR-065): the open data of Core Earth News is its master with the version tag and the article
- * {@code about} below {@code articles/} (ADR-054). Its data image has the same form as the one of DCIS: the metadata
- * names the system, the variant, the data version, and the schema versions the data works with, and the stage script
- * copies only files of git.
+ * Scope check (ADR-047, ADR-065): the open data of Core Earth News is its master with the version tag, the graphics of
+ * the legal texts as images, and the article {@code about} below {@code articles/} (ADR-054). Its data image has the
+ * same form as the one of DCIS: the metadata names the system, the variant, the data version, and the schema versions
+ * the data works with, and the stage script copies only files of git.
  */
 class OpenDataScopeTest {
     private static final Path DB = Path.of("src", "main", "resources", "db");
@@ -27,10 +27,13 @@ class OpenDataScopeTest {
     private static final Path CONTEXT = Path.of("target", "docker");
 
     @Test
-    void holdsOnlyTheMasterAndTheVersionTag() throws IOException {
+    void holdsOnlyTheMasterTheGraphicsOfTheLegalTextsAndTheVersionTag() throws IOException {
         try (var stream = Files.walk(DB)) {
             assertThat(stream.filter(Files::isRegularFile).map(path -> DB.relativize(path).toString()).toList())
                     .containsExactlyInAnyOrder("changelog/cen-open.changelog-master.yaml",
+                            "changelog/2027-01-01-001-migrate.yaml", "load/open/torg_image.csv",
+                            "load/open/images/ai-data-flow-cen.de.png", "load/open/images/ai-data-flow-cen.en.png",
+                            "load/open/images/consent.de.png", "load/open/images/consent.en.png",
                             "changelog/cen-data-open-version.yaml", "changelog/cen-data-open-version.properties");
         }
     }

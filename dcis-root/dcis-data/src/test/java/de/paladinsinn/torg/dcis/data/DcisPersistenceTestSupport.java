@@ -47,6 +47,10 @@ public abstract class DcisPersistenceTestSupport {
         jdbc.update("DELETE FROM dcis_operative");
         jdbc.update("DELETE FROM history_entry");
         jdbc.update("DELETE FROM torg_user_profile");
+        // The change log (ADR-066) does not see these statements and their cascades, so its tables are emptied as well.
+        jdbc.queryForList("SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema()"
+                        + " AND table_name LIKE '%\\_aud'", String.class)
+                .forEach(table -> jdbc.update("DELETE FROM " + table));
         profile(CampaignTestData.ORGA, "SYN Orga");
         profile(CampaignTestData.COMMANDER, "SYN Commander");
         profile(CampaignTestData.COMMANDER_2, "SYN Commander Two");

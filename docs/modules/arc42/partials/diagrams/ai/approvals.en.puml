@@ -1,0 +1,46 @@
+@startuml ai-approvals
+' Copyright (c) 2027 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 15
+skinparam roundCorner 10
+skinparam ArrowColor #1f3a5f
+skinparam ArrowFontColor #1f3a5f
+skinparam ArrowFontSize 14
+skinparam nodesep 40
+skinparam ranksep 45
+skinparam actorBorderColor #1f3a5f
+skinparam actorBackgroundColor #ffffff
+skinparam rectangle {
+  BorderColor #1f3a5f
+  BackgroundColor #ffffff
+  FontColor #10243d
+}
+skinparam note {
+  BorderColor #b7791f
+  BackgroundColor #fff8e6
+}
+
+start
+:An editor asks for a text or a translation;
+if (Does every operative in it have a consent\nthat covers the processing by AI?) then (yes)
+  :CEN replaces the names with placeholders;
+  :The provider returns a proposal;
+  :CEN checks the consents again and restores the names;
+  :The editor reads and changes the proposal;
+  if (Does the editor save?) then (yes)
+    :**Approval 1:** the text belongs to the article.
+    CEN stores the AI provenance and the editor as author;
+    :**Approval 2:** an editor releases the article;
+    :The page names the authors and shows the AI label,
+    unless a responsible editor turned the label off;
+  else (no)
+    :Nothing is stored;
+  endif
+else (no)
+  :CEN sends nothing about this operative;
+endif
+stop
+@enduml

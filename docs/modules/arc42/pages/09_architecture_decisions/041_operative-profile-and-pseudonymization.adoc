@@ -165,10 +165,10 @@ API ({adr-043}) and needs a richer profile, clear edit rights and a deletion tha
     confirmation of the new version.
   * The version `2026-12-31` adds that Core Earth News may send the articles in full to the other systems of Torganized
     Play, and that it may send the debriefs and reports in which the operative takes part, with their texts and the
-    assessment of the operative, to the AI service of Anthropic PBC in the USA, which helps the editors to write and
-    translate articles. An editor checks every such text before it is published. A consent to the version `2026-12-28`
-    or `2026-12-29` stays valid for the naming, the copies to the other systems included. {adr-071} decides what the
-    versions mean for the processing by AI.
+    assessment of the operative, to the AI service of Anthropic Ireland, Limited, which helps the editors to write and
+    translate articles. The provider processes them also in the USA and other countries. An editor checks every such text
+    before it is published. A consent to the version `2026-12-28` or `2026-12-29` stays valid for the naming, the copies
+    to the other systems included. {adr-071} decides what the versions mean for the processing by AI.
   * A confirmed version is immutable, and its text stays available as long as an evidence names it.
 . **Evidence of the consent.** The DCIS stores an evidence of every consent and every renewal, apart from the operative
   and the user profile: the times of the beginning and of the end, the UUID of the user profile, the UUID of the
@@ -217,6 +217,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2027-01-01
+| The declaration of version `2026-12-31` names Anthropic Ireland, Limited as the provider, and the processing in the USA
+  and other countries.
 | 2027-01-01
 | The rules for the processing by AI moved to {adr-071}.
 | 2026-12-31

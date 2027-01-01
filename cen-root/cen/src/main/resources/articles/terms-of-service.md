@@ -5,7 +5,7 @@ id: 9c7d3e52-4b8a-4d6f-8e21-5a0b1c4d7e33
 
 **Note:** This English translation is provided for convenience only. Only the German version, the [Nutzungsbedingungen](/articles/terms-of-service?lang=de), is legally binding.
 
-As of: 31 December 2026
+As of: 1 January 2027
 
 ## § 1 Provider and Scope
 
@@ -213,14 +213,16 @@ The following applies:
 translate the texts of an article.
 The following applies:
 
-1. The AI service is provided by Anthropic, PBC in the United States. The [Privacy Policy](/articles/data-protection)
-   describes the data and the transfer.
+1. The AI service is provided by Anthropic Ireland, Limited in Ireland. The data is also processed in the United States
+   and other countries. The [Privacy Policy](/articles/data-protection) describes the data and the transfer.
 1. Data of an operative goes to the AI service only with a consent under paragraph 5 that covers the AI processing.
    Operatives appear in the request only as placeholders, not with their names.
 1. The result is a proposal. Only an editor takes it into an article, checks it, and releases it; nothing is published
    by the AI service alone.
 1. An article with text written with the help of AI shows the EU icon for AI-generated content. An editor who checked
    the text and takes the editorial responsibility for it may turn the label off.
+1. The provider of the AI service claims no rights in its results and may not train its models with the data.
+   Insofar as a text written with the help of AI is not protected by copyright, paragraph 4 applies to it.
 
 ## § 7 Rights in the Game Content
 

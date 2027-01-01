@@ -5,7 +5,7 @@ id: 9c7d3e52-4b8a-4d6f-8e21-5a0b1c4d7e33
 
 **Hinweis:** Nur diese deutsche Fassung ist rechtlich verbindlich. Die [englische Übersetzung](/articles/terms-of-service?lang=en) wird nur als Annehmlichkeit angeboten.
 
-Stand: 31. Dezember 2026
+Stand: 1. Januar 2027
 
 ## § 1 Anbieter und Geltungsbereich
 
@@ -221,7 +221,8 @@ Dafür gilt:
 schreiben oder die Texte eines Artikels übersetzen lassen.
 Dafür gilt:
 
-1. Den KI-Dienst stellt Anthropic, PBC in den Vereinigten Staaten bereit. Die Daten und die Übermittlung beschreibt die
+1. Den KI-Dienst stellt Anthropic Ireland, Limited in Irland bereit. Die Daten werden auch in den Vereinigten Staaten und
+   in anderen Ländern verarbeitet. Die Daten und die Übermittlung beschreibt die
    [Datenschutzerklärung](/articles/data-protection).
 1. Daten eines Agenten gehen nur mit einer Einwilligung nach Absatz 5, die die KI-Verarbeitung umfasst, an den
    KI-Dienst.
@@ -230,6 +231,9 @@ Dafür gilt:
    der KI-Dienst allein veröffentlicht nichts.
 1. Ein Artikel mit Text, der mit Hilfe von KI geschrieben wurde, zeigt das EU-Symbol für KI-generierte Inhalte. Ein
    Redakteur, der den Text geprüft hat und die redaktionelle Verantwortung übernimmt, darf die Kennzeichnung abschalten.
+1. Der Anbieter des KI-Dienstes beansprucht keine Rechte an dessen Ergebnissen und darf seine Modelle nicht mit den Daten
+   trainieren.
+   Soweit ein mit Hilfe von KI geschriebener Text nicht urheberrechtlich geschützt ist, gilt für ihn Absatz 4.
 
 ## § 7 Rechte an den Spielinhalten
 

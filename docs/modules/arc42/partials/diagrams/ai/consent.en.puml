@@ -1,0 +1,48 @@
+@startuml consent
+' Copyright (c) 2027 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+top to bottom direction
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 15
+skinparam roundCorner 10
+skinparam ArrowColor #1f3a5f
+skinparam ArrowFontColor #1f3a5f
+skinparam ArrowFontSize 14
+skinparam nodesep 40
+skinparam ranksep 45
+skinparam actorBorderColor #1f3a5f
+skinparam actorBackgroundColor #ffffff
+skinparam rectangle {
+  BorderColor #1f3a5f
+  BackgroundColor #ffffff
+  FontColor #10243d
+}
+skinparam note {
+  BorderColor #b7791f
+  BackgroundColor #fff8e6
+}
+
+actor "Handler" as handler
+rectangle "<b>DCIS</b>\nstores the evidence:\ntime, version, language, name, email" as dcis #eef4fb
+rectangle "<b>Core Earth News</b>\nan editor checks\nand releases" as cen #eef4fb
+rectangle "website, Discord, and\nother systems of Torganized Play" as public #f4f6f8
+rectangle "<b>AI service of Anthropic</b>\nonly from version 2026-12-31\noperative names as placeholders" as ai #fdf3e7
+
+handler --> dcis : 1. consent per operative
+dcis --> cen : 2. event with the version
+cen --> public : 3. article
+cen --> ai : if needed: debriefs\nand reports
+
+note right of handler
+Your copyright stays with you.
+§ 6 of the terms of service of the
+DCIS governs the right of use.
+end note
+note right of dcis
+Withdraw at any time:
+nothing goes to the AI any more,
+released articles remain.
+end note
+@enduml
