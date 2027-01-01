@@ -61,6 +61,9 @@ public interface DriveThruRPGClient {
 
     /**
      * Exchanges an Application Key for a DriveThruRPG vBeta session token ({@code AuthTokenResponse}).
+     * <p>
+     * The DriveThruRPG API requires the key as a query parameter of {@code /auth_key}. The client follows the contract
+     * of the API, so it cannot send the key in a header or in the body.
      *
      * @param applicationKey the user's Application Key
      * @param body empty JSON object matching the OpenAPI {@code application/json} request schema
