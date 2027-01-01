@@ -318,9 +318,10 @@ jobs:
         echo "changesets applied by the first run: ${FIRST}"
         # schema: torg-images (2), torg-system-information (2), torg-security (7), torg-persistence (1, the revisions), 2026-12-27-001-expand (1),
         # 2026-12-27-002-expand (1), 2026-12-27-003-expand (1), 2026-12-28-001-expand, -002-migrate, and -003-expand (3), 2026-12-29-001, -002, -101, and -102
-        # (the Core Earth Date with the campaign, and the change log of the articles, 4), 2026-12-31-001 to -005 (5), version tag of cen-data-schema (1); open data: version
-        # tag of cen-data-open (1) (ADR-047, ADR-059, ADR-064, ADR-065)
-        test "${FIRST}" = "29"
+        # (the Core Earth Date with the campaign, and the change log of the articles, 4), 2026-12-31-001 to -005 (5), version tag of cen-data-schema (1); open data:
+        # 2027-01-01-001-migrate (the graphics of the legal texts), version tag of cen-data-open (2) (ADR-047, ADR-059,
+        # ADR-064, ADR-065)
+        test "${FIRST}" = "30"
         test "$(psql -At -c "SELECT to_regclass('cen.cen_source') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('cen.cen_article') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('cen.cen_article_variant') IS NOT NULL")" = "t"
