@@ -200,14 +200,10 @@ billing and user support. `torg-ai` offers the model no web search.
 * The safeguards and the redress of Executive Order 14086 apply to all transfers, whatever the transfer tool
   ({edpb-dpf-note}).
 * An appeal against the adequacy decision is pending at the Court of Justice (C-703/25 P).
-* The data are texts about a role-playing campaign, in small volume. An interest of authorities is very unlikely.
+* The requests hold the fictional content of a role-playing campaign, in small volume. Its authors declared that they hold
+  the rights to it. An interest of authorities is very unlikely.
 * Assessment: with the clauses and the measures of <<ai-minimisation>>, the residual risk is low.
-
-Open points:
-
-. The project owner has to approve this assessment.
-. The provider gives information for the assessment on request (section I.4 of the addendum). The request is not sent.
-. The DCIS sends names without placeholders.
+* Project owner decision of 2027-01-01: the assessment needs no further information from the provider.
 
 The review SHOULD be repeated every year. It SHOULD also be repeated after a change of the subprocessors, a ruling in
 C-703/25 P, a certification of Anthropic, or a change of the model or of the provider.
