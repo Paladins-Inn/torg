@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.1.0](https://github.com/Paladins-Inn/torg/compare/cen-data-schema/v1.0.0...cen-data-schema/v1.1.0) (2027-01-01)
+
+
+### Features
+
+* **cen:** read the debriefs and the team data of the DCIS ([4740892](https://github.com/Paladins-Inn/torg/commit/4740892bc85393f5b8bee15bdbf06edb2158823d))
+* **cen:** store the version of the consent declaration of the operatives ([d6fc496](https://github.com/Paladins-Inn/torg/commit/d6fc496890b9671a7055a447d84f6f138c1acacf))
+* **cen:** write and translate articles with AI, name their authors, and show the debriefs ([f3a71e7](https://github.com/Paladins-Inn/torg/commit/f3a71e705721776530dbd49fbd5383771ce04ebb))
+
+
+### Dependencies
+
+* use the new releases of the dependencies ([11688c2](https://github.com/Paladins-Inn/torg/commit/11688c2ea3d6022f7a3b635ba9511fca495898fd))
+
 ## [1.0.0](https://github.com/Paladins-Inn/torg/compare/cen-data-schema/v0.1.0...cen-data-schema/v1.0.0) (2026-12-29)
 
 
