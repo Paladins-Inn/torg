@@ -5,7 +5,7 @@ id: e2f4b6a0-6c1d-4f0e-9a51-7d3c2b8a1f10
 
 **Hinweis:** Nur diese deutsche Fassung ist rechtlich verbindlich. Die [englische Übersetzung](/articles/data-protection?lang=en) wird nur als Annehmlichkeit angeboten.
 
-Stand: 31. Dezember 2026
+Stand: 1. Januar 2027
 
 Diese Datenschutzerklärung informiert dich darüber, welche personenbezogenen Daten verarbeitet werden, wenn du das
 **Delphi Council Information System (DCIS)** nutzt, zu welchen Zwecken das geschieht und welche Rechte du nach der
@@ -383,6 +383,41 @@ Wer was sehen kann:
 Geschichte der Kampagne.\
 **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO; für die Historie zusätzlich Art. 6 Abs. 1 lit. f DSGVO (unser
 Interesse und das Interesse der anderen Teilnehmenden an einer nachvollziehbaren und widerspruchsfreien Kampagne).
+
+### Schreiben mit KI bei Wendepunkten
+
+Orgas können sich bei den Texten eines Wendepunkts von einem KI-Dienst helfen lassen.
+Diese Funktion ist noch in Vorbereitung; solange sie nicht angeboten wird, sendet das DCIS keine Daten an den Dienst.
+Den KI-Dienst stellt **Anthropic, PBC** (548 Market Street, PMB 90375, San Francisco, CA 94104, USA) bereit.
+Nur ein Knopf einer Orga startet eine Anfrage; das DCIS sendet nie von sich aus Daten.
+
+* **Was an Anthropic geht:** zum Auswerten des Wendepunkts alle Daten des Wendepunkts und der Missionen, Briefings,
+  Debriefs, Berichte und Notizen an Agenten, die zu ihm gehören.
+  Dazu gehören die Daten der beteiligten Agenten, die Namen in diesen Einträgen, die Ergebnisse, die Freitexte und die
+  internen Notizen dieser Einträge.
+* **Auch dein Agent:** War dein Agent an einer dieser Missionen beteiligt, können seine Daten an Anthropic gehen.
+  Das gilt unabhängig davon, ob du der Nennung in Core Earth News zugestimmt hast; diese Einwilligung betrifft nur
+  Core Earth News.
+* **Was nicht an Anthropic geht:** Kontaktdaten und Zugangsdaten.
+* **Freitext:** Beschreibungen, Debriefs, Berichte und Notizen können Personen nennen.
+  Das DCIS kann solche Namen nicht erkennen.
+* **Ergebnis:** Die Antwort ist ein Vorschlag.
+  Nur eine Orga übernimmt und speichert ihn.
+* **Protokolle und Metriken:** Das DCIS protokolliert keine Anfrage und keine Antwort.
+  Es zählt die Anfragen, ihre Dauer und die Tokens, ohne Inhalte.
+
+**Zweck:** Unterstützung der Orgas beim Schreiben der Texte der gemeinsamen Kampagne.\
+**Rechtsgrundlage:** Art. 6 Abs. 1 lit. f DSGVO (unser Interesse, die Ergebnisse vieler Missionen mit wenig Aufwand zu
+einer Weltgeschichte der gemeinsamen Kampagne auszuwerten).
+Dieser Verarbeitung kannst du aus Gründen widersprechen, die sich aus deiner besonderen Situation ergeben (Art. 21
+DSGVO).\
+**Empfänger und Übermittlung:** Anthropic verarbeitet die Daten in den USA als unser Auftragsverarbeiter nach Art. 28
+DSGVO.
+Die Übermittlung stützt sich auf das EU-US Data Privacy Framework (Art. 45 DSGVO), wenn Anthropic zertifiziert ist,
+sonst auf die Standardvertragsklauseln der Europäischen Kommission (Art. 46 Abs. 2 lit. c DSGVO).\
+**Speicherdauer:** Das DCIS speichert keine Anfrage und keine Antwort.
+Anthropic bewahrt sie nur so lange auf, wie seine Bedingungen für die API es nennen, höchstens 30 Tage, sofern das
+Gesetz nicht länger verlangt.
 
 ### Teilnahmebeschränkungen
 
@@ -840,18 +875,23 @@ Deine Daten werden an folgende Empfänger übermittelt, soweit das für den Dien
 * **Betreiber externer Bildserver**: Wenn ein Porträt im DCIS über eine externe Adresse eingebunden ist, erhält dieser
   Server beim Anzeigen die IP-Adresse des Betrachters.
 * **IAM-System von pandur.org**: führt deinen registrierten Account und meldet dich beim DCIS an.
+* **Anthropic, PBC** (USA): hilft auf Anfrage einer Orga beim Schreiben der Texte eines Wendepunkts, als
+  Auftragsverarbeiter nach Art. 28 DSGVO (siehe „Schreiben mit KI bei Wendepunkten“).
 
 Innerhalb der Torg-Plattform ist der Anmeldedienst Teil des Anmeldevorgangs, den du selbst auslöst.
 Die anderen Systeme der Torg-Plattform erhalten Daten des DCIS nur, wie es der Abschnitt „Daten an andere Systeme der
 Torg-Plattform“ beschreibt.
 Innerhalb des DCIS sehen andere Nutzer deine Daten nur nach den Regeln, die oben beschrieben sind.
-Das DCIS selbst sendet keine Daten an Anthropic; das tut nur Core Earth News mit deiner Einwilligung.
+Core Earth News sendet Daten deines Agenten nur mit deiner Einwilligung an Anthropic; für die Wendepunkte im DCIS gilt
+der Abschnitt „Schreiben mit KI bei Wendepunkten“.
 Eine Weitergabe an andere Dritte, zu Werbezwecken oder ein Verkauf deiner Daten findet nicht statt.
 
 ## Übermittlung in Drittländer
 
 Die Server des DCIS stehen in Deutschland und Finnland, also in der Europäischen Union.
-Discord hat seinen Sitz in den USA.
+Discord und Anthropic haben ihren Sitz in den USA.
+Die Anfragen der Orgas gehen auf Grundlage des EU-US Data Privacy Framework oder der Standardvertragsklauseln an
+Anthropic (siehe „Schreiben mit KI bei Wendepunkten“).
 Für Unternehmen, die nach dem EU-US Data Privacy Framework zertifiziert sind, besteht ein Angemessenheitsbeschluss
 der Europäischen Kommission (Art. 45 DSGVO).
 Soweit Discord nicht zertifiziert ist, erfolgt die Übermittlung, weil sie für die Erbringung des von dir angeforderten
@@ -878,6 +918,7 @@ Postfachs kann in einem Drittland sitzen, darauf haben wir keinen Einfluss.
 * Cookie `TORG_TZ`: nur mit deiner Einwilligung, ein Jahr.
 * Liste der letzten Meldungen im Browser: bis zum Schließen des Tabs oder bis zur Abmeldung.
 * Technische Protokolle: 90 Tage.
+* Anfragen an den KI-Dienst: vom DCIS nicht gespeichert; bei Anthropic höchstens 30 Tage.
 * Nutzerprofil mit seinen API-Keys, seiner Discord-ID und seiner Historie: solange das Konto besteht; Löschung drei Jahre
   nach dem Schließen.
 * Einwilligung zur Nennung eines Agenten in Core Earth News: bis zum Widerruf, bis zur Zuordnung zu einem anderen
@@ -933,7 +974,7 @@ Gustav-Stresemann-Ring 1, 65189 Wiesbaden\
 
 ## Datensicherheit
 
-Alle Verbindungen zum DCIS sowie zwischen dem DCIS und Discord sind per TLS verschlüsselt.
+Alle Verbindungen zum DCIS sowie zwischen dem DCIS, Discord und Anthropic sind per TLS verschlüsselt.
 Der Bot des DCIS nimmt nur Anfragen an, die Discord signiert hat.
 Das DCIS speichert Kontaktdaten nur verschlüsselt (AES-256 im GCM-Modus): E-Mail-Adressen und Discord-IDs.
 Die Schlüssel dieser Verschlüsselung liegen getrennt von der Datenbank.

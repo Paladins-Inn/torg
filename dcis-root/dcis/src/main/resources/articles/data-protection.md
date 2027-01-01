@@ -5,7 +5,7 @@ id: e2f4b6a0-6c1d-4f0e-9a51-7d3c2b8a1f10
 
 **Note:** This English translation is provided for convenience only. Only the German version, the [Datenschutzerklärung](/articles/data-protection?lang=de), is legally binding.
 
-As of: 31 December 2026
+As of: 1 January 2027
 
 This privacy policy informs you which personal data is processed when you use the **Delphi Council Information
 System (DCIS)**, for which purposes this happens, and which rights you have under the General Data Protection
@@ -372,6 +372,39 @@ Who can see what:
 campaign.\
 **Legal basis:** Art. 6(1)(b) GDPR; for the history also Art. 6(1)(f) GDPR (our interest and the interest of the other
 participants in a traceable and consistent campaign).
+
+### Writing with AI for Decision Points
+
+Orgas can let an AI service help with the texts of a decision point.
+This function is still in preparation; as long as it is not offered, the DCIS sends no data to the service.
+The AI service is provided by **Anthropic, PBC** (548 Market Street, PMB 90375, San Francisco, CA 94104, USA).
+Only a button of an orga starts a request; the DCIS never sends data on its own.
+
+* **What goes to Anthropic:** to evaluate the decision point, all data of the decision point and of the missions,
+  briefings, debriefs, reports, and notes to operatives that belong to it.
+  This includes the data of the operatives involved, the names in these entries, the outcomes, the free texts, and the
+  internal notes of these entries.
+* **Your operative too:** if your operative took part in one of these missions, its data can go to Anthropic.
+  This applies whether or not you consented to the naming in Core Earth News; that consent concerns Core Earth News
+  only.
+* **What does not go to Anthropic:** contact data and credentials.
+* **Free text:** descriptions, debriefs, reports, and notes may name persons.
+  The DCIS cannot recognise such names.
+* **Result:** the answer is a proposal.
+  Only an orga takes it over and saves it.
+* **Logs and metrics:** the DCIS logs no request and no answer.
+  It counts the requests, their duration, and the tokens, without content.
+
+**Purpose:** Helping the orgas to write the texts of the shared campaign.\
+**Legal basis:** Art. 6(1)(f) GDPR (our interest in evaluating the results of many missions into a world history of the
+shared campaign with little effort).
+You may object to this processing on grounds relating to your particular situation (Art. 21 GDPR).\
+**Recipient and transfer:** Anthropic processes the data in the USA as our processor under Art. 28 GDPR.
+The transfer is based on the EU-US Data Privacy Framework (Art. 45 GDPR) if Anthropic is certified, otherwise on the
+standard contractual clauses of the European Commission (Art. 46(2)(c) GDPR).\
+**Storage period:** the DCIS stores no request and no answer.
+Anthropic keeps them only for the period that its terms for the API name, at most 30 days, unless the law requires
+longer.
 
 ### Participation restrictions
 
@@ -818,18 +851,23 @@ Your data is transmitted to the following recipients, insofar as this is necessa
 * **Operators of external image servers**: If a portrait in the DCIS is embedded through an external address, that
   server receives the IP address of the viewer when the portrait is shown.
 * **IAM system of pandur.org**: holds your registered account and signs you in to the DCIS.
+* **Anthropic, PBC** (USA): helps to write the texts of a decision point on request of an orga, as a processor under
+  Art. 28 GDPR (see "Writing with AI for Decision Points").
 
 Within the Torg Platform, the sign-in service is part of the sign-in that you start yourself.
 The other systems of the Torg Platform receive data of the DCIS only as the section "Data Sent to Other Systems of the
 Torg Platform" describes.
 Within the DCIS, other users see your data only under the rules described above.
-The DCIS itself sends no data to Anthropic; only Core Earth News does, with your consent.
+Core Earth News sends data of your operative to Anthropic only with your consent; for the decision points in the DCIS,
+the section "Writing with AI for Decision Points" applies.
 Your data is not passed on to other third parties, used for advertising purposes, or sold.
 
 ## Transfers to Third Countries
 
 The servers of the DCIS stand in Germany and Finland, that is in the European Union.
-Discord is based in the USA.
+Discord and Anthropic are based in the USA.
+The requests of the orgas go to Anthropic on the basis of the EU-US Data Privacy Framework or the standard contractual
+clauses (see "Writing with AI for Decision Points").
 For companies certified under the EU-US Data Privacy Framework, there is an adequacy decision of the European
 Commission (Art. 45 GDPR).
 Where Discord is not certified, the transfer takes place because it is necessary for providing the service you
@@ -854,6 +892,7 @@ be in a third country, which we cannot influence.
 * Cookie `TORG_TZ`: only with your consent, one year.
 * List of the last messages in the browser: until you close the tab or sign out.
 * Technical logs: 90 days.
+* Requests to the AI service: not stored by the DCIS; at Anthropic at most 30 days.
 * User profile with its API keys, its Discord ID, and its history: as long as the account exists; deletion three years
   after closing.
 * Consent to the naming of an operative in Core Earth News: until the withdrawal, the assignment to another handler, the
@@ -908,7 +947,7 @@ Gustav-Stresemann-Ring 1, 65189 Wiesbaden\
 
 ## Data Security
 
-All connections to the DCIS and between the DCIS and Discord are encrypted with TLS.
+All connections to the DCIS and between the DCIS, Discord, and Anthropic are encrypted with TLS.
 The bot of the DCIS accepts only requests that Discord has signed.
 The DCIS stores contact data only encrypted (AES-256 in GCM mode): email addresses and Discord IDs.
 The keys of this encryption are kept apart from the database.
