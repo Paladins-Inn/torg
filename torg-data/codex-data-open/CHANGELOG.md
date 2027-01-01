@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.2.0](https://github.com/Paladins-Inn/torg/compare/codex-data-open/v3.1.0...codex-data-open/v3.2.0) (2027-01-01)
+
+
+### Features
+
+* **codex:** thank Virenerus in the credits ([32051c5](https://github.com/Paladins-Inn/torg/commit/32051c59e36ab89318d9560f722705f4f3b9a665))
+* ship the privacy policy and the terms of service of each system with its application ([8ec6896](https://github.com/Paladins-Inn/torg/commit/8ec68967301329dff39bb2affe7a8adc510c3e35))
+
+
+### Dependencies
+
+* use the new releases of the dependencies ([c05c4cc](https://github.com/Paladins-Inn/torg/commit/c05c4ccc171fbb784ab7d23d5bd659ae18801403))
+* use the new releases of the dependencies ([11688c2](https://github.com/Paladins-Inn/torg/commit/11688c2ea3d6022f7a3b635ba9511fca495898fd))
+
 ## [3.1.0](https://github.com/Paladins-Inn/torg/compare/codex-data-open/v3.0.1...codex-data-open/v3.1.0) (2026-12-29)
 
 
