@@ -296,6 +296,12 @@ Einwilligung: dein Agent in Core Earth News“.
 Die Regeln stehen in den [Nutzungsbedingungen des DCIS](https://dcis.torganized-play.org/articles/terms-of-service).
 Core Earth News erhält vom DCIS nur, ob die Einwilligung für einen Agenten besteht.
 
+![Weg der Einwilligung: Der Führungsoffizier willigt im DCIS ein, das DCIS speichert den Nachweis und informiert Core Earth News, ein Redakteur prüft und veröffentlicht Artikel, der KI-Dienst erhält Daten nur ab Fassung 2026-12-31 mit Platzhaltern, und ein Widerruf ist jederzeit möglich](image:ccceeff8-029b-4b24-954e-dc3d7b2d2560)
+
+Dein Urheberrecht an deinen Texten und Bildern bleibt bei dir.
+Das Nutzungsrecht richtet sich nach § 6 der
+[Nutzungsbedingungen des DCIS](https://dcis.torganized-play.org/articles/terms-of-service).
+
 **Was Core Earth News auf Grundlage der Einwilligung tut:**
 
 * Core Earth News darf deinen Agenten in allen Artikeln über die Kampagne nennen, zum Beispiel in einem Artikel über ihn,
@@ -406,6 +412,8 @@ Den KI-Dienst stellt **Anthropic Ireland, Limited** (6th Floor, South Bank House
 Irland) bereit.
 Nur ein Knopf eines Redakteurs startet eine Anfrage; Core Earth News sendet nie von sich aus Daten.
 
+![Datenfluss beim Schreiben und Übersetzen mit KI: Ein Redakteur drückt einen Knopf, Core Earth News sendet Felder mit Platzhaltern an Anthropic Ireland als externen Dienstleister, Anthropic und seine Unterauftragsverarbeiter verarbeiten sie auch in Drittländern, und der Vorschlag kommt zum Redakteur zurück](image:912cdbaa-a73c-4097-b244-7c05e982b39f)
+
 * **Was an Anthropic geht:** zum Schreiben die Felder der Kopie, die ein Artikel verwenden darf: Art, Fraktion, Name,
   Beschreibung, Ergebnis, Core Earth Date und Datum des Spiels; bei einem Debrief oder Bericht auch die persönlichen
   Debriefs und Ergebnisse der bestätigten Mitglieder des Teams; bei einem Agenten seine Beschreibung und seine
@@ -414,8 +422,10 @@ Nur ein Knopf eines Redakteurs startet eine Anfrage; Core Earth News sendet nie 
 * **Agenten:** Daten eines Agenten gehen nur mit deiner Einwilligung in die Fassung `2026-12-31` oder eine spätere
   Fassung der Erklärung an Anthropic (siehe „Die Einwilligung der Führungsoffiziere“). Eine frühere Einwilligung umfasst
   nur die Nennung.
-  Agenten erscheinen in der Anfrage nur als Platzhalter wie `{{op1}}`, nie mit ihrem Namen oder dem Link auf ihre Seite;
-  die Antwort erhält die Links auf unserem Server zurück.
+* **Datenminimierung:** Eine Anfrage enthält nur die oben genannten Felder, und nur die eines Objekts.
+* **Pseudonymisierung:** Agenten erscheinen in der Anfrage nur als Platzhalter wie `{{op1}}`, nie mit ihrem Namen oder
+  dem Link auf ihre Seite; die Antwort erhält die Links auf unserem Server zurück. Unser Server kann einen Platzhalter
+  weiterhin einer Person zuordnen.
 * **Freitext:** Eine Beschreibung oder ein Debrief kann in seinem Freitext Personen nennen. Core Earth News kann solche
   Namen nicht erkennen. Der Redakteur sieht vorher, welche Daten an Anthropic gehen.
 * **Was nicht an Anthropic geht:** Nutzerprofile, Kontaktdaten, Zugangsdaten und die Namen der Redakteure.
@@ -423,6 +433,8 @@ Nur ein Knopf eines Redakteurs startet eine Anfrage; Core Earth News sendet nie 
   speichert ihn. Ein Artikel mit Text, der mit KI geschrieben oder übersetzt wurde, zeigt das EU-Symbol für
   KI-generierte Inhalte, außer ein Redakteur, der den Text geprüft hat, hat die Kennzeichnung abgeschaltet. Eine neue
   Übersetzung schaltet sie wieder ein.
+* **Training und Rechte:** Anthropic darf seine Modelle nicht mit den Daten trainieren und beansprucht keine Rechte an
+  den Ergebnissen. Jeder Redakteur, der einen solchen Text speichert, wird als Verfasser des Artikels genannt.
 * **Protokolle und Metriken:** Core Earth News protokolliert keine Anfrage und keine Antwort. Es zählt die Anfragen, ihre
   Dauer und die Tokens, ohne Inhalte.
 
@@ -431,7 +443,8 @@ Nur ein Knopf eines Redakteurs startet eine Anfrage; Core Earth News sendet nie 
 die Texte der Redakteure Art. 6 Abs. 1 lit. f DSGVO (unser Interesse an Berichten in vier Sprachen mit wenig Aufwand).\
 **Empfänger und Übermittlung:** Anthropic verarbeitet die Daten als unser Auftragsverarbeiter nach Art. 28 DSGVO. Dabei
 verarbeitet Anthropic sie auch in den USA und in anderen Ländern, gemeinsam mit der Anthropic, PBC (San Francisco, USA)
-und weiteren [Unterauftragsverarbeitern](https://trust.anthropic.com/subprocessors). Die Übermittlung in diese Länder
+und weiteren [Unterauftragsverarbeitern](https://trust.anthropic.com/subprocessors). Anthropics Liste nennt
+Cloud-Anbieter, die weltweit arbeiten, und Dienste in den USA, Kanada und Südafrika. Die Übermittlung in diese Länder
 stützt sich auf die Standardvertragsklauseln der Europäischen Kommission (Art. 46 Abs. 2 lit. c DSGVO). Sie sind Teil des
 [Auftragsverarbeitungsvertrags](https://www.anthropic.com/legal/data-processing-addendum) von Anthropic.\
 **Speicherdauer:** Core Earth News speichert keine Anfrage und keine Antwort. Anthropic löscht sie innerhalb von 30 Tagen.

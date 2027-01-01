@@ -8,5 +8,9 @@ databaseChangeLog:
       file: cen-schema.changelog-master.yaml
       relativeToChangelogFile: true
   - include:
+      # The graphics of the legal texts about the processing by AI (ADR-054).
+      file: 2027-01-01-001-migrate.yaml
+      relativeToChangelogFile: true
+  - include:
       file: cen-data-open-version.yaml
       relativeToChangelogFile: true

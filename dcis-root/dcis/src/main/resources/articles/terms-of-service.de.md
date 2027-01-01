@@ -235,6 +235,9 @@ Dafür gilt:
    Das gilt unabhängig davon, ob ein Führungsoffizier in die Nennung nach Absatz 9 eingewilligt hat.
 1. Das Ergebnis ist ein Vorschlag.
    Nur eine Orga übernimmt und speichert ihn; der KI-Dienst allein ändert nichts.
+1. Der Anbieter des KI-Dienstes beansprucht keine Rechte an dessen Ergebnissen und darf seine Modelle nicht mit den Daten
+   trainieren.
+   Soweit ein mit Hilfe von KI geschriebener Text nicht urheberrechtlich geschützt ist, gilt für ihn Absatz 5.
 
 ## § 7 Rechte an den Spielinhalten
 

@@ -32,6 +32,7 @@ class OpenMasterOrderGuardTest {
                         "db/changelog/2026-12-29-001-migrate.yaml|2026-12-29-001-migrate",
                         "db/changelog/2026-12-29-101-migrate.yaml|2026-12-29-101-migrate",
                         "db/changelog/2026-12-29-201-migrate.yaml|2026-12-29-201-migrate",
+                        "db/changelog/2027-01-01-001-migrate.yaml|2027-01-01-001-migrate",
                         "db/changelog/dcis-data-open-version.yaml|dcis-data-open-version");
     }
 }

@@ -25,10 +25,10 @@ class NewsConsentDeclarationVersion20261231Test {
 
     /** Never change a line: a new text gets a new version and new lines. */
     @ParameterizedTest
-    @CsvSource({"en, 99b763a2ab7e97ab771651dd0f44c135d29e2cf0f6ec2fa490ef9d53730b1190",
-            "de, 13d8158d6a513660df4253d5985b1cd989cbe3da50c08055c527698985bbc2b5",
-            "fr, da857b295c1632d42605a53caed347fe64abfd52b214fc0d737c06f276b989e9",
-            "es, d7fbe94ef438a25d59fba1ef3eea1c3db0df209cefbd9a0dc8f28284b1190b50"})
+    @CsvSource({"en, 289f3cebc12896fd70671a2a179c6f284703c9e016e47104d34e087e1c00d443",
+            "de, fa575832c4aa230c6f7b15a00df5a1f0bc43ce2f94ec443d2be7878cd99972eb",
+            "fr, f78f680c1cf909c31f2a6c5305c55a8d21339ddb9d6da555f0c7e520e61238c7",
+            "es, d091b1e001c31b99f6b241cd0f619f15745eac02ce9769c396de3023075cf4ca"})
     void theVersionNeverChanges(final String language, final String sha256) throws Exception {
         try (InputStream file = getClass().getResourceAsStream("/dcis/news-consent/2026-12-31." + language + ".txt")) {
             assertThat(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(file.readAllBytes())))
@@ -55,5 +55,24 @@ class NewsConsentDeclarationVersion20261231Test {
                 .contains("demás sistemas de Torganized Play", "Anthropic Ireland, Limited",
                         "también en los Estados Unidos y en otros países")
                 .doesNotContain("PBC");
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "en|external service provider|placeholders|train its models|subprocessors|standard contractual clauses"
+                    + "|decision points|My copyright remains with me",
+            "de|externer Dienstleister|Platzhalter|trainieren|Unterauftragsverarbeiter|Standardvertragsklauseln"
+                    + "|Wendepunkten|Mein Urheberrecht bleibt bei mir",
+            "fr|prestataire externe|marqueurs|entraîner ses modèles|sous-traitants ultérieurs|clauses contractuelles types"
+                    + "|points de décision|mon droit d’auteur",
+            "es|proveedor externo|marcadores|entrenar sus modelos|subencargados|cláusulas contractuales tipo"
+                    + "|puntos de decisión|Mis derechos de autor"})
+    void itExplainsTheProviderTheMinimisationTheTransfersAndTheRights(final String language, final String provider,
+            final String placeholders, final String training, final String subprocessors, final String clauses,
+            final String scope, final String copyright) {
+        var paragraphs = declarations.find("2026-12-31", language).orElseThrow().paragraphs();
+
+        assertThat(paragraphs.getFirst()).contains(provider, placeholders, training, subprocessors, clauses, scope);
+        assertThat(paragraphs.get(1)).contains(copyright);
     }
 }

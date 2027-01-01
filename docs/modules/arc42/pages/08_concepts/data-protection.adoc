@@ -501,7 +501,9 @@ change log, without the consent of the editors; the terms of service of Core Ear
 
 [[cen-ai, AI Assistance]]
 **AI assistance (Core Earth News, {adr-071}):** only a button of an editor sends data to the AI service of Anthropic
-Ireland, Limited, a processor under Article 28. It processes the data also in the USA and other countries.
+Ireland, Limited, a processor under Article 28. It processes the data also in the USA and other countries. The page
+xref:08_concepts/ai-data-processing.adoc[AI Data Processing] holds the data flows, the record of processing activities,
+the rights and approvals, and the review of the subprocessors and transfers, for CEN and for the DCIS.
 
 * Data of an operative goes to it only with a consent to the version `2026-12-31` or later. An article about an operative
   without it is not formulated, a team member without it is left out, and a text that links such an operative is not

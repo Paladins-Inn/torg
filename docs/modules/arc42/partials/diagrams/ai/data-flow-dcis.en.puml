@@ -1,0 +1,43 @@
+@startuml data-flow-dcis
+' Copyright (c) 2027 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+top to bottom direction
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 15
+skinparam roundCorner 10
+skinparam ArrowColor #1f3a5f
+skinparam ArrowFontColor #1f3a5f
+skinparam ArrowFontSize 14
+skinparam nodesep 40
+skinparam ranksep 45
+skinparam actorBorderColor #1f3a5f
+skinparam actorBackgroundColor #ffffff
+skinparam rectangle {
+  BorderColor #1f3a5f
+  BackgroundColor #ffffff
+  FontColor #10243d
+}
+skinparam note {
+  BorderColor #b7791f
+  BackgroundColor #fff8e6
+}
+
+actor "Orga" as person
+rectangle "Torganized Play: servers in Germany and Finland" as eu #eef4fb {
+  rectangle "<b>DCIS</b>\ncollects the decision point, missions, briefings,\ndebriefs, reports, and notes\nlogs no content" as app
+}
+rectangle "European Economic Area" as eea #eef7ee {
+  rectangle "<b>Anthropic Ireland, Limited</b>\nexternal service provider\n(processor, Art. 28 GDPR)" as ireland
+}
+rectangle "Third countries: USA and others" as third #fdf3e7 {
+  rectangle "<b>Anthropic, PBC</b> and\nsubprocessors" as world
+}
+
+person --> app : 1. button
+app --> ireland : 2. all contents with names and internal notes,\nno contact data or credentials
+ireland --> world : 3. standard contractual clauses
+ireland ..> app : 4. proposal
+app ..> person : 5. only an orga\ntakes it over and saves it
+@enduml

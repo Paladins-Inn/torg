@@ -16,6 +16,18 @@ The bibliography is shared between all components of the whole {system} project.
 | **Eclipse Foundation**, Eclipse Angus Mail. Implementation of Jakarta Mail, version 2.0.5. [Online].
   Available: https://eclipse-ee4j.github.io/angus-mail/
 
+| [[anthropic-commercial-terms,ANTHROPIC-COMMERCIAL-TERMS]]ANTHROPIC-COMMERCIAL-TERMS
+| **Anthropic**, 'Commercial Terms of Service'. [Online]. Available: https://www.anthropic.com/legal/commercial-terms
+
+| [[anthropic-dpa,ANTHROPIC-DPA]]ANTHROPIC-DPA
+| **Anthropic**, 'Data Processing Addendum'. [Online]. Available: https://www.anthropic.com/legal/data-processing-addendum
+
+| [[anthropic-retention,ANTHROPIC-RETENTION]]ANTHROPIC-RETENTION
+| **Anthropic**, 'How long do you store my organization's data?'. Privacy Center, 2026. [Online]. Available: https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data
+
+| [[anthropic-subprocessors,ANTHROPIC-SUBPROCESSORS]]ANTHROPIC-SUBPROCESSORS
+| **Anthropic**, 'Subprocessors'. Trust Center. [Online]. Available: https://trust.anthropic.com/subprocessors
+
 | [[asd-ste100,ASD-STE100]]ASD-STE100
 | **ASD Simplified Technical English Maintenance Group (ASD STEMG)**, 'ASD-STE100 Simplified Technical English'. Issue 9. ASD, January 2025. Free official copy on request. [Online]. Available: https://www.asd-ste100.org/
 
@@ -81,8 +93,14 @@ The bibliography is shared between all components of the whole {system} project.
 | **Discord4J**, Discord4J. Reactive Java library for Discord, version 3.3.4, LGPL-3.0. [Online].
   Available: https://github.com/Discord4J/Discord4J
 
+| [[dpf-list,DPF-LIST]]DPF-LIST
+| **U.S. Department of Commerce**, 'Data Privacy Framework List'. [Online]. Available: https://www.dataprivacyframework.gov/list
+
 | [[ec-write-clearly,EC-WRITE-CLEARLY]]EC-WRITE-CLEARLY
 | **European Commission, Directorate-General for Translation**, 'How to write clearly'. Publications Office of the European Union, 2011. ISBN: 978-92-79-16957-1, DOI: 10.2782/29211. [Online]. Available: https://op.europa.eu/en/publication-detail/-/publication/c2dab20c-0414-408d-87b5-dd3c6e5dd9a5/language-en
+
+| [[edpb-dpf-note,EDPB-DPF-NOTE]]EDPB-DPF-NOTE
+| **European Data Protection Board**, 'Information note on data transfers under the GDPR to the United States'. 2023. [Online]. Available: https://www.edpb.europa.eu/system/files/2023-07/edpb_informationnoteadequacydecisionus_en.pdf
 
 | [[richtlinie-barrierefreiheit,EU-BARRIEREFREIHEIT]]EU-BARRIEREFREIHEIT
 | 'Richtlinie (EU) 2016/2102 des Europäischen Parlaments und des Rates vom 26. Oktober 2016 über den barrierefreien Zugang zu den Websites und mobilen Anwendungen öffentlicher Stellen'. 2016, [Online]. Available: https://digital-strategy.ec.europa.eu/de/policies/web-accessibility-directive-standards-and-harmonisation.

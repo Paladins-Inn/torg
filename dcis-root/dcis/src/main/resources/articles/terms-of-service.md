@@ -231,6 +231,8 @@ The following applies:
    This applies whether or not a handler consented to the naming under paragraph 9.
 1. The result is a proposal.
    Only an orga takes it over and saves it; the AI service alone changes nothing.
+1. The provider of the AI service claims no rights in its results and may not train its models with the data.
+   Insofar as a text written with the help of AI is not protected by copyright, paragraph 5 applies to it.
 
 ## § 7 Rights in the Game Content
 

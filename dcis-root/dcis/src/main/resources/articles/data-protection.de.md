@@ -391,6 +391,8 @@ Den KI-Dienst stellt **Anthropic Ireland, Limited** (6th Floor, South Bank House
 Irland) bereit.
 Nur ein Knopf einer Orga startet eine Anfrage; das DCIS sendet nie von sich aus Daten.
 
+![Datenfluss beim Auswerten eines Wendepunkts mit KI: Eine Orga drückt einen Knopf, das DCIS sendet die Inhalte an Anthropic Ireland als externen Dienstleister, Anthropic und seine Unterauftragsverarbeiter verarbeiten sie auch in Drittländern, und der Vorschlag kommt zur Orga zurück](image:e500542b-80e3-4c7f-949b-369eebca979a)
+
 * **Was an Anthropic geht:** zum Auswerten des Wendepunkts alle Daten des Wendepunkts und der Missionen, Briefings,
   Debriefs, Berichte und Notizen an Agenten, die zu ihm gehören.
   Dazu gehören die Daten der beteiligten Agenten, die Namen in diesen Einträgen, die Ergebnisse, die Freitexte und die
@@ -399,10 +401,16 @@ Nur ein Knopf einer Orga startet eine Anfrage; das DCIS sendet nie von sich aus 
   Das gilt unabhängig davon, ob du der Nennung in Core Earth News zugestimmt hast; diese Einwilligung betrifft nur
   Core Earth News.
 * **Was nicht an Anthropic geht:** Kontaktdaten und Zugangsdaten.
+* **Datenminimierung:** Eine Anfrage enthält den einen Wendepunkt und die Einträge, die zu ihm gehören, nicht die ganze
+  Kampagne.
+* **Keine Pseudonymisierung:** Das DCIS ersetzt keine Namen durch Platzhalter.
+  Die Namen der Agenten und die Namen in den Einträgen gehen so, wie sie dort stehen.
 * **Freitext:** Beschreibungen, Debriefs, Berichte und Notizen können Personen nennen.
   Das DCIS kann solche Namen nicht erkennen.
 * **Ergebnis:** Die Antwort ist ein Vorschlag.
   Nur eine Orga übernimmt und speichert ihn.
+* **Training und Rechte:** Anthropic darf seine Modelle nicht mit den Daten trainieren und beansprucht keine Rechte an
+  den Ergebnissen.
 * **Protokolle und Metriken:** Das DCIS protokolliert keine Anfrage und keine Antwort.
   Es zählt die Anfragen, ihre Dauer und die Tokens, ohne Inhalte.
 
@@ -414,6 +422,7 @@ DSGVO).\
 **Empfänger und Übermittlung:** Anthropic verarbeitet die Daten als unser Auftragsverarbeiter nach Art. 28 DSGVO.
 Dabei verarbeitet Anthropic sie auch in den USA und in anderen Ländern, gemeinsam mit der Anthropic, PBC
 (San Francisco, USA) und weiteren [Unterauftragsverarbeitern](https://trust.anthropic.com/subprocessors).
+Anthropics Liste nennt Cloud-Anbieter, die weltweit arbeiten, und Dienste in den USA, Kanada und Südafrika.
 Die Übermittlung in diese Länder stützt sich auf die Standardvertragsklauseln der Europäischen Kommission
 (Art. 46 Abs. 2 lit. c DSGVO).
 Sie sind Teil des [Auftragsverarbeitungsvertrags](https://www.anthropic.com/legal/data-processing-addendum) von
@@ -582,6 +591,11 @@ Diese Nachrichten enthalten nur, was ein Leser des Torg Codex ohne Anmeldung sie
 Core Earth News ist das Nachrichtenportal der Torg-Plattform, das über die gemeinsame Kampagne berichtet.
 Du erteilst, widerrufst und belegst die Einwilligung im DCIS; dieser Abschnitt beschreibt sie vollständig.
 
+![Weg der Einwilligung: Der Führungsoffizier willigt im DCIS ein, das DCIS speichert den Nachweis und informiert Core Earth News, ein Redakteur prüft und veröffentlicht Artikel, der KI-Dienst erhält Daten nur ab Fassung 2026-12-31 mit Platzhaltern, und ein Widerruf ist jederzeit möglich](image:ccceeff8-029b-4b24-954e-dc3d7b2d2560)
+
+**Deine Rechte an Texten und Bildern:** Dein Urheberrecht bleibt bei dir.
+Das Nutzungsrecht richtet sich nach § 6 der [Nutzungsbedingungen](/articles/terms-of-service).
+
 **Was du erlaubst:** Core Earth News darf deinen Agenten in allen Artikeln über die Kampagne nennen, zum Beispiel in einem
 Artikel über ihn, über eine Mission, über einen Bericht oder über eine Notiz an Agenten.
 Alle Leser sehen die veröffentlichten Artikel, auch ohne Konto.
@@ -591,8 +605,9 @@ Torganized Play kann Artikel auf Discord nur ändern oder zurückziehen, solange
 Ob dieser Zugriff besteht, liegt außerhalb des Einflusses von Torganized Play.
 Core Earth News darf außerdem die Debriefs und Berichte, an denen dein Agent teilnimmt, mit ihren Texten und der Bewertung
 deines Agenten an Anthropic Ireland, Limited senden, deren KI der Redaktion hilft, Artikel zu schreiben und zu
-übersetzen; Anthropic verarbeitet sie auch in den USA und in anderen Ländern, und ein Redakteur prüft jeden solchen Text,
-bevor er veröffentlicht wird.
+übersetzen; Core Earth News ersetzt die Namen von Agenten durch Platzhalter, bevor es die Daten sendet.
+Anthropic verarbeitet sie auch in den USA und in anderen Ländern, und ein Redakteur prüft jeden solchen Text, bevor er
+veröffentlicht wird.
 Die Einwilligung gilt für alle Artikel, die veröffentlicht werden, solange sie besteht.
 
 **Was Core Earth News damit tut:** Solange deine Einwilligung besteht, übernimmt Core Earth News Name, Beschreibung,
@@ -667,12 +682,20 @@ Deutsch:
 > Core Earth News darf außerdem die Debriefs und Reports, an denen mein Agent teilnimmt, mit ihren Texten und der
 > Bewertung meines Agenten an Anthropic Ireland, Limited senden, deren KI der Redaktion hilft, Artikel zu schreiben und zu
 > übersetzen.
-> Anthropic verarbeitet sie auch in den USA und in anderen Ländern.
+> Anthropic ist ein externer Dienstleister; das Unternehmen verarbeitet die Daten in unserem Auftrag und darf seine
+> Modelle nicht mit ihnen trainieren.
+> Core Earth News ersetzt die Namen von Agenten durch Platzhalter, bevor es die Daten sendet; Namen in Freitexten
+> bleiben stehen.
+> Anthropic und seine Unterauftragsverarbeiter verarbeiten die Daten auch in den USA und in anderen Ländern, auf
+> Grundlage der Standardvertragsklauseln der Europäischen Kommission.
 > Ein Redakteur prüft jeden solchen Text, bevor er veröffentlicht wird.
+> Die Auswertung von Wendepunkten mit KI im DCIS beruht nicht auf dieser Einwilligung; die Datenschutzerklärung des DCIS
+> beschreibt sie.
 >
 > Ich versichere, dass ich alle nötigen Rechte an den Texten und Bildern des Agenten habe.
 > Ich versichere auch, dass ich die Daten anderer Personen, die er enthält, dafür verwenden darf.
 > Ich bin mindestens 16 Jahre alt.
+> Mein Urheberrecht bleibt bei mir; das Nutzungsrecht richtet sich nach § 6 der Nutzungsbedingungen des DCIS.
 >
 > Ich kann diese Einwilligung jederzeit im DCIS für die Zukunft widerrufen.
 > Artikel, die bis dahin veröffentlicht oder gesendet sind, bleiben bestehen.
@@ -693,11 +716,17 @@ Torganized Play can change or withdraw articles on Discord only as long as it ha
 Whether this access exists is outside the influence of Torganized Play.
 Core Earth News may also send the debriefs and reports in which my operative takes part, with their texts and the
 assessment of my operative, to Anthropic Ireland, Limited, whose AI helps the editors to write and translate articles.
-Anthropic processes them also in the USA and other countries.
-An editor checks every such text before it is published.</p>
+Anthropic is an external service provider; it processes the data on our behalf and may not use them to train its models.
+Core Earth News replaces the names of operatives with placeholders before it sends the data; names in free text stay.
+Anthropic and its subprocessors process the data also in the USA and other countries, on the basis of the standard
+contractual clauses of the European Commission.
+An editor checks every such text before it is published.
+The evaluation of decision points by AI in the DCIS does not rest on this consent; the Privacy Policy of the DCIS
+describes it.</p>
 <p>I warrant that I hold all necessary rights to the texts and images of the operative.
 I also warrant that I may use the data of other persons that it contains for this purpose.
-I am at least 16 years old.</p>
+I am at least 16 years old.
+My copyright remains with me; the right of use follows § 6 of the Terms of Service of the DCIS.</p>
 <p>I can withdraw this consent in the DCIS at any time with effect for the future.
 Articles that are published or sent by then remain.</p>
 <p>As evidence, the DCIS stores the times, the version and the language of this declaration, the IDs of my profile and
@@ -718,11 +747,20 @@ L’existence de cet accès échappe à l’influence de Torganized Play.
 Core Earth News peut aussi envoyer les debriefings et les rapports auxquels mon agent participe, avec leurs textes et
 l’évaluation de mon agent, à Anthropic Ireland, Limited, dont l’IA aide la rédaction à écrire et à traduire des
 articles.
-Anthropic les traite aussi aux États-Unis et dans d’autres pays.
-Un rédacteur vérifie chacun de ces textes avant sa publication.</p>
+Anthropic est un prestataire externe ; il traite les données pour notre compte et ne peut pas les utiliser pour
+entraîner ses modèles.
+Core Earth News remplace les noms des agents par des marqueurs avant d’envoyer les données ; les noms dans les textes
+libres restent.
+Anthropic et ses sous-traitants ultérieurs traitent les données aussi aux États-Unis et dans d’autres pays, sur la base
+des clauses contractuelles types de la Commission européenne.
+Un rédacteur vérifie chacun de ces textes avant sa publication.
+L’évaluation des points de décision par IA dans le DCIS ne repose pas sur ce consentement ; la politique de
+confidentialité du DCIS la décrit.</p>
 <p>Je garantis que je possède tous les droits nécessaires sur les textes et les images de l’agent.
 Je garantis aussi que je peux utiliser à cette fin les données d’autres personnes qu’il contient.
-J’ai au moins 16 ans.</p>
+J’ai au moins 16 ans.
+Je reste titulaire de mon droit d’auteur ; le droit d’utilisation est régi par le § 6 des conditions d’utilisation
+du DCIS.</p>
 <p>Je peux retirer ce consentement à tout moment dans le DCIS, avec effet pour l’avenir.
 Les articles publiés ou envoyés jusque-là restent.</p>
 <p>Comme preuve, le DCIS enregistre les dates et heures, la version et la langue de cette déclaration, les identifiants
@@ -743,11 +781,18 @@ Que este acceso exista o no queda fuera de la influencia de Torganized Play.
 Core Earth News también puede enviar los debriefs y los informes en los que participa mi operativo, con sus textos y la
 valoración de mi operativo, a Anthropic Ireland, Limited, cuya IA ayuda a la redacción a escribir y traducir
 artículos.
-Anthropic los trata también en los Estados Unidos y en otros países.
-Un redactor revisa cada uno de estos textos antes de su publicación.</p>
+Anthropic es un proveedor externo; trata los datos por nuestra cuenta y no puede usarlos para entrenar sus modelos.
+Core Earth News sustituye los nombres de los operativos por marcadores antes de enviar los datos; los nombres en textos
+libres se mantienen.
+Anthropic y sus subencargados tratan los datos también en los Estados Unidos y en otros países, sobre la base de las
+cláusulas contractuales tipo de la Comisión Europea.
+Un redactor revisa cada uno de estos textos antes de su publicación.
+La evaluación de puntos de decisión con IA en el DCIS no se basa en este consentimiento; la política de privacidad
+del DCIS la describe.</p>
 <p>Garantizo que tengo todos los derechos necesarios sobre los textos y las imágenes del operativo.
 Garantizo también que puedo usar para ello los datos de otras personas que contiene.
-Tengo al menos 16 años.</p>
+Tengo al menos 16 años.
+Mis derechos de autor siguen siendo míos; el derecho de uso se rige por el § 6 de las condiciones de uso del DCIS.</p>
 <p>Puedo retirar este consentimiento en el DCIS en cualquier momento con efecto para el futuro.
 Los artículos publicados o enviados hasta entonces se mantienen.</p>
 <p>Como prueba, el DCIS guarda las fechas y horas, la versión y el idioma de esta declaración, los identificadores de mi

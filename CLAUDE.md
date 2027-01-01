@@ -205,6 +205,7 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 | Accessibility | `accessability.adoc` |
 | Asynchronous data handling | `asynchronus-data-handling.adoc` |
 | Data protection | `data-protection.adoc` |
+| AI data processing (data flows, record of processing, transfers) | `ai-data-processing.adoc` |
 | Database migrations | `db-migrations.adoc` |
 | Event bus | `event-bus.adoc` |
 | Event catalogue (routing keys, CloudEvent types, payloads, dead letter contract) | `events-catalogue.adoc` |

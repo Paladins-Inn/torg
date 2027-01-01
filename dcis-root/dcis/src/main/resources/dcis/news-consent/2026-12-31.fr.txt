@@ -13,12 +13,21 @@ L’existence de cet accès échappe à l’influence de Torganized Play.
 Core Earth News peut aussi envoyer les debriefings et les rapports auxquels mon agent participe, avec leurs textes et
 l’évaluation de mon agent, à Anthropic Ireland, Limited, dont l’IA aide la rédaction à écrire et à traduire des
 articles.
-Anthropic les traite aussi aux États-Unis et dans d’autres pays.
+Anthropic est un prestataire externe ; il traite les données pour notre compte et ne peut pas les utiliser pour
+entraîner ses modèles.
+Core Earth News remplace les noms des agents par des marqueurs avant d’envoyer les données ; les noms dans les textes
+libres restent.
+Anthropic et ses sous-traitants ultérieurs traitent les données aussi aux États-Unis et dans d’autres pays, sur la base
+des clauses contractuelles types de la Commission européenne.
 Un rédacteur vérifie chacun de ces textes avant sa publication.
+L’évaluation des points de décision par IA dans le DCIS ne repose pas sur ce consentement ; la politique de
+confidentialité du DCIS la décrit.
 
 Je garantis que je possède tous les droits nécessaires sur les textes et les images de l’agent.
 Je garantis aussi que je peux utiliser à cette fin les données d’autres personnes qu’il contient.
 J’ai au moins 16 ans.
+Je reste titulaire de mon droit d’auteur ; le droit d’utilisation est régi par le § 6 des conditions d’utilisation du
+DCIS.
 
 Je peux retirer ce consentement à tout moment dans le DCIS, avec effet pour l’avenir.
 Les articles publiés ou envoyés jusque-là restent.

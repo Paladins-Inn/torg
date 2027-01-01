@@ -231,6 +231,9 @@ Dafür gilt:
    der KI-Dienst allein veröffentlicht nichts.
 1. Ein Artikel mit Text, der mit Hilfe von KI geschrieben wurde, zeigt das EU-Symbol für KI-generierte Inhalte. Ein
    Redakteur, der den Text geprüft hat und die redaktionelle Verantwortung übernimmt, darf die Kennzeichnung abschalten.
+1. Der Anbieter des KI-Dienstes beansprucht keine Rechte an dessen Ergebnissen und darf seine Modelle nicht mit den Daten
+   trainieren.
+   Soweit ein mit Hilfe von KI geschriebener Text nicht urheberrechtlich geschützt ist, gilt für ihn Absatz 4.
 
 ## § 7 Rechte an den Spielinhalten
 

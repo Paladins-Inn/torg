@@ -221,6 +221,8 @@ The following applies:
    by the AI service alone.
 1. An article with text written with the help of AI shows the EU icon for AI-generated content. An editor who checked
    the text and takes the editorial responsibility for it may turn the label off.
+1. The provider of the AI service claims no rights in its results and may not train its models with the data.
+   Insofar as a text written with the help of AI is not protected by copyright, paragraph 4 applies to it.
 
 ## § 7 Rights in the Game Content
 
