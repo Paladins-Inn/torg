@@ -4,6 +4,13 @@ All notable changes of the build parent of `core-root`, `codex-root`, `dcis-root
 `torg-data-closed` (ADR-048). release-please writes the entries of each release from the Conventional Commits. The
 entries up to the first automated release were written by hand.
 
+## [2.1.0](https://github.com/Paladins-Inn/torg/compare/torg-parent/v2.0.2...torg-parent/v2.1.0) (2027-01-01)
+
+
+### Features
+
+* **core:** add torg-ai for text generation with Anthropic through Spring AI ([e69db70](https://github.com/Paladins-Inn/torg/commit/e69db7011dc9176b48cbdd60e65f5791ee89c084))
+
 ## [2.0.2](https://github.com/Paladins-Inn/torg/compare/torg-parent/v2.0.1...torg-parent/v2.0.2) (2026-12-29)
 
 
