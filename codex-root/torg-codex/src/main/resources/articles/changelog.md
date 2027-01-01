@@ -6,6 +6,31 @@ id: b3a08d46-d21c-48f4-a733-db747f9051f3
 All notable changes of the Torg Codex. release-please writes the entries of each release from the Conventional
 Commits (ADR-048). The entries up to the first automated release were written by hand.
 
+## [4.1.0](https://github.com/Paladins-Inn/torg/compare/codex/v4.0.0...codex/v4.1.0) (2027-01-01)
+
+
+### Features
+
+* **codex:** offer the catalogue and the editorial and admin functions to AI assistants over MCP ([f32d1fd](https://github.com/Paladins-Inn/torg/commit/f32d1fd5d492e102ae770d4f56bd98c169341179))
+* **codex:** thank Virenerus in the credits ([32051c5](https://github.com/Paladins-Inn/torg/commit/32051c59e36ab89318d9560f722705f4f3b9a665))
+* **core:** publish a sitemap and robots rules in the Torg Codex, the DCIS, and Core Earth News ([3364636](https://github.com/Paladins-Inn/torg/commit/336463643190203cbe671186176a19eb438f7f06))
+* send events for the data changes of the Torg Codex, the DCIS, and Core Earth News ([22d0e42](https://github.com/Paladins-Inn/torg/commit/22d0e4213070e46e170d9698f17d8576d485d045))
+* ship the privacy policy and the terms of service of each system with its application ([8ec6896](https://github.com/Paladins-Inn/torg/commit/8ec68967301329dff39bb2affe7a8adc510c3e35))
+
+
+### Bugfixes
+
+* **codex:** end Discord sessions of locked or closed user profiles ([a1f5e95](https://github.com/Paladins-Inn/torg/commit/a1f5e9516d689803218ffb23fb9a91d9e8f946e6))
+* **codex:** show the icon in the credits with 100x100 px ([9495e82](https://github.com/Paladins-Inn/torg/commit/9495e8260ddd9a0f1b5a6a504c672966d86660a9))
+
+
+### Dependencies
+
+* bump com.googlecode.owasp-java-html-sanitizer:owasp-java-html-sanitizer ([031bcfc](https://github.com/Paladins-Inn/torg/commit/031bcfcb23954e3e83a167ac963a767e6982bf33))
+* use the new releases of the dependencies ([98f48d1](https://github.com/Paladins-Inn/torg/commit/98f48d1c038838fd4574583644689cb58486ee6d))
+* use the new releases of the dependencies ([7477335](https://github.com/Paladins-Inn/torg/commit/74773351bfda86f4f2fb813c84b664c0a53b9243))
+* use the new releases of the dependencies ([11688c2](https://github.com/Paladins-Inn/torg/commit/11688c2ea3d6022f7a3b635ba9511fca495898fd))
+
 ## [4.0.0](https://github.com/Paladins-Inn/torg/compare/codex/v3.2.0...codex/v4.0.0) (2026-12-29)
 
 
