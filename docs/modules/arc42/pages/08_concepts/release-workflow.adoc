@@ -366,7 +366,7 @@ release-please proposes it only for a releasing commit (such as `fix`) that chan
 | `codex-root`
 | ./.; DCIS uses no module of the Torg Codex ({adr-033})
 
-| `codex-application`, `codex-data`, `torg-codex`
+| `codex-application`, `codex-security`, `codex-data`, `torg-codex`
 | `codex-root`
 | ./.
 

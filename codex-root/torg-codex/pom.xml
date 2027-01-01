@@ -62,6 +62,10 @@
       <groupId>de.paladins-inn.torg.codex</groupId>
       <artifactId>codex-application</artifactId>
     </dependency>
+    <dependency>
+      <groupId>de.paladins-inn.torg.codex</groupId>
+      <artifactId>codex-security</artifactId>
+    </dependency>
 
     <dependency>
       <groupId>de.paladins-inn.torg.codex</groupId>

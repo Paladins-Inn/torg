@@ -133,7 +133,7 @@ The `codex` web module provides `ProductOwnershipResolver` and
 `CurrentUserCensorFactory`, which read the current user's Spring Security authorities,
 map every `ROLE_<product-id>` authority to the product-id `<product-id>`, and delegate
 to `TorgMarkupService`. DriveThruRPG authentication and its security principals live in
-the `codex-application` module; the data module remains unaware of Spring Security.
+the `codex-security` module; the data module remains unaware of Spring Security.
 
 See xref:08_concepts/torg_data/role-mapping.adoc[] for details.
 

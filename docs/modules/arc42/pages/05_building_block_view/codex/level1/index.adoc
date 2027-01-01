@@ -22,6 +22,7 @@ package "codex-root (aggregator)" {
   [codex-bom] as bom
   [codex-domain] as domain
   [codex-application] as application
+  [codex-security] as integration
   [codex-data] as data
   [torg-codex] as app
 }
@@ -36,6 +37,8 @@ package "Shared Core Libraries" {
 }
 
 application --> domain
+integration --> application
+app --> integration
 data --> domain
 data --> application
 app --> domain
@@ -68,7 +71,7 @@ The following table describes these modules and the related building blocks.
 3+h| Level 1: Building Blocks of the System
 
 | **codex-root**
-| Aggregates `codex-bom`, `codex-domain`, `codex-application`, `codex-data`, and `torg-codex`.
+| Aggregates `codex-bom`, `codex-domain`, `codex-application`, `codex-security`, `codex-data`, and `torg-codex`.
   It inherits from `torg-parent` and is the parent of the three library modules ({adr-036}, {adr-048}).
   The application `torg-codex` instead inherits from the shared `spring-boot-starter-parent` ({adr-039}).
 | Maven
@@ -94,9 +97,12 @@ The following table describes these modules and the related building blocks.
   (`CatalogArea.memberArea()`). The members are the spells of a spell list, the miracles of a miracle list, the
   powers of a power list, or the perks of a perk group. It reads the list and the members only through
   `RestrictedCatalogQuery` ({adr-019}). It does not count usage.
-  The layer also contains the DriveThruRPG integration and the API key security components as outer framework
-  adapters ({adr-015}). It has no `@Transactional` annotation. `ApplicationPurityArchitectureTest` and
+  The layer is free of frameworks ({adr-015}). It has no `@Transactional` annotation. `ApplicationPurityArchitectureTest` and
   `TransactionBoundaryArchitectureTest` enforce this rule.
+| Java 25
+
+| [[bb-codex-security,codex-security]] **codex-security**
+| The DriveThruRPG integration and the application security with Keycloak and API keys ({adr-015}).
 | Java 25, Spring, Spring Security
 
 | [[bb-codex-data,codex-data]] **codex-data**

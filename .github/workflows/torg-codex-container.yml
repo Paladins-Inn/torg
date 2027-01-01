@@ -20,6 +20,7 @@ on:
       # changelogs skip this build.
       - 'codex-root/codex-domain/src/main/**'
       - 'codex-root/codex-application/src/main/**'
+      - 'codex-root/codex-security/src/main/**'
       - 'codex-root/codex-data/src/main/**'
       - 'codex-root/torg-codex/src/main/**'
       - 'codex-root/torg-codex/Dockerfile'
@@ -47,6 +48,7 @@ on:
       # changelogs skip this build.
       - 'codex-root/codex-domain/src/main/**'
       - 'codex-root/codex-application/src/main/**'
+      - 'codex-root/codex-security/src/main/**'
       - 'codex-root/codex-data/src/main/**'
       - 'codex-root/torg-codex/src/main/**'
       - 'codex-root/torg-codex/Dockerfile'

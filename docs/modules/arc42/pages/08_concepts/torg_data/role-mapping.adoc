@@ -138,7 +138,7 @@ xref:08_concepts/observability.adoc[]).
 
 == Architecture
 
-The DriveThruRPG authentication integration lives in the `codex-application`
+The DriveThruRPG authentication integration lives in the `codex-security`
 module. Product-ownership resolution lives in the `codex` web module. The markup pipeline and the access
 policy live in the framework-free `codex-domain` module; they accept plain product IDs and do not know how
 they were obtained.
@@ -150,7 +150,7 @@ application port `CallerProductsPort`, through which the composition root wires 
 
 [source]
 ----
-codex-application (DriveThruRPG HTTP and API-key security)
+codex-security (DriveThruRPG HTTP and API-key security)
 └── de.paladinsinn.drivethru / de.paladinsinn.security
         Provides authentication and ROLE_* authority producers
 

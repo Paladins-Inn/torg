@@ -26,6 +26,7 @@
     <module>codex-bom</module>
     <module>codex-domain</module>
     <module>codex-application</module>
+    <module>codex-security</module>
     <module>codex-data</module>
     <module>torg-codex</module>
   </modules>

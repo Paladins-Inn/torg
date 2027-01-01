@@ -1,4 +1,4 @@
-= Level 2: DriveThruRPG Security and UserService (codex-application)
+= Level 2: DriveThruRPG Security and UserService (codex-security)
 include::partial$config.adoc[]
 
 This page shows the building blocks in `de.paladinsinn.security` and `de.paladinsinn.drivethru.token` in detail.
@@ -192,12 +192,12 @@ Production logging stays on INFO by default. Enable these DEBUG loggers only for
 
 == Class Diagrams
 
-The following class diagram shows all classes of `codex-application`: the ports, the security classes
+The following class diagram shows all classes of `codex-security`: the security classes
 (`de.paladinsinn.security`), and the DriveThruRPG classes (`de.paladinsinn.drivethru`). The build generates it from the
 code (profile `class-diagrams` of `torg-parent`, {adr-048}).
 
-.Classes of codex-application
-[plantuml,diagram-classes-codex-application]
+.Classes of codex-security
+[plantuml,diagram-classes-codex-security]
 ----
-include::image$uml/classes/de.paladins-inn.torg.codex-codex-application.puml[]
+include::image$uml/classes/de.paladins-inn.torg.codex-codex-security.puml[]
 ----

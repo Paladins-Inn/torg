@@ -186,6 +186,7 @@
         "codex-root/codex-bom",
         "codex-root/codex-domain",
         "codex-root/codex-application",
+        "codex-root/codex-security",
         "codex-root/codex-data"
       ],
       "references": [

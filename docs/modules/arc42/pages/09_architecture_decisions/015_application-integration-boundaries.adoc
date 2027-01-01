@@ -35,27 +35,39 @@ does not introduce a dependency cycle.
 
 == Decision
 
-Move the packages `de.paladinsinn.drivethru` and `de.paladinsinn.security`,
-including all subpackages and their Spring configuration, from
-`codex-data` to `codex-application`. Preserve their fully qualified
-class names and public APIs.
+The integration code lives in the module `codex-security`, which depends on `codex-application`:
 
-The `codex-application` module owns the required Spring Web, Spring
-Security, and Spring Cache dependencies. `codex-data` remains responsible
-for JPA persistence, Liquibase, markup processing, and persistence/event
-adapters, and keeps no production dependency on Spring Security for these
-packages.
+* The packages `de.paladinsinn.drivethru` and `de.paladinsinn.security`, including all subpackages and their Spring
+  configuration. Their fully qualified class names stay unchanged.
+* The module owns the required Spring Web, Spring Security, and Spring Cache dependencies.
+
+`codex-application` holds the ports and use-case services only and is free of frameworks. Maven enforces this: the
+module declares no Spring dependency. The wiring of the markup pipeline (`MarkupConfiguration`, {adr-016}) lives in
+`torg-codex`.
+
+`codex-data` remains responsible for JPA persistence and its adapters and has no production dependency on the
+integration code.
+
+`torg-security` stays independent of the Torg Codex. The integration with DriveThruRPG is specific to the Torg Codex, so
+it does not move into the shared module.
 
 == Consequences
 
-* `codex-data` remains reusable without the DriveThruRPG authentication
-  implementation.
-* Existing imports and runtime configuration remain source-compatible because
-  fully qualified class names do not change.
-* `codex-application` is no longer limited to framework-free use-case
-  services; framework-dependent integration adapters are explicitly allowed in
-  its outer application boundary.
-* The application module's class diagram includes the moved integration packages,
-  while the data module's diagram covers only data-owned packages.
+* A use case cannot depend on a framework or on DriveThruRPG without a change of the POM of `codex-application`.
+* `codex-data` remains reusable without the DriveThruRPG authentication.
+* The reactor has one more module, with its own class diagram and coverage check.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-015
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2027-01-01
+| The integration packages moved from `codex-application` into the new module `codex-security`; `codex-application` is
+  framework-free, and `MarkupConfiguration` moved to `torg-codex`.
+|===
 
 <<<

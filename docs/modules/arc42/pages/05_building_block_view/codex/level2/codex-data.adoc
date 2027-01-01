@@ -6,7 +6,7 @@ It encapsulates the persistence adapters, and it holds no changelogs and no data
 The schema lives in the module `codex-data-schema`, and the data lives in the modules `codex-data-test` and
 `codex-data-open` (see <<data-modules-and-images>>). All three lie in the directory `torg-data/`. The protected
 data lives in `codex-data-closed` of the private repository `torg-data-closed`.
-As specified in {adr-015}, the DriveThruRPG and API key integration belongs to the module `codex-application`.
+As specified in {adr-015}, the DriveThruRPG and API key integration belongs to the module `codex-security`.
 
 == Overview Diagram
 
