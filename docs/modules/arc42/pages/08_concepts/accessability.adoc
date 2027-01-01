@@ -6,38 +6,40 @@ include::partial$config.adoc[]
 
 [.lead]
 Technical assessment of the Torg Codex, the DCIS (Delphi Council Information System), and Core Earth News (CEN) against
-WCAG 2.1 Level AA and the web-content requirements of EN 301 549 V3.2.1. It replaces the assessment of 2026-12-27,
-gives the state of its items `A11Y-01` to `A11Y-38`, and adds the items `A11Y-39` to `A11Y-51`. The page also states
+WCAG 2.2 Level AA and the web-content requirements of EN 301 549 V3.2.1. It replaces the assessment of 2026-12-28,
+gives the state of its items `A11Y-01` to `A11Y-51`, and adds the items `A11Y-52` to `A11Y-54`. The page also states
 the <<dcis-accessibility-approach>>, which is binding.
 
 [cols="1,3"]
 |===
-|Assessment date |2026-12-28
-|Applications |Torg Codex (`codex-root` 3.1.1-SNAPSHOT), DCIS (`dcis-root` 4.0.2-SNAPSHOT), and CEN (`cen-root`
-0.1.0-SNAPSHOT)
-|Source revision |`6f4fd46c`, built and run locally; the live sites were not assessed
-|Data |Open data in the Torg Codex, synthetic data in the DCIS and in CEN
-|Not checked |A session with a screen reader, the Keycloak login theme, and the real content corpus; the full list is in
+|Assessment date |2027-01-01
+|Applications |Torg Codex `4.1.0`, DCIS `5.1.0`, and CEN `1.1.0`
+|Objects |The live sites `torg-codex.com`, `dcis.torganized-play.org`, and `core-earth-news.de` without a sign-in, and
+the release images of the same versions, run locally for the signed-in roles
+|Data |Published content on the live sites; open data in the local Torg Codex, and synthetic data in the local DCIS and
+CEN
+|Not checked |A session with a screen reader, the Keycloak login theme, and gated content; the full list is in
 <<a11y-not-checked>>
-|Earlier assessments |2026-12-11 (Torg Codex) and 2026-12-27 (Torg Codex and DCIS); their full text is in the Git
-history of this page
+|Earlier assessments |2026-12-11, 2026-12-27, and 2026-12-28; their full text is in the Git history of this page
 |===
 
 == Conclusion
 
-*No application can be declared conformant with WCAG 2.1 Level AA.* The base of all three applications is sound, and the
-gaps are few and local. CEN is the closest to conformance.
+*No application conforms to WCAG 2.2 Level AA.* No finding of high severity is open. The base of all three applications
+is sound. Most gaps have one cause in one shared place or style sheet.
 
-* *Torg Codex:* one finding of high severity is open. The label of the selected tab on the profile pages is white on
-  white (<<a11y-39>>). Catalog lists scroll sideways on a phone (<<a11y-43>>).
-* *DCIS:* no finding of high severity is open. An active system message can cover the element with the focus
-  (<<a11y-41>>), and some links open a page without a title and a language (<<a11y-44>>).
-* *CEN:* the reader pages and the editor pages showed no failure of a Level A or AA criterion in the checks made. The
-  page after a failed sign-in is the default page of Spring Security and fails 1.4.3 (<<a11y-45>>).
+* *All three:* at a zoom of 400 %, the cookie dialog leaves only 32 pixels for its text (<<a11y-53>>).
+* *Torg Codex:* catalog lists scroll sideways on a phone (<<a11y-43>>). The system message and the action bar of the
+  editor hide the element with the focus (<<a11y-41>>, <<a11y-33>>).
+* *DCIS:* the system message hides the element with the focus (<<a11y-41>>), and some addresses open a page without a
+  title and a language (<<a11y-44>>).
+* *CEN:* graphics in the privacy policy widen the page on a phone (<<a11y-52>>), and the action bar of the editor hides
+  the element with the focus (<<a11y-54>>).
 
-Of the 38 earlier items, 28 are resolved, nine are open, and one is closed without a change. All nine open items have a
-low severity. The project owner decided on 2026-12-28 not to plan eight of them. The assessment adds one new finding of
-high, seven of medium, and five of low severity.
+The standard of this assessment is WCAG 2.2, not WCAG 2.1 as before. Failures of 2.4.11 and 2.5.8 therefore count now.
+
+Of the 51 earlier items, 29 are resolved, 21 are open, and one is closed without a change. The assessment adds three
+findings of medium severity. In total, 24 findings are open: 11 of medium and 13 of low severity.
 
 == Requirements and Legal Scope
 
@@ -47,43 +49,45 @@ establish that the operator is a public-sector body or acts for one. The applica
 cannot be concluded from the websites and the repository alone.
 
 EN 301 549 V3.2.1 (2021-03), clause 9, incorporates the Level A and AA success criteria of WCAG 2.1 ({w3c01}) for web
-pages. This assessment covers clause 9 only and claims nothing about the other clauses. Where WCAG 2.2 ({w3c02}) adds a
-relevant AA criterion, the finding names it. A finding that fails only WCAG 2.2 does not count against conformance here.
+pages. This assessment covers all Level A and AA criteria of WCAG 2.2 ({w3c02}) and clause 9 of EN 301 549. It claims
+nothing about the other clauses. WCAG 2.2 removed the criterion 4.1.1 Parsing, but clause 9.4.1.1 of EN 301 549 V3.2.1
+still names it. A sample of 15 pages had no duplicate `id`.
 
 == Scope and Method
 
-All checks ran in Chromium against local builds of the revision above. A local stand-in for the identity provider
-issued the roles ({adr-058}). A stand-in for DriveThruRPG gave the owner of the Torg Codex three publications.
+On the live sites, a script followed the links without a sign-in and sent `GET` requests only. It sent no form. It set
+the consent cookie in its own browser profile. The signed-in roles used the release images `torg-codex`, `dcis`, and
+`cen`, with the schema images and open data images of their systems. A local stand-in for the identity provider issued
+the roles, and a stand-in for DriveThruRPG gave the owner of the Torg Codex a library. The databases of the DCIS and CEN
+also held the synthetic data of `dcis-data-test` and `cen-data-test`. Each application showed an active system message.
 
 .Roles and pages of the automated scan
 [cols="<.<1h,<.<4a,>.<1,>.<1", options="header", frame="topbot", grid="rows"]
 |===
-| Application | Roles | Page patterns | Page views
-| Torg Codex | Anonymous reader, reader without products, owner, editor, chief editor, and admin | 91 | 280
-| DCIS | Anonymous visitor, two handlers, commander, orga, judge, and admin | 77 | 353
-| CEN | Reader, signed-in user without a role, editor, editor of one faction, and admin | 24 | 81
+| Application | Roles of the local scan | Local page views | Live page views
+
+| Torg Codex | Anonymous reader, reader with a DriveThruRPG key, editor, chief editor, and admin | 430 | 110
+| DCIS | Anonymous visitor, two handlers, commander, orga, judge, and admin | 799 | 75
+| CEN | Reader, signed-in user without a role, editor, editor of one faction, and admin | 312 | 40
 |===
 
-A page pattern is a path with its parameters, for example `/missions/<id>`. A script followed the links of each role
-from its start pages. In the Torg Codex, it opened up to three pages of each category.
+The script opened up to three addresses of each page pattern. A page pattern is a path with its parameters, for example
+`/missions/<id>`.
 
-. *Automated scan.* axe-core `4.14.1` checked every page view with its rules for WCAG 2.1 A and AA, WCAG 2.2 AA, and best
-  practice. The viewport was 1366 x 768 CSS pixels. A second run repeated the scan on tablet and phone for up to 45
-  pages of each main role. axe-core is no dependency of the project; it was used from a temporary directory.
-. *Contrast.* axe-core cannot judge text on the texture images. A script therefore made the text transparent, took a
-  screenshot, and computed the ratio from the pixels behind each text. The suspicious places were checked by eye.
-. *Keyboard.* A script walked through up to 45 focus stops on the first 40 pages of each role. It checked the skip link,
-  the focus ring, and whether the element with the focus is visible. Menus, tabs, dialogs, the notification history,
-  sorting, paging, and the Markdown editors were operated by hand-written steps with the keyboard only.
-. *Reflow, zoom, and text spacing.* Every page was measured at 320 CSS pixels and with the text-spacing override of
-  1.4.12. Selected pages of the Torg Codex and the DCIS were measured with a text size of 200 %.
-. *Forms.* The forms were sent empty. The check covered the summary, the focus, the title, the marks, and the texts at
-  the fields.
-. *Names and live regions.* The accessibility tree of Chromium was read for controls without a name. The content of the
-  live regions was read after swaps, toasts, and failed requests.
-. *Existing UI tests.* The UI tests of the three applications ran once on this revision; all 527 tests passed.
+. *Automated scan.* axe-core `4.14.1` checked every page view with its rules for WCAG 2.0 to 2.2, Level A and AA, and
+  best practice. The viewport was 1366 x 768 CSS pixels. The first 45 page views of each role were also checked at
+  810 x 1080 and 360 x 732.
+. *Reflow and text spacing.* Each scanned page was measured at 320 CSS pixels, also with the text-spacing values of
+  1.4.12. Selected pages were measured with a text size of 200 %.
+. *Keyboard.* A script walked forwards and backwards through up to 70 focus stops on 18 pages at 1366 and 320 pixels.
+  At each stop, it checked the focus ring and whether other content covers the element.
+. *Contrast.* A script removed the colour of one text at a time, took a screenshot, and computed the ratio from the
+  pixels behind the text. It covered a sample of pages of each application.
+. *Forms.* Selected forms were sent empty. The check covered the summary, the focus, the title, and the marks.
+. *Other browsers.* Five pages were opened at 320 pixels in Firefox and WebKit. All other checks ran in Chromium.
 
-An automated scan finds only a part of the WCAG failures. A page without a violation is not a conformant page.
+The UI tests of the repository did not run, because nothing was built. An automated scan finds only a part of the WCAG
+failures. A page without a violation is not a conformant page.
 
 === Results of the Automated Scan
 
@@ -93,19 +97,17 @@ An automated scan finds only a part of the WCAG failures. A page without a viola
 | Rule | Impact | Application | Where, and the finding
 
 | `select-name` | Critical | Torg Codex, DCIS | The hidden select box behind a searchable one; <<a11y-42>>
-| `document-title`, `html-has-lang` | Serious | DCIS | Seven patterns that answer with a page fragment; <<a11y-44>>
+| `label-title-only` | Serious | Torg Codex, DCIS | The same select boxes; <<a11y-42>>
+| `document-title`, `html-has-lang` | Serious | DCIS, Torg Codex | Addresses that answer with a page fragment;
+  <<a11y-44>>. In the Torg Codex, only a button loads the fragment of the history tab, which is no finding.
 | `color-contrast` | Serious | CEN | The page after a failed sign-in; <<a11y-45>>
-| `target-size` | Serious | Torg Codex, DCIS | Footer links on a phone and the fragments of <<a11y-44>>; <<a11y-48>>
-| `scrollable-region-focusable` | Serious | DCIS | The month table on a tablet; <<a11y-51>>
-| `label-content-name-mismatch` | Serious | All | No finding: the rule reads the hidden counter `0` of the bell. The name
-  of the bell contains the counter when it is visible. The links of the timeline have the title and the date as name.
-| `heading-order` | Moderate | Torg Codex, DCIS | Lists of tiles; <<a11y-21>>
+| `target-size` | Serious | Torg Codex, DCIS | Footer links; <<a11y-48>>
+| `scrollable-region-focusable` | Serious | DCIS | Month tables on a tablet; <<a11y-51>>
+| `label-content-name-mismatch` | Serious | DCIS | No finding: the rule reads the hidden counter of the bell.
+| `heading-order` | Moderate | All | Lists of tiles and the cookie settings; <<a11y-21>>
 | `landmark-unique`, `region` | Moderate | All | Two navigations "Language", the top bar, and toasts; <<a11y-22>>
 | `image-redundant-alt` | Minor | Torg Codex | The covers of the publication tiles repeat the title. This is no failure.
 |===
-
-A search for controls without an accessible name found none apart from the select boxes of <<a11y-42>>. It covered 14
-pages of the three applications.
 
 == Findings
 
@@ -114,7 +116,7 @@ pages of the three applications.
 |===
 | High | Users cannot perceive or operate a part of a page that they need.
 | Medium | Users meet a clear obstacle or lose information, but a way around it exists.
-| Low | The obstacle is small, the page is rare, or only best practice or WCAG 2.2 is concerned.
+| Low | The obstacle is small, the page is rare, or only best practice is concerned.
 |===
 
 .Open findings by severity
@@ -122,54 +124,53 @@ pages of the three applications.
 |===
 | ID | Finding | Application | WCAG
 
-4+h| High
-| <<a11y-39>> | The label of the selected profile tab is white on white | Torg Codex | 1.4.3 (AA)
-
 4+h| Medium
+| <<a11y-33>> | The action bar of the editor covers the fields | Torg Codex | 2.4.11 (AA)
 | <<a11y-40>> | Texts in Bootstrap colours are hard to read on the textures | Torg Codex | 1.4.3 (AA)
-| <<a11y-41>> | The system information bar covers the element with the focus | Torg Codex, DCIS | 2.4.7 (AA); 2.4.11 in
-  WCAG 2.2
+| <<a11y-41>> | The system information bar covers the element with the focus | Torg Codex, DCIS | 2.4.11 (AA)
 | <<a11y-42>> | Searchable select boxes leave a second control without a name | Torg Codex, DCIS | 4.1.2 (A)
 | <<a11y-43>> | Catalog lists scroll sideways on a narrow screen | Torg Codex | 1.4.10 (AA)
 | <<a11y-44>> | Links to a presentation of briefings open a page fragment | DCIS | 2.4.2, 3.1.1 (A)
 | <<a11y-45>> | A failed sign-in shows an empty or a foreign page | Torg Codex, CEN | 1.4.3 (AA); 2.4.2, 3.3.1 (A)
 | <<a11y-46>> | Some refused forms neither move the focus nor say "Error" in the title | All | 3.3.1 (A), partly
+| <<a11y-52>> | Graphics in the privacy policy widen the page | CEN | 1.4.10 (AA)
+| <<a11y-53>> | The cookie dialog is hardly usable at 400 % zoom | All | 1.4.10 (AA)
+| <<a11y-54>> | The action bar of the editor covers the element with the focus | CEN | 2.4.11 (AA)
 
 4+h| Low
 | <<a11y-06>> | The home page starts with an `h2` | Torg Codex | 1.3.1 (A), best practice
 | <<a11y-09>> | Editorial content cannot carry a table caption or header scopes | Torg Codex, articles | 1.3.1 (A)
-| <<a11y-21>> | Headings skip a level | Torg Codex, DCIS | 1.3.1 (A), best practice
+| <<a11y-21>> | Headings skip a level | All | 1.3.1 (A), best practice
 | <<a11y-22>> | Landmarks, icons, and fixed English labels | All | 1.3.1, 4.1.2 (A); 3.1.2 (AA)
 | <<a11y-29>> | Catalog tables have no name and no row headers | Torg Codex | 1.3.1 (A)
-| <<a11y-33>> | The action bar of the editor covers the first field | Torg Codex | 2.4.7 (AA); 2.4.11 in WCAG 2.2
 | <<a11y-36>> | Titles and headings do not name the object | DCIS | 2.4.2 (A); 2.4.6 (AA)
-| <<a11y-37>> | Texts are cut in the timeline and in history tables | DCIS | 1.4.4 (AA)
+| <<a11y-37>> | Texts are cut | DCIS | 1.4.4 (AA)
 | <<a11y-38>> | Repeated team buttons do not name the operative | DCIS | 2.4.6 (AA)
 | <<a11y-47>> | Error summaries name the wrong object | DCIS | 3.3.1 (A), partly
-| <<a11y-48>> | Footer links are small targets on a phone | Torg Codex, DCIS | 2.5.8 in WCAG 2.2
+| <<a11y-48>> | Footer links are small targets | Torg Codex, DCIS | 2.5.8 (AA)
 | <<a11y-49>> | The text alternative of some game tokens is an abbreviation | Torg Codex | 1.1.1 (A)
 | <<a11y-50>> | The name field of the profile does not state its purpose | All | 1.3.5 (AA)
 | <<a11y-51>> | The month table may be out of reach for the keyboard on a tablet | DCIS | 2.1.1 (A)
 |===
 
-=== High Severity
+=== Medium Severity
 
-[[a11y-39,A11Y-39]]
-==== A11Y-39: Label of the Selected Profile Tab
+[[a11y-33,A11Y-33]]
+==== A11Y-33: Action Bar and Preview of the Editor
 
 [cols="1,5a"]
 |===
-|Criterion |1.4.3 Contrast (Minimum) (AA)
-|Where |Torg Codex, `/user-profile/<id>` and `/user-profile/me`, every tab once it is selected
-|Effect |Every user who signs in through Keycloak sees a blank white box in the place of the selected tab. Sighted users
-cannot read which tab is open. Screen readers are not affected.
-|Reproduce |Sign in as an editor and open the own profile. The tab **Details** shows no text. The computed text colour
-and the background are both `#ffffff`, a ratio of 1:1.
-|Recommendation |Set `--bs-nav-tabs-link-active-color` for the tabs outside the parchment in `codex.css`, for example to
-the dark ink of the theme. Guard the pair with a test.
+|Criterion |2.4.11 Focus Not Obscured (Minimum) (AA); 4.1.3 Status Messages (AA)
+|Where |Torg Codex, `/admin/catalog/<area>/new` and the edit pages
+|Effect |The sticky action bar covers the element with the focus. The hint "Preview out of date" exists only as CSS
+`content`.
+|Reproduce |Open the form for a new spell at 320 x 640 and press Tab through the fields. The bar is 147 pixels high.
+Several fields were fully hidden.
+|Recommendation |Make the bar static on narrow screens, and set `scroll-padding-bottom` or `scroll-padding-top` for the
+side of the bar.
+|Note |The project owner decided on 2026-12-28 not to plan this item. The severity rose from low to medium, because
+2.4.11 counts now.
 |===
-
-=== Medium Severity
 
 [[a11y-40,A11Y-40]]
 ==== A11Y-40: Bootstrap Colours on the Textures
@@ -178,8 +179,7 @@ the dark ink of the theme. Guard the pair with a test.
 |===
 |Criterion |1.4.3 Contrast (Minimum) (AA): at least 4.5:1
 |Where |Torg Codex, shared profile pages on the dark marble, the system information page, and the changelog article
-|Effect |Users with low vision cannot read the message at a refused field, the warning about missing notifications, user
-names, and IDs.
+|Effect |Users with low vision cannot read the warning about missing notifications, user names, and IDs.
 |Reproduce |Open the pages of the table below and measure the text against the texture behind it.
 |Recommendation |Give the profile pages the parchment card, as in the DCIS, or set the colours of these elements for the
 marble. Set `--bs-code-color` in the theme of the Torg Codex. Darken `btn-outline-danger`.
@@ -189,12 +189,12 @@ marble. Set `--bs-code-color` in the theme of the Torg Codex. Darken `btn-outlin
 [cols="<.<4a,<.<2,>.<1", options="header", frame="topbot", grid="rows"]
 |===
 | Text | Colour | Ratio
+
 | Warning that no notification can be delivered, `/user-profile/<id>/edit` | `#664d03` | 1.7:1
-| Error at the field **Name**, `/user-profile/<id>/edit` | `#9a1b1b` | 1.9:1
-| `code` in the article `/articles/changelog` (parchment) | `#d63384` | 2.3:1
-| `code` with the user name and the IDs, `/user-profile` and `/user-profile/<id>` (marble) | `#d63384` | 2.7:1
-| Button **Close my account**, `/user-profile/<id>` (marble) | `#dc3545` | 2.8:1
-| Button **Delete**, `/admin/system-information` (parchment) | `#dc3545` | 3.2:1
+| `code` with the user name and the ID, `/user-profile/<id>` (marble) | `#d63384` | 2.7:1
+| `code` in the article `/articles/changelog` (parchment) | `#d63384` | 2.9:1
+| Button **Delete**, `/admin/system-information` (parchment) | `#dc3545` | 3.0:1
+| Button **Close my account**, `/user-profile/<id>` (marble) | `#dc3545` | 3.1:1
 |===
 
 [[a11y-41,A11Y-41]]
@@ -202,16 +202,14 @@ marble. Set `--bs-code-color` in the theme of the Torg Codex. Darken `btn-outlin
 
 [cols="1,5a"]
 |===
-|Criterion |2.4.7 Focus Visible (AA); 2.4.11 Focus Not Obscured (Minimum) (AA) in WCAG 2.2
+|Criterion |2.4.11 Focus Not Obscured (Minimum) (AA); 2.4.7 Focus Visible (AA)
 |Where |Torg Codex and DCIS, every page that scrolls, while a system message is active
 |Effect |Keyboard users who move backwards through a page lose sight of the focus. The bar stays at the top of the screen
 and hides the links and fields that the browser scrolls to the top edge.
-|Reproduce |Publish a system message. Open the home page of the DCIS, press End, focus the last link, and press Shift+Tab
-repeatedly. At 1366 x 768, six of 48 stops were fully hidden; at 320 x 640, it was 11 of 33 stops, some with a visible
-rest of 20 %. In the form of a briefing at 320 pixels, the date and time fields were hidden. In the Torg Codex, 12 of 87
-stops of the changelog were hidden.
-|Recommendation |Use the solution of CEN, where no stop was hidden: `scroll-padding-top` for the height of the bar, a limit
-for this height, and a bar that scrolls with the page on low screens ({adr-065}).
+|Reproduce |Publish a system message. Open `/spells`, the changelog, or `/missions/new`, and press Shift+Tab from the end
+of the page. Stops were fully hidden at 1366 x 768 and at 320 x 640.
+|Recommendation |Use the solution of CEN, where the bar hid no stop: `scroll-padding-top` for the height of the bar, a
+limit for this height, and a bar that scrolls with the page on low screens ({adr-065}).
 |===
 
 [[a11y-42,A11Y-42]]
@@ -220,11 +218,11 @@ for this height, and a bar that scrolls with the page on low screens ({adr-065})
 [cols="1,5a"]
 |===
 |Criterion |4.1.2 Name, Role, Value (A)
-|Where |The shared script `searchable-selects.js`: the time zone, the operative, and the note in the forms of the DCIS,
-the time zone of the profile, and **Publications**, **Tags**, and the lists in the editor of the Torg Codex
+|Where |The shared script `searchable-selects.js`: the time zone in the DCIS forms and profiles, and **Publications**,
+**Tags**, and the relation lists in the editor of the Torg Codex
 |Effect |Tom Select hides the original select box only visually and moves its label to the search field. The original
 stays in the accessibility tree as a second combo box without a name. The Tab key skips it. A screen reader that reads
-the page line by line probably meets it, because it is not hidden from assistive technology.
+the page line by line probably meets it.
 |Reproduce |Open `/briefings/new` in the DCIS as a commander. The accessibility tree holds a combo box with an empty name
 directly before "Time zone".
 |Recommendation |Set `aria-hidden="true"` on the original select box after the creation of the control. It has
@@ -237,13 +235,14 @@ directly before "Time zone".
 [cols="1,5a"]
 |===
 |Criterion |1.4.10 Reflow (AA)
-|Where |Torg Codex, `/perks`, `/items`, `/vehicles`, and the member tables of perk groups such as `/groups/<slug>`
+|Where |Torg Codex, `/perks`, `/items`, `/vehicles`, and the member tables of perk groups such as `/groups/<slug>`, live
+and local
 |Effect |On a phone and at 400 % zoom, the whole page moves sideways into an empty area. A table may scroll in its own
 box, but the page must not.
-|Reproduce |Open `/perks` at a width of 320 CSS pixels. The page is 538 pixels wide. `/items` is 471, `/groups/<slug>`
-up to 466, and `/vehicles` 411 pixels wide.
-|Cause |The visually hidden texts "Yes" and the names of the clearances, which `A11Y-26` added, are positioned
-absolutely. The box `table-responsive` is not their containing block, so they widen the page.
+|Reproduce |Open `/perks` at a width of 320 CSS pixels in Chromium or WebKit. The page is 538 pixels wide. `/items` is
+471, `/groups/<slug>` up to 452, and `/vehicles` 411 pixels wide. Firefox showed no overflow on `/perks`.
+|Cause |The visually hidden texts "Yes" and the names of the clearances are positioned absolutely. The box
+`table-responsive` is not their containing block, so they widen the page.
 |Recommendation |Set `position: relative` on the scrolling box of the catalog tables, and let the test of the lists
 check the width of the page at 320 pixels.
 |===
@@ -258,7 +257,7 @@ check the width of the page at 320 pixels.
 month links, and the filter for deleted briefings on the tab **Briefings**
 |Effect |With htmx, the links replace a part of the page. Opened in a new tab, or without JavaScript, the same address
 shows a fragment without a title, a language, a heading, navigation, and styles.
-|Reproduce |Open a mission as a handler, choose the tab **Briefings**, and open **Calendar** in a new tab.
+|Reproduce |Open a mission, choose the tab **Briefings**, and open **Calendar** in a new tab.
 |Recommendation |Let the `href` name the full page with the tab as a query parameter, or answer a request without the
 header `HX-Request` with the full page.
 |===
@@ -272,11 +271,9 @@ header `HX-Request` with the full page.
 |Where |Torg Codex, `/admin/login/oauth2/code/sso`; CEN, `/login?error`
 |Effect |The Torg Codex answers a failed sign-in with the status 401 and an empty page. Users learn neither what
 happened nor what to do. CEN shows the default page of Spring Security in English: "Login with OAuth 2.0" and "Invalid
-credentials", without an `h1`, without a `main` landmark, and with a link of 3.7:1.
-|Reproduce |Let the identity provider refuse the sign-in, or open the address of the Torg Codex with
-`?error=access_denied&state=x`.
-|Recommendation |Lead users back to a page of the application with a toast, as the DCIS does ("The login did not succeed.
-Please try again.").
+credentials", without an `h1`, without a `main` landmark, and with a link of low contrast.
+|Reproduce |Open the address with `?error=access_denied&state=x`.
+|Recommendation |Lead users back to a page of the application with a toast, as the DCIS does.
 |===
 
 [[a11y-46,A11Y-46]]
@@ -287,22 +284,62 @@ Please try again.").
 |Criterion |3.3.1 Error Identification (A). The error is there as text, so the criterion fails only in part. The approach
 below requires more.
 |Where |
-* The form of the system information in all three applications: no summary, the focus stays at the top, and the title does
-  not change. The error at the field is correct.
-* The sign-in page `/login` of the Torg Codex after a wrong key: a message and a toast appear, but the field has no
-  `aria-invalid` and no description, and the focus stays at the top.
-* The edit page of the shared profile and the editor of CEN: the summary takes the focus, but the title does not start
-  with "Error:".
+* The form of the system information in all three applications: no summary, the focus stays at the top, and the title
+  does not change. The field is marked.
+* The sign-in page `/login` of the Torg Codex after a wrong key: a message appears, but the field has no `aria-invalid`
+  and no description, and the focus stays at the top.
+* The edit page of the shared profile: the summary takes the focus, but the title does not start with "Error:".
 |Effect |Screen-reader and keyboard users may not notice that the form came back, or they search for the field.
 |Reproduce |Send the form `/admin/system-information/new` without a text.
 |Recommendation |Use the summary with `autofocus` and links in the shared form of `torg-content`, and let every
 application pass the state of the form to its title.
 |===
 
+[[a11y-52,A11Y-52]]
+==== A11Y-52: Graphics in the Privacy Policy
+
+[cols="1,5a"]
+|===
+|Criterion |1.4.10 Reflow (AA)
+|Where |CEN, `/articles/data-protection` on the live site, in the checked languages English and German
+|Effect |Two graphics about the processing of data keep their natural width of up to 1062 pixels. On a phone and at 400 %
+zoom, the whole page is about 1100 pixels wide. The text alternatives of the graphics are descriptive.
+|Reproduce |Open the page at a width of 320 CSS pixels. The images have the computed `max-width: none`.
+|Recommendation |Set `max-width: 100%` and `height: auto` for images in the shared articles of CEN. A diagram may then
+need a link to its full size.
+|===
+
+[[a11y-53,A11Y-53]]
+==== A11Y-53: Cookie Dialog at High Zoom
+
+[cols="1,5a"]
+|===
+|Criterion |1.4.10 Reflow (AA)
+|Where |All three applications, the cookie dialog of `torg-i18n` ({adr-067})
+|Effect |The title and the buttons stay fixed and fill the screen. The text with the two switches scrolls in a box of 32
+pixels. The buttons overlap the links to the legal pages.
+|Reproduce |Open a page without a stored decision at 320 x 256 CSS pixels, which equals 400 % zoom on a screen of
+1280 x 1024.
+|Recommendation |On low screens, let the whole dialog scroll instead of its middle part.
+|===
+
+[[a11y-54,A11Y-54]]
+==== A11Y-54: Action Bar of the CEN Editor
+
+[cols="1,5a"]
+|===
+|Criterion |2.4.11 Focus Not Obscured (Minimum) (AA)
+|Where |CEN, `/editor/articles/<id>` on a narrow screen
+|Effect |The sticky action bar covers fields and buttons that have the focus, for example the link search and **Add the
+image**.
+|Reproduce |Open an article as an editor at 320 x 640 and press Tab and Shift+Tab. The bar is 161 pixels high.
+|Recommendation |Make the bar static on narrow screens, or set `scroll-padding` for its height.
+|===
+
 === Low Severity
 
 The project owner decided on 2026-12-28 not to plan `A11Y-06`, `A11Y-21`, `A11Y-22`, `A11Y-29`, `A11Y-33`, `A11Y-36`,
-`A11Y-37`, and `A11Y-38`. Each of them is still there.
+`A11Y-37`, and `A11Y-38`.
 
 [[a11y-06,A11Y-06]]
 ==== A11Y-06: Heading Sequence of the Home Page
@@ -311,9 +348,9 @@ The project owner decided on 2026-12-28 not to plan `A11Y-06`, `A11Y-21`, `A11Y-
 |===
 |Criterion |1.3.1 Info and Relationships (A), best practice
 |Where |Torg Codex, `/`
-|Effect |The `h2` "Codex Categories" comes before the `h1`. Users who move by headings meet the page title late.
+|Effect |The `h2` "Navigation" comes first, and the categories start with an `h2`. No `h1` precedes them.
 |Reproduce |List the headings of the home page.
-|Recommendation |Move the `h1` to the top of the page. Not planned.
+|Recommendation |Move the `h1` to the top of the page.
 |===
 
 [[a11y-09,A11Y-09]]
@@ -323,9 +360,9 @@ The project owner decided on 2026-12-28 not to plan `A11Y-06`, `A11Y-21`, `A11Y-
 |===
 |Criterion |1.3.1 Info and Relationships (A)
 |Where |The sanitizers of the markup pipeline of the Torg Codex and of the shared articles
-|Effect |They now keep `lang` and `alt`. They still drop `caption`, `scope`, `figure`, `dl`, and `abbr`, so an author
-cannot name a table or mark a row header. An `img` without `alt` in catalog markup passes.
-|Reproduce |Read the policies in `TorgMarkupService` and `ArticleRenderer`.
+|Effect |They drop `caption`, `scope`, `figure`, `dl`, and `abbr`, so an author cannot name a table or mark a row header.
+An `img` without `alt` in catalog markup passes.
+|Reproduce |Read the policies in `TorgMarkupService` and `ArticleRenderer`. This item comes from the source code only.
 |Recommendation |Allow `caption` and `scope`, and reject or mark an `img` without `alt` in the editor.
 |===
 
@@ -335,12 +372,11 @@ cannot name a table or mark a row header. An `img` without `alt` in catalog mark
 [cols="1,5a"]
 |===
 |Criterion |1.3.1 Info and Relationships (A), best practice
-|Where |Torg Codex: `/publications` and the sidebar of the administration, which starts with an `h3`. DCIS: `/missions`,
-`/briefings`, `/factions`, `/history`, and the tab **Briefings** of a commander. The menu "Administration" is an `h2`
-before the `h1` in both.
+|Where |Torg Codex, `/publications`; DCIS, `/missions`, `/briefings`, and `/factions`; the page of the cookie settings in
+all three applications
 |Effect |The outline of headings has gaps. The content stays reachable.
 |Reproduce |Run the rule `heading-order` on the pages.
-|Recommendation |Use `h2` for the titles of tiles below an `h1`. Not planned.
+|Recommendation |Use `h2` for the titles of tiles and groups below an `h1`.
 |===
 
 [[a11y-22,A11Y-22]]
@@ -351,14 +387,12 @@ before the `h1` in both.
 |Criterion |1.3.1 and 4.1.2 (A); 3.1.2 (AA); best practice in most cases
 |Where |
 * DCIS and CEN: the legal articles have two navigations named "Language".
-* All: the breadcrumb of the shared article has the fixed English name "breadcrumb".
-* Torg Codex and DCIS: no banner landmark; the top bar of the narrow layout lies outside every landmark.
-* All: toasts lie outside every landmark.
-* Torg Codex: the button **Toggle navigation** has no `aria-expanded`. The opened sidebar is a named dialog, and Escape
-  returns the focus to the button.
+* Torg Codex: the breadcrumb of an article has the fixed English name "breadcrumb", also in German.
+* Torg Codex and DCIS: the top bar of the narrow layout and toasts lie outside every landmark.
+* Torg Codex: the button **Toggle navigation** has no `aria-expanded`.
 |Effect |Lists of landmarks hold unclear entries, and the state of the menu button is not told.
-|Reproduce |Open `/articles/imprint` and list the landmarks.
-|Recommendation |Name the second bar "Language of the article", and take the labels from the resource bundles. Not planned.
+|Reproduce |Open `/articles/imprint?lang=de` and list the landmarks.
+|Recommendation |Name the second bar "Language of the article", and take the labels from the resource bundles.
 |===
 
 [[a11y-29,A11Y-29]]
@@ -367,26 +401,11 @@ before the `h1` in both.
 [cols="1,5a"]
 |===
 |Criterion |1.3.1 Info and Relationships (A)
-|Where |Torg Codex, all catalog lists, group titles on detail pages, and the entity info blocks
+|Where |Torg Codex, catalog lists such as `/spells`
 |Effect |The tables have no `caption` or name, and the name of a row is a `td`. A screen reader does not repeat the name
-of the entry in the other columns. Group titles such as "Casting Statistics" are not headings.
+of the entry in the other columns.
 |Reproduce |Open `/spells` and read the table in the accessibility tree.
-|Recommendation |Add a visually hidden `caption` and `th scope="row"`. Not planned.
-|===
-
-[[a11y-33,A11Y-33]]
-==== A11Y-33: Action Bar and Preview of the Editor
-
-[cols="1,5a"]
-|===
-|Criterion |2.4.7 Focus Visible (AA); 2.4.11 in WCAG 2.2; 4.1.3 Status Messages (AA)
-|Where |Torg Codex, `/admin/catalog/<area>/new` and the edit pages
-|Effect |The sticky action bar covers the field **Name** when the Tab key reaches it from above: fully at 320 x 640, and to
-60 % at 1366 x 768. At 320 pixels, the bar is 147 pixels high and also hides most of **Publications**. The hint "Preview
-out of date" exists only as CSS `content`. The entries of a list have an `aria-label` but no visible label.
-|Reproduce |Open the form for a new spell at 320 pixels and press Tab until the field **Name** has the focus.
-|Recommendation |Make the bar static on narrow screens, and set `scroll-padding-top`. Not planned; the covered field was
-not known when this was decided.
+|Recommendation |Add a visually hidden `caption` and `th scope="row"`.
 |===
 
 [[a11y-36,A11Y-36]]
@@ -395,11 +414,11 @@ not known when this was decided.
 [cols="1,5a"]
 |===
 |Criterion |2.4.2 Page Titled (A); 2.4.6 Headings and Labels (AA)
-|Where |DCIS: the `h1` "Operative Details", "Report", "Debrief", and "Faction Details"; the title "Debrief - DCIS" of
-every debrief; the same title for a mission and its briefings
-|Effect |Users cannot tell open tabs and history entries apart. The `h1` of a briefing now names its mission.
+|Where |DCIS: the `h1` "Operative Details", "Debrief", and "Faction Details"; the title "Debrief - DCIS" of every debrief;
+the same title for a mission and its briefings
+|Effect |Users cannot tell open tabs and history entries apart.
 |Reproduce |Open a mission and one of its briefings in two tabs.
-|Recommendation |Put the kind and the name into the title and the `h1`. Not planned.
+|Recommendation |Put the kind and the name into the title and the `h1`.
 |===
 
 [[a11y-37,A11Y-37]]
@@ -408,12 +427,11 @@ every debrief; the same title for a mission and its briefings
 [cols="1,5a"]
 |===
 |Criterion |1.4.4 Resize Text (AA)
-|Where |DCIS: names in `/history/timeline` (two lines), the creator column of history tables, and the chosen time zone in
-the form of a briefing
-|Effect |Sighted users read only a part of a long text. The links of the timeline have the full name as `aria-label`, and
-the name of the time zone control is complete.
-|Reproduce |Open the timeline with a world history whose name needs three lines.
-|Recommendation |Use `min-height`, and let the texts wrap. Not planned.
+|Where |DCIS: the chosen time zone in the form of a briefing and of the profile; names in `/history/timeline`
+|Effect |Sighted users read only a part of a long text.
+|Reproduce |Open `/briefings/new` with a text size of 200 %. The timeline had no long name in the test data, so this part
+rests on `dcis.css`.
+|Recommendation |Use `min-height`, and let the texts wrap.
 |===
 
 [[a11y-38,A11Y-38]]
@@ -422,11 +440,11 @@ the name of the time zone control is complete.
 [cols="1,5a"]
 |===
 |Criterion |2.4.6 Headings and Labels (AA)
-|Where |DCIS, tab **Team** of a briefing, and the participants of a report
-|Effect |**Confirm**, **Decline**, and **Unregister** repeat for each operative with the same name. In a list of buttons,
-a screen-reader user cannot tell them apart.
-|Reproduce |Open a briefing with three registrations as its commander.
-|Recommendation |Add the name of the operative as visually hidden text. Not planned.
+|Where |DCIS, tab **Team** of a briefing. The participants of a report now name the operative.
+|Effect |**Decline** and **Unregister** repeat for each operative with the same name. In a list of buttons, a
+screen-reader user cannot tell them apart.
+|Reproduce |Open a briefing with two registrations as its commander.
+|Recommendation |Add the name of the operative as visually hidden text.
 |===
 
 [[a11y-47,A11Y-47]]
@@ -435,23 +453,23 @@ a screen-reader user cannot tell them apart.
 [cols="1,5a"]
 |===
 |Criterion |3.3.1 Error Identification (A), partly
-|Where |DCIS, the forms of missions, briefings, and world histories; the forms of missions, notes, and reports
-|Effect |The summary says "The operative could not be saved" for a mission, a briefing, and a world history. Some forms
-check in two steps: an empty mission reports only the period, and the missing name follows after the next attempt.
+|Where |DCIS, the forms of missions, briefings, world histories, and operatives
+|Effect |The summary says "The operative could not be saved" for a mission, a briefing, and a world history.
 |Reproduce |Send the form `/missions/new` empty.
-|Recommendation |Use a neutral text such as "The entry could not be saved", and report all errors at once.
+|Recommendation |Use a neutral text such as "The entry could not be saved", as the form of a note does.
 |===
 
 [[a11y-48,A11Y-48]]
-==== A11Y-48: Footer Links on a Phone
+==== A11Y-48: Footer Links
 
 [cols="1,5a"]
 |===
-|Criterion |2.5.8 Target Size (Minimum) (AA) in WCAG 2.2 only
-|Where |Torg Codex and DCIS, the footer of every page at a width of 360 pixels
-|Effect |The links are 19 pixels high and wrap into close lines. Users with a tremor may hit the wrong link.
+|Criterion |2.5.8 Target Size (Minimum) (AA)
+|Where |Torg Codex and DCIS, the footer, on a phone and in the DCIS also on a desktop
+|Effect |The links are 19 pixels high and stand close together. Users with a tremor may hit the wrong link. The footer of
+CEN passes, because its links have enough space between them.
 |Reproduce |Run the rule `target-size` at a width of 360 pixels.
-|Recommendation |Give the links a line height of at least 24 pixels, as in CEN.
+|Recommendation |Give the links a line height of at least 24 pixels.
 |===
 
 [[a11y-49,A11Y-49]]
@@ -473,8 +491,7 @@ check in two steps: an empty mission reports only the period, and the missing na
 |===
 |Criterion |1.3.5 Identify Input Purpose (AA)
 |Where |The shared edit page of the profile, field **Name** (`torg-up-name`)
-|Effect |Browsers and assistive technology cannot fill in the name of the user. The criterion applies when users edit
-their own profile and enter their own name.
+|Effect |Browsers and assistive technology cannot fill in the name of the user.
 |Reproduce |Inspect the field; it has no `autocomplete`.
 |Recommendation |Set `autocomplete="name"` when the profile belongs to the user.
 |===
@@ -487,127 +504,121 @@ their own profile and enter their own name.
 |Criterion |2.1.1 Keyboard (A)
 |Where |DCIS, `/briefings/calendar` at a width of 810 pixels in a month without briefings
 |Effect |The table is wider than its box and holds no link. Chromium lets the keyboard scroll such a box; other browsers
-may not. This was not tested in another browser.
+may not.
 |Reproduce |Run the rule `scrollable-region-focusable` at a width of 810 pixels.
 |Recommendation |Give the box `tabindex="0"`, a role, and a name, as the timeline has.
 |===
 
 == State of the Earlier Items
 
-The items keep their identifiers, because tests and ADRs refer to them. "Checked" names the evidence of 2026-12-28.
+The items keep their identifiers, because tests and ADRs refer to them. "Rechecked" says whether this assessment
+observed the item again. An item without a new check keeps the state of 2026-12-28.
 
-.Items A11Y-01 to A11Y-38
+.Items A11Y-01 to A11Y-51
 [cols="<.<1,<.<3a,<.<2,<.<5a", options="header", frame="topbot", grid="rows"]
 |===
-| ID | Item | State | Checked
+| ID | Item | State | Rechecked
 
-| A11Y-01 | Announce catalog updates | Resolved | Sorting by keyboard fills `#catalog-status` with the number of entries.
-| A11Y-02 | Expose the sort state | Resolved | `aria-sort` is on the sortable headers and changes with the sorting.
-| A11Y-03 | Contrast of muted text | Resolved | Pixel measurement on 19 pages of an owner. New places: <<a11y-39>> and
-  <<a11y-40>>.
-| A11Y-04 | Keyboard use of the navigation | Resolved | The narrow sidebar opens as a named dialog, takes the focus, and
-  returns it after Escape. The missing `aria-expanded` is in <<a11y-22>>.
-| A11Y-05 | Skip link and landmarks | Resolved | First focus stop on all pages walked; it becomes visible and moves the
-  focus to `main`.
-| <<a11y-06>> | Headings of the home page | Open, not planned | Still there.
-| A11Y-07 | Reflow, zoom, orientation | Resolved | 320 pixels on all pages, text spacing on all pages, and 200 % text on 15
-  pages without a loss of text. No style sheet locks the orientation. The exception is <<a11y-43>>.
-| A11Y-08 | Focus visibility | Resolved | Every stop shows a ring, also on the tiles of CEN. Two pages of the Torg Codex
-  stay readable with forced colours. Covered focus: <<a11y-41>> and <<a11y-33>>.
-| <<a11y-09>> | Editorial content | Open | `lang` and `alt` pass; the rest is still there.
-| A11Y-10 | Repeatable checks in the pipeline | Closed | The project owner dropped the automatic report. The UI tests cover
-  single rules only.
-| A11Y-11 | Searchable select boxes | Resolved | Name, value, description, and required state are in the accessibility
-  tree. New: <<a11y-42>>.
-| A11Y-12 | Frame of the DCIS pages | Resolved | `#dcis-live` is empty at load and announces swaps and toasts.
-| A11Y-13 | Tabs that load later | Resolved | The arrow keys fill the tabs of an operative, a mission, and the profiles of
-  all three applications.
-| A11Y-14 | Language of pages and articles | Resolved | German and English articles, fallback articles, and CEN teasers
-  carry the language of their text.
-| A11Y-15 | Lifetime and announcement of toasts | Resolved | The toast with **Log in** stays after seven seconds; closing
-  it moves the focus to `main`.
-| A11Y-16 | Errors at the fields | Resolved | Eleven forms of the DCIS and the editor of the Torg Codex, sent empty:
-  summary, focus, title, and marks are right. Rest: <<a11y-46>> and <<a11y-47>>.
-| A11Y-17 | Contrast of borders and errors | Resolved | The error texts of the DCIS forms passed the measurement; the UI
-  tests cover the borders. The profile pages of the Torg Codex are in <<a11y-40>>.
-| A11Y-18 | Focus after swaps | Resolved | The sort link keeps the focus; after the last page, the focus moves to the
-  heading of the list.
-| A11Y-19 | Failed requests | Resolved | A forced error 500 gives a toast in the DCIS and a message in the Torg Codex, and
-  both are announced.
-| A11Y-20 | Lists as live regions | Resolved | Swapped lists announce one short text. The preview announces "Preview
-  updated."
-| <<a11y-21>> | Heading skips | Open, not planned | Still there.
-| <<a11y-22>> | Landmarks, icons, and labels | Open, not planned | Still there; it affects CEN too. The link
-  **System Status** names the new tab.
-| A11Y-23 | Heading of the sign-in page | Resolved | No contrast violation in the scan and in the measurement.
-| A11Y-24 | Game tokens | Resolved | `role="img"` with a name on the tokens of three pages. Rest: <<a11y-49>>.
-| A11Y-25 | Icon in the credits | Resolved | The source has `alt=""`. The local build does not ship the article.
-| A11Y-26 | Icon-only cells | Resolved | "Yes" and the clearance names are there. They cause
-  <<a11y-43>>.
-| A11Y-27 | Groups of check boxes | Resolved | Each check box of `/spells` lies in a `fieldset` with a `legend`.
-| A11Y-28 | DriveThruRPG links | Resolved | Each link names its publication and the new tab.
-| <<a11y-29>> | Catalog tables | Open, not planned | Still there.
-| A11Y-30 | Keyboard in the Markdown editor | Resolved | Escape, then Tab or Shift+Tab leaves the editor in the Torg Codex
-  and in CEN.
-| A11Y-31 | Name and focus of the editor | Resolved | The input is named "Text" and describes how to leave it.
-| A11Y-32 | Shared searchable select boxes | Resolved | The editor shows named combo boxes with their hint.
-| <<a11y-33>> | Action bar and preview | Open, not planned | Still there, and worse than described before.
-| A11Y-34 | Faction select box | Resolved | An arrow key changes the choice only; **Switch** sends it.
-| A11Y-35 | Links in the information bar | Resolved | The link has 9.5:1 in the Torg Codex and the DCIS.
-| <<a11y-36>> | Titles of detail pages | Open, not planned | Still there, except for the `h1` of a briefing.
-| <<a11y-37>> | Cut texts | Open, not planned | Still there.
-| <<a11y-38>> | Team buttons | Open, not planned | Still there.
+| A11Y-01 | Announce catalog updates | Resolved | No.
+| A11Y-02 | Expose the sort state | Resolved | No.
+| A11Y-03 | Contrast of muted text | Resolved | Yes, by pixel sample. Remaining colours: <<a11y-40>>.
+| A11Y-04 | Keyboard use of the navigation | Resolved | No. The missing `aria-expanded` is in <<a11y-22>>.
+| A11Y-05 | Skip link and landmarks | Resolved | Yes: the skip link is the first focus stop on the pages walked.
+| <<a11y-06>> | Headings of the home page | Open, not planned | Yes.
+| A11Y-07 | Reflow, zoom, orientation | Resolved | Yes, reflow and text spacing. New places: <<a11y-43>>, <<a11y-52>>, and
+  <<a11y-53>>.
+| A11Y-08 | Focus visibility | Resolved | Yes, every stop walked shows a focus indicator. Covered focus: <<a11y-33>>,
+  <<a11y-41>>, and <<a11y-54>>.
+| <<a11y-09>> | Editorial content | Open | In the source only.
+| A11Y-10 | Repeatable checks in the pipeline | Closed | No. The project owner dropped the automatic report.
+| A11Y-11 | Searchable select boxes | Resolved | Yes, the name of the control. New: <<a11y-42>>.
+| A11Y-12 | Frame of the DCIS pages | Resolved | No.
+| A11Y-13 | Tabs that load later | Resolved | No.
+| A11Y-14 | Language of pages and articles | Resolved | No.
+| A11Y-15 | Lifetime and announcement of toasts | Resolved | No.
+| A11Y-16 | Errors at the fields | Resolved | Yes, forms of the DCIS and of the Torg Codex editor. Rest: <<a11y-46>> and
+  <<a11y-47>>.
+| A11Y-17 | Contrast of borders and errors | Resolved | No.
+| A11Y-18 | Focus after swaps | Resolved | No.
+| A11Y-19 | Failed requests | Resolved | No.
+| A11Y-20 | Lists as live regions | Resolved | No.
+| <<a11y-21>> | Heading skips | Open, not planned | Yes.
+| <<a11y-22>> | Landmarks, icons, and labels | Open, not planned | Yes.
+| A11Y-23 | Heading of the sign-in page | Resolved | Yes, the scan found no contrast violation.
+| A11Y-24 | Game tokens | Resolved | Yes. Rest: <<a11y-49>>.
+| A11Y-25 | Icon in the credits | Resolved | No.
+| A11Y-26 | Icon-only cells | Resolved | No. Their texts cause <<a11y-43>>.
+| A11Y-27 | Groups of check boxes | Resolved | No.
+| A11Y-28 | DriveThruRPG links | Resolved | No.
+| <<a11y-29>> | Catalog tables | Open, not planned | Yes.
+| A11Y-30 | Keyboard in the Markdown editor | Resolved | Yes, Escape and then Tab leaves the editor in the Torg Codex and
+  in CEN.
+| A11Y-31 | Name and focus of the editor | Resolved | Yes, in CEN.
+| A11Y-32 | Shared searchable select boxes | Resolved | No.
+| <<a11y-33>> | Action bar and preview | Open, not planned | Yes. Now medium.
+| A11Y-34 | Faction select box | Resolved | No.
+| A11Y-35 | Links in the information bar | Resolved | No.
+| <<a11y-36>> | Titles of detail pages | Open, not planned | Yes.
+| <<a11y-37>> | Cut texts | Open, not planned | Yes, in part.
+| <<a11y-38>> | Team buttons | Open, not planned | Yes. Resolved for reports.
+| A11Y-39 | Label of the selected profile tab | Resolved | Yes, the label is dark on parchment.
+| <<a11y-40>> | Bootstrap colours | Open | Yes.
+| <<a11y-41>> | Bar over the focus | Open | Yes.
+| <<a11y-42>> | Unnamed select box | Open | Yes.
+| <<a11y-43>> | Catalog lists | Open | Yes.
+| <<a11y-44>> | Page fragments | Open | Yes.
+| <<a11y-45>> | Failed sign-in | Open | Yes.
+| <<a11y-46>> | Refused forms | Open | Yes, without the editor of CEN.
+| <<a11y-47>> | Error summaries | Open | Yes.
+| <<a11y-48>> | Footer links | Open | Yes.
+| <<a11y-49>> | Game token names | Open | Yes.
+| <<a11y-50>> | Name field | Open | Yes.
+| <<a11y-51>> | Month table | Open | Yes.
 |===
 
 == Good Practice to Keep
 
-* Every page has a skip link as its first focus stop, one `h1`, and labelled navigation landmarks, apart from the
-  fragments of <<a11y-44>> and the page of <<a11y-45>>.
+* Every page walked has a skip link as its first focus stop. This also holds in Firefox and WebKit.
+* The cookie dialog is a modal dialog with a name, and it moves the focus to its heading.
+* The card of a released article on the main page of CEN has one link, and the focus ring surrounds the whole card.
+* The system information bar of CEN hides no focus stop. It is the model for <<a11y-41>>.
+* The legal pages of the Torg Codex and the DCIS reflow at 320 pixels, graphics included.
 * The three applications share the toasts, the notification history, the searchable select boxes, the image field, and
   the Markdown editor, so one correction reaches all of them.
-* The ticker of CEN has a pause button that keeps its name and tells its state. It does not move under
-  `prefers-reduced-motion`.
-* The tiles of CEN have one link each, and the focus ring surrounds the whole tile.
-* The consent page for operatives and the page of its evidence showed no violation. The check box is never selected in
-  advance, and its error leads to the field.
-* The framing of an image works with number fields, so nobody needs to drag (2.5.7 in WCAG 2.2).
 
 [[a11y-not-checked,Checks Not Made]]
 == Checks Not Made
 
-* No session with a screen reader took place, neither NVDA nor VoiceOver. All statements about spoken output are derived
-  from the accessibility tree and the live regions.
-* The login theme of Keycloak was not assessed.
-* The real content corpus was not assessed: closed data, decision points, and articles written by editors.
-* The checks ran in Chromium only, with emulated devices. Firefox, Safari, and real devices were not used.
-* Forced colours were looked at on two pages of the Torg Codex only.
-* A text size of 200 % was not tested in CEN.
-* The category pages of CEN with their list and calendar, and the category navigation, came after the checks. Only the UI
-  tests ran on them.
-* The scan of the Torg Codex covered samples of each category, and the lists of links were cut at 40 to 60 pages for each
-  role.
-* The time limits of the sessions, the emails, the messages in Discord, and the gated downloads were not assessed.
-* Forms were sent empty. Other invalid entries were checked only for the sign-in key.
+* No session with a screen reader took place, neither NVDA nor VoiceOver.
+* Menus, dialogs, tabs, sorting, paging, and the notification history were not operated by hand-written steps.
+* The announcements of toasts, live regions, and failed requests were not checked.
+* The news ticker of CEN was not checked, because the test data held no rumour.
+* The login theme of Keycloak, gated content, card decks, emails, Discord messages, downloads, and session time limits
+  were not assessed.
+* The AI functions of the CEN editor were not used, because the local run had no AI service.
+* The live sites were checked without a sign-in only.
+* Forced colours, real devices, and most pages in Firefox and WebKit were not tested.
+* The UI tests did not run.
 
 == Recommended Next Steps
 
-. Correct <<a11y-39>> and <<a11y-40>> together, because both concern the colours of the profile pages.
-. Correct <<a11y-41>>, <<a11y-42>>, and <<a11y-43>>; each needs a small change in one shared place or style sheet.
-. Correct <<a11y-44>>, <<a11y-45>>, and <<a11y-46>>.
-. Decide again on <<a11y-33>>, because the bar hides a required field.
+. Correct <<a11y-53>>, <<a11y-52>>, <<a11y-43>>, and <<a11y-42>>. Each needs a small change in one shared place or style
+  sheet.
+. Correct the covered focus together: <<a11y-41>>, <<a11y-54>>, and <<a11y-33>>.
+. Decide again on <<a11y-33>>, because it now fails a Level AA criterion.
+. Correct <<a11y-40>>, <<a11y-44>>, <<a11y-45>>, and <<a11y-46>>.
 . Hold a session with NVDA and Firefox, with the editor of the Torg Codex, a form of the DCIS, and the main page of CEN.
 
 == Conformance Statement
 
 These statements rest on the checks described above and claim nothing about the checks not made.
 
-Torg Codex:: The Torg Codex does *not* conform to WCAG 2.1 Level AA or EN 301 549, clause 9. Failures of high or
-medium severity are known for 1.4.3, 1.4.10, 2.4.2, 2.4.7, 3.3.1, and 4.1.2.
-DCIS:: The DCIS does *not* conform to WCAG 2.1 Level AA or EN 301 549, clause 9. Failures of medium
-severity are known for 2.4.2, 2.4.7, 3.1.1, and 4.1.2.
-Core Earth News:: Conformance of CEN is *not demonstrated*. The known failure of medium severity is the page after a failed
-sign-in (1.4.3). The findings <<a11y-46>>, <<a11y-22>>, and <<a11y-50>> also apply. No session with a screen reader
-confirms the rest.
+Torg Codex:: The Torg Codex does *not* conform to WCAG 2.2 Level AA or EN 301 549, clause 9. Failures of medium severity
+are known for 1.4.3, 1.4.10, 2.4.2, 2.4.11, 3.3.1, and 4.1.2.
+DCIS:: The DCIS does *not* conform to WCAG 2.2 Level AA or EN 301 549, clause 9. Failures of medium severity are known
+for 1.4.10, 2.4.2, 2.4.11, 3.1.1, 3.3.1, and 4.1.2.
+Core Earth News:: CEN does *not* conform to WCAG 2.2 Level AA or EN 301 549, clause 9. Failures of medium severity are
+known for 1.4.3, 1.4.10, 2.4.2, 2.4.11, and 3.3.1.
 
 [[dcis-accessibility-approach, Accessibility Approach of the DCIS]]
 == Accessibility Approach of the DCIS
@@ -865,6 +876,5 @@ what is still missing.
 
 == Limitations
 
-This document is a technical assessment of the stated source revision with open and synthetic data. It is not legal
-advice, a certification, or a complete audit of every page and content item. The live deployments may differ from the
-assessed revision.
+This document is a technical assessment of the stated releases with published, open, and synthetic data. It is not legal
+advice, a certification, or a complete audit of every page and content item.
