@@ -402,7 +402,8 @@ gelöscht, sobald Core Earth News die Nachricht des DCIS verarbeitet.
 
 Redakteure können einen KI-Dienst aus der Kopie eines Datenobjekts des DCIS einen englischen Artikel schreiben oder einen
 Text eines Artikels in eine andere Sprache übersetzen lassen.
-Den KI-Dienst stellt **Anthropic, PBC** (548 Market Street, PMB 90375, San Francisco, CA 94104, USA) bereit.
+Den KI-Dienst stellt **Anthropic Ireland, Limited** (6th Floor, South Bank House, Barrow Street, Dublin 4, D04 TR29,
+Irland) bereit.
 Nur ein Knopf eines Redakteurs startet eine Anfrage; Core Earth News sendet nie von sich aus Daten.
 
 * **Was an Anthropic geht:** zum Schreiben die Felder der Kopie, die ein Artikel verwenden darf: Art, Fraktion, Name,
@@ -428,11 +429,15 @@ Nur ein Knopf eines Redakteurs startet eine Anfrage; Core Earth News sendet nie 
 **Zweck:** Unterstützung der Redaktion beim Schreiben und Übersetzen der Berichte über die gemeinsame Kampagne.\
 **Rechtsgrundlage:** für Daten von Agenten Art. 6 Abs. 1 lit. a DSGVO (deine Einwilligung); für die übrigen Beiträge und
 die Texte der Redakteure Art. 6 Abs. 1 lit. f DSGVO (unser Interesse an Berichten in vier Sprachen mit wenig Aufwand).\
-**Empfänger und Übermittlung:** Anthropic verarbeitet die Daten in den USA als unser Auftragsverarbeiter nach Art. 28
-DSGVO. Die Übermittlung stützt sich auf das EU-US Data Privacy Framework (Art. 45 DSGVO), wenn Anthropic zertifiziert ist,
-sonst auf die Standardvertragsklauseln der Europäischen Kommission (Art. 46 Abs. 2 lit. c DSGVO).\
-**Speicherdauer:** Core Earth News speichert keine Anfrage und keine Antwort. Anthropic bewahrt sie nur so lange auf, wie
-seine Bedingungen für die API es nennen, höchstens 30 Tage, sofern das Gesetz nicht länger verlangt.
+**Empfänger und Übermittlung:** Anthropic verarbeitet die Daten als unser Auftragsverarbeiter nach Art. 28 DSGVO. Dabei
+verarbeitet Anthropic sie auch in den USA und in anderen Ländern, gemeinsam mit der Anthropic, PBC (San Francisco, USA)
+und weiteren [Unterauftragsverarbeitern](https://trust.anthropic.com/subprocessors). Die Übermittlung in diese Länder
+stützt sich auf die Standardvertragsklauseln der Europäischen Kommission (Art. 46 Abs. 2 lit. c DSGVO). Sie sind Teil des
+[Auftragsverarbeitungsvertrags](https://www.anthropic.com/legal/data-processing-addendum) von Anthropic.\
+**Speicherdauer:** Core Earth News speichert keine Anfrage und keine Antwort. Anthropic löscht sie innerhalb von 30 Tagen.
+Stellt Anthropic fest, dass eine Anfrage gegen seine [Nutzungsrichtlinie](https://www.anthropic.com/legal/aup) verstößt,
+bewahrt es Anfrage und Antwort bis zu zwei Jahre und die Ergebnisse seiner Sicherheitsprüfung bis zu sieben Jahre auf.
+Länger speichert Anthropic die Daten auch, wenn das Gesetz es verlangt.
 
 ### Bilder von anderen Websites
 
@@ -527,8 +532,8 @@ Deine Daten werden an folgende Empfänger übermittelt, soweit das für den Dien
   Das geschieht nur mit deiner Einwilligung (siehe „Die Einwilligung der Führungsoffiziere“).
   Discord ist für seine Verarbeitung selbst verantwortlich.
 * **IAM-System von pandur.org**: führt deinen registrierten Account und meldet dich bei Core Earth News an.
-* **Anthropic, PBC** (USA): schreibt und übersetzt auf Anfrage eines Redakteurs Texte von Core Earth News, als
-  Auftragsverarbeiter nach Art. 28 DSGVO (siehe „Schreiben und Übersetzen mit KI“).
+* **Anthropic Ireland, Limited** (Irland): schreibt und übersetzt auf Anfrage eines Redakteurs Texte von Core Earth
+  News, als Auftragsverarbeiter nach Art. 28 DSGVO (siehe „Schreiben und Übersetzen mit KI“).
 * **Betreiber anderer Websites**: Wenn ein Redakteur ein Bild von einer anderen Website übernimmt, erhält diese Website
   die IP-Adresse unseres Servers (siehe „Bilder von anderen Websites“).
 
@@ -541,13 +546,13 @@ Eine Weitergabe an andere Dritte, zu Werbezwecken oder ein Verkauf deiner Daten 
 ## Übermittlung in Drittländer
 
 Die Server von Core Earth News stehen in Deutschland und Finnland, also in der Europäischen Union.
-Discord und Anthropic haben ihren Sitz in den USA.
+Discord hat seinen Sitz in den USA.
 Für Unternehmen, die nach dem EU-US Data Privacy Framework zertifiziert sind, besteht ein Angemessenheitsbeschluss
 der Europäischen Kommission (Art. 45 DSGVO).
 Artikel von Core Earth News, die deinen Agenten nennen, gehen nur mit deiner Einwilligung an Discord (Art. 6 Abs. 1
 lit. a DSGVO).
-Die Anfragen der Redakteure von Core Earth News gehen auf Grundlage des EU-US Data Privacy Framework oder der
-Standardvertragsklauseln an Anthropic (siehe „Schreiben und Übersetzen mit KI“).
+Die Anfragen der Redakteure von Core Earth News gehen an Anthropic Ireland, Limited, die sie auf Grundlage der
+Standardvertragsklauseln auch in den USA und in anderen Ländern verarbeitet (siehe „Schreiben und Übersetzen mit KI“).
 
 ## Speicherdauer im Überblick
 
@@ -566,7 +571,8 @@ Standardvertragsklauseln an Anthropic (siehe „Schreiben und Übersetzen mit KI
   solange ein Artikel auf ihn verlinkt oder die Einwilligung für ihn besteht.
 * Bearbeitete Artikel, ihre Bilder und die Systeminformationen: ohne feste Frist.
 * Namen der Verfasser der Artikel: ohne feste Frist, auch nach der Löschung des Nutzerprofils.
-* Anfragen an den KI-Dienst: von Core Earth News nicht gespeichert; bei Anthropic höchstens 30 Tage.
+* Anfragen an den KI-Dienst: von Core Earth News nicht gespeichert; bei Anthropic höchstens 30 Tage, länger nur nach
+  einem Verstoß gegen seine Nutzungsrichtlinie oder wenn das Gesetz es verlangt.
 * Ereignisse an die anderen Systeme von Torganized Play: von Core Earth News nicht gespeichert.
 
 ## Pflicht zur Bereitstellung

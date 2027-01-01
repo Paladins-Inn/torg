@@ -388,7 +388,8 @@ Earth News processes the message of the DCIS.
 
 Editors can let an AI service write an English article from the copy of a DCIS data object, or translate a text of an
 article into another language.
-The AI service is provided by **Anthropic, PBC** (548 Market Street, PMB 90375, San Francisco, CA 94104, USA).
+The AI service is provided by **Anthropic Ireland, Limited** (6th Floor, South Bank House, Barrow Street, Dublin 4,
+D04 TR29, Ireland).
 Only a button of an editor starts a request; Core Earth News never sends data on its own.
 
 * **What goes to Anthropic:** to write, the fields of the copy that an article may use: kind, faction, name,
@@ -411,11 +412,15 @@ Only a button of an editor starts a request; Core Earth News never sends data on
 **Purpose:** Helping the editors to write and translate the reports on the shared campaign.\
 **Legal basis:** for data of operatives, Art. 6(1)(a) GDPR (your consent); for the other contributions and the texts of
 the editors, Art. 6(1)(f) GDPR (our interest in the reports in four languages with little effort).\
-**Recipient and transfer:** Anthropic processes the data in the USA as our processor under Art. 28 GDPR. The transfer is
-based on the EU-US Data Privacy Framework (Art. 45 GDPR) if Anthropic is certified, otherwise on the standard contractual
-clauses of the European Commission (Art. 46(2)(c) GDPR).\
-**Storage period:** Core Earth News stores no request and no answer. Anthropic keeps them only for the period that its
-terms for the API name, at most 30 days, unless the law requires longer.
+**Recipient and transfer:** Anthropic processes the data as our processor under Art. 28 GDPR. It also processes them in
+the USA and other countries, together with Anthropic, PBC (San Francisco, USA) and further
+[subprocessors](https://trust.anthropic.com/subprocessors). The transfer to these countries is based on the standard
+contractual clauses of the European Commission (Art. 46(2)(c) GDPR). They are part of the
+[data processing addendum](https://www.anthropic.com/legal/data-processing-addendum) of Anthropic.\
+**Storage period:** Core Earth News stores no request and no answer. Anthropic deletes them within 30 days. If Anthropic
+finds that a request breaks its [usage policy](https://www.anthropic.com/legal/aup), it keeps the request and the answer
+for up to two years and the results of its safety checks for up to seven years. It also keeps data longer if the law
+requires it.
 
 ### Images from other websites
 
@@ -508,8 +513,8 @@ Your data is transmitted to the following recipients insofar as this is necessar
   This happens only with your consent (see "The consent of the handlers").
   Discord is itself responsible for its processing.
 * **IAM system of pandur.org**: keeps your registered account and signs you in to Core Earth News.
-* **Anthropic, PBC** (USA): writes and translates texts of Core Earth News at the request of an editor, as a processor
-  under Art. 28 GDPR (see "Writing and translating with AI").
+* **Anthropic Ireland, Limited** (Ireland): writes and translates texts of Core Earth News at the request of an editor,
+  as a processor under Art. 28 GDPR (see "Writing and translating with AI").
 * **Operators of other websites**: if an editor takes over an image from another website, that website receives the IP
   address of our server (see "Images from other websites").
 
@@ -522,12 +527,12 @@ There is no disclosure to other third parties, no disclosure for advertising, an
 ## Transfers to Third Countries
 
 The servers of Core Earth News are located in Germany and Finland, that is, in the European Union.
-Discord and Anthropic have their seat in the USA.
+Discord has its seat in the USA.
 For companies certified under the EU-US Data Privacy Framework, an adequacy decision of the European Commission exists
 (Art. 45 GDPR).
 Articles of Core Earth News that name your operative go to Discord only with your consent (Art. 6(1)(a) GDPR).
-The requests of the editors of Core Earth News go to Anthropic on the basis of the EU-US Data Privacy Framework or of the
-standard contractual clauses (see "Writing and translating with AI").
+The requests of the editors of Core Earth News go to Anthropic Ireland, Limited, which processes them also in the USA and
+other countries on the basis of the standard contractual clauses (see "Writing and translating with AI").
 
 ## Storage Periods at a Glance
 
@@ -545,7 +550,8 @@ standard contractual clauses (see "Writing and translating with AI").
   stays while an article links to it or its consent exists.
 * Edited articles, their images, and the system information messages: without a fixed time limit.
 * Names of the authors of the articles: without a fixed time limit, also after the deletion of the user profile.
-* Requests to the AI service: not stored by Core Earth News; at most 30 days at Anthropic.
+* Requests to the AI service: not stored by Core Earth News; at most 30 days at Anthropic, longer only after a breach of
+  its usage policy or if the law requires it.
 * Events to the other systems of Torganized Play: not stored by Core Earth News.
 
 ## Obligation to Provide Data

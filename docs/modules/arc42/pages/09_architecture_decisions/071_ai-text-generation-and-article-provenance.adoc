@@ -56,7 +56,7 @@ Up to now, CEN names no author, and the terms of service promise the editors thi
   its missions, briefings, debriefs, reports, and notes to operatives, data of operatives included. Project owner
   decision: this use needs no consent of the handlers and no review of the consent declaration of {adr-041}, because
   only the editorial team uses it. The privacy policy of the DCIS names the processing and rests it on Article 6(1)(f)
-  GDPR.
+  GDPR. The terms of service of the DCIS name it too.
 . **Software development.** AI agents help to write code, tests, and documentation, and to operate the systems. They
   follow the constitution of the project (`CLAUDE.md`), a person decides, and the person who signs off a commit is
   responsible for it. The page
@@ -202,9 +202,21 @@ The limits count per replica, because the module keeps no shared state.
   translated if it links an operative without such a consent, if the article is about such an operative, or if the team
   of its source holds one, because the text can hold their data. A missing copy counts as no consent. CEN checks the
   consents before the request and again before it shows the result.
-. **Provider.** Anthropic processes the data in the United States. Before the key goes to production, a data processing
-  agreement, the ground of the transfer, and the retention of the provider MUST be checked, and the privacy policy and
-  the terms of service MUST name the processing.
+. **Provider.** The contracting party is Anthropic Ireland, Limited, a processor under Article 28 GDPR. The data is also
+  processed in the United States and other countries.
+  * The commercial terms of the provider include its data processing addendum. The transfer rests on the standard
+    contractual clauses in that addendum, not on the EU-US Data Privacy Framework.
+  * The provider deletes requests and answers within 30 days. After a breach of its usage policy, it keeps them for up
+    to two years and the results of its safety checks for up to seven years.
+  * Before the key goes to production, these points MUST be checked against the current documents of the provider.
+  * The privacy policies and the terms of service of CEN and of the DCIS MUST name the processing.
+. **Machine-readable marking.** Article 50(2) of the AI Act asks the provider of an AI system to mark its output in a
+  machine-readable format. For this, the applications rely on the text watermark of the model.
+  * `torg-ai` MUST NOT send the options `temperature`, `top_p`, or `top_k`, because the provider names this as the
+    condition of the watermark. A test of `torg-ai` checks it.
+  * Before the model changes, the new model MUST be checked to mark its text.
+  * Editors MAY rewrite the output. The watermark then weakens or disappears. The provenance flag of CEN records the use
+    of AI independently of it.
 
 === AI Label
 
@@ -267,6 +279,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2027-01-01
+| The contracting party is Anthropic Ireland, Limited, and the transfer rests on the standard contractual clauses. New:
+  the retention of the provider, the machine-readable marking under Article 50(2) of the AI Act, and the processing in
+  the terms of service of the DCIS.
 | 2026-12-31
 | Decision accepted.
 | 2026-12-31

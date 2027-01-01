@@ -5,7 +5,7 @@ id: 9c7d3e52-4b8a-4d6f-8e21-5a0b1c4d7e33
 
 **Hinweis:** Nur diese deutsche Fassung ist rechtlich verbindlich. Die [englische Übersetzung](/articles/terms-of-service?lang=en) wird nur als Annehmlichkeit angeboten.
 
-Stand: 31. Dezember 2026
+Stand: 1. Januar 2027
 
 ## § 1 Anbieter und Geltungsbereich
 
@@ -140,7 +140,8 @@ Das Nutzungsrecht umfasst das Recht,
 1. in eigenen Beiträgen zur Kampagne auf sie Bezug zu nehmen und sie in Spielrunden der Kampagne zu verwenden,
 1. sie zu bearbeiten, soweit das für die technische Darstellung, die Übersetzung der Oberfläche oder den Schutz
    personenbezogener Daten nötig ist, insbesondere um Namen zu entfernen oder durch Pseudonyme zu ersetzen,
-1. sie in Core Earth News zu verwenden und zu bearbeiten, wie es die Absätze 7 und 9 beschreiben.
+1. sie in Core Earth News zu verwenden und zu bearbeiten, wie es die Absätze 7 und 9 beschreiben,
+1. sie mit einem KI-Dienst auswerten zu lassen, wie es Absatz 10 beschreibt.
 
 Das Nutzungsrecht gilt nur für die Zwecke der gemeinsamen Kampagne auf der Torg-Plattform.
 Eine kommerzielle Verwertung deiner Beiträge ist davon nicht umfasst.
@@ -222,6 +223,18 @@ Dafür gilt:
    [Nutzungsbedingungen von Core Earth News](https://www.core-earth-news.de/articles/terms-of-service) regeln.
    Eine frühere Einwilligung umfasst nur die Nennung; für die KI-Verarbeitung bestätigt der Führungsoffizier die neue
    Fassung im DCIS.
+
+(10) Die Orgas dürfen einen KI-Dienst einen Wendepunkt auswerten und beim Schreiben seiner Texte helfen lassen.
+Dafür gilt:
+
+1. Den KI-Dienst stellt Anthropic Ireland, Limited in Irland bereit.
+   Die Daten werden auch in den Vereinigten Staaten und in anderen Ländern verarbeitet.
+   Die Daten und die Übermittlung beschreibt die [Datenschutzerklärung](/articles/data-protection).
+1. Der Dienst erhält den Wendepunkt mit seinen Missionen, Briefings, Debriefs, Berichten und Notizen an Agenten,
+   einschließlich der Namen, Ergebnisse, Freitexte und internen Notizen in diesen Einträgen.
+   Das gilt unabhängig davon, ob ein Führungsoffizier in die Nennung nach Absatz 9 eingewilligt hat.
+1. Das Ergebnis ist ein Vorschlag.
+   Nur eine Orga übernimmt und speichert ihn; der KI-Dienst allein ändert nichts.
 
 ## § 7 Rechte an den Spielinhalten
 

@@ -375,9 +375,9 @@ participants in a traceable and consistent campaign).
 
 ### Writing with AI for Decision Points
 
-Orgas can let an AI service help with the texts of a decision point.
-This function is still in preparation; as long as it is not offered, the DCIS sends no data to the service.
-The AI service is provided by **Anthropic, PBC** (548 Market Street, PMB 90375, San Francisco, CA 94104, USA).
+Orgas can let an AI service evaluate a decision point and help to write its texts.
+The AI service is provided by **Anthropic Ireland, Limited** (6th Floor, South Bank House, Barrow Street, Dublin 4,
+D04 TR29, Ireland).
 Only a button of an orga starts a request; the DCIS never sends data on its own.
 
 * **What goes to Anthropic:** to evaluate the decision point, all data of the decision point and of the missions,
@@ -399,12 +399,18 @@ Only a button of an orga starts a request; the DCIS never sends data on its own.
 **Legal basis:** Art. 6(1)(f) GDPR (our interest in evaluating the results of many missions into a world history of the
 shared campaign with little effort).
 You may object to this processing on grounds relating to your particular situation (Art. 21 GDPR).\
-**Recipient and transfer:** Anthropic processes the data in the USA as our processor under Art. 28 GDPR.
-The transfer is based on the EU-US Data Privacy Framework (Art. 45 GDPR) if Anthropic is certified, otherwise on the
-standard contractual clauses of the European Commission (Art. 46(2)(c) GDPR).\
+**Recipient and transfer:** Anthropic processes the data as our processor under Art. 28 GDPR.
+It also processes them in the USA and other countries, together with Anthropic, PBC (San Francisco, USA) and further
+[subprocessors](https://trust.anthropic.com/subprocessors).
+The transfer to these countries is based on the standard contractual clauses of the European Commission
+(Art. 46(2)(c) GDPR).
+They are part of the [data processing addendum](https://www.anthropic.com/legal/data-processing-addendum) of
+Anthropic.\
 **Storage period:** the DCIS stores no request and no answer.
-Anthropic keeps them only for the period that its terms for the API name, at most 30 days, unless the law requires
-longer.
+Anthropic deletes them within 30 days.
+If Anthropic finds that a request breaks its [usage policy](https://www.anthropic.com/legal/aup), it keeps the request
+and the answer for up to two years and the results of its safety checks for up to seven years.
+It also keeps data longer if the law requires it.
 
 ### Participation restrictions
 
@@ -564,8 +570,9 @@ other systems of Torganized Play.
 Torganized Play can change or withdraw articles on Discord only as long as it has access to the channels.
 Whether this access exists is outside the influence of Torganized Play.
 Core Earth News may also send the debriefs and reports in which your operative takes part, with their texts and the
-assessment of your operative, to Anthropic PBC in the USA, whose AI helps the editors to write and translate articles; an
-editor checks every such text before it is published.
+assessment of your operative, to Anthropic Ireland, Limited, whose AI helps the editors to write and translate articles;
+Anthropic processes them also in the USA and other countries, and an editor checks every such text before it is
+published.
 The consent covers all articles that are published while it exists.
 
 **What Core Earth News does with it:** While your consent exists, Core Earth News takes the name, the description, the
@@ -637,7 +644,8 @@ English:
 > Torganized Play can change or withdraw articles on Discord only as long as it has access to the channels.
 > Whether this access exists is outside the influence of Torganized Play.
 > Core Earth News may also send the debriefs and reports in which my operative takes part, with their texts and the
-> assessment of my operative, to Anthropic PBC in the USA, whose AI helps the editors to write and translate articles.
+> assessment of my operative, to Anthropic Ireland, Limited, whose AI helps the editors to write and translate articles.
+> Anthropic processes them also in the USA and other countries.
 > An editor checks every such text before it is published.
 >
 > I warrant that I hold all necessary rights to the texts and images of the operative.
@@ -662,8 +670,9 @@ die anderen Systeme von Torganized Play senden.
 Torganized Play kann Artikel auf Discord nur ändern oder zurückziehen, solange es Zugriff auf die Kanäle hat.
 Ob dieser Zugriff besteht, liegt außerhalb des Einflusses von Torganized Play.
 Core Earth News darf außerdem die Debriefs und Reports, an denen mein Agent teilnimmt, mit ihren Texten und der
-Bewertung meines Agenten an Anthropic PBC in den USA senden, deren KI der Redaktion hilft, Artikel zu schreiben und zu
+Bewertung meines Agenten an Anthropic Ireland, Limited senden, deren KI der Redaktion hilft, Artikel zu schreiben und zu
 übersetzen.
+Anthropic verarbeitet sie auch in den USA und in anderen Ländern.
 Ein Redakteur prüft jeden solchen Text, bevor er veröffentlicht wird.</p>
 <p>Ich versichere, dass ich alle nötigen Rechte an den Texten und Bildern des Agenten habe.
 Ich versichere auch, dass ich die Daten anderer Personen, die er enthält, dafür verwenden darf.
@@ -686,8 +695,9 @@ leur intégralité aux autres systèmes de Torganized Play.
 Torganized Play ne peut modifier ou retirer des articles sur Discord que tant qu’il a accès aux salons.
 L’existence de cet accès échappe à l’influence de Torganized Play.
 Core Earth News peut aussi envoyer les debriefings et les rapports auxquels mon agent participe, avec leurs textes et
-l’évaluation de mon agent, à Anthropic PBC aux États-Unis, dont l’IA aide la rédaction à écrire et à traduire des
+l’évaluation de mon agent, à Anthropic Ireland, Limited, dont l’IA aide la rédaction à écrire et à traduire des
 articles.
+Anthropic les traite aussi aux États-Unis et dans d’autres pays.
 Un rédacteur vérifie chacun de ces textes avant sa publication.</p>
 <p>Je garantis que je possède tous les droits nécessaires sur les textes et les images de l’agent.
 Je garantis aussi que je peux utiliser à cette fin les données d’autres personnes qu’il contient.
@@ -710,8 +720,9 @@ los demás sistemas de Torganized Play.
 Torganized Play solo puede modificar o retirar artículos en Discord mientras tenga acceso a los canales.
 Que este acceso exista o no queda fuera de la influencia de Torganized Play.
 Core Earth News también puede enviar los debriefs y los informes en los que participa mi operativo, con sus textos y la
-valoración de mi operativo, a Anthropic PBC en los Estados Unidos, cuya IA ayuda a la redacción a escribir y traducir
+valoración de mi operativo, a Anthropic Ireland, Limited, cuya IA ayuda a la redacción a escribir y traducir
 artículos.
+Anthropic los trata también en los Estados Unidos y en otros países.
 Un redactor revisa cada uno de estos textos antes de su publicación.</p>
 <p>Garantizo que tengo todos los derechos necesarios sobre los textos y las imágenes del operativo.
 Garantizo también que puedo usar para ello los datos de otras personas que contiene.
@@ -851,8 +862,8 @@ Your data is transmitted to the following recipients, insofar as this is necessa
 * **Operators of external image servers**: If a portrait in the DCIS is embedded through an external address, that
   server receives the IP address of the viewer when the portrait is shown.
 * **IAM system of pandur.org**: holds your registered account and signs you in to the DCIS.
-* **Anthropic, PBC** (USA): helps to write the texts of a decision point on request of an orga, as a processor under
-  Art. 28 GDPR (see "Writing with AI for Decision Points").
+* **Anthropic Ireland, Limited** (Ireland): evaluates a decision point and helps to write its texts on request of an
+  orga, as a processor under Art. 28 GDPR (see "Writing with AI for Decision Points").
 
 Within the Torg Platform, the sign-in service is part of the sign-in that you start yourself.
 The other systems of the Torg Platform receive data of the DCIS only as the section "Data Sent to Other Systems of the
@@ -865,9 +876,9 @@ Your data is not passed on to other third parties, used for advertising purposes
 ## Transfers to Third Countries
 
 The servers of the DCIS stand in Germany and Finland, that is in the European Union.
-Discord and Anthropic are based in the USA.
-The requests of the orgas go to Anthropic on the basis of the EU-US Data Privacy Framework or the standard contractual
-clauses (see "Writing with AI for Decision Points").
+Discord is based in the USA.
+The requests of the orgas go to Anthropic Ireland, Limited, which processes them also in the USA and other countries on
+the basis of the standard contractual clauses (see "Writing with AI for Decision Points").
 For companies certified under the EU-US Data Privacy Framework, there is an adequacy decision of the European
 Commission (Art. 45 GDPR).
 Where Discord is not certified, the transfer takes place because it is necessary for providing the service you
@@ -892,7 +903,8 @@ be in a third country, which we cannot influence.
 * Cookie `TORG_TZ`: only with your consent, one year.
 * List of the last messages in the browser: until you close the tab or sign out.
 * Technical logs: 90 days.
-* Requests to the AI service: not stored by the DCIS; at Anthropic at most 30 days.
+* Requests to the AI service: not stored by the DCIS; at Anthropic at most 30 days, longer only after a breach of its
+  usage policy or if the law requires it.
 * User profile with its API keys, its Discord ID, and its history: as long as the account exists; deletion three years
   after closing.
 * Consent to the naming of an operative in Core Earth News: until the withdrawal, the assignment to another handler, the

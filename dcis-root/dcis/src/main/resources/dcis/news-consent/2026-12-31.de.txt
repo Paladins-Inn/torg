@@ -11,8 +11,9 @@ die anderen Systeme von Torganized Play senden.
 Torganized Play kann Artikel auf Discord nur ändern oder zurückziehen, solange es Zugriff auf die Kanäle hat.
 Ob dieser Zugriff besteht, liegt außerhalb des Einflusses von Torganized Play.
 Core Earth News darf außerdem die Debriefs und Reports, an denen mein Agent teilnimmt, mit ihren Texten und der
-Bewertung meines Agenten an Anthropic PBC in den USA senden, deren KI der Redaktion hilft, Artikel zu schreiben und zu
+Bewertung meines Agenten an Anthropic Ireland, Limited senden, deren KI der Redaktion hilft, Artikel zu schreiben und zu
 übersetzen.
+Anthropic verarbeitet sie auch in den USA und in anderen Ländern.
 Ein Redakteur prüft jeden solchen Text, bevor er veröffentlicht wird.
 
 Ich versichere, dass ich alle nötigen Rechte an den Texten und Bildern des Agenten habe.

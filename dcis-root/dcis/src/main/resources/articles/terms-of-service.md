@@ -5,7 +5,7 @@ id: 9c7d3e52-4b8a-4d6f-8e21-5a0b1c4d7e33
 
 **Note:** This English translation is provided for convenience only. Only the German version, the [Nutzungsbedingungen](/articles/terms-of-service?lang=de), is legally binding.
 
-As of: 31 December 2026
+As of: 1 January 2027
 
 ## § 1 Provider and Scope
 
@@ -139,7 +139,8 @@ The right of use includes the right
 1. to refer to them in one's own Contributions to the campaign and to use them in gaming sessions of the campaign,
 1. to edit them insofar as this is necessary for the technical presentation, the translation of the user interface,
    or the protection of personal data, in particular to remove names or to replace them with pseudonyms,
-1. to use and edit them in Core Earth News as described in paragraphs 7 and 9.
+1. to use and edit them in Core Earth News as described in paragraphs 7 and 9,
+1. to have them evaluated with an AI service as described in paragraph 10.
 
 The right of use applies only to the purposes of the shared campaign on the Torg Platform.
 It does not include any commercial exploitation of your Contributions.
@@ -218,6 +219,18 @@ The following applies:
    data of the operative by the AI service that the
    [terms of service of Core Earth News](https://www.core-earth-news.de/articles/terms-of-service) govern.
    An earlier consent covers the naming only; the handler confirms the new version in the DCIS for the AI processing.
+
+(10) The orgas may let an AI service evaluate a decision point and help to write its texts.
+The following applies:
+
+1. The AI service is provided by Anthropic Ireland, Limited in Ireland.
+   The data is also processed in the United States and other countries.
+   The [Privacy Policy](/articles/data-protection) describes the data and the transfer.
+1. The service receives the decision point with its missions, briefings, debriefs, reports, and notes to operatives,
+   including the names, outcomes, free texts, and internal notes in these entries.
+   This applies whether or not a handler consented to the naming under paragraph 9.
+1. The result is a proposal.
+   Only an orga takes it over and saves it; the AI service alone changes nothing.
 
 ## § 7 Rights in the Game Content
 

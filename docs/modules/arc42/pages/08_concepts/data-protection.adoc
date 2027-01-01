@@ -465,8 +465,8 @@ its handler ({gdpr}, Article 6(1)(a)).
   covers no publication on Discord.
 * From the version `2026-12-31` on, the consent also covers the copies of the articles to the other systems of
   Torganized Play and the processing of the debriefs and reports of the operative, with their texts and its assessment,
-  by the AI service of Anthropic PBC in the USA. An earlier consent stays valid for the naming and the copies, but not for
-  the AI processing. The event of the operative carries the version, and Core Earth News stores it with the copy.
+  by the AI service of Anthropic Ireland, Limited, also in the USA and other countries. An earlier consent stays valid for
+  the naming and the copies, but not for the AI processing. The event of the operative carries the version, and Core Earth News stores it with the copy.
 * Discord is a recipient of the articles that Core Earth News publishes there, with the name, the description, the
   faction, the XP, and the link of the operatives that they name. The privacy policy of Core Earth News MUST name Discord
   as this recipient.
@@ -500,8 +500,8 @@ change log, without the consent of the editors; the terms of service of Core Ear
 * A profile that was purged before the backfill is no longer in the change log and is not named.
 
 [[cen-ai, AI Assistance]]
-**AI assistance (Core Earth News, {adr-071}):** only a button of an editor sends data to the AI service of Anthropic PBC in
-the USA, a processor under Article 28.
+**AI assistance (Core Earth News, {adr-071}):** only a button of an editor sends data to the AI service of Anthropic
+Ireland, Limited, a processor under Article 28. It processes the data also in the USA and other countries.
 
 * Data of an operative goes to it only with a consent to the version `2026-12-31` or later. An article about an operative
   without it is not formulated, a team member without it is left out, and a text that links such an operative is not
@@ -510,9 +510,9 @@ the USA, a processor under Article 28.
   the editor sees beforehand which data goes out. This rest risk is accepted.
 * No user profile, no contact data, no credential, and no name of an editor goes to the provider. No log, metric, or trace
   holds a prompt or an answer.
-* The privacy policy of Core Earth News MUST name Anthropic as recipient and the ground of the transfer to the USA. Before the API key goes
-  to production, the data processing agreement, the ground of the transfer, and the retention of the provider MUST be
-  checked.
+* The privacy policy of Core Earth News MUST name Anthropic Ireland, Limited as recipient, the standard contractual
+  clauses as the ground of the transfer to other countries, and the retention of the provider. Before the API key goes to
+  production, the data processing agreement, the ground of the transfer, and the retention MUST be checked.
 
 [[section-concepts-test-data]]
 == Test Data
