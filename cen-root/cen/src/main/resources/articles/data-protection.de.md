@@ -5,7 +5,7 @@ id: e2f4b6a0-6c1d-4f0e-9a51-7d3c2b8a1f10
 
 **Hinweis:** Nur diese deutsche Fassung ist rechtlich verbindlich. Die [englische Übersetzung](/articles/data-protection?lang=en) wird nur als Annehmlichkeit angeboten.
 
-Stand: 31. Dezember 2026
+Stand: 1. Januar 2027
 
 Diese Datenschutzerklärung informiert dich darüber, welche personenbezogenen Daten verarbeitet werden, wenn du
 **Core Earth News (CEN)** nutzt, zu welchen Zwecken das geschieht und welche Rechte du nach der
@@ -408,7 +408,8 @@ Nur ein Knopf eines Redakteurs startet eine Anfrage; Core Earth News sendet nie 
 * **Was an Anthropic geht:** zum Schreiben die Felder der Kopie, die ein Artikel verwenden darf: Art, Fraktion, Name,
   Beschreibung, Ergebnis, Core Earth Date und Datum des Spiels; bei einem Debrief oder Bericht auch die persönlichen
   Debriefs und Ergebnisse der bestätigten Mitglieder des Teams; bei einem Agenten seine Beschreibung und seine
-  Erfahrungspunkte. Zum Übersetzen den Text des zu übersetzenden Felds, auch einen ungespeicherten.
+  Erfahrungspunkte. Zum Übersetzen den englischen Text der Felder, die in der gewünschten Sprache noch leer sind,
+  auch einen ungespeicherten.
 * **Agenten:** Daten eines Agenten gehen nur mit deiner Einwilligung in die Fassung `2026-12-31` oder eine spätere
   Fassung der Erklärung an Anthropic (siehe „Die Einwilligung der Führungsoffiziere“). Eine frühere Einwilligung umfasst
   nur die Nennung.
@@ -417,9 +418,10 @@ Nur ein Knopf eines Redakteurs startet eine Anfrage; Core Earth News sendet nie 
 * **Freitext:** Eine Beschreibung oder ein Debrief kann in seinem Freitext Personen nennen. Core Earth News kann solche
   Namen nicht erkennen. Der Redakteur sieht vorher, welche Daten an Anthropic gehen.
 * **Was nicht an Anthropic geht:** Nutzerprofile, Kontaktdaten, Zugangsdaten und die Namen der Redakteure.
-* **Ergebnis:** Die Antwort ist ein Vorschlag im Formular des Redakteurs. Nur ein Redakteur speichert und veröffentlicht
-  ihn. Ein Artikel mit Text, der mit KI geschrieben wurde, zeigt das EU-Symbol für KI-generierte Inhalte, außer ein
-  Redakteur, der den Text geprüft hat, hat die Kennzeichnung abgeschaltet.
+* **Ergebnis:** Ein mit KI geschriebener Text ist ein Vorschlag im Formular des Redakteurs; erst der Redakteur
+  speichert ihn. Ein Artikel mit Text, der mit KI geschrieben oder übersetzt wurde, zeigt das EU-Symbol für
+  KI-generierte Inhalte, außer ein Redakteur, der den Text geprüft hat, hat die Kennzeichnung abgeschaltet. Eine neue
+  Übersetzung schaltet sie wieder ein.
 * **Protokolle und Metriken:** Core Earth News protokolliert keine Anfrage und keine Antwort. Es zählt die Anfragen, ihre
   Dauer und die Tokens, ohne Inhalte.
 

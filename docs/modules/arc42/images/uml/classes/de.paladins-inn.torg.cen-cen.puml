@@ -158,7 +158,9 @@ class ArticleDeletedV1 {
 
 class ArticleForm {
 	{field} {static} ~AI_ASSISTED : String
+	{field} {static} ~DRAFTS : String
 	{field} {static} ~FRAMING : String
+	{field} {static} -JSON : JsonMapper
 	{field} -aiAssisted : boolean
 	{field} -framings : Map
 	{field} -language : String
@@ -168,17 +170,24 @@ class ArticleForm {
 	{field} -titleImage : UUID
 	{field} -titleImageAlt : String
 	{method} +aiAssisted () : boolean
+	{method} -current () : Draft
+	{method} ~draftVariants () : List
+	{method} +drafts () : Map
+	{method}  {static} -drafts ( sent : String , shown : String ) : Map
+	{method} +draftsJson () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} ~field ( field : ArticleField ) : String
 	{method} +framings () : Map
 	{method} ~hasTextOf ( stored : ArticleVariant ) : boolean
 	{method} +hashCode () : int
+	{method} ~isBlank () : boolean
 	{method} +language () : String
 	{method}  {static} -lines ( value : String ) : String
 	{method} ~matches ( article : Article ) : boolean
 	{method}  {static} ~of ( article : Article , language : String ) : ArticleForm
 	{method}  {static} ~read ( parameter : Function , language : String , images : Collection ) : ArticleForm
 	{method} ~rebased ( article : Article ) : ArticleForm
+	{method} ~shown ( target : String , article : Article ) : ArticleForm
 	{method}  {static} -stored ( article : Article , language : String ) : ArticleVariant
 	{method} +teaser () : String
 	{method} +text () : String
@@ -186,8 +195,12 @@ class ArticleForm {
 	{method} +titleImage () : UUID
 	{method} +titleImageAlt () : String
 	{method} +toString () : String
+	{method} -unchanged ( article : Article ) : boolean
+	{method} ~unsavedLanguages ( article : Article ) : Set
 	{method}  {static} ~uuid ( value : String ) : UUID
 	{method} ~variant () : ArticleVariant
+	{method} ~variantOf ( code : String , article : Article ) : ArticleVariant
+	{method} ~with ( proposal : ArticleVariant ) : ArticleForm
 	{method} ~withProposal ( proposal : ArticleVariant ) : ArticleForm
 	{method} ~withoutText () : ArticleForm
 }
@@ -281,8 +294,6 @@ class Assist {
 	{method} +labelShown () : boolean
 	{method} +labelSwitch () : boolean
 	{method} +omitted () : String
-	{method} +proposals () : List
-	{method} +targets () : List
 	{method} +toString () : String
 }
 
@@ -634,6 +645,7 @@ class CenUseCaseConfiguration {
 	{method} +cenArticleHistory ( articles : ArticlePersistencePort , history : ArticleHistoryPort ) : ArticleHistoryService
 	{method} +cenArticleLinkService ( articles : ArticlePersistencePort , sources : SourcePersistencePort , links : ArticleLinks , clock : Clock ) : ArticleLinkService
 	{method} +cenArticleLinks ( renderer : ArticleRenderer ) : ArticleLinks
+	{method} +cenArticleTranslator ( assistant : ArticleAssistant ) : ArticleTranslationService
 	{method} +cenArticleWriter ( generator : ObjectProvider ) : AiArticleWriter
 	{method} +cenCampaignEvents ( campaigns : CampaignPersistencePort ) : CampaignEventService
 	{method} +cenClock () : Clock
@@ -653,17 +665,6 @@ class ChangeAuthors {
 	{field} -callers : SecurityCallerFactory
 	{field} -profiles : UserProfileQuery
 	{method} ~name ( actor : UUID , authentication : Authentication ) : String
-}
-
-
-class Choice {
-	{field} -label : String
-	{field} -value : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +label () : String
-	{method} +toString () : String
-	{method} +value () : String
 }
 
 
@@ -845,6 +846,24 @@ class Deletion {
 }
 
 
+class Draft {
+	{field} -aiAssisted : boolean
+	{field} -teaser : String
+	{field} -text : String
+	{field} -title : String
+	{field} -titleImageAlt : String
+	{method} +aiAssisted () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +teaser () : String
+	{method} +text () : String
+	{method} +title () : String
+	{method} +titleImageAlt () : String
+	{method} +toString () : String
+	{method} -variant ( language : String ) : ArticleVariant
+}
+
+
 class Drafts {
 	{field} +expiry : Duration
 	{field} +expiryCron : String
@@ -853,6 +872,7 @@ class Drafts {
 
 class EditArticlePage {
 	{field} -conflict : String
+	{field} -deleteHref : String
 	{field} -heading : String
 	{field} -linkQuery : String
 	{field} -newImage : ImageFieldView
@@ -869,6 +889,7 @@ class EditArticlePage {
 	{method} +assist () : Assist
 	{method} +codexLink () : CodexLink
 	{method} +conflict () : String
+	{method} +deleteHref () : String
 	{method} +deletion () : Deletion
 	{method} +describedBy ( hint : String , field : String ) : String
 	{method} +equals ( o : Object ) : boolean
@@ -904,29 +925,30 @@ class EditorArticleController {
 	{field} {static} ~AI_DONE : String
 	{field} {static} ~AI_LABEL : String
 	{field} {static} ~AI_LABEL_SHOWN : String
+	{field} {static} ~AI_NOTHING : String
 	{field} {static} ~AI_SHORTENED : String
-	{field} {static} -APPLY : String
 	{field} {static} -CANCEL : String
 	{field} {static} -CONFIRM : String
 	{field} {static} -DELETION_RULES : Set
 	{field} {static} -FORMULATION : String
 	{field} {static} ~GONE : String
 	{field} {static} ~IMAGE : String
+	{field} {static} ~IMAGE_NOT_ADDED : String
 	{field} {static} -LANGUAGE : String
 	{field} {static} -NOTICE : String
 	{field} {static} -PAGE : String
 	{field} {static} ~PREVIEW_TEMPLATE : String
 	{field} {static} -STATE : String
+	{field} {static} -TAB : String
 	{field} {static} -TEXT : MediaType
-	{field} {static} -TRANSLATE : String
-	{field} {static} -TRANSLATE_TO : String
 	{field} {static} ~VIEW : String
 	{field} -articles : ArticleEditorQuery
 	{field} -editor : ArticleEditorCommand
+	{field} -translator : ArticleTranslator
 	{method} +acknowledge ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
 	{method} +addImage ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
 	{method} -aiLabel ( sent : Submission , seen : SeenArticle ) : SeenArticle
-	{method} +applyTranslation ( id : UUID , key : String , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
+	{method}  {static} -aiLabelChanged ( sent : Submission ) : boolean
 	{method}  {static} -ask ( sent : Submission , severity : Severity , code : String ) : void
 	{method} -assistErrors ( sent : Submission , refused : AssistRefusedException , field : String ) : List
 	{method} -assistant ( sent : Submission ) : ArticleAssistant
@@ -952,17 +974,23 @@ class EditorArticleController {
 	{method}  {static} ~path ( article : UUID ) : String
 	{method} +preview ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
 	{method}  {static} -redirect ( sent : Submission ) : ModelAndView
+	{method}  {static} -redirect ( sent : Submission , language : String ) : ModelAndView
 	{method} -refused ( sent : Submission , rule : ArticleRuleException ) : ModelAndView
 	{method} +release ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
 	{method} +removeImage ( id : UUID , image : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
 	{method} -run ( sent : Submission , action : Function ) : ModelAndView
 	{method} +save ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
+	{method} -saveTexts ( sent : Submission , release : boolean , seen : SeenArticle ) : SeenArticle
 	{method}  {static} -seen ( request : HttpServletRequest ) : SeenArticle
-	{method} -store ( sent : Submission , release : boolean ) : ModelAndView
+	{method}  {static} -sentLabel ( sent : Submission ) : Boolean
+	{method} +showLanguage ( id : UUID , tab : String , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
+	{method} -store ( sent : Submission , release : boolean , then : Function ) : ModelAndView
 	{method} -submission ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : Submission
 	{method}  {static} -tooLong ( t : MessageLocalizer , form : ArticleForm ) : List
 	{method}  {static} -tooLong ( errors : List , t : MessageLocalizer , field : String , value : String , max : int ) : void
-	{method} +translate ( id : UUID , field : String , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
+	{method} -translate ( sent : Submission , show : UnaryOperator , targets : List ) : ModelAndView
+	{method} +translateAll ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
+	{method} -translationErrors ( sent : Submission , run : TranslationRun ) : List
 	{method} +withdraw ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
 }
 
@@ -1185,7 +1213,6 @@ class EditorVariantMcpDto {
 
 
 class EditorViews {
-	{field} {static} ~ALL_LANGUAGES : String
 	{field} {static} -ASPECTS : List
 	{field} {static} ~MAX_LINKS : int
 	{field} {static} -TEASER_ROWS : int
@@ -1198,6 +1225,7 @@ class EditorViews {
 	{method} ~assistant () : Optional
 	{method}  {static} -conflict ( t : MessageLocalizer , rendering : Rendering , otherText : boolean ) : String
 	{method} -date ( value : Instant ) : String
+	{method}  {static} -deleteHref ( ctx : String , article : Article ) : String
 	{method}  {static} -deletion ( t : MessageLocalizer , stored : ArticleVariant , asked : boolean ) : Deletion
 	{method} ~deletion ( frame : EditorFrame , query : WorkListQuery , found : List , missing : int ) : DeleteArticlesPage
 	{method} -entry ( frame : EditorFrame , query : WorkListQuery , article : EditorArticleSummary ) : Entry
@@ -1206,7 +1234,8 @@ class EditorViews {
 	{method} -facts ( t : MessageLocalizer , view : EditorArticleView ) : SourceFacts
 	{method}  {static} ~heading ( t : MessageLocalizer , view : EditorArticleView ) : String
 	{method} ~image ( t : MessageLocalizer , ctx : String , article : Article , image : UUID , number : int , state : ArticleState , form : ArticleForm ) : ImageItem
-	{method}  {static} -languages ( t : MessageLocalizer , ctx : String , path : String , article : Article , form : ArticleForm ) : List
+	{method}  {static} -labelShown ( article : Article , form : ArticleForm ) : boolean
+	{method}  {static} -languages ( t : MessageLocalizer , ctx : String , article : Article , form : ArticleForm ) : List
 	{method} ~links ( t : MessageLocalizer , caller : EditorCaller , query : String ) : LinkResults
 	{method} -newImage ( t : MessageLocalizer , url : String , errors : List ) : ImageFieldView
 	{method}  {static} -notice ( t : MessageLocalizer , notice : SourceNotice ) : String
@@ -1485,7 +1514,6 @@ class LanguageLink {
 class LanguageTab {
 	{field} -current : boolean
 	{field} -flagUrl : String
-	{field} -href : String
 	{field} -label : String
 	{field} -status : String
 	{field} -tag : String
@@ -1493,7 +1521,6 @@ class LanguageTab {
 	{method} +equals ( o : Object ) : boolean
 	{method} +flagUrl () : String
 	{method} +hashCode () : int
-	{method} +href () : String
 	{method} +label () : String
 	{method} +status () : String
 	{method} +tag () : String
@@ -1681,6 +1708,7 @@ class NewsViews {
 	{field} -images : ImageQuery
 	{field} -renderer : ArticleRenderer
 	{field} -time : UserTime
+	{method}  {static} -aiLabel ( frame : CenFrame , shown : boolean ) : AiLabel
 	{method} +article ( frame : CenFrame , article : ArticleDetailView ) : ArticlePage
 	{method} +article ( frame : CenFrame , article : ArticleDetailView , caller : EditorCaller ) : ArticlePage
 	{method} -article ( frame : CenFrame , article : ArticleDetailView , editHref : String ) : ArticlePage
@@ -1870,31 +1898,6 @@ class ProfileMcpWriteDto {
 	{method} +hashCode () : int
 	{method} +name () : String
 	{method} +timeZone () : String
-	{method} +toString () : String
-}
-
-
-class Proposal {
-	{field} -apply : String
-	{field} -error : String
-	{field} -id : String
-	{field} -label : String
-	{field} -language : String
-	{field} -name : String
-	{field} -replaceName : String
-	{field} -replaces : String
-	{field} -text : String
-	{method} +apply () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +error () : String
-	{method} +hashCode () : int
-	{method} +id () : String
-	{method} +label () : String
-	{method} +language () : String
-	{method} +name () : String
-	{method} +replaceName () : String
-	{method} +replaces () : String
-	{method} +text () : String
 	{method} +toString () : String
 }
 
@@ -2114,6 +2117,7 @@ class TeaserView {
 	{field} -language : String
 	{field} -otherLanguage : String
 	{field} -title : String
+	{method} +aiLabel () : AiLabel
 	{method} +ced () : String
 	{method} +cedIso () : String
 	{method} +date () : String
@@ -2272,13 +2276,12 @@ AccountMenus *--  EditorCallerFactory : editors
 ArticleData "1" o-- "0..*"  ImageData : images
 ArticleData "1" o-- "0..*"  VariantData : variants
 ArticleDeletedV1 *--  ArticleKeyData : data
+ArticleForm "1" o-- "0..*"  Draft : drafts
 ArticlePage *--  CenFrame : frame
 ArticlePage *--  NewsArticleView : article
 ArticleReleasedV1 *--  ArticleData : data
 ArticleUpdatedV1 *--  ArticleData : data
 ArticleWithdrawnV1 *--  ArticleKeyData : data
-Assist "1" o-- "0..*"  Choice : targets
-Assist "1" o-- "0..*"  Proposal : proposals
 BriefingCreatedV1 --|>  BriefingEvent
 BriefingDeletedV1 --|>  BriefingEvent
 BriefingEvent --|>  DcisObjectEvent
@@ -2410,6 +2413,7 @@ SystemInformationMcpTools *--  CenMcpSupport : support
 SystemInformationPage *--  CenFrame : frame
 SystemInformationPage *--  ListPager : paging
 SystemInformationPage *--  Tab : tab
+TeaserView *--  AiLabel : aiLabel
 TeaserView *--  TitleImageView : image
 Week "1" o-- "0..*"  Day : days
 WorkListPage "1" o-- "0..*"  Choice : factions

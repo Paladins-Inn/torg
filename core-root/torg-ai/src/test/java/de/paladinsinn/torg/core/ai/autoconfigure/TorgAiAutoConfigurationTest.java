@@ -38,6 +38,18 @@ class TorgAiAutoConfigurationTest {
                 .run(context -> assertThat(context).doesNotHaveBean(AiTextGenerator.class));
     }
 
+    /** The Skynet off switch turns off all AI functions, also with a key (ADR-071). */
+    @Test
+    void theKillSwitchTurnsTheAiOffEvenWithAKey() {
+        runner.withPropertyValues(KEY, "torg.skynet.kill=true")
+                .run(context -> assertThat(context).doesNotHaveBean(AiTextGenerator.class));
+        // Only false leaves the AI on, so a typing error never defeats the switch.
+        runner.withPropertyValues(KEY, "torg.skynet.kill=ture")
+                .run(context -> assertThat(context).doesNotHaveBean(AiTextGenerator.class));
+        runner.withPropertyValues(KEY, "torg.skynet.kill=false")
+                .run(context -> assertThat(context).hasSingleBean(AiTextGenerator.class));
+    }
+
     @Test
     void aKeyCreatesTheAnthropicGeneratorWithTheDefaults() {
         runner.withPropertyValues(KEY).run(context -> {

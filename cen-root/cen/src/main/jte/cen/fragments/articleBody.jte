@@ -13,15 +13,13 @@
 
 !{var t = page.frame().t();}
 !{var article = page.article();}
+<%-- The basic EU icon of AI-generated content beside the headline, outside every overlay (ADR-071); the file is the
+     unchanged icon of the European Commission. --%>
+!{var titleAddon = article.aiLabel() == null ? null : (gg.jte.Content) @`<span class="cen-ai-label" lang="${t.languageTag()}"><img src="${article.aiLabel().src()}" alt="${article.aiLabel().alt()}" title="${article.aiLabel().alt()}" width="48" height="48"></span>`;}
 @template.torg.articles.article(title = article.title(), homeLabel = t.text("article.home"),
     homeHref = article.homeHref(), articleClass = "cen-article", notice = article.notice(),
     contentLanguage = article.language(), languageLabel = t.text("nav.language"),
-    flagBase = page.frame().ctx() + "/torg/flags", content = @`
-    @if(article.aiLabel() != null)
-        <%-- The basic EU icon of AI-generated content right below the headline, before the text and outside every overlay
-             (ADR-071); the file is the unchanged icon of the European Commission. --%>
-        <p class="cen-ai-label" lang="${t.languageTag()}"><img src="${article.aiLabel().src()}" alt="${article.aiLabel().alt()}" title="${article.aiLabel().alt()}" width="48" height="48"></p>
-    @endif
+    flagBase = page.frame().ctx() + "/torg/flags", titleAddon = titleAddon, content = @`
     @if(article.image() != null)
         @template.torg.images.framedImage(rendition = article.image().rendition(), src = article.image().src(),
             alt = article.image().alt(), boxClass = "cen-article-image")

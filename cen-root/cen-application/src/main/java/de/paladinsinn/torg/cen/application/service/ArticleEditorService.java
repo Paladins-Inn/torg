@@ -131,9 +131,19 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
     @Override
     public Article saveContent(final EditorCaller caller, final UUID article, final SeenArticle seen,
                                final ArticleVariant variant, final UUID titleImage) {
-        return changeSeen(Change.SAVED, caller, article, seen,
-                (current, now) -> withoutNewNames(current,
-                        reader.read(current.withTitleImage(titleImage, now).withVariant(variant, now))));
+        return saveContents(caller, article, seen, List.of(variant), titleImage);
+    }
+
+    @Override
+    public Article saveContents(final EditorCaller caller, final UUID article, final SeenArticle seen,
+                                final List<ArticleVariant> variants, final UUID titleImage) {
+        return changeSeen(Change.SAVED, caller, article, seen, (current, now) -> {
+            Article changed = current.withTitleImage(titleImage, now);
+            for (ArticleVariant variant : variants) {
+                changed = changed.withVariant(variant, now);
+            }
+            return withoutNewNames(current, reader.read(changed));
+        });
     }
 
     @Override

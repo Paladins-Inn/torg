@@ -504,8 +504,11 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   the language bar keep the filters and the page size.
 . **Editing page.** `/editor/articles/<id>?language=<code>` edits one language variant beside the facts of the source.
   The page is one form with one action per button, and every button sends the whole form. Saving and releasing store
-  it. Every other action changes only its own part and gives unsaved text back in the form; it never publishes it.
+  it. The tabs of the languages and the button for all languages store nothing; the unsaved texts of the other
+  languages travel with the form in one hidden field, and saving stores them as one change. Every other action changes
+  only its own part and gives unsaved text back in the form; it never publishes it.
 . **Deletion of articles.** An editor of the faction MAY delete an article in every state, published articles included.
+  The work list and the editing page start the deletion.
   * The deletion needs two requests. The first one shows a page with the title and the state of each selected article and
     a warning for published ones, and the second one deletes. Both work without JavaScript.
   * One request deletes at most as many articles as the largest page of the list has. The use case checks the scope of
@@ -785,4 +788,7 @@ The following table lists the changes of this ADR ({adr-001}).
 | 2026-12-29
 | The editing page shows the history of an article with its changed values, for the editors of its faction only. The
   pseudonymisation of an operative erases the former states of the articles that named it.
+| 2027-01-01
+| Project owner decision: the languages of the editing page are tabs; the unsaved texts of all languages travel with
+  the form until the editor saves them ({adr-071}). The editing page also starts the deletion of the article.
 |===

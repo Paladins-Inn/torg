@@ -199,6 +199,10 @@ torg:
       - /mcp/**
       - /sitemap.xml
       - /robots.txt
+  skynet:
+    # The Skynet off switch (ADR-071): true turns every AI function off, also with an API key, so CEN sends nothing to
+    # the AI service. Only false leaves them on. The labels of stored AI text stay; the MCP server has its own switch.
+    kill: ${TORG_SKYNET_KILL:false}
   mcp:
     # The MCP server of CEN (ADR-070): /mcp for anonymous callers and the API keys of the profiles in the header
     # X-API-Key, /mcp/sso for bearer tokens (401 with the protected resource metadata). The tools copy the rules of the

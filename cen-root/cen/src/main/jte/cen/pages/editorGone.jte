@@ -13,5 +13,10 @@
     <p class="cen-alert">${t.text("editor.gone.text")}</p>
     @template.cen.fragments.storedText(t = t, prefix = "cen-sent",
         stored = new de.paladinsinn.torg.cen.web.editor.EditArticlePage.StoredText(form.language(), form.title(), form.teaser(), form.text()))
+    @for(var draft : form.drafts().entrySet())
+        <%-- The unsaved texts of the other languages (ADR-071). --%>
+        @template.cen.fragments.storedText(t = t, prefix = "cen-sent-" + draft.getKey(),
+            stored = new de.paladinsinn.torg.cen.web.editor.EditArticlePage.StoredText(draft.getKey(), draft.getValue().title(), draft.getValue().teaser(), draft.getValue().text()))
+    @endfor
     <p class="mt-3"><a href="${page.workListUrl()}">${t.text("editor.nav.work-list")}</a></p>
 `)

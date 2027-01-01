@@ -54,6 +54,7 @@ class Article {
 	{method} +toString () : String
 	{method} +variantFor ( language : String ) : Optional
 	{method} +variants () : Map
+	{method} -variantsWith ( variant : ArticleVariant ) : Map
 	{method} +version () : int
 	{method} +withAiLabelHidden ( hidden : boolean ) : Article
 	{method} +withAuthor ( profileId : UUID , name : String ) : Article
@@ -190,6 +191,7 @@ class ArticleVariant {
 	{method}  {static} -cut ( value : String , max : int ) : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +field ( field : ArticleField ) : String
+	{method} +filledWith ( other : ArticleVariant ) : ArticleVariant
 	{method}  {static} +fitted ( language : String , title : String , teaser : String , text : String ) : ArticleVariant
 	{method} +hashCode () : int
 	{method} +isComplete () : boolean

@@ -59,9 +59,6 @@ public class EditorViews {
     private static final List<String> ASPECTS = List.of("16:9", "4:3", "1:1");
     private static final int TEASER_ROWS = 5;
     private static final int TEXT_ROWS = 18;
-    /** The choice of a translation into every other language. */
-    static final String ALL_LANGUAGES = "all";
-
     private final ArticleEditorQuery articles;
     private final EditorImages images;
     private final UserTime time;
@@ -92,48 +89,40 @@ public class EditorViews {
      * @param deletion  whether the page asks before it deletes the text in the language of the form.
      * @param linkQuery the searched name of a DCIS object without JavaScript, or {@code null}.
      * @param codexLink the input of a Torg Codex link.
-     * @param proposals the translations of an AI service that wait for the decision of the editor (ADR-071).
      * @param formulationAsked whether the page asks before a formulation replaces unsaved text (ADR-071).
-     * @param proposalErrors   the errors of the proposals by the key of the proposal.
+     * @param labelShown whether the switch of the AI label is checked; {@code null} for the stored state.
      */
     record Rendering(ArticleForm form, List<FieldError> errors, boolean result, boolean conflict, boolean deletion,
-                     String linkQuery, CodexLink codexLink, List<TranslationProposal> proposals,
-                     boolean formulationAsked, Map<String, String> proposalErrors) {
-        Rendering {
-            proposals = List.copyOf(proposals);
-            proposalErrors = Map.copyOf(proposalErrors);
-        }
-
+                     String linkQuery, CodexLink codexLink, boolean formulationAsked, Boolean labelShown) {
         static Rendering of(final ArticleForm form, final List<FieldError> errors) {
             return links(form, errors, null, CodexLink.EMPTY);
         }
 
         static Rendering deletion(final ArticleForm form) {
-            return new Rendering(form, List.of(), false, false, true, null, CodexLink.EMPTY, List.of(), false, Map.of());
+            return new Rendering(form, List.of(), false, false, true, null, CodexLink.EMPTY, false, null);
         }
 
         static Rendering conflict(final ArticleForm form) {
-            return new Rendering(form, List.of(), false, true, false, null, CodexLink.EMPTY, List.of(), false, Map.of());
+            return new Rendering(form, List.of(), false, true, false, null, CodexLink.EMPTY, false, null);
         }
 
         static Rendering links(final ArticleForm form, final List<FieldError> errors, final String linkQuery,
                                final CodexLink codexLink) {
-            return new Rendering(form, errors, false, false, false, linkQuery, codexLink, List.of(), false, Map.of());
+            return new Rendering(form, errors, false, false, false, linkQuery, codexLink, false, null);
         }
 
         static Rendering formulation(final ArticleForm form) {
-            return new Rendering(form, List.of(), false, false, false, null, CodexLink.EMPTY, List.of(), true,
-                    Map.of());
-        }
-
-        Rendering withProposals(final List<TranslationProposal> shown, final Map<String, String> problems) {
-            return new Rendering(form, errors, result, conflict, deletion, linkQuery, codexLink, shown,
-                    formulationAsked, problems);
+            return new Rendering(form, List.of(), false, false, false, null, CodexLink.EMPTY, true, null);
         }
 
         Rendering withResult(final boolean shown) {
-            return new Rendering(form, errors, shown, conflict, deletion, linkQuery, codexLink, proposals,
-                    formulationAsked, proposalErrors);
+            return new Rendering(form, errors, shown, conflict, deletion, linkQuery, codexLink, formulationAsked,
+                    labelShown);
+        }
+
+        Rendering withLabel(final Boolean shown) {
+            return new Rendering(form, errors, result, conflict, deletion, linkQuery, codexLink, formulationAsked,
+                    shown);
         }
     }
 
@@ -266,15 +255,23 @@ public class EditorViews {
                 new EditArticlePage.Actions(!released, released),
                 released ? ctx + "/news/" + article.id() + "?" + CenFrames.FACTION + "=" + article.faction() : null,
                 notice(t, article.notice()), SeenArticle.of(article), rendering.result(), rendering.errors(),
-                languages(t, ctx, path, article, form),
-                form, !form.matches(article) || images.anyChanged(form.framings()),
+                languages(t, ctx, article, form),
+                form, !form.matches(article) || !form.drafts().isEmpty() || images.anyChanged(form.framings()),
                 teaser(t, form, rendering.errors()), text(t, form, rendering.errors()), items,
                 newImage(t, imageUrl, rendering.errors()),
                 rendering.linkQuery() == null ? null : links(t, caller, rendering.linkQuery()),
                 Objects.toString(rendering.linkQuery(), ""), rendering.codexLink(),
                 rendering.conflict() ? conflict(t, rendering, other != null) : null, other,
                 ArticleLanguage.DEFAULT.equals(form.language()) || english == null ? null : storedText(english),
-                deletion(t, stored, rendering.deletion()), facts(t, view), assist(t, caller, article, rendering));
+                deletion(t, stored, rendering.deletion()), facts(t, view), assist(t, caller, article, rendering),
+                deleteHref(ctx, article));
+    }
+
+    /** The question before the deletion; it leads back to the tab of the work list that holds the article. */
+    private static String deleteHref(final String ctx, final Article article) {
+        String tab = article.state() == ArticleState.RELEASED
+                ? WorkListQuery.TAB + "=" + WorkListTab.PUBLISHED.value() + "&" : "";
+        return ctx + EditorDeletionController.PATH + "?" + tab + EditorDeletionController.ARTICLE + "=" + article.id();
     }
 
     /** The AI functions of the page and the switch of the AI label (ADR-071). */
@@ -285,29 +282,20 @@ public class EditorViews {
         Optional<ArticleAssistant.FormulationData> data = ai.filter(found ->
                 ArticleLanguage.DEFAULT.equals(form.language())).flatMap(found -> found.formulationData(caller,
                 article.id()));
-        List<EditArticlePage.Choice> targets = new ArrayList<>();
-        if (ai.isPresent()) {
-            Arrays.stream(ArticleLanguage.values()).map(ArticleLanguage::code)
-                    .filter(code -> !code.equals(form.language()))
-                    .forEach(code -> targets.add(new EditArticlePage.Choice(code,
-                            t.languageName(Locale.forLanguageTag(code)))));
-            targets.add(new EditArticlePage.Choice(ALL_LANGUAGES, t.text("editor.ai.translate.all")));
-        }
-        List<EditArticlePage.Proposal> proposals = rendering.proposals().stream().map(proposal -> {
-            ArticleVariant target = article.variants().get(proposal.language());
-            String existing = target == null ? "" : target.field(proposal.field());
-            return new EditArticlePage.Proposal("f-" + proposal.name(), proposal.name(), proposal.language(),
-                    t.text("editor.ai.proposal.label", t.languageName(Locale.forLanguageTag(proposal.language())),
-                            t.text("editor.ai.field." + proposal.field().code())),
-                    proposal.text(), existing.isBlank() || existing.equals(proposal.text()) ? null : existing,
-                    proposal.replaceName(), proposal.key(), rendering.proposalErrors().get(proposal.key()));
-        }).toList();
         return new EditArticlePage.Assist(ai.isPresent(), data.isPresent(),
                 data.map(ArticleAssistant.FormulationData::text).orElse(null),
                 data.filter(found -> found.omitted() > 0)
                         .map(found -> t.text("editor.ai.formulate.omitted", found.omitted())).orElse(null),
-                rendering.formulationAsked(), targets, proposals, form.aiAssisted(),
-                article.isAiAssisted() || form.aiAssisted(), !article.aiLabelHidden());
+                rendering.formulationAsked(), form.aiAssisted(),
+                article.isAiAssisted() || form.aiAssisted()
+                        || form.drafts().values().stream().anyMatch(ArticleForm.Draft::aiAssisted),
+                rendering.labelShown() == null ? labelShown(article, form) : rendering.labelShown());
+    }
+
+    /** Nobody reviewed new AI text, so the switch of the label is checked for it (ADR-071). */
+    private static boolean labelShown(final Article article, final ArticleForm form) {
+        boolean newAiText = form.drafts().values().stream().anyMatch(ArticleForm.Draft::aiAssisted);
+        return newAiText || !article.aiLabelHidden();
     }
 
     /** What a concurrent change means: a request with a result stored a part of its changes before. */
@@ -333,17 +321,19 @@ public class EditorViews {
     }
 
     private static List<EditArticlePage.LanguageTab> languages(final MessageLocalizer t, final String ctx,
-                                                               final String path, final Article article,
-                                                               final ArticleForm form) {
+                                                               final Article article, final ArticleForm form) {
+        Set<String> unsaved = form.unsavedLanguages(article);
         return Arrays.stream(ArticleLanguage.values()).map(language -> {
             ArticleVariant variant = article.variants().get(language.code());
             String status = "editor.language.complete";
-            if (variant == null) {
+            if (unsaved.contains(language.code())) {
+                status = "editor.language.unsaved";
+            } else if (variant == null) {
                 status = "editor.language.missing";
             } else if (!variant.isComplete()) {
                 status = "editor.language.incomplete";
             }
-            return new EditArticlePage.LanguageTab(path + "?language=" + language.code(), language.code(),
+            return new EditArticlePage.LanguageTab(language.code(),
                     t.languageName(Locale.forLanguageTag(language.code())), CenFrames.flagUrl(ctx, language.code()),
                     t.text(status), language.code().equals(form.language()));
         }).toList();

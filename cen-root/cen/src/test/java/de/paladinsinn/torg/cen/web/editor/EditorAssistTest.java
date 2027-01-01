@@ -10,11 +10,7 @@ import de.paladinsinn.torg.cen.application.port.in.ArticleEditorCommand;
 import de.paladinsinn.torg.cen.application.port.in.ArticleEditorQuery;
 import de.paladinsinn.torg.cen.application.port.in.AssistRefusedException;
 import de.paladinsinn.torg.cen.application.port.in.EditorArticleView;
-import de.paladinsinn.torg.cen.application.port.in.SeenArticle;
 import de.paladinsinn.torg.cen.domain.Article;
-import de.paladinsinn.torg.cen.domain.ArticleField;
-import de.paladinsinn.torg.cen.domain.ArticleRuleException;
-import de.paladinsinn.torg.cen.domain.ArticleState;
 import de.paladinsinn.torg.cen.domain.ArticleVariant;
 import de.paladinsinn.torg.cen.domain.EditorCaller;
 import de.paladinsinn.torg.cen.domain.FactionCatalogue;
@@ -45,8 +41,6 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -55,9 +49,8 @@ import static org.mockito.Mockito.when;
 
 /**
  * The AI functions of the editing page (ADR-071): the formulation into the unsaved English form with the question before
- * unsaved text is replaced, the translation of one field into one or all other languages with partial failures, the
- * decision of the editor about each translation, and the switch of the AI label. The AI service is a mock; nothing is
- * stored without a button of the editor.
+ * unsaved text is replaced, and the switch of the AI label. The AI service is a mock; a formulation is never stored
+ * without a button of the editor. The translations of the language tabs are in {@link EditorLanguageTabsTest}.
  */
 class EditorAssistTest {
     private static final UUID ID = new UUID(0, 1);
@@ -165,97 +158,6 @@ class EditorAssistTest {
         when(views.assistant()).thenReturn(Optional.empty());
         request.setParameter("language", "en");
         assertThatThrownBy(() -> controller.formulate(ID, "", EDITOR, request, Locale.UK))
-                .isInstanceOf(ResponseStatusException.class);
-    }
-
-    @Test
-    void aFieldIsTranslatedIntoAllOtherLanguagesAndAFailureNamesItsLanguage() {
-        request.setParameter("title", "SYN unsaved title");
-        request.setParameter("translate-to-title", "all");
-        request.setParameter("proposal-fr-title", "SYN ancien");
-        request.setParameter("proposal-es-teaser", "SYN avance");
-        request.setParameter("proposal-de-teaser", "SYN Anriss");
-        when(ai.translate(any(), eq(ID), eq(ArticleField.TITLE), eq("en"), eq("SYN unsaved title"), anyList()))
-                .thenReturn(new ArticleAssistant.Translation(Map.of("de", "SYN Titel neu", "fr", "SYN titre"),
-                        Map.of("es", "timeout"), Set.of("fr")));
-
-        ModelAndView page = controller.translate(ID, "title", EDITOR, request, Locale.UK);
-
-        assertThat(page.getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
-        EditorViews.Rendering shown = rendering();
-        assertThat(shown.proposals()).extracting(TranslationProposal::key, TranslationProposal::text)
-                .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple("es-teaser", "SYN avance"),
-                        org.assertj.core.groups.Tuple.tuple("de-teaser", "SYN Anriss"),
-                        org.assertj.core.groups.Tuple.tuple("de-title", "SYN Titel neu"),
-                        org.assertj.core.groups.Tuple.tuple("fr-title", "SYN titre"));
-        assertThat(shown.errors()).extracting(FieldError::field, FieldError::text).containsExactly(
-                org.assertj.core.groups.Tuple.tuple("f-translate-title",
-                        "Español: The AI service did not answer in time. Try again later."));
-        assertThat(shown.form().title()).isEqualTo("SYN unsaved title");
-        verify(ai).translate(any(), eq(ID), eq(ArticleField.TITLE), eq("en"), anyString(),
-                eq(List.of("en", "de", "fr", "es")));
-    }
-
-    @Test
-    void aFieldIsTranslatedIntoOneLanguage() {
-        request.setParameter("translate-to-teaser", "de");
-        when(ai.translate(any(), eq(ID), eq(ArticleField.TEASER), eq("en"), eq("SYN"), eq(List.of("de"))))
-                .thenReturn(new ArticleAssistant.Translation(Map.of(), Map.of(), Set.of()),
-                        new ArticleAssistant.Translation(Map.of("de", "SYN"), Map.of(), Set.of()));
-
-        assertThat(controller.translate(ID, "teaser", EDITOR, request, Locale.UK).getStatus())
-                .isEqualTo(HttpStatus.OK);
-        assertThat(rendering().proposals()).isEmpty();
-        assertThat(controller.translate(ID, "teaser", EDITOR, request, Locale.UK).getStatus())
-                .isEqualTo(HttpStatus.OK);
-        assertThat(rendering().proposals()).hasSize(1);
-
-        when(ai.translate(any(), eq(ID), eq(ArticleField.TEXT), any(), any(), anyList()))
-                .thenThrow(new AssistRefusedException(AssistRefusedException.EMPTY));
-        assertThat(controller.translate(ID, "text", EDITOR, request, Locale.UK).getStatus())
-                .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
-        assertThatThrownBy(() -> controller.translate(ID, "SYN", EDITOR, request, Locale.UK))
-                .isInstanceOf(ResponseStatusException.class);
-    }
-
-    @Test
-    void aTranslationIsSavedIntoItsLanguageOnlyWithTheConfirmationToReplace() {
-        request.setParameter("proposal-de-title", "SYN Titel neu");
-        request.setParameter("proposal-fr-teaser", "SYN chapeau");
-        Article saved = ARTICLE.toBuilder().state(ArticleState.IN_EDIT).build();
-        when(command.saveVariant(any(), eq(ID), any(), any())).thenReturn(saved);
-
-        assertThat(controller.applyTranslation(ID, "de-title", EDITOR, request, Locale.UK).getStatus())
-                .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
-        assertThat(rendering().proposalErrors()).containsEntry("de-title",
-                "This language already has a text in this field. Confirm that the translation replaces it.");
-        verify(command, never()).saveVariant(any(), any(), any(), any());
-
-        request.setParameter("replace-de-title", "true");
-        assertThat(controller.applyTranslation(ID, "de-title", EDITOR, request, Locale.UK).getStatus())
-                .isEqualTo(HttpStatus.OK);
-        verify(command).saveVariant(any(), eq(ID), eq(new SeenArticle(ArticleState.DRAFT, null)),
-                eq(new ArticleVariant("de", "SYN Titel neu", "", "", "", true)));
-        assertThat(rendering().proposals()).extracting(TranslationProposal::key).containsExactly("fr-teaser");
-
-        controller.applyTranslation(ID, "fr-teaser", EDITOR, request, Locale.UK);
-        verify(command).saveVariant(any(), eq(ID), any(), eq(new ArticleVariant("fr", "", "SYN chapeau", "", "",
-                true)));
-    }
-
-    @Test
-    void aTranslationThatIsTooLongOrRefusedIsNotSaved() {
-        request.setParameter("proposal-de-title", "S".repeat(201));
-        assertThat(controller.applyTranslation(ID, "de-title", EDITOR, request, Locale.UK).getStatus())
-                .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
-        assertThat(rendering().proposalErrors().get("de-title")).startsWith("The translation has 201 characters");
-
-        request.setParameter("proposal-de-title", "SYN Titel");
-        when(command.saveVariant(any(), eq(ID), any(), any()))
-                .thenThrow(new ArticleRuleException(ArticleRuleException.STATE));
-        assertThat(controller.applyTranslation(ID, "de-title", EDITOR, request, Locale.UK).getStatus())
-                .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
-        assertThatThrownBy(() -> controller.applyTranslation(ID, "es-text", EDITOR, request, Locale.UK))
                 .isInstanceOf(ResponseStatusException.class);
     }
 

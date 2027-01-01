@@ -121,6 +121,11 @@ environment variable of the Helm values in Git.
 | empty
 | The API key of Anthropic. Empty: no AI function.
 
+| `torg.skynet.kill` (environment variable `TORG_SKYNET_KILL`)
+| `false`
+| The Skynet off switch. `true` turns every AI function off, also with an API key; any other value than `false`
+does the same. The MCP server has its own switches.
+
 | `torg.ai.model`
 | `claude-opus-5-5`
 | The model.

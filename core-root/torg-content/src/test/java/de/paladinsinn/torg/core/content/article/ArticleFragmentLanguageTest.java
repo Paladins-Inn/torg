@@ -62,6 +62,14 @@ class ArticleFragmentLanguageTest {
     }
 
     @Test
+    void anAddonStandsBesideTheTitleAndOutsideTheHeading() {
+        var html = render(Map.of("titleAddon", (Content) output -> output.writeContent("<span>AI</span>")));
+
+        assertThat(html).contains("<div class=\"torg-article-title d-flex align-items-center gap-3\">"
+                + "<h1 class=\"h2 mb-0\">Changelog</h1><span>AI</span></div>");
+    }
+
+    @Test
     void withoutALanguageTheFragmentSetsNoLang() {
         var html = render(Map.of());
 

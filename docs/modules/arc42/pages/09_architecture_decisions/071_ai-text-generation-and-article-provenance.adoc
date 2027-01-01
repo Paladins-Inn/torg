@@ -82,6 +82,9 @@ Up to now, CEN names no author, and the terms of service promise the editors thi
     `INVALID_OUTPUT`, `INPUT_TOO_LARGE`, `BUSY`, or `HOURLY_LIMIT`. Its message holds no content.
 . **Applications without a key.** Without `torg.ai.api-key` (missing or empty), the module creates no `AiTextGenerator`.
   An application then hides every AI function.
+. **Off switch.** `torg.skynet.kill` is `false` by default. With `true`, or any other value than `false`, the module
+  creates no `AiTextGenerator`, also with a key, so no data goes to the provider. An application then hides every
+  AI function; stored AI text keeps its label.
 
 === Provider and Library
 
@@ -150,7 +153,8 @@ The limits count per replica, because the module keeps no shared state.
 === Human Release
 
 . **The editor decides.** An AI result never changes stored data by itself. In CEN, it goes into the unsaved form of
-  the editing page; the editor reads, changes, and saves it, and only an editor releases an article ({adr-065}).
+  the editing page; the editor reads, changes, and saves it. A translation fills only empty fields, so it never
+  replaces a text. Only an editor releases an article ({adr-065}).
 . **Only on request.** Only a button of an editor starts a request. Event listeners and jobs never call the AI, and the
   drafts of the events still come from the templates of `cen-drafts`.
 . **No transaction.** No database transaction is open during a request: the driving port of the assistant has no
@@ -159,8 +163,9 @@ The limits count per replica, because the module keeps no shared state.
 === Editing Page of CEN
 
 . **Offer.** If the application has an `AiTextGenerator`, the English editing page offers a button that formulates the
-  English variant from the source. Every text field of every language has a button that translates its present text
-  into one chosen other language or into all others. Without a key, the buttons are hidden.
+  English variant from the source. The tabs of the languages and a button for all languages translate the English
+  text (see **Translation by language**). Without a key, or with the off switch, the buttons are hidden, and the
+  tabs translate nothing.
 . **Transparency for the editor.** The page shows beforehand which data goes to the provider. The editing page of a
   debrief or report lists its team with the consent of each member to the AI processing.
 
@@ -169,14 +174,16 @@ The limits count per replica, because the module keeps no shared state.
 . **What CEN sends.** To formulate an article, CEN sends the fields of the source copy that a news text may use
   ({adr-065}): the kind, the faction of the article, the name, the CED, the date of the game, the outcome, the
   description, and the long text; for a debrief or report also the personal debriefs and the personal outcomes of the
-  confirmed team members; for an operative its description and its experience points. To translate, it sends the text of
-  one field of the editing page in the language of the page, also an unsaved one. It sends no contact data, no user
-  profile, no name of an editor, and no credentials.
-. **Translation by field.** Every text field of the editing page (title, teaser, text, and the alternative text of the
-  title image) has a translation into one chosen other language or into all others. Each language is one request; a
-  failed language names its reason and leaves the others. The translations wait in the form beside the text. The editor
-  saves each into its language; existing text of that field goes only with a confirmation of the editor. Everything
-  works without JavaScript. The formulation writes English only.
+  confirmed team members; for an operative its description and its experience points. To translate, it sends the
+  English text of one field as the form holds it, also an unsaved one. It sends no contact data, no user profile, no
+  name of an editor, and no credentials.
+. **Translation by language.** The language versions of the editing page are tabs. A tab and the button for all
+  languages propose translations of the English text of each field (title, teaser, text, and the alternative text of
+  the title image) that is empty in the target language. The proposals go into the form; the texts of the languages
+  that the page does not show travel with it in one hidden field. No tab saves. Saving stores every unsaved language
+  as one change. Each field of each language is one request. A failed field ends its language: the fields before it
+  stay, and the other languages continue. The page names each failed language with its reason. Everything works
+  without JavaScript. The formulation writes English only.
 . **Operatives as placeholders.** The names of the operatives go to the model as placeholders `{{opN}}`. CEN replaces
   them in the answer with the link `[Name](<DCIS URL>)`, so the rules of the links and the consents of {adr-065} apply.
   A name from the DCIS is escaped like a link of the link picker. A translation replaces every inline link to an
@@ -207,9 +214,9 @@ The limits count per replica, because the module keeps no shared state.
 . **Switch of the editor.** The article has a switch that hides the label (column `ai_label_hidden`). An editor who
   reviewed the text and takes the editorial responsibility MAY turn the label off, because Article 50(4) of the AI Act
   then asks for no label. The editing page shows the switch for an article or a form with AI output, and the change log
-  records it ({adr-066}).
+  records it ({adr-066}). A new translation checks the switch again, because nobody reviewed it; saving stores that.
 . **Icon.** A variant with AI output and an article whose label is not hidden show the basic EU icon ({eu-ai-icons})
-  right below the headline of the article page, before the title image and the text. CEN ships the SVG files of the icon
+  beside the headline of the article page and of each teaser tile of the article. CEN ships the SVG files of the icon
   of the European Commission unchanged (`/ai/eu-ai-icon-black.svg`, and the white one for dark backgrounds); the light
   pages use the black one. The icon has an alternative text in the language of the page, for example "Written with the
   help of AI", and no overlay covers it.
@@ -246,6 +253,8 @@ The limits count per replica, because the module keeps no shared state.
 * The Anthropic SDK ships the reflection metadata for GraalVM Native Image. A native build ({adr-051}) MUST register
   the output types of the callers for reflection.
 * The limits work per replica: two replicas allow twice the requests.
+* The unsaved translations live only in the form: an editor who leaves the page without saving loses them.
+* A run for all languages sends up to 12 requests, so the limit of 60 requests per hour allows about five runs.
 * A consent to an earlier version of the declaration keeps the naming in CEN but allows no AI processing; the handler
   confirms the new version for it.
 * Editors become visible as authors, also for past articles; their names stay after their accounts are deleted.
@@ -274,6 +283,14 @@ The following table lists the changes of this ADR ({adr-001}).
 | The ADR holds all decisions about AI: the uses of AI, including the decision points of the DCIS and software
   development, and the editing page of CEN and the consent rules, moved from {adr-065} and {adr-041}. The DCIS uses the
   AI only for decision points, with all data of their missions, reports, and notes.
+| 2027-01-01
+| Project owner decision: the language versions are tabs. A tab and a button for all languages propose translations
+  for the empty fields in the form; only saving stores them. This replaces the proposals with a button at each field
+  and the choice of the language. A new translation turns the AI label on again. The label stands beside the headline
+  and on the teaser tiles.
+| 2027-01-01
+| Project owner decision: the Skynet off switch `torg.skynet.kill` turns every AI function off, also with a key.
+  The MCP server keeps its own switches.
 |===
 
 == Further Reading

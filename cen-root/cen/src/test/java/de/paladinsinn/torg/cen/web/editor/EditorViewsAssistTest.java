@@ -35,8 +35,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * The AI functions of the model of the editing page (ADR-071): the data of a formulation for the English form only, the
- * target languages of a translation, the proposals with the text that they would replace, the switch of the AI label, and
- * the team of a debrief.
+ * switch of the AI label, and the team of a debrief.
  */
 class EditorViewsAssistTest {
     private static final Instant NOW = Instant.parse("2026-12-31T12:00:00Z");
@@ -73,26 +72,13 @@ class EditorViewsAssistTest {
         Article article = article();
 
         EditArticlePage.Assist assist = page(views, article, EditorViews.Rendering.of(ArticleForm.of(article, "en"),
-                List.of()).withProposals(List.of(new TranslationProposal("de", ArticleField.TITLE, "SYN neu"),
-                new TranslationProposal("de", ArticleField.TEASER, "SYN Anriss"),
-                new TranslationProposal("de", ArticleField.TITLE_IMAGE_ALT, "SYN Titel"),
-                new TranslationProposal("de", ArticleField.TITLE, "SYN Titel"),
-                new TranslationProposal("fr", ArticleField.TITLE, "SYN titre")),
-                Map.of("de-teaser", "SYN error")), null).assist();
+                List.of()), null).assist();
 
         assertThat(assist.available()).isTrue();
         assertThat(assist.formulate()).isTrue();
         assertThat(assist.data()).isEqualTo("SYN");
         assertThat(assist.omitted()).isEqualTo("2 members of the team are left out: their handlers did not consent"
                 + " to the AI processing.");
-        assertThat(assist.targets()).extracting(EditArticlePage.Choice::value).containsExactly("de", "fr", "es", "all");
-        assertThat(assist.proposals()).extracting(EditArticlePage.Proposal::label, EditArticlePage.Proposal::replaces,
-                EditArticlePage.Proposal::error).containsExactly(
-                org.assertj.core.groups.Tuple.tuple("Deutsch: Title", "SYN Titel", null),
-                org.assertj.core.groups.Tuple.tuple("Deutsch: Teaser", null, "SYN error"),
-                org.assertj.core.groups.Tuple.tuple("Deutsch: Alternative text of the title image", null, null),
-                org.assertj.core.groups.Tuple.tuple("Deutsch: Title", null, null),
-                org.assertj.core.groups.Tuple.tuple("Français: Title", null, null));
         assertThat(assist.labelSwitch()).isTrue();
         assertThat(assist.labelShown()).isTrue();
         assertThat(views.assistant()).contains(ai);
@@ -102,7 +88,6 @@ class EditorViewsAssistTest {
         EditArticlePage.Assist german = page(views, article, EditorViews.Rendering.of(ArticleForm.of(article, "de"),
                 List.of()), null).assist();
         assertThat(german.formulate()).isFalse();
-        assertThat(german.targets()).extracting(EditArticlePage.Choice::value).containsExactly("en", "fr", "es", "all");
     }
 
     @Test
@@ -114,7 +99,6 @@ class EditorViewsAssistTest {
         EditArticlePage.Assist assist = page(views, plain, EditorViews.Rendering.of(ArticleForm.of(plain, "en"),
                 List.of()), null).assist();
         assertThat(assist.available()).isFalse();
-        assertThat(assist.targets()).isEmpty();
         assertThat(assist.labelSwitch()).isFalse();
 
         ArticleForm assisted = ArticleForm.of(plain, "en").withProposal(new ArticleVariant("en", "AI", "AI", "AI"));
@@ -144,16 +128,7 @@ class EditorViewsAssistTest {
     }
 
     @Test
-    void aProposalKnowsItsNamesAndTheFormReadsThem() {
-        TranslationProposal proposal = new TranslationProposal("de", ArticleField.TITLE_IMAGE_ALT, "a\r\nb");
-
-        assertThat(proposal.text()).isEqualTo("a\nb");
-        assertThat(proposal.name()).isEqualTo("proposal-de-title-image-alt");
-        assertThat(proposal.replaceName()).isEqualTo("replace-de-title-image-alt");
-        assertThat(TranslationProposal.read(Map.of("proposal-es-text", "SYN")::get))
-                .containsExactly(new TranslationProposal("es", ArticleField.TEXT, "SYN"));
-        assertThat(new TranslationProposal("de", ArticleField.TEXT, null).text()).isEmpty();
-
+    void theFormKnowsItsAiOutput() {
         ArticleForm form = ArticleForm.read(Map.of("title", "SYN", "aiAssisted", "true")::get, "en", List.of());
         assertThat(form.aiAssisted()).isTrue();
         assertThat(form.variant().aiAssisted()).isTrue();

@@ -146,6 +146,7 @@ interface ArticleEditorCommand {
 	{method}  {abstract} +detachImage ( caller : EditorCaller , article : UUID , seen : SeenArticle , image : UUID ) : Article
 	{method}  {abstract} +release ( caller : EditorCaller , article : UUID , seen : SeenArticle ) : Article
 	{method}  {abstract} +saveContent ( caller : EditorCaller , article : UUID , seen : SeenArticle , variant : ArticleVariant , titleImage : UUID ) : Article
+	{method}  {abstract} +saveContents ( caller : EditorCaller , article : UUID , seen : SeenArticle , variants : List , titleImage : UUID ) : Article
 	{method}  {abstract} +saveVariant ( caller : EditorCaller , article : UUID , seen : SeenArticle , variant : ArticleVariant ) : Article
 	{method}  {abstract} +setAiLabelHidden ( caller : EditorCaller , article : UUID , seen : SeenArticle , hidden : boolean ) : Article
 	{method}  {abstract} +setTitleImage ( caller : EditorCaller , article : UUID , seen : SeenArticle , image : UUID ) : Article
@@ -195,6 +196,7 @@ class ArticleEditorService {
 	{method} -requireConsents ( article : Article , operatives : Set ) : void
 	{method}  {static} -requireSeen ( article : UUID , seen : boolean ) : void
 	{method} +saveContent ( caller : EditorCaller , article : UUID , seen : SeenArticle , variant : ArticleVariant , titleImage : UUID ) : Article
+	{method} +saveContents ( caller : EditorCaller , article : UUID , seen : SeenArticle , variants : List , titleImage : UUID ) : Article
 	{method} +saveVariant ( caller : EditorCaller , article : UUID , seen : SeenArticle , variant : ArticleVariant ) : Article
 	{method} +setAiLabelHidden ( caller : EditorCaller , article : UUID , seen : SeenArticle , hidden : boolean ) : Article
 	{method} +setTitleImage ( caller : EditorCaller , article : UUID , seen : SeenArticle , image : UUID ) : Article
@@ -306,6 +308,7 @@ class ArticlePreview {
 
 
 class ArticleTeaser {
+	{field} -aiLabel : boolean
 	{field} -articleId : UUID
 	{field} -ced : LocalDate
 	{field} -faction : String
@@ -318,6 +321,7 @@ class ArticleTeaser {
 	{field} -title : String
 	{field} -titleImage : UUID
 	{field} -titleImageAlt : String
+	{method} +aiLabel () : boolean
 	{method} +articleId () : UUID
 	{method} +ced () : LocalDate
 	{method} +equals ( o : Object ) : boolean
@@ -334,6 +338,17 @@ class ArticleTeaser {
 	{method} +titleImage () : UUID
 	{method} +titleImageAlt () : String
 	{method} +toString () : String
+}
+
+
+class ArticleTranslationService {
+	{method}  {static} -emptyFields ( english : ArticleVariant , target : ArticleVariant ) : List
+	{method} +translate ( caller : EditorCaller , article : UUID , english : ArticleVariant , targets : List ) : TranslationRun
+}
+
+
+interface ArticleTranslator {
+	{method}  {abstract} +translate ( caller : EditorCaller , article : UUID , english : ArticleVariant , targets : List ) : TranslationRun
 }
 
 
@@ -851,6 +866,21 @@ class Translation {
 }
 
 
+class TranslationRun {
+	{field} -failures : Map
+	{field} -missingConsent : Set
+	{field} -shortened : Set
+	{field} -translated : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +failures () : Map
+	{method} +hashCode () : int
+	{method} +missingConsent () : Set
+	{method} +shortened () : Set
+	{method} +toString () : String
+	{method} +translated () : List
+}
+
+
 class WorkList {
 	{field} -counts : Map
 	{field} -page : int
@@ -919,6 +949,8 @@ ArticleLinkService *--  SourcePersistencePort : sources
 ArticleLinkService ..|>  ArticleLinkCommand
 ArticlePreview *--  ArticleDetailView : detail
 ArticlePreview *--  ArticleTeaser : teaser
+ArticleTranslationService *--  ArticleAssistant : assistant
+ArticleTranslationService ..|>  ArticleTranslator
 CampaignEventService *--  CampaignPersistencePort : campaigns
 CampaignEventService ..|>  CampaignEventCommand
 CategoryView "1" o-- "0..*"  ArticleTeaser : articles

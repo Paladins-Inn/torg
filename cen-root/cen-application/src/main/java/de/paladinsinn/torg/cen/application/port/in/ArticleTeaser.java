@@ -32,10 +32,24 @@ import java.util.UUID;
  * @param ced              the Core Earth Date (CED) of the happening, or {@code null}; it dates the article in the calendar.
  * @param happened         the real time of the happening, or {@code null}.
  * @param released         the time of the release.
+ * @param aiLabel          whether the teaser shows the AI label: the variant holds AI output, and no editor hid the
+ *                         label (ADR-071).
  */
 public record ArticleTeaser(UUID articleId, String faction, SourceKind kind, String language,
                             boolean fallbackLanguage, String title, String teaser, UUID titleImage,
-                            String titleImageAlt, LocalDate ced, Instant happened, Instant released) {
+                            String titleImageAlt, LocalDate ced, Instant happened, Instant released,
+                            boolean aiLabel) {
+    /**
+     * A teaser without the AI label, with the other components like the record.
+     */
+    public ArticleTeaser(final UUID articleId, final String faction, final SourceKind kind, final String language,
+                         final boolean fallbackLanguage, final String title, final String teaser,
+                         final UUID titleImage, final String titleImageAlt, final LocalDate ced,
+                         final Instant happened, final Instant released) {
+        this(articleId, faction, kind, language, fallbackLanguage, title, teaser, titleImage, titleImageAlt, ced,
+                happened, released, false);
+    }
+
     /**
      * Builds the teaser of an article; the main page and the preview of the editor share it.
      *
@@ -49,6 +63,7 @@ public record ArticleTeaser(UUID articleId, String faction, SourceKind kind, Str
         ArticleVariant variant = resolved.variant();
         return new ArticleTeaser(article.id(), article.faction(), article.source().kind(), variant.language(),
                 resolved.fallback(), variant.title(), variant.teaser(), article.titleImage(), variant.titleImageAlt(),
-                source == null ? null : source.ced(), source == null ? null : source.happened(), article.released());
+                source == null ? null : source.ced(), source == null ? null : source.happened(), article.released(),
+                article.showsAiLabel(variant.language()));
     }
 }

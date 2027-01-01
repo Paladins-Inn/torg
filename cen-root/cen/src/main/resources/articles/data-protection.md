@@ -5,7 +5,7 @@ id: e2f4b6a0-6c1d-4f0e-9a51-7d3c2b8a1f10
 
 **Note:** This English translation is provided for convenience only. Only the German version, the [Datenschutzerklärung](/articles/data-protection?lang=de), is legally binding.
 
-As of: 31 December 2026
+As of: 1 January 2027
 
 This privacy policy informs you which personal data is processed when you use **Core Earth News (CEN)**, for which
 purposes this happens, and which rights you have under the General Data Protection Regulation (GDPR).
@@ -394,7 +394,7 @@ Only a button of an editor starts a request; Core Earth News never sends data on
 * **What goes to Anthropic:** to write, the fields of the copy that an article may use: kind, faction, name,
   description, outcome, Core Earth Date, and the date of the game; for a debrief or report also the personal debriefs and
   outcomes of the confirmed members of the team; for an operative its description and experience points. To translate,
-  the text of the field to translate, also an unsaved one.
+  the English text of the fields that are still empty in the wanted language, also an unsaved one.
 * **Operatives:** data of an operative goes to Anthropic only with your consent to the version `2026-12-31` or a later
   version of the declaration (see "The consent of the handlers"). An earlier consent covers the naming only. Operatives
   appear in the request only as placeholders such as `{{op1}}`, never with their names or the links to their pages; the
@@ -402,9 +402,9 @@ Only a button of an editor starts a request; Core Earth News never sends data on
 * **Free text:** a description or a debrief may name persons in its free text. Core Earth News cannot recognise such
   names. The editor sees beforehand which data goes to Anthropic.
 * **What does not go to Anthropic:** user profiles, contact data, credentials, and the names of the editors.
-* **Result:** the answer is a proposal in the form of the editor. Only an editor saves and releases it. An article with
-  text written with AI shows the EU icon for AI-generated content, unless an editor who checked the text turned the
-  label off.
+* **Result:** a text written with AI is a proposal in the form of the editor; only the editor saves it. An article
+  with text written or translated with AI shows the EU icon for AI-generated content, unless an editor who checked
+  the text turned the label off. A new translation turns it on again.
 * **Logs and metrics:** Core Earth News logs no request and no answer. It counts the requests, their duration, and the
   tokens, without content.
 

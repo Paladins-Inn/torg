@@ -245,6 +245,10 @@ public record Article(UUID id, int version, String faction, SourceRef source, Ar
      * @throws ArticleRuleException if a released article would lose its last complete variant.
      */
     public Article withVariant(final ArticleVariant variant, final Instant now) {
+        return edit(now).variants(variantsWith(variant)).build();
+    }
+
+    private Map<String, ArticleVariant> variantsWith(final ArticleVariant variant) {
         Map<String, ArticleVariant> changed = new TreeMap<>(variants);
         ArticleVariant before = variants.get(variant.language());
         // The AI label stays with a variant that once held AI output (ADR-071).
@@ -252,7 +256,7 @@ public record Article(UUID id, int version, String faction, SourceRef source, Ar
         if (state == ArticleState.RELEASED && changed.values().stream().noneMatch(ArticleVariant::isComplete)) {
             throw new ArticleRuleException(ArticleRuleException.INCOMPLETE);
         }
-        return edit(now).variants(changed).build();
+        return changed;
     }
 
     /**

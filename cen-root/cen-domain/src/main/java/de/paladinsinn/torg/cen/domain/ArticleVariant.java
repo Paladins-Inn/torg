@@ -121,6 +121,21 @@ public record ArticleVariant(String language, String title, String teaser, Strin
     }
 
     /**
+     * @param other another variant, for example a translation.
+     * @return the variant with the texts of {@code other} in the fields that are blank here; existing texts and the flag
+     *         stay.
+     */
+    public ArticleVariant filledWith(final ArticleVariant other) {
+        ArticleVariant filled = this;
+        for (ArticleField field : ArticleField.values()) {
+            if (field(field).isBlank() && !other.field(field).isBlank()) {
+                filled = filled.withField(field, other.field(field));
+            }
+        }
+        return filled;
+    }
+
+    /**
      * Creates a variant from generated texts and cuts them to the longest allowed lengths, so a long DCIS text never
      * stops the creation of a draft.
      *

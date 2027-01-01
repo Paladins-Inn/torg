@@ -82,7 +82,8 @@ image::cen/editor/work-list-editor-desktop.png[The work list with the two tabs, 
 [[delete-articles, Deleting Articles]]
 === Deleting Articles
 
-You can delete articles of your faction in every state, published articles included.
+You can delete articles of your faction in every state, published articles included. To delete the article that you
+are editing, click **Delete article** below the editing page and continue with the second step.
 
 . Click the bin of one article, or tick the check boxes of several articles and click **Delete the selected articles**. The
   check box in the header of the table selects all articles of the shown page.
@@ -118,11 +119,12 @@ of an article; only the editors of its faction see this button. The facts of the
 and the area **Add an image** below them. On a phone and a tablet, all three stand below the text and the images. The buttons to
 save, preview, and release stay visible at the bottom of the screen.
 
-. Choose the language above the form with its flag. Each flag shows whether its text is complete, incomplete, or not yet written.
-  A draft starts in English. For another language, the English text stands beside the form.
+. Choose the language with its tab above the text fields. Each tab shows whether its text is complete, incomplete, not
+  yet written, or not saved. A draft starts in English. For another language, the English text stands beside the form.
+  A tab saves nothing: your unsaved text stays with the page.
 . Write the title, the teaser, and the article text. The teaser and the text use Markdown.
 . Add the images, and choose the title image.
-. Click **Save**.
+. Click **Save**. It also stores the texts of all other tabs that show **not saved**.
 
 Readers see a language only if its title, teaser, and text are complete. Until then, they see the article in another
 language with a notice.
@@ -149,8 +151,8 @@ outcomes and debriefs, and whether the consent covers the processing by AI.
 [[ai, Writing and Translating with AI]]
 == Writing and Translating with AI
 
-If the administrators set up the AI service, the editing page offers two functions. Without it, the page shows neither.
-The AI never saves or releases anything: you check each proposal and save it yourself.
+If the administrators set up the AI service, the editing page writes the English text and translates it. Without it,
+the page offers neither. The AI never saves or releases anything: you check each proposal and save it yourself.
 
 === Writing the English Text
 
@@ -165,26 +167,29 @@ The AI never saves or releases anything: you check each proposal and save it you
 An article about an operative can be written with AI only if the handler consented to the declaration of version
 `2026-12-31` or later. An older consent covers the naming only.
 
-=== Translating a Field
+=== Translating an Article
 
-Each field has a choice of the language and the button **Translate**. The source is what the field holds now, also unsaved
-text, in the language of the page.
+The translations come from the English text on the page, also unsaved text, and fill only empty fields. The AI never
+replaces a text.
 
-. Choose one language or **All other languages**.
-. Click **Translate** below the field.
-. The translations stand in the area **Translations by AI**. If a language fails, the page names it; the others stay.
-. Check each translation, change it if needed, and click **Save the translation**. It goes into the same field of its
-  language.
-. If that field already holds text, tick **Replace the existing text** first. The text that would be replaced stands
-  above.
+. Write the English title, teaser, and text.
+. Click the tab of a language, or **In all languages** beside the tabs.
+. The page puts the proposed translations into the fields. Their tabs show **not saved**.
+. Read each translation and correct it.
+. Click **Save**. It stores the texts of all tabs that show **not saved**. In a released article, readers see them
+  at once.
 
-The translations are lost when you leave the page or use another button. A text is not translated if it links an
-operative without a consent to the AI processing, if the article is about such an operative, or if the team of its source
-holds one; the page names each operative.
+Unsaved translations are lost when you leave the page. To translate a field again, delete its text and click the tab
+of its language again. A new translation checks the switch **Show the AI label to readers** again.
+
+If a translation fails, the page names the language and the reason; click its tab to try the missing fields again. A text
+is not translated if it links an operative without a consent to the AI processing, if the article is about such an
+operative, or if the team of its source holds one; the page names each operative.
 
 === The AI Label
 
-A language with AI text shows the EU icon for AI-generated content on the article page. The switch **Show the AI label to
+A language with AI text shows the EU icon for AI-generated content beside the headline of the article page and on
+its teaser tiles. The switch **Show the AI label to
 readers** above the buttons turns it off for the whole article. Turn it off only if you checked the text and take the
 editorial responsibility for it. The history records the switch.
 

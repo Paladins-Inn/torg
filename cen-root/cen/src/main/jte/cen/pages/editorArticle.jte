@@ -52,15 +52,6 @@
     @if(page.notice() != null && !page.result() && page.errors().isEmpty() && page.conflict() == null)
         <div hidden data-torg-message="warning" data-torg-message-title="${t.text("editor.notice")}">${page.notice()}</div>
     @endif
-    <nav aria-label="${t.text("editor.languages")}">
-        <ul class="cen-language-tabs">
-            @for(var language : page.languages())
-                <li><a class="cen-language-tab" href="${language.href()}" aria-current="${language.current() ? "page" : null}">
-                    <img src="${language.flagUrl()}" alt="${language.label()}" lang="${language.tag()}" width="32" height="24">
-                    <span class="cen-language-status">${language.status()}</span></a></li>
-            @endfor
-        </ul>
-    </nav>
     <p class="cen-jump"><a href="#cen-source">${t.text("editor.source.jump")}</a></p>
     <form id="cen-article-form" class="cen-editor-form" method="post" action="${page.path()}/save" enctype="multipart/form-data"
           novalidate data-cen-editor data-cen-inline-url="${page.path()}/images/inline"
@@ -80,6 +71,10 @@
         <input type="hidden" name="state" value="${page.seen().state().name()}">
         <input type="hidden" name="notice" value="${page.seen().notice() == null ? "" : page.seen().notice().name()}">
         <input type="hidden" name="language" value="${form.language()}">
+        @if(!form.drafts().isEmpty())
+            <%-- The unsaved texts of the other languages (ADR-071); saving stores them. --%>
+            <input type="hidden" name="drafts" value="${form.draftsJson()}">
+        @endif
         @if(page.assist().aiAssisted())
             <%-- The form holds AI output; saving records it in the variant (ADR-071). --%>
             <input type="hidden" name="aiAssisted" value="true">
@@ -115,18 +110,33 @@
                         <button type="submit" class="btn btn-sm cen-button" formaction="${page.path()}/acknowledge"><i class="bi bi-check2-circle me-1" aria-hidden="true"></i>${t.text("editor.action.acknowledge")}</button>
                     </div>
                 @endif
+                <%-- The tabs of the language versions (ADR-071), like the other tabs. Each is a button of the form: it
+                     shows its language and proposes a translation for its empty fields. Nothing is saved, and unsaved
+                     text travels with the form, so nothing gets lost and it works without JavaScript. --%>
+                <nav class="cen-language-nav" aria-label="${t.text("editor.languages")}">
+                    <ul class="nav nav-tabs cen-tabs">
+                        @for(var language : page.languages())
+                            <li class="nav-item"><button type="submit" class="nav-link cen-language-tab${language.current() ? " active" : ""}" name="tab" value="${language.tag()}" formaction="${page.path()}/language" aria-current="${language.current() ? "page" : null}">
+                                <img src="${language.flagUrl()}" alt="${language.label()}" lang="${language.tag()}" width="32" height="24">
+                                <span class="cen-language-status">${language.status()}</span></button></li>
+                        @endfor
+                        @if(page.assist().available())
+                            <li class="nav-item cen-language-all"><button type="submit" class="btn btn-sm cen-button" id="cen-translate-all" formaction="${page.path()}/translate-all"><i class="bi bi-translate me-1" aria-hidden="true"></i>${t.text("editor.ai.translate.all")}</button></li>
+                        @endif
+                    </ul>
+                    @if(page.assist().available())
+                        <p class="form-text">${t.text("editor.ai.translate.hint")}</p>
+                    @endif
+                </nav>
                 <div class="mb-3">
                     <label class="form-label" for="f-title">${t.text("editor.field.title")} <span class="torg-field-note">${t.text("editor.required")}</span></label>
                     <input class="form-control" type="text" id="f-title" name="title" value="${form.title()}" maxlength="200" lang="${form.language()}"
                            aria-describedby="${page.describedBy(null, "f-title")}" aria-invalid="${page.error("f-title") != null ? "true" : null}">
                     @template.cen.fragments.fieldError(id = "f-title", error = page.error("f-title"))
-                    @template.cen.fragments.translateControl(t = t, page = page, field = "title")
                 </div>
                 !{var editorTexts = de.paladinsinn.torg.core.content.markdown.MarkdownEditorTexts.forLocale(t.locale());}
                 @template.torg.markdown.markdownEditor(view = page.teaser(), text = editorTexts)
-                @template.cen.fragments.translateControl(t = t, page = page, field = "teaser")
                 @template.torg.markdown.markdownEditor(view = page.text(), text = editorTexts)
-                @template.cen.fragments.translateControl(t = t, page = page, field = "text")
                 <p class="cen-field-error" id="cen-inline-error" hidden></p>
 
                 <section class="cen-editor-section" aria-labelledby="cen-images-heading">
@@ -152,36 +162,8 @@
                                aria-invalid="${page.error("f-title-image-alt") != null ? "true" : null}">
                         <div class="form-text" id="f-title-image-alt-help">${t.text("editor.field.title-image-alt.hint")}</div>
                         @template.cen.fragments.fieldError(id = "f-title-image-alt", error = page.error("f-title-image-alt"))
-                        @template.cen.fragments.translateControl(t = t, page = page, field = "title-image-alt")
                     </div>
                 </section>
-                @if(!page.assist().proposals().isEmpty())
-                    <%-- The translations of the AI service wait here for the decision of the editor (ADR-071). Saving one
-                         stores it in the field of its language; existing text goes only with the confirmation. --%>
-                    <section class="cen-editor-section cen-proposals" id="cen-proposals" tabindex="-1" aria-labelledby="cen-proposals-heading">
-                        <h2 id="cen-proposals-heading">${t.text("editor.ai.proposals")}</h2>
-                        <p class="form-text">${t.text("editor.ai.proposals.hint")}</p>
-                        @for(var proposal : page.assist().proposals())
-                            <div class="mb-3 cen-proposal">
-                                <label class="form-label" for="${proposal.id()}">${proposal.label()}</label>
-                                <textarea class="form-control" id="${proposal.id()}" name="${proposal.name()}" rows="4" lang="${proposal.language()}"
-                                          aria-describedby="${proposal.error() != null ? proposal.id() + "-error" : null}" aria-invalid="${proposal.error() != null ? "true" : null}">${proposal.text()}</textarea>
-                                @template.cen.fragments.fieldError(id = proposal.id(), error = proposal.error())
-                                @if(proposal.replaces() != null)
-                                    <details class="mt-1">
-                                        <summary>${t.text("editor.ai.proposal.existing")}</summary>
-                                        <p class="cen-source-text" lang="${proposal.language()}">${proposal.replaces()}</p>
-                                    </details>
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" id="${proposal.id()}-replace" name="${proposal.replaceName()}" value="true">
-                                        <label class="form-check-label" for="${proposal.id()}-replace">${t.text("editor.ai.proposal.replace")}</label>
-                                    </div>
-                                @endif
-                                <button type="submit" class="btn btn-sm cen-button mt-1" name="apply" value="${proposal.apply()}" formaction="${page.path()}/translations/apply"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text("editor.ai.proposal.apply")}</button>
-                            </div>
-                        @endfor
-                    </section>
-                @endif
                 @if(page.deletion() != null && !page.deletion().asked())
                     <section class="cen-editor-section" aria-labelledby="cen-delete-variant-section">
                         <h2 id="cen-delete-variant-section">${t.text("editor.delete-variant.title")}</h2>
@@ -303,6 +285,7 @@
             @if(page.actions().withdraw())
                 <button type="submit" class="btn cen-button-danger" id="cen-withdraw" formaction="${page.path()}/withdraw"><i class="bi bi-eye-slash me-1" aria-hidden="true"></i>${t.text("editor.action.withdraw")}</button>
             @endif
+            <a class="btn cen-button-danger" id="cen-delete-article" href="${page.deleteHref()}"><i class="bi bi-trash me-1" aria-hidden="true"></i>${t.text("editor.action.delete")}</a>
         </div>
     </form>
     <%-- The changes of the article (ADR-066) with the shared fragments of torg-persistence, loaded when the reader opens

@@ -7,30 +7,30 @@ package de.paladinsinn.torg.cen.config;
 
 import de.paladinsinn.torg.cen.ai.AiArticleWriter;
 import de.paladinsinn.torg.cen.application.port.in.ArticleAssistContextQuery;
-import de.paladinsinn.torg.cen.application.port.out.ArticleAuthorPort;
-import de.paladinsinn.torg.cen.application.port.out.ArticleWriterPort;
-import de.paladinsinn.torg.cen.application.port.out.EditorNames;
-import de.paladinsinn.torg.cen.application.service.ArticleAssistContextService;
-import de.paladinsinn.torg.cen.application.service.ArticleAssistantService;
-import de.paladinsinn.torg.cen.application.service.ArticleAuthorService;
-import de.paladinsinn.torg.core.ai.api.AiTextGenerator;
-import org.springframework.beans.factory.ObjectProvider;
+import de.paladinsinn.torg.cen.application.port.in.ArticleAssistant;
 import de.paladinsinn.torg.cen.application.port.in.ArticleLinkCommand;
 import de.paladinsinn.torg.cen.application.port.in.CampaignEventCommand;
 import de.paladinsinn.torg.cen.application.port.in.ExpiryCommand;
 import de.paladinsinn.torg.cen.application.port.in.SourceEventCommand;
+import de.paladinsinn.torg.cen.application.port.out.ArticleAuthorPort;
 import de.paladinsinn.torg.cen.application.port.out.ArticleDeletionEventPort;
 import de.paladinsinn.torg.cen.application.port.out.ArticleEventPort;
 import de.paladinsinn.torg.cen.application.port.out.ArticleHistoryPort;
 import de.paladinsinn.torg.cen.application.port.out.ArticleLinks;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
+import de.paladinsinn.torg.cen.application.port.out.ArticleWriterPort;
 import de.paladinsinn.torg.cen.application.port.out.CampaignPersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.DraftTemplates;
+import de.paladinsinn.torg.cen.application.port.out.EditorNames;
 import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
+import de.paladinsinn.torg.cen.application.service.ArticleAssistContextService;
+import de.paladinsinn.torg.cen.application.service.ArticleAssistantService;
+import de.paladinsinn.torg.cen.application.service.ArticleAuthorService;
 import de.paladinsinn.torg.cen.application.service.ArticleDeletionService;
 import de.paladinsinn.torg.cen.application.service.ArticleEditorService;
 import de.paladinsinn.torg.cen.application.service.ArticleHistoryService;
 import de.paladinsinn.torg.cen.application.service.ArticleLinkService;
+import de.paladinsinn.torg.cen.application.service.ArticleTranslationService;
 import de.paladinsinn.torg.cen.application.service.CampaignEventService;
 import de.paladinsinn.torg.cen.application.service.ExpiryService;
 import de.paladinsinn.torg.cen.application.service.NewsQueryService;
@@ -44,19 +44,20 @@ import de.paladinsinn.torg.cen.events.cloud.ArticleCloudEvents;
 import de.paladinsinn.torg.cen.jobs.ExpiryJob;
 import de.paladinsinn.torg.cen.links.RenderedArticleLinks;
 import de.paladinsinn.torg.cen.links.UnreadArticleLinks;
+import de.paladinsinn.torg.core.ai.api.AiTextGenerator;
 import de.paladinsinn.torg.core.content.article.ArticleRenderer;
 import de.paladinsinn.torg.core.events.api.EventSender;
 import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.time.Clock;
+import java.util.UUID;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.support.ResourceBundleMessageSource;
-
-import java.nio.charset.StandardCharsets;
-import java.security.SecureRandom;
-import java.time.Clock;
-import java.util.UUID;
 
 /**
  * Wires the framework-free use cases of Core Earth News with their adapters (ADR-005, ADR-065). The transactions of
@@ -269,6 +270,15 @@ public class CenUseCaseConfiguration {
     public ArticleAssistantService cenArticleAssistant(final ArticleAssistContextQuery context,
                                                        final ArticleWriterPort writer, final LinkPolicy links) {
         return new ArticleAssistantService(context, writer, links);
+    }
+
+    /**
+     * @param assistant the AI assistance.
+     * @return the translation of the language versions, without a transaction of its own (ADR-049, ADR-071).
+     */
+    @Bean
+    public ArticleTranslationService cenArticleTranslator(final ArticleAssistant assistant) {
+        return new ArticleTranslationService(assistant);
     }
 
     /**

@@ -9,6 +9,7 @@ import de.paladinsinn.torg.cen.domain.Article;
 import de.paladinsinn.torg.cen.domain.ArticleVariant;
 import de.paladinsinn.torg.cen.domain.EditorCaller;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -29,6 +30,19 @@ public interface ArticleEditorCommand {
      * @return the changed article.
      */
     Article saveVariant(EditorCaller caller, UUID article, SeenArticle seen, ArticleVariant variant);
+
+    /**
+     * Saves several language versions and the title image as one change (ADR-071): all or nothing, with one event.
+     *
+     * @param caller     the editor.
+     * @param article    the id of the article.
+     * @param seen       the page of the editor; another state or notice than it showed refuses the change.
+     * @param variants   the language versions to store; empty to store only the title image.
+     * @param titleImage the title image, or {@code null} for none.
+     * @return the changed article.
+     */
+    Article saveContents(EditorCaller caller, UUID article, SeenArticle seen, List<ArticleVariant> variants,
+                         UUID titleImage);
 
     /**
      * Saves the form of the editing page in one step: the title image and the variant of a language.

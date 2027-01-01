@@ -1207,6 +1207,34 @@ html:has(.cen-system-information) {
     font-weight: 700;
 }
 
+/* The language versions of an article look like the other tabs (ADR-071); they are buttons of the editing form. */
+.cen-language-nav {
+    margin-bottom: 1rem;
+}
+
+.cen-language-nav .cen-tabs {
+    margin-bottom: 0.25rem;
+}
+
+.cen-body .cen-tabs .nav-link.cen-language-tab {
+    border: var(--bs-nav-tabs-border-width) solid transparent;
+    border-radius: var(--bs-nav-tabs-border-radius) var(--bs-nav-tabs-border-radius) 0 0;
+    text-align: center;
+}
+
+.cen-body .cen-tabs .nav-link.cen-language-tab:hover {
+    border-color: var(--cen-rule);
+}
+
+.cen-body .cen-tabs .nav-link.cen-language-tab.active {
+    border-color: var(--cen-rule) var(--cen-rule) var(--cen-background);
+}
+
+.cen-language-all {
+    align-self: center;
+    margin-inline-start: auto;
+}
+
 .cen-language-status {
     display: block;
     color: var(--cen-muted);
@@ -1628,36 +1656,33 @@ body .torg-toast-region:has(> [data-toast-init="pending"]) {
     --torg-cookies-heading-font: var(--cen-headline-font);
 }
 
-/* The AI label of an article (ADR-071): the unchanged basic EU icon right below the headline, never covered. */
+/* The AI label of an article (ADR-071): the unchanged basic EU icon beside the headline, never covered. */
 .cen-ai-label {
-    margin: 0 0 0.75rem;
+    flex: none;
 }
 
 .cen-ai-label img {
     display: block;
 }
 
+.cen-teaser-heading {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+    justify-content: space-between;
+}
+
+/* Above the link of the headline, which covers the tile. */
+.cen-ai-badge {
+    position: relative;
+    z-index: 1;
+    flex: none;
+}
+
 /* The authors below the text of an article (ADR-071). */
 .cen-article-authors {
     margin-top: 1.5rem;
     font-style: italic;
-}
-
-/* The translation of a field with AI: the choice of the language and its button in one row (ADR-071). */
-.cen-translate {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    align-items: center;
-    margin: 0.25rem 0 1rem;
-}
-
-.cen-translate > .form-select {
-    width: auto;
-}
-
-.cen-translate > .btn {
-    flex: none;
 }
 
 /* The data that a formulation sends to the AI service, as the service gets it. */

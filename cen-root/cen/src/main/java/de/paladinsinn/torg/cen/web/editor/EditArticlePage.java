@@ -43,6 +43,7 @@ import java.util.Objects;
  * @param deletion    the deletion of the stored text in the language of the form, or {@code null} if there is none.
  * @param source      the facts of the source object.
  * @param assist      the AI functions of the page and the AI label (ADR-071).
+ * @param deleteHref  the question before the deletion of the whole article.
  */
 public record EditArticlePage(EditorFrame frame, String path, String heading, String state, Actions actions,
                               String publicUrl, String notice, SeenArticle seen, boolean result,
@@ -51,7 +52,7 @@ public record EditArticlePage(EditorFrame frame, String path, String heading, St
                               MarkdownEditorView teaser, MarkdownEditorView text, List<ImageItem> images, ImageFieldView newImage,
                               LinkResults links, String linkQuery, CodexLink codexLink, String conflict,
                               StoredText stored, StoredText original, Deletion deletion,
-                              SourceFacts source, Assist assist) {
+                              SourceFacts source, Assist assist, String deleteHref) {
     /**
      * Copies the lists.
      */
@@ -97,16 +98,16 @@ public record EditArticlePage(EditorFrame frame, String path, String heading, St
     }
 
     /**
-     * A language of the article, shown as a flag. The name of the language is only the text alternative of the flag.
+     * A language of the article, shown as a tab with its flag. The name of the language is only the text alternative of
+     * the flag.
      *
-     * @param href    the editing page in the language.
-     * @param tag     the language code.
+     * @param tag     the language code, the value of the button of the tab.
      * @param label   the name of the language in the language itself.
      * @param flagUrl the URL of the flag.
      * @param status  whether the variant exists and is complete.
      * @param current whether the page edits this language.
      */
-    public record LanguageTab(String href, String tag, String label, String flagUrl, String status,
+    public record LanguageTab(String tag, String label, String flagUrl, String status,
                               boolean current) {
     }
 
@@ -193,49 +194,12 @@ public record EditArticlePage(EditorFrame frame, String path, String heading, St
      * @param data         what a formulation sends to the AI service, or {@code null}.
      * @param omitted      the note about the team members that a formulation leaves out, or {@code null}.
      * @param asked        whether the page asks before the formulation replaces unsaved text.
-     * @param targets      the languages that a field can be translated into, with the choice of all.
-     * @param proposals    the translations that wait for the decision of the editor.
      * @param aiAssisted   whether the form holds AI output; the form sends it back.
      * @param labelSwitch  whether the page shows the switch of the AI label: the article or the form holds AI output.
      * @param labelShown   whether readers see the AI label.
      */
     public record Assist(boolean available, boolean formulate, String data, String omitted, boolean asked,
-                         List<Choice> targets, List<Proposal> proposals, boolean aiAssisted, boolean labelSwitch,
-                         boolean labelShown) {
-        /**
-         * Copies the lists.
-         */
-        public Assist {
-            targets = List.copyOf(targets);
-            proposals = List.copyOf(proposals);
-        }
-    }
-
-    /**
-     * A target language of a translation.
-     *
-     * @param value the language code, or {@code all}.
-     * @param label the name of the language.
-     */
-    public record Choice(String value, String label) {
-    }
-
-    /**
-     * A translation that waits for the decision of the editor. It is part of the form until the editor saves it into its
-     * language or leaves the page.
-     *
-     * @param id          the id of the text area.
-     * @param name        the name of the text area.
-     * @param language    the language code of the translation.
-     * @param label       the language and the field, for the label.
-     * @param text        the translation.
-     * @param replaces    the text that the translation would replace, or {@code null} if the field is empty.
-     * @param replaceName the name of the checkbox that confirms the replacement.
-     * @param apply       the value of the button that saves the translation.
-     * @param error       the error of the translation, or {@code null}.
-     */
-    public record Proposal(String id, String name, String language, String label, String text, String replaces,
-                           String replaceName, String apply, String error) {
+                         boolean aiAssisted, boolean labelSwitch, boolean labelShown) {
     }
 
     /**

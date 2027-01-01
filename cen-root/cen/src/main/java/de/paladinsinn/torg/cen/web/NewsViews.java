@@ -212,7 +212,7 @@ public class NewsViews {
                 CoreEarthDates.label(time, article.ced()), CoreEarthDates.iso(article.ced()),
                 date(article.released()), iso(article.released()),
                 frame.homeUrl(), editHref,
-                article.aiLabel() ? new NewsArticleView.AiLabel(ctx + AI_ICON, t.text("article.ai-label")) : null,
+                aiLabel(frame, article.aiLabel()),
                 article.authors().isEmpty() ? null : t.text("article.authors", String.join(", ", article.authors()))));
     }
 
@@ -240,7 +240,12 @@ public class NewsViews {
                 teaser.title(),
                 html(teaser.teaser(), CenArticleImageResolver.STORED_IMAGES, known, ctx),
                 image(ctx, image, teaser.titleImageAlt()), CoreEarthDates.label(time, teaser.ced()),
-                CoreEarthDates.iso(teaser.ced()), date(teaser.released()), iso(teaser.released()));
+                CoreEarthDates.iso(teaser.ced()), date(teaser.released()), iso(teaser.released()),
+                aiLabel(frame, teaser.aiLabel()));
+    }
+
+    private static NewsArticleView.AiLabel aiLabel(final CenFrame frame, final boolean shown) {
+        return shown ? new NewsArticleView.AiLabel(frame.ctx() + AI_ICON, frame.t().text("article.ai-label")) : null;
     }
 
     /**

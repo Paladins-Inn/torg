@@ -7,7 +7,8 @@
      teaser text is sanitised HTML of the Markdown pipeline of torg-content (constitution VI).
 
      The headline is the only link of the tile to the detail page; the style sheet stretches it over the image and the
-     free area. The teaser text lies above it, so its own links work and its text can be selected.
+     free area. The teaser text lies above it, so its own links work and its text can be selected. A variant with AI
+     output shows the EU icon beside the headline, above that link, so nothing covers it (ADR-071).
 
      t        the texts of the page.
      teaser   the teaser.
@@ -33,7 +34,12 @@
                 <span class="cen-other-language">${teaser.otherLanguage()}</span>
             @endif
         </p>
-        <h3 class="cen-teaser-title" lang="${teaser.language()}"><a href="${teaser.href()}">${teaser.title()}</a></h3>
+        <div class="cen-teaser-heading">
+            <h3 class="cen-teaser-title" lang="${teaser.language()}"><a href="${teaser.href()}">${teaser.title()}</a></h3>
+            @if(teaser.aiLabel() != null)
+                <img class="cen-ai-badge" src="${teaser.aiLabel().src()}" alt="${teaser.aiLabel().alt()}" title="${teaser.aiLabel().alt()}" width="32" height="32">
+            @endif
+        </div>
         <div class="cen-teaser-text" lang="${teaser.language()}">$unsafe{teaser.html()}</div>
     </div>
 </article>

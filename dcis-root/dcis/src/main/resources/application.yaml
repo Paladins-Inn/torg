@@ -207,6 +207,10 @@ torg:
   # input is five times the default.
   ai:
     max-input-characters: 500000
+  skynet:
+    # The Skynet off switch (ADR-071): true turns every AI function off, also with an API key. Only false leaves
+    # them on.
+    kill: ${TORG_SKYNET_KILL:false}
   datasource:
     read-only:
       target: any

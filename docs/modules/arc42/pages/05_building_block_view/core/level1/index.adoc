@@ -211,7 +211,7 @@ The following table describes these modules.
   the value and the token usage, or throws an `AiException` with an `AiFailure`. The package `anthropic` calls the
   Anthropic Messages API through Spring AI with structured output, limits the input, the concurrent requests, and the
   requests per hour, and records the metrics `torg.ai.requests` and `torg.ai.tokens`. `TorgAiAutoConfiguration`
-  creates the generator only with `torg.ai.api-key`.
+  creates the generator only with `torg.ai.api-key`, and none if `torg.skynet.kill` is not `false`.
 | Java 25, Spring Boot auto-configuration, Spring AI (`spring-ai-anthropic`), Micrometer
 
 | **torg-test-support**

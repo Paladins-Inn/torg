@@ -180,7 +180,7 @@ class ArticleEditorUiIT extends CenUiTestSupport {
     @EnumSource(UiDevice.class)
     void theLanguagesOfTheArticleAreFlags(final UiDevice device) {
         Page page = signIn(EDITOR, device, "/editor/articles/" + draft.id());
-        Locator german = page.locator(".cen-language-tab[href$='language=de']");
+        Locator german = page.locator(".cen-language-tab[value='de']");
 
         assertThat(german).hasText("not yet written");
         assertThat(german).hasAccessibleName("Deutsch not yet written");
@@ -451,7 +451,7 @@ class ArticleEditorUiIT extends CenUiTestSupport {
         page.locator("#cen-delete-variant").click();
         page.locator("#cen-delete-variant-confirm").click();
         assertThat(toast(page, "success", "The text in this language is deleted.")).isVisible();
-        Locator german = page.locator(".cen-language-tab[href$='language=de']");
+        Locator german = page.locator(".cen-language-tab[value='de']");
         assertThat(german).hasText("not yet written");
         assertThat(german).hasAttribute("aria-current", "page");
         assertThat(value(page, TEXT_EDITOR)).isEmpty();
@@ -459,7 +459,7 @@ class ArticleEditorUiIT extends CenUiTestSupport {
         assertThat(articles.findById(draft.id()).orElseThrow().variants()).containsOnlyKeys("en");
 
         // the last text of the article stays, and the reason takes the focus
-        page.locator(".cen-language-tab[href$='language=en']").click();
+        page.locator(".cen-language-tab[value='en']").click();
         page.locator("#cen-delete-variant").click();
         assertThat(page.locator("#cen-error-summary")).isFocused();
         assertThat(page.locator("#cen-error-summary")).containsText("This is the only text of the article");
@@ -484,7 +484,7 @@ class ArticleEditorUiIT extends CenUiTestSupport {
         page.locator("#cen-delete-variant-confirm").click();
 
         assertThat(toast(page, "success", "The text in this language is deleted.")).isVisible();
-        assertThat(page.locator(".cen-language-tab[href$='language=de']")).hasText("not yet written");
+        assertThat(page.locator(".cen-language-tab[value='de']")).hasText("not yet written");
         assertThat(articles.findById(draft.id()).orElseThrow().variants()).containsOnlyKeys("en");
     }
 
@@ -512,6 +512,30 @@ class ArticleEditorUiIT extends CenUiTestSupport {
                 .isEqualTo("SYN-ED my own words");
     }
 
+    /** Unsaved text travels with the form through the language tabs and is stored only by saving (ADR-071). */
+    @ParameterizedTest
+    @EnumSource(UiDevice.class)
+    void unsavedTextStaysThroughTheTabsUntilItIsSaved(final UiDevice device) {
+        Page page = edit(device);
+        write(page, TEXT_EDITOR, "SYN-ED unsaved \"words\"\n\nand a second line");
+
+        page.locator(".cen-language-tab[value='de']").click();
+        assertThat(page.locator("input[name='language']")).hasValue("de");
+        assertThat(page.locator(".cen-language-tab[value='en']")).hasText("not saved");
+        write(page, TEXT_EDITOR, "SYN-ED Worte");
+        page.locator(".cen-language-tab[value='en']").click();
+        assertThat(value(page, TEXT_EDITOR)).isEqualTo("SYN-ED unsaved \"words\"\n\nand a second line");
+        assertThat(page.locator(".cen-language-tab[value='de']")).hasText("not saved");
+        assertThat(articles.findById(draft.id()).orElseThrow().variants()).containsOnlyKeys("en");
+        LayoutRules.assertNoHorizontalOverflow(page);
+
+        page.locator("#cen-save").click();
+        assertThat(toast(page, "success", "The article is saved.")).isVisible();
+        Map<String, ArticleVariant> saved = articles.findById(draft.id()).orElseThrow().variants();
+        assertThat(saved.get("en").text()).isEqualTo("SYN-ED unsaved \"words\"\n\nand a second line");
+        assertThat(saved.get("de").text()).isEqualTo("SYN-ED Worte");
+    }
+
     @ParameterizedTest
     @EnumSource(UiDevice.class)
     void unsavedTextWarnsAndKeepsTheSessionAlive(final UiDevice device) {
@@ -528,14 +552,15 @@ class ArticleEditorUiIT extends CenUiTestSupport {
             dialogs.add(dialog.type());
             dialog.dismiss();
         });
-        page.locator(".cen-language-tab[href$='language=de']").click();
+        // A link that leaves the page warns; a language tab keeps the text in the form instead.
+        page.locator("#cen-delete-article").click();
         page.waitForCondition(() -> !dialogs.isEmpty());
         assertThat(dialogs).containsOnly("beforeunload");
         assertThat(value(page, TEXT_EDITOR)).isEqualTo("SYN-ED unsaved");
         page.offDialog(Dialog::dismiss);
         page.locator("#cen-save").click();
         assertThat(toast(page, "success", "The article is saved.")).isVisible();
-        page.locator(".cen-language-tab[href$='language=de']").click();
+        page.locator(".cen-language-tab[value='de']").click();
         assertThat(page.locator("input[name='language']")).hasValue("de");
         assertThat(page.locator(TEXT_EDITOR)).hasAttribute("lang", "de");
         assertThat(page.locator("html")).hasAttribute("lang", "en-GB");
