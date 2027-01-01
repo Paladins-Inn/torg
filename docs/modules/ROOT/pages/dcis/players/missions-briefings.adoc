@@ -68,7 +68,8 @@ new page.
 All lists of the DCIS show tiles: operatives, missions, briefings, debriefs, reports, notes to operatives, factions,
 and user profiles. A tile is a card with a badge (icon and type), the linked title, and a small line of facts. Missions,
 reports, and notes to operatives also show their title image at the top when they have one; operatives show their
-portrait. A tile looks the same wherever it appears, for example in a list, in a tab, or beside a form.
+portrait. A briefing shows the image of its mission. A report without an image of its own shows the image of the note
+to operatives that it answers. These images appear whenever you see the briefing or report. A tile looks the same wherever it appears, for example in a list, in a tab, or beside a form.
 
 Every list has a create button at the right of the page header when you may create that object:
 
@@ -125,8 +126,8 @@ The CED has no time zone, so everybody sees the same day.
 * *List Missions* (`/missions`) lists the published missions of the selected faction. You can search by name. ORGA,
   JUDGE, and ADMIN also see drafts and can include deleted missions.
 * The detail page has the tabs *Details*, *Briefings*, and *History*. *Details* shows the description, the period,
-  the success criteria, and the factions. *Briefings* needs a login. It shows the briefings of the mission as tiles
-  without an image, and below them two separate collections: the confirmed operatives of the mission as tiles with
+  the success criteria, and the factions. *Briefings* needs a login. It shows the briefings of the mission as tiles,
+  and below them two separate collections: the confirmed operatives of the mission as tiles with
   portrait, and the commanders as links.
 * A mission has an optional title image. See <<title-images>>.
 
@@ -196,8 +197,8 @@ ADMIN see these entries.
 
 == Personnel File of an Operative
 
-The operative page has the tab *Personnel file*. It lists the briefings and the reports of the operative as tiles
-without an image, newest first. A badge names the type, *Briefing* or *Report*.
+The operative page has the tab *Personnel file*. It lists the briefings and the reports of the operative as tiles,
+newest first. A badge names the type, *Briefing* or *Report*.
 
 If you may see the personal rating of the operative, each tile shows its success and its description. If you are
 involved, the tile also offers *Request arbitration about the debrief* or *Request arbitration about the report*. The
