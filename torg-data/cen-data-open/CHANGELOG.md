@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.1.0](https://github.com/Paladins-Inn/torg/compare/cen-data-open/v1.0.0...cen-data-open/v1.1.0) (2027-01-01)
+
+
+### Features
+
+* **cen:** read the debriefs and the team data of the DCIS ([4740892](https://github.com/Paladins-Inn/torg/commit/4740892bc85393f5b8bee15bdbf06edb2158823d))
+* **cen:** write and translate articles with AI, name their authors, and show the debriefs ([f3a71e7](https://github.com/Paladins-Inn/torg/commit/f3a71e705721776530dbd49fbd5383771ce04ebb))
+* explain the AI data processing with graphics in the legal texts ([#188](https://github.com/Paladins-Inn/torg/issues/188)) ([8aa2c58](https://github.com/Paladins-Inn/torg/commit/8aa2c589928effb234db23958265595fb1456040))
+* ship the privacy policy and the terms of service of each system with its application ([8ec6896](https://github.com/Paladins-Inn/torg/commit/8ec68967301329dff39bb2affe7a8adc510c3e35))
+
+
+### Dependencies
+
+* use the new releases of the dependencies ([9882772](https://github.com/Paladins-Inn/torg/commit/98827720889fac40e307d58c7322e13a8fe4b799))
+* use the new releases of the dependencies ([11688c2](https://github.com/Paladins-Inn/torg/commit/11688c2ea3d6022f7a3b635ba9511fca495898fd))
+
 ## [1.0.0](https://github.com/Paladins-Inn/torg/compare/cen-data-open/v0.1.0...cen-data-open/v1.0.0) (2026-12-29)
 
 
