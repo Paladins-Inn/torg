@@ -5,6 +5,18 @@ of each release from the Conventional Commits (ADR-048). Each release names the 
 uses: a change of the Spring Boot version is a commit of type `deps` that names the new version. The entries up to the
 first automated release were written by hand.
 
+## [6.1.0](https://github.com/Paladins-Inn/torg/compare/spring-boot-starter-parent/v6.0.3...spring-boot-starter-parent/v6.1.0) (2027-01-01)
+
+
+### Features
+
+* **core:** add torg-ai for text generation with Anthropic through Spring AI ([e69db70](https://github.com/Paladins-Inn/torg/commit/e69db7011dc9176b48cbdd60e65f5791ee89c084))
+
+
+### Bugfixes
+
+* **core:** ship the JSON Schema validator of the MCP server ([e73b22f](https://github.com/Paladins-Inn/torg/commit/e73b22f48f1cb2710bf88b959c9ae51919ff03c5))
+
 ## [6.0.3](https://github.com/Paladins-Inn/torg/compare/spring-boot-starter-parent/v6.0.2...spring-boot-starter-parent/v6.0.3) (2026-12-29)
 
 
