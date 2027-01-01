@@ -202,6 +202,11 @@ logging:
       console: ecs
 
 torg:
+  # Text generation (ADR-071), for the decision points only; without the module torg-ai the setting has no effect yet.
+  # A request holds all missions, briefings, debriefs, reports, and notes of a decision point, so the limit of the
+  # input is five times the default.
+  ai:
+    max-input-characters: 500000
   datasource:
     read-only:
       target: any
