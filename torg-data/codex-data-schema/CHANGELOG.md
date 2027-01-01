@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.1.1](https://github.com/Paladins-Inn/torg/compare/codex-data-schema/v3.1.0...codex-data-schema/v3.1.1) (2027-01-01)
+
+
+### Dependencies
+
+* use the new releases of the dependencies ([11688c2](https://github.com/Paladins-Inn/torg/commit/11688c2ea3d6022f7a3b635ba9511fca495898fd))
+
 ## [3.1.0](https://github.com/Paladins-Inn/torg/compare/codex-data-schema/v3.0.2...codex-data-schema/v3.1.0) (2026-12-29)
 
 
