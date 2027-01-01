@@ -6,6 +6,43 @@ id: 29b91164-0abb-4551-b007-539e84b80b56
 All notable changes of the Delphi Council Information System. release-please writes the entries of each release from
 the Conventional Commits (ADR-048). The entries up to the first automated release were written by hand.
 
+## [5.1.0](https://github.com/Paladins-Inn/torg/compare/dcis/v5.0.0...dcis/v5.1.0) (2027-01-01)
+
+
+### Features
+
+* **cen:** delete an article from its editing page ([3055c04](https://github.com/Paladins-Inn/torg/commit/3055c0471ce4f598a537f13619de2d4afe59c683))
+* **cen:** show the AI label beside the headline and on the teaser tiles ([3055c04](https://github.com/Paladins-Inn/torg/commit/3055c0471ce4f598a537f13619de2d4afe59c683))
+* **cen:** translate articles by language tabs and confirm them by saving ([3055c04](https://github.com/Paladins-Inn/torg/commit/3055c0471ce4f598a537f13619de2d4afe59c683))
+* **core:** add the Skynet off switch torg.skynet.kill for all AI functions ([3055c04](https://github.com/Paladins-Inn/torg/commit/3055c0471ce4f598a537f13619de2d4afe59c683))
+* **core:** let the article fragment show an addon beside the title ([3055c04](https://github.com/Paladins-Inn/torg/commit/3055c0471ce4f598a537f13619de2d4afe59c683))
+* **core:** publish a sitemap and robots rules in the Torg Codex, the DCIS, and Core Earth News ([3364636](https://github.com/Paladins-Inn/torg/commit/336463643190203cbe671186176a19eb438f7f06))
+* **dcis:** add the declaration version 2026-12-31 with copies to other systems and AI processing ([b0d98b0](https://github.com/Paladins-Inn/torg/commit/b0d98b016bef82f665be751afd9797b1100dda59))
+* **dcis:** colour the success levels red, blue, green, and gold ([bd16efd](https://github.com/Paladins-Inn/torg/commit/bd16efdc53ccc319e1bebfe32bf731e6436420b3))
+* **dcis:** enforce participation restrictions and block handlers from briefings ([cc6010e](https://github.com/Paladins-Inn/torg/commit/cc6010ef54279d9372ff309a74b13e7ec144b557))
+* **dcis:** look up the images of briefing and report tiles ([5893642](https://github.com/Paladins-Inn/torg/commit/589364263fa01ab85ae27a832b2e7c1c72a2ccbf))
+* **dcis:** offer the DCIS to AI assistants through the MCP server ([a107994](https://github.com/Paladins-Inn/torg/commit/a10799471d6a217734f14e58037d9d2fa3d24fc0))
+* **dcis:** show mission and note images on briefing and report tiles ([7f245a5](https://github.com/Paladins-Inn/torg/commit/7f245a5776a729f66cd43318ab6d63e70ecf1181))
+* explain the AI data processing with graphics in the legal texts ([#188](https://github.com/Paladins-Inn/torg/issues/188)) ([8aa2c58](https://github.com/Paladins-Inn/torg/commit/8aa2c589928effb234db23958265595fb1456040))
+* send events for the data changes of the Torg Codex, the DCIS, and Core Earth News ([22d0e42](https://github.com/Paladins-Inn/torg/commit/22d0e4213070e46e170d9698f17d8576d485d045))
+* ship the privacy policy and the terms of service of each system with its application ([8ec6896](https://github.com/Paladins-Inn/torg/commit/8ec68967301329dff39bb2affe7a8adc510c3e35))
+
+
+### Bugfixes
+
+* **cen,dcis:** link to torg-codex.com in the legal texts ([360ac78](https://github.com/Paladins-Inn/torg/commit/360ac78cff3514ad432e29ddb3fc31c26cc14ff4))
+* **core,dcis:** limit API keys with campaign roles to the privileged lifetime ([c605158](https://github.com/Paladins-Inn/torg/commit/c605158a0840e2a47934be02f55f268dfa9e22ec))
+* **dcis:** name the AI processing of decision points in the privacy policy ([8c2258c](https://github.com/Paladins-Inn/torg/commit/8c2258cdaa2c28d6225d282f08b7344768e1cbe1))
+* **dcis:** send no internal notes in the events to other systems ([81bfafe](https://github.com/Paladins-Inn/torg/commit/81bfafe1e80d1b0ab31ab773fbfdf60c00a1ae54))
+
+
+### Dependencies
+
+* use the new releases of the dependencies ([9882772](https://github.com/Paladins-Inn/torg/commit/98827720889fac40e307d58c7322e13a8fe4b799))
+* use the new releases of the dependencies ([98f48d1](https://github.com/Paladins-Inn/torg/commit/98f48d1c038838fd4574583644689cb58486ee6d))
+* use the new releases of the dependencies ([7477335](https://github.com/Paladins-Inn/torg/commit/74773351bfda86f4f2fb813c84b664c0a53b9243))
+* use the new releases of the dependencies ([11688c2](https://github.com/Paladins-Inn/torg/commit/11688c2ea3d6022f7a3b635ba9511fca495898fd))
+
 ## [5.0.0](https://github.com/Paladins-Inn/torg/compare/dcis/v4.1.0...dcis/v5.0.0) (2026-12-29)
 
 
