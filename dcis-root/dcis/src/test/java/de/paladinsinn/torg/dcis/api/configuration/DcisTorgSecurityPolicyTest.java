@@ -90,7 +90,8 @@ class DcisTorgSecurityPolicyTest {
         TorgSecurityProperties.ApiKeys keys = properties.getApiKeys();
         assertThat(keys.getPrefix()).isEqualTo("dcis_");
         assertThat(keys.getDigestContext()).isEqualTo("dcis-api-key-digest-v1");
-        assertThat(keys.getPrivilegedRoles()).containsExactlyInAnyOrder("judge", "admin", "orga");
+        assertThat(keys.getPrivilegedRoles()).containsExactlyInAnyOrder("judge", "admin", "orga", "judge/*",
+                "orga/*");
         assertThat(keys.getMaxLifetimeStandard()).isEqualTo(Period.ofYears(2));
         assertThat(keys.getMaxLifetimePrivileged()).isEqualTo(Period.ofMonths(3));
         assertThat(keys.getRoleCheckInterval()).isEqualTo(Duration.ofMinutes(15));

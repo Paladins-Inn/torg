@@ -27,7 +27,8 @@ import java.util.Locale;
 import java.util.UUID;
 
 /**
- * Builds the tiles that several pages share: the participant tile with portrait and the briefing and activity tiles. Briefings and reports of the other pages use the same mapper, so all tiles look alike.
+ * Builds the tiles that several pages share: the participant tile with portrait and the briefing and activity tiles.
+ * Briefings and reports of the other pages use the same mapper, so all tiles look alike.
  */
 @Component
 public class TileViewMapper {

@@ -316,6 +316,7 @@ class ApiKeyLifetime {
 	{field} -standard : Period
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+	{method} -isPrivilegedRole ( role : String ) : boolean
 	{method} +latestExpiry ( roles : Collection , from : Instant ) : Instant
 	{method} +maximum ( roles : Collection ) : Period
 	{method} +privileged () : Period

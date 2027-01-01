@@ -101,6 +101,7 @@ class ActivityView {
 	{method} +type () : String
 	{method} +typeLabel () : String
 	{method} +url () : String
+	{method} +withImage ( shown : FramedImage ) : ActivityView
 }
 
 
@@ -1610,6 +1611,7 @@ class BriefingTileView {
 	{field} -date : String
 	{field} -deleted : boolean
 	{field} -factionLabel : String
+	{field} -image : FramedImage
 	{field} -location : String
 	{field} -name : String
 	{field} -openPlaces : Integer
@@ -1622,12 +1624,14 @@ class BriefingTileView {
 	{method} +equals ( o : Object ) : boolean
 	{method} +factionLabel () : String
 	{method} +hashCode () : int
+	{method} +image () : FramedImage
 	{method} +location () : String
 	{method} +name () : String
 	{method}  {static} +of ( activity : ActivityView ) : BriefingTileView
 	{method} +openPlaces () : Integer
 	{method} +toString () : String
 	{method} +url () : String
+	{method} +withImage ( shown : FramedImage ) : BriefingTileView
 }
 
 
@@ -1652,6 +1656,7 @@ class BriefingViewMapper {
 	{field} -campaignCed : Supplier
 	{field} -history : HistoryQuery
 	{field} -t : MessageLocalizer
+	{field} -tileImages : TileImageQuery
 	{method} +activities ( frame : Frame , url : String , page : Page , deleted : boolean , mayIncludeDeleted : boolean ) : ActivityListView
 	{method} +activities ( frame : Frame , url : String , page : Page , deleted : boolean , mayIncludeDeleted : boolean , startable : Set ) : ActivityListView
 	{method} +activities ( frame : Frame , url : String , id : String , page : Page , deleted : boolean , mayIncludeDeleted : boolean ) : ActivityListView
@@ -1682,6 +1687,7 @@ class BriefingViewMapper {
 	{method} -factionOptions ( selected : Set ) : List
 	{method} +handlerBlocks ( frame : Frame , briefing : UUID , blocked : List , blockable : List , errors : List ) : BriefingHandlerBlocksView
 	{method} -handlerRow ( entry : HandlerEntry ) : HandlerRow
+	{method}  {static} -ids ( activities : List , type : ActivityType ) : List
 	{method}  {static} -isoPeriod ( text : String ) : Period
 	{method} +missionBriefings ( frame : Frame , mission : UUID , tiles : List ) : MissionBriefingsView
 	{method}  {static} +missionBriefingsUrl ( frame : Frame , mission : UUID ) : String
@@ -1801,6 +1807,7 @@ class CampaignConfiguration {
 	{method} +participationRestrictions ( profiles : UserProfilePersistencePort , arbitrations : ArbitrationPersistencePort , handlerBlocks : BriefingHandlerBlockPersistencePort ) : ParticipationRestrictionService
 	{method} +reportPersistenceAdapter ( repository : ReportRepository , mapper : ReportEntityMapper ) : JpaReportPersistenceAdapter
 	{method} +reportService ( persistence : ReportPersistencePort , notes : NoteToOperativesPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock , titleImages : TitleImages , campaigns : CampaignQuery , restrictions : ParticipationRestrictions ) : ReportService
+	{method} +tileImageService ( briefings : BriefingPersistencePort , reports : ReportPersistencePort , missions : MissionPersistencePort , notes : NoteToOperativesPersistencePort ) : TileImageService
 }
 
 
@@ -4723,12 +4730,14 @@ class HomeView {
 class HomeViewMapper {
 	{field} {static} ~BRIEFINGS_ID : String
 	{field} -t : MessageLocalizer
+	{field} -tileImages : TileImageQuery
 	{field} -time : UserTime
 	{method} +briefingCalendar ( frame : Frame , month : YearMonth , today : LocalDate , teasers : List ) : CalendarSectionView
 	{method} +briefingList ( frame : Frame , page : Page ) : HomeBriefingsView
 	{method} -missionName ( teaser : BriefingTeaser ) : String
 	{method} +notes ( frame : Frame , teasers : List ) : List
 	{method} -tile ( frame : Frame , teaser : BriefingTeaser ) : BriefingTileView
+	{method} -tiles ( frame : Frame , teasers : List ) : List
 }
 
 
@@ -7802,6 +7811,7 @@ class ReportViewMapper {
 	{field} -campaignCed : Supplier
 	{field} -history : HistoryQuery
 	{field} -t : MessageLocalizer
+	{field} -tileImages : TileImageQuery
 	{field} -time : UserTime
 	{method}  {static} ~commanderUrl ( frame : Frame , commander : UUID ) : String
 	{method} -day ( bound : OffsetDateTime ) : String
@@ -7821,6 +7831,7 @@ class ReportViewMapper {
 	{method}  {static} +successOf ( value : String ) : OutcomeLevel
 	{method} -successOptions ( selected : OutcomeLevel ) : List
 	{method} +tile ( frame : Frame , report : Report ) : ActivityView
+	{method} -tiles ( frame : Frame , reports : List ) : List
 	{method} +time () : UserTime
 }
 
@@ -8263,6 +8274,7 @@ class TileViewMapper {
 	{method} +activity ( frame : Frame , activity : Activity ) : ActivityView
 	{method} +activity ( frame : Frame , activity : Activity , mayStartArbitration : boolean ) : ActivityView
 	{method} +briefing ( frame : Frame , briefing : Briefing , missionName : String ) : BriefingTileView
+	{method} +briefing ( frame : Frame , briefing : Briefing , missionName : String , image : String ) : BriefingTileView
 	{method} -clearance ( level : ClearanceLevel ) : String
 	{method} -cosmLabel ( slug : String ) : String
 	{method} +participant ( frame : Frame , tile : ParticipantTile ) : ParticipantView

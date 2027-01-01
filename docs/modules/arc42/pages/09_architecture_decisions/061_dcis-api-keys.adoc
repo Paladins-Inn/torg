@@ -92,6 +92,8 @@ header, and the documentation in Swagger UI.
     of the chosen day never passes the maximum.
   * A change that makes a key privileged and keeps an expiry beyond the privileged maximum is rejected with a form
     error at the expiry; the DCIS never shortens an expiry on its own.
+  * A change of the privileged roles leaves the expiry of existing keys unchanged; the new maximum applies at their next
+    change.
   * A copied key without an expiry got its creation plus the maximum lifetime of its roles at the migration into
     `torg-security` ({adr-064}).
 . **Changing a key.** The owner changes the description, the roles, and the expiry of an own key; the maximum counts

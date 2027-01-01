@@ -555,6 +555,7 @@ class JpaBriefingPersistenceAdapter {
 	{field} {static} -LATEST_FIRST : Sort
 	{field} {static} -log : Logger
 	{method} +findById ( id : UUID ) : Optional
+	{method} +findByIds ( ids : Collection ) : List
 	{method} +findByMission ( mission : UUID , faction : String , viewer : UUID ) : List
 	{method} +findByParticipant ( operative : UUID , includeDeleted : boolean , viewer : UUID , request : PageRequest ) : Page
 	{method} +save ( model : Briefing ) : Briefing
@@ -745,6 +746,7 @@ class JpaNoteToOperativesPersistenceAdapter {
 	{field} {static} -LATEST_PUBLISHED : Sort
 	{field} {static} -log : Logger
 	{method} +findById ( id : UUID ) : Optional
+	{method} +findByIds ( ids : Collection ) : List
 	{method} +save ( model : NoteToOperatives ) : NoteToOperatives
 	{method} +search ( faction : String , filter : NoteToOperativesFilter , publishedBefore : OffsetDateTime , request : PageRequest ) : Page
 }
@@ -785,6 +787,7 @@ class JpaReportPersistenceAdapter {
 	{field} {static} -LATEST_FIRST : Sort
 	{field} {static} -log : Logger
 	{method} +findById ( id : UUID ) : Optional
+	{method} +findByIds ( ids : Collection ) : List
 	{method} +findByNote ( note : UUID , includeDeleted : boolean , viewer : UUID , request : PageRequest ) : Page
 	{method} +findByParticipant ( operative : UUID , includeDeleted : boolean , viewer : UUID , request : PageRequest ) : Page
 	{method} +save ( model : Report ) : Report

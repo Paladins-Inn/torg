@@ -19,7 +19,7 @@ import java.util.Set;
  *
  * @param standard        the maximum lifetime of a key without a privileged role.
  * @param privileged      the maximum lifetime of a key with a privileged role.
- * @param privilegedRoles the roles and families ({@code <family>/*}) that make a key privileged.
+ * @param privilegedRoles the roles that make a key privileged; {@code family/*} names every role of a family.
  */
 public record ApiKeyLifetime(Period standard, Period privileged, Set<String> privilegedRoles) {
     /**

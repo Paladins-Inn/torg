@@ -339,6 +339,7 @@ class BriefingNotFoundException {
 
 interface BriefingPersistencePort {
 	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method}  {abstract} +findByIds ( ids : Collection ) : List
 	{method}  {abstract} +findByMission ( mission : UUID , faction : String , viewer : UUID ) : List
 	{method}  {abstract} +findByParticipant ( operative : UUID , includeDeleted : boolean , viewer : UUID , request : PageRequest ) : Page
 	{method}  {abstract} +save ( briefing : Briefing ) : Briefing
@@ -1606,6 +1607,7 @@ class NoteToOperativesNotFoundException {
 
 interface NoteToOperativesPersistencePort {
 	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method}  {abstract} +findByIds ( ids : Collection ) : List
 	{method}  {abstract} +save ( note : NoteToOperatives ) : NoteToOperatives
 	{method}  {abstract} +search ( faction : String , filter : NoteToOperativesFilter , publishedBefore : OffsetDateTime , request : PageRequest ) : Page
 }
@@ -2229,6 +2231,7 @@ class ReportNotFoundException {
 
 interface ReportPersistencePort {
 	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method}  {abstract} +findByIds ( ids : Collection ) : List
 	{method}  {abstract} +findByNote ( note : UUID , includeDeleted : boolean , viewer : UUID , request : PageRequest ) : Page
 	{method}  {abstract} +findByParticipant ( operative : UUID , includeDeleted : boolean , viewer : UUID , request : PageRequest ) : Page
 	{method}  {abstract} +save ( report : Report ) : Report
@@ -2358,6 +2361,19 @@ class StoredImage {
 	{method} +hashCode () : int
 	{method} +own () : boolean
 	{method} +toString () : String
+}
+
+
+interface TileImageQuery {
+	{method}  {abstract} +briefingImages ( briefings : Collection ) : Map
+	{method}  {abstract} +reportImages ( reports : Collection ) : Map
+}
+
+
+class TileImageService {
+	{method} +briefingImages ( ids : Collection ) : Map
+	{method}  {static} -present ( url : String ) : boolean
+	{method} +reportImages ( ids : Collection ) : Map
 }
 
 
@@ -2698,6 +2714,11 @@ SitemapService *--  OperativeCaller : ANONYMOUS
 SitemapService *--  OperativePersistencePort : operatives
 SitemapService *--  UserProfilePersistencePort : profiles
 SitemapService ..|>  SitemapQuery
+TileImageService *--  BriefingPersistencePort : briefings
+TileImageService *--  MissionPersistencePort : missions
+TileImageService *--  NoteToOperativesPersistencePort : notes
+TileImageService *--  ReportPersistencePort : reports
+TileImageService ..|>  TileImageQuery
 TitleImages *--  ImageReferencePort : references
 TitleImages *--  OperativePortraitPort : images
 UserProfileService *--  ArbitrationBlacklistNotice : arbitrations

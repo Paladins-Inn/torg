@@ -132,7 +132,7 @@ class MissionPagesControllerTest {
 
     private static Mission mission(final String... factions) {
         return Mission.builder().id(ID).version(3).name("Operation Test").factions(new LinkedHashSet<>(List.of(factions)))
-                .published(true).build();
+                .published(true).imageUrl("/images/mission").build();
     }
 
     private static MissionFormInput input(final String start, final String period, final List<String> factions) {
@@ -199,8 +199,8 @@ class MissionPagesControllerTest {
                 .thenReturn(new Page<>(List.of(late), 0, 50, 1));
         BriefingTileView earlyTile = new BriefingTileView("u1", "n", "2026-01-01", "l", null, null, "a", false, 2, null);
         BriefingTileView lateTile = new BriefingTileView("u2", "n", "2026-02-01", "l", null, null, "b", false, 2, null);
-        when(tiles.briefing(frame, early, "Operation Test", null)).thenReturn(earlyTile);
-        when(tiles.briefing(frame, late, "Operation Test", null)).thenReturn(lateTile);
+        when(tiles.briefing(frame, early, "Operation Test", "/images/mission")).thenReturn(earlyTile);
+        when(tiles.briefing(frame, late, "Operation Test", "/images/mission")).thenReturn(lateTile);
         UUID own = UUID.randomUUID();
         UUID shared = UUID.randomUUID();
         UUID other = UUID.randomUUID();
@@ -535,8 +535,8 @@ class MissionPagesControllerTest {
                 .thenReturn(new Page<>(List.of(late), 0, 50, 1));
         BriefingTileView earlyTile = new BriefingTileView("u1", "n", "2026-01-01", "l", null, null, "a", false, 2, null);
         BriefingTileView lateTile = new BriefingTileView("u2", "n", "2026-02-01", "l", null, null, "b", false, 2, null);
-        when(tiles.briefing(frame, early, "Operation Test", null)).thenReturn(earlyTile);
-        when(tiles.briefing(frame, late, "Operation Test", null)).thenReturn(lateTile);
+        when(tiles.briefing(frame, early, "Operation Test", "/images/mission")).thenReturn(earlyTile);
+        when(tiles.briefing(frame, late, "Operation Test", "/images/mission")).thenReturn(lateTile);
         MissionBriefingsView list = mock(MissionBriefingsView.class);
         when(mapper.missionBriefings(frame, ID, List.of(lateTile, earlyTile))).thenReturn(list);
 
